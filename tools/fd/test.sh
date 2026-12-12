@@ -2,6 +2,7 @@
 # builds fd and checks it on a small tree
 set -eu
 cd "$(dirname "$0")"
+CLI_DIR="$PWD"
 sh build.sh >/dev/null
 F="$PWD/_out/fd"
 [ "$("$F" --version)" = "fd $(cat VERSION)" ] || { echo "fd test: --version differs from VERSION"; exit 1; }
@@ -55,3 +56,4 @@ done
 "$F" --help | grep -q "fd -e pdf" || { echo "fd test: help"; exit 1; }
 if "$F" --help | awk 'length > 40 { bad = 1 } END { exit !bad }'; then echo "fd test: the help is wider than 40"; exit 1; fi
 echo "fd test: ok"
+sh "$CLI_DIR/test_cli.sh" || exit 1

@@ -4,6 +4,65 @@
 #import <stdlib>
 using stdlib;
 
+// ---- the standard of docs/CLI-STANDARD.md: a wrong option is marked with the word that was meant
+i64 typo_cost(String a, String b) {
+    i64 d[1681];
+    i64 n = a.len; i64 m = b.len;
+    if n > 40 || m > 40 { return 99; }
+    for i = 0 < n + 1; i++ { d[i * 41] = i; }
+    for j = 0 < m + 1; j++ { d[j] = j; }
+    for i = 1 < n + 1; i++ {
+        for j = 1 < m + 1; j++ {
+            i64 sub = 1; if a[i - 1] == b[j - 1] { sub = 0; }
+            i64 v = d[(i - 1) * 41 + j - 1] + sub;
+            i64 u = d[(i - 1) * 41 + j] + 1; if u < v { v = u; }
+            i64 l = d[i * 41 + j - 1] + 1; if l < v { v = l; }
+            if i > 1 && j > 1 {
+                if a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] { i64 tr = d[(i - 2) * 41 + j - 2] + 1; if tr < v { v = tr; } }
+            }
+            d[i * 41 + j] = v;
+        }
+    }
+    return d[n * 41 + m];
+}
+
+String nearest_word(String w, String words) {
+    String best = "";
+    i64 cost = 99;
+    String one = "";
+    for i = 0 < words.len + 1; i++ {
+        bool end = i == words.len;
+        if !end { end = words[i] == ' '; }
+        if end {
+            if one.len > 0 {
+                i64 c = typo_cost(w + "", one + "");
+                bool starts = false;
+                if w.len >= 2 { starts = one.starts_with(w + ""); }
+                if starts { c = 1; }
+                if c < cost { cost = c; best = one + ""; }
+            }
+            one = "";
+        } else { one = one + words[i]; }
+    }
+    i64 most = 2; if w.len <= 3 { most = 1; }
+    if cost > most { return ""; }
+    return best;
+}
+
+// says what is wrong, marks it, names the word that was meant and lists the valid ones (the caller returns 2)
+void wrong_option(String tool, String word, String words) {
+    jerr << tool << ": unknown option \"" << word << "\"\n\n  " << tool << " " << word << "\n  ";
+    for i = 0 < tool.len; i++ { jerr << " "; }
+    jerr << " ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    String near = nearest_word(word + "", words + "");
+    if near.len > 0 { jerr << "\ndid you mean:  " << tool << " " << near << "\n"; }
+    jerr << "\noptions: " << words << "\nsee: " << tool << " --help\n";
+}
+
+
+
 String word;                    // the word looked for ("" : every name)
 bool exact;                     // the word has a capital: capitals count
 bool is_pattern;                // the word has * or ?: it must fit the whole name
@@ -137,7 +196,7 @@ i64 main() {
         else if x == "-e" { i += 1; String e = a[i].lower(); if e.starts_with(".") { e = e.slice(1, e.len) + ""; } if e.len == 0 { return wrong("-e needs an ending"); } endings.push(e); }
         else if x == "-t" { i += 1; String t = a[i] + ""; if t != "f" && t != "d" && t != "l" { return wrong("-t takes f, d or l"); } kinds.append(t); }
         else if x == "-d" { i += 1; deepest = number(a[i]); if deepest < 1 { return wrong("-d needs a number from 1"); } }
-        else if x.len > 1 && x.starts_with("-") { String why = "unknown option " + x; return wrong(why); }
+        else if x.len > 1 && x.starts_with("-") { wrong_option("fd", x + "", "-e -t -H -d -s -i --help --version"); return 2; }
         else { plain.push(x + ""); }
         i += 1;
     }

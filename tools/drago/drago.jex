@@ -5,6 +5,77 @@
 #import "disasm_a64"
 using stdlib;
 
+// ---- the standard of docs/CLI-STANDARD.md: a wrong option is marked with the word that was meant
+i64 typo_cost(String a, String b) {
+    i64 d[1681];
+    i64 n = a.len; i64 m = b.len;
+    if n > 40 || m > 40 { return 99; }
+    for i = 0 < n + 1; i++ { d[i * 41] = i; }
+    for j = 0 < m + 1; j++ { d[j] = j; }
+    for i = 1 < n + 1; i++ {
+        for j = 1 < m + 1; j++ {
+            i64 sub = 1; if a[i - 1] == b[j - 1] { sub = 0; }
+            i64 v = d[(i - 1) * 41 + j - 1] + sub;
+            i64 u = d[(i - 1) * 41 + j] + 1; if u < v { v = u; }
+            i64 l = d[i * 41 + j - 1] + 1; if l < v { v = l; }
+            if i > 1 && j > 1 {
+                if a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] { i64 tr = d[(i - 2) * 41 + j - 2] + 1; if tr < v { v = tr; } }
+            }
+            d[i * 41 + j] = v;
+        }
+    }
+    return d[n * 41 + m];
+}
+
+String nearest_word(String w, String words) {
+    String best = "";
+    i64 cost = 99;
+    String one = "";
+    for i = 0 < words.len + 1; i++ {
+        bool end = i == words.len;
+        if !end { end = words[i] == ' '; }
+        if end {
+            if one.len > 0 {
+                i64 c = typo_cost(w + "", one + "");
+                bool starts = false;
+                if w.len >= 2 { starts = one.starts_with(w + ""); }
+                if starts { c = 1; }
+                if c < cost { cost = c; best = one + ""; }
+            }
+            one = "";
+        } else { one = one + words[i]; }
+    }
+    i64 most = 2; if w.len <= 3 { most = 1; }
+    if cost > most { return ""; }
+    return best;
+}
+
+// says what is wrong, marks it, names the word that was meant and lists the valid ones (the caller returns 2)
+void wrong_option(String tool, String word, String words) {
+    jerr << tool << ": unknown option \"" << word << "\"\n\n  " << tool << " " << word << "\n  ";
+    for i = 0 < tool.len; i++ { jerr << " "; }
+    jerr << " ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    String near = nearest_word(word + "", words + "");
+    if near.len > 0 { jerr << "\ndid you mean:  " << tool << " " << near << "\n"; }
+    jerr << "\noptions: " << words << "\nsee: " << tool << " --help\n";
+}
+
+// says what is wrong, marks it, names the word that was meant and lists the valid ones (the caller returns 2)
+void wrong_command(String tool, String word, String words) {
+    jerr << tool << ": unknown command \"" << word << "\"\n\n  " << tool << " " << word << "\n  ";
+    for i = 0 < tool.len; i++ { jerr << " "; }
+    jerr << " ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    String near = nearest_word(word + "", words + "");
+    if near.len > 0 { jerr << "\ndid you mean:  " << tool << " " << near << "\n"; }
+    jerr << "\ncommands: " << words << "\nsee: " << tool << " --help\n";
+}
+
+
+
 String version() { return "0.3.0"; }
 
 i64 wrong(String why) { jerr << "drago: " << why << "\n(drago --help)\n"; return 2; }
@@ -101,7 +172,7 @@ i64 do_hex(String[] a) {
         String x = a[i] + "";
         if x == "-n" && i + 1 < a.len { i += 1; n = whole_of(a[i], -2); if n < 0 { return wrong("-n needs a number"); } }
         else if x == "-s" && i + 1 < a.len { i += 1; at = whole_of(a[i], -1); if at < 0 { return wrong("-s needs a number"); } }
-        else if x.starts_with("-") { String why = "unknown option " + x; return wrong(why); }
+        else if x.starts_with("-") { wrong_option("drago", x + "", "-n -s -o -y --arch --raw --help --version"); return 2; }
         else if file.len == 0 { file = x + ""; }
         else { String why = "too many words: " + x; return wrong(why); }
         i += 1;
@@ -385,7 +456,7 @@ i64 do_strings(String[] a) {
     while i < a.len {
         String x = a[i] + "";
         if x == "-n" && i + 1 < a.len { i += 1; minlen = whole_of(a[i], 0); if minlen < 1 { return wrong("-n needs a number"); } }
-        else if x.starts_with("-") { String why = "unknown option " + x; return wrong(why); }
+        else if x.starts_with("-") { wrong_option("drago", x + "", "-n -s -o -y --arch --raw --help --version"); return 2; }
         else { file = x + ""; }
         i += 1;
     }
@@ -492,7 +563,7 @@ i64 do_patch(String[] a) {
         String x = a[i] + "";
         if x == "-o" && i + 1 < a.len { i += 1; outfile = a[i] + ""; }
         else if x == "-y" { yes = true; }
-        else { String why = "unknown option " + x; return wrong(why); }
+        else { wrong_option("drago", x + "", "-n -s -o -y --arch --raw --help --version"); return 2; }
         i += 1;
     }
     if outfile.len == 0 && !yes { jerr << "drago: patch changes the file: say -o NEWFILE to write a copy, or -y to change " << file << " (the old one is kept as " << file << ".bak)\n"; return 2; }
@@ -632,7 +703,7 @@ i64 do_disasm(String[] a) {
         else if x == "--addr" && i + 1 < a.len { i += 1; from_addr = hex_of_text(a[i] + ""); if from_addr < 0 { String why = "--addr wants an address, like 0x400980: " + a[i]; return wrong(why); } }
         else if x == "--arch" && i + 1 < a.len { i += 1; if (a[i] + "") != "arm64" { return wrong("disasm only knows --arch arm64 so far (x86-64 is next)"); } }
         else if x == "--raw" { raw = true; }
-        else { String why = "unknown option " + x; return wrong(why); }
+        else { wrong_option("drago", x + "", "-n -s -o -y --arch --raw --help --version"); return 2; }
         i += 1;
     }
     i64 base_off = 0;
@@ -685,6 +756,6 @@ i64 main() {
     if a[1] == "patch" { return do_patch(a); }
     if a[1] == "unhex" { return do_unhex(a); }
     if a[1] == "disasm" { return do_disasm(a); }
-    String why = "unknown command " + a[1] + " (drago --help)";
-    return wrong(why);
+    wrong_command("drago", a[1] + "", "disasm find hex info patch sections segments strings symbols unhex help");
+    return 2;
 }

@@ -2,6 +2,7 @@
 # builds exai and checks it; the parts that need an NPU are passed over on a machine without one
 set -eu
 cd "$(dirname "$0")"
+CLI_DIR="$PWD"
 sh build.sh >/dev/null
 X="$PWD/_out/exai"; export EXAI_MODEL="$PWD/model/yunet.exm"; unset EXSHELL_API || true
 [ "$("$X" --version)" = "exai $(cat VERSION)" ] || { echo "exai test: --version differs from VERSION"; exit 1; }
@@ -108,3 +109,4 @@ if "$X" look "$T/x.jpg" > /dev/null 2>&1; then echo "exai test: look of a file t
 if "$X" look > /dev/null 2>&1; then echo "exai test: look without a picture must fail"; exit 1; fi
 "$X" --help | grep -q "exai look PHOTO" || { echo "exai test: help has look"; exit 1; }
 echo "exai test: ok"
+sh "$CLI_DIR/test_cli.sh" || exit 1

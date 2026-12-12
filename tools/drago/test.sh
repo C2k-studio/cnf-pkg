@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
+CLI_DIR="$PWD"
 sh build.sh >/dev/null
 D="$PWD/_out/drago"
 [ "$("$D" --version)" = "drago $(cat VERSION)" ] || { echo "drago test: --version differs from VERSION"; exit 1; }
@@ -55,3 +56,4 @@ echo "$out" | grep -q "^00000004:.*ret" || { echo "drago test: disasm -s 4: $out
 "$D" disasm raw.bin --raw --arch x86_64 2>&1 | grep -q "only knows --arch arm64" || { echo "drago test: disasm --arch x86_64 must say not yet"; exit 1; }
 "$D" disasm raw.bin --raw --addr 0x8 -n 1 2>&1 | grep -q "movz x0, 0x00000000" || { echo "drago test: --addr with --raw is a byte offset into the file"; exit 1; }
 echo "drago test: ok"
+sh "$CLI_DIR/test_cli.sh" || exit 1

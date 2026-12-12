@@ -2,6 +2,7 @@
 # builds rg and checks it on a small tree
 set -eu
 cd "$(dirname "$0")"
+CLI_DIR="$PWD"
 sh build.sh >/dev/null
 G="$PWD/_out/rg"
 [ "$("$G" --version)" = "rg $(cat VERSION)" ] || { echo "rg test: --version differs from VERSION"; exit 1; }
@@ -70,3 +71,4 @@ start=$(date +%s); check "large" "big/f7.txt:1001:the rare word xylophone" xylop
 "$G" --help | grep -q "rg WORD" || { echo "rg test: help"; exit 1; }
 if "$G" --help | awk 'length > 40 { bad = 1 } END { exit !bad }'; then echo "rg test: the help is wider than 40"; exit 1; fi
 echo "rg test: ok"
+sh "$CLI_DIR/test_cli.sh" || exit 1

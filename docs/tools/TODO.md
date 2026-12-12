@@ -11,10 +11,6 @@ The others still have the old help and the old message for a wrong word. For eac
 - cal
 - calc
 - cam
-- drago
-- du
-- exai
-- fd
 - imgj
 - jbox
 - jexcmp
@@ -24,7 +20,6 @@ The others still have the old help and the old message for a wrong word. For eac
 - nano
 - python
 - qrcode
-- rg
 - root
 - simu86
 - simucli
@@ -46,3 +41,5 @@ The others still have the old help and the old message for a wrong word. For eac
 * **Second batch (command words):** todo jash files note: a wrong command is marked and the commands are listed (note: the first word is a note name, so only the message of its own error changed); full tests pass.
 
 * **Third batch (command words):** mipo xtorch airc airn multi: a wrong command is marked and the commands are listed; `test_cli.sh` in each; full tests pass. Left with their own message functions (`wrong(why)` in drago exai fd rg, letters in du): to be moved to the same form by hand.
+
+* **Fourth batch (by hand, they had their own message function):** drago exai fd rg du: the wrong option or command is marked and the valid words are listed; `test_cli.sh` in each; full tests pass.
