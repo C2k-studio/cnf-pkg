@@ -29,4 +29,12 @@ printf '// ex-registration: dev=alice item=mytool app=tf0893987ex key=J25V-XTHW-
 printf '// ex-registration: dev=alice item=mytool app=tf1ex key=J25V\n' > bad.jex
 rc=0; "$D" check bad.jex > o 2>&1 || rc=$?
 [ "$rc" = 1 ] || fail "a bad header"
+# docs/CLI-STANDARD.md: a wrong flag is marked and the word that was meant is named (exit 2), the page of check
+rc=0; got=$("$D" --itm x 2>&1) || rc=$?
+[ "$rc" = 2 ] || fail "a wrong flag must exit 2"
+case "$got" in *'unknown flag "--itm"'*'^^^^^'*'did you mean:  redev --item'*) ;; *) fail "the message of a wrong flag: $got" ;; esac
+"$D" help check | grep -q "^USAGE" || fail "help check"
+"$D" check --help | grep -q "^USAGE" || fail "check --help"
+rc=0; "$D" help nosuch >/dev/null 2>&1 || rc=$?
+[ "$rc" = 2 ] || fail "help of a page that does not exist must exit 2"
 echo "redev tests: ok"

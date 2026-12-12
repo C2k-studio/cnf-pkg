@@ -194,6 +194,63 @@ i64 check(String file) {
     return 1;
 }
 
+// ---- a wrong word (docs/CLI-STANDARD.md): what is wrong, where, which word was meant, what exists
+i64 typo_cost(String a, String b) {
+    i64 d[1681];
+    i64 n = a.len; i64 m = b.len;
+    if n > 40 || m > 40 { return 99; }
+    for i = 0 < n + 1; i++ { d[i * 41] = i; }
+    for j = 0 < m + 1; j++ { d[j] = j; }
+    for i = 1 < n + 1; i++ {
+        for j = 1 < m + 1; j++ {
+            i64 sub = 1; if a[i - 1] == b[j - 1] { sub = 0; }
+            i64 v = d[(i - 1) * 41 + j - 1] + sub;
+            i64 u = d[(i - 1) * 41 + j] + 1; if u < v { v = u; }
+            i64 l = d[i * 41 + j - 1] + 1; if l < v { v = l; }
+            if i > 1 && j > 1 {
+                if a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] { i64 tr = d[(i - 2) * 41 + j - 2] + 1; if tr < v { v = tr; } }
+            }
+            d[i * 41 + j] = v;
+        }
+    }
+    return d[n * 41 + m];
+}
+
+String nearest_word(String w, String words) {
+    String best = "";
+    i64 cost = 99;
+    String one = "";
+    for i = 0 < words.len + 1; i++ {
+        bool end = i == words.len;
+        if !end { end = words[i] == ' '; }
+        if end {
+            if one.len > 0 {
+                i64 c = typo_cost(w + "", one + "");
+                bool starts = false;
+                if w.len >= 2 { starts = one.starts_with(w + ""); }
+                if starts { c = 1; }
+                if c < cost { cost = c; best = one + ""; }
+            }
+            one = "";
+        } else { one = one + words[i]; }
+    }
+    i64 most = 2; if w.len <= 3 { most = 1; }
+    if cost > most { return ""; }
+    return best;
+}
+
+String redev_flags() { return "--dev --email --item --repo --commit --desc --files --net --device --bg --notes --route --yes -y --help --version"; }
+
+i64 wrong_word(String word) {
+    jerr << "redev: unknown flag \"" << word << "\"\n\n  redev " << word << "\n        ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    String near = nearest_word(word + "", redev_flags() + " check");
+    if near.len > 0 { jerr << "\ndid you mean:  redev " << near << "\n"; }
+    jerr << "\nflags: " << redev_flags() << "\ncommands: check\nsee: redev help\n";
+    return 2;
+}
+
 i64 form(String[] a) {
     g_dev = ""; g_email = ""; g_item = ""; g_repo = ""; g_commit = ""; g_desc = ""; g_files = ""; g_net = ""; g_device = ""; g_bg = ""; g_notes = ""; g_route = ""; g_yes = false;
     bool tty = Sys::isatty(0) == 0;
@@ -215,7 +272,7 @@ i64 form(String[] a) {
         else if w == "--bg" { g_bg = v + ""; }
         else if w == "--notes" { g_notes = v + ""; }
         else if w == "--route" { g_route = v + ""; }
-        else { jerr << "redev: unknown word " << w << "   (redev --help)\n"; return 2; }
+        else { return wrong_word(w + ""); }
         i += 2;
     }
     if tty {
@@ -276,6 +333,18 @@ fn main() {
     String[] a = Env::args();
     if a.len >= 2 {
         String w = a[1] + "";
+        if w == "help" && a.len >= 3 {
+            if a[2] == "check" {
+                jout << "USAGE   redev check FILE.jex\n\nChecks that the first line of the source of a tool has the code of its registration.\nEXAMPLES   redev check mytool.jex\n";
+                return 0;
+            }
+            jerr << "redev: no help page \"" << a[2] << "\"\npages: check\nsee: redev help\n";
+            return 2;
+        }
+        if w == "check" && a.len >= 3 && (a[2] == "--help" || a[2] == "-h") {
+            jout << "USAGE   redev check FILE.jex\n\nChecks that the first line of the source of a tool has the code of its registration.\nEXAMPLES   redev check mytool.jex\n";
+            return 0;
+        }
         if w == "--help" || w == "-h" || w == "help" { help(); return 0; }
         if w == "--version" || w == "-V" { jout << "redev " << version() << "\n"; return 0; }
         if w == "check" {
