@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+* **Added: help like `gh`**: `jex help COMMAND` and `jex COMMAND --help` give the page of every command; a wrong command is marked with `^`, the word that was meant is named and the commands are listed (exit 2).
+
 ## 0.2.5
 * **Changed:** system calls are made by name (`Sys::tty_get`, `Sys::read_at` ...) instead of by number.
 * **Changed:** the old `str(x)` is `stg(x)` in the source (`str` stops working in jexcmp 1.2.42.0).

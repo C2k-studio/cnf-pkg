@@ -18,4 +18,16 @@ X list; grep -q '\*.*demo' "$T/o" || jbad "list marks the one here"
 X remove demo || jbad "remove"; X installed; grep -qx demo "$T/o" && jbad "removed"
 X lib install demo || jbad "lib install (the long words)"; X lib remove demo || jbad "lib remove"
 "$J" nothing >/dev/null 2>&1 && { echo "jex test: a wrong command must fail"; exit 1; }
+# docs/CLI-STANDARD.md: a page for every command (help X equals X --help), a wrong command is marked with the word that was meant (exit 2)
+for c in install remove list installed lib update doctor; do
+    "$J" help $c > "$T/h1.txt" 2>&1 || { echo "jex test: help $c does not exit 0"; exit 1; }
+    "$J" $c --help > "$T/h2.txt" 2>&1 || { echo "jex test: $c --help does not exit 0"; exit 1; }
+    cmp -s "$T/h1.txt" "$T/h2.txt" || { echo "jex test: help $c differs from $c --help"; exit 1; }
+    grep -q "^USAGE" "$T/h1.txt" || { echo "jex test: the page of $c has no USAGE"; exit 1; }
+done
+rc=0; got=$("$J" instll 2>&1) || rc=$?
+[ "$rc" = 2 ] || { echo "jex test: a wrong command must exit 2 (got $rc)"; exit 1; }
+case "$got" in *'unknown command "instll"'*'^^^^^^'*'did you mean:  jex install'*) ;; *) echo "jex test: the message of a wrong command: $got"; exit 1 ;; esac
+rc=0; "$J" help nosuch >/dev/null 2>&1 || rc=$?
+[ "$rc" = 2 ] || { echo "jex test: help of a page that does not exist must exit 2"; exit 1; }
 echo "jex test: ok"

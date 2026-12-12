@@ -79,9 +79,86 @@ i64 doctor() {
     return bad;
 }
 
+// ---- the standard of docs/CLI-STANDARD.md: pages, a wrong command marked with the word that was meant
+i64 typo_cost(String a, String b) {
+    i64 d[1681];
+    i64 n = a.len; i64 m = b.len;
+    if n > 40 || m > 40 { return 99; }
+    for i = 0 < n + 1; i++ { d[i * 41] = i; }
+    for j = 0 < m + 1; j++ { d[j] = j; }
+    for i = 1 < n + 1; i++ {
+        for j = 1 < m + 1; j++ {
+            i64 sub = 1; if a[i - 1] == b[j - 1] { sub = 0; }
+            i64 v = d[(i - 1) * 41 + j - 1] + sub;
+            i64 u = d[(i - 1) * 41 + j] + 1; if u < v { v = u; }
+            i64 l = d[i * 41 + j - 1] + 1; if l < v { v = l; }
+            if i > 1 && j > 1 {
+                if a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] { i64 tr = d[(i - 2) * 41 + j - 2] + 1; if tr < v { v = tr; } }
+            }
+            d[i * 41 + j] = v;
+        }
+    }
+    return d[n * 41 + m];
+}
+
+String nearest_word(String w, String words) {
+    String best = "";
+    i64 cost = 99;
+    String one = "";
+    for i = 0 < words.len + 1; i++ {
+        bool end = i == words.len;
+        if !end { end = words[i] == ' '; }
+        if end {
+            if one.len > 0 {
+                i64 c = typo_cost(w + "", one + "");
+                bool starts = false;
+                if w.len >= 2 { starts = one.starts_with(w + ""); }
+                if starts { c = 1; }
+                if c < cost { cost = c; best = one + ""; }
+            }
+            one = "";
+        } else { one = one + words[i]; }
+    }
+    i64 most = 2; if w.len <= 3 { most = 1; }
+    if cost > most { return ""; }
+    return best;
+}
+
+String jex_commands() { return "install remove list installed lib update doctor help"; }
+
+bool help_page(String c) {
+    if c == "install" { jout << "USAGE   jex install NAME...\n\nFetches one or more libraries from the index (checked by their SHA-256).\nEXAMPLES   jex install png      jex install png tilemap\n"; return true; }
+    if c == "remove" { jout << "USAGE   jex remove NAME...\n\nRemoves libraries that are installed.\nEXAMPLES   jex remove png\n"; return true; }
+    if c == "list" { jout << "USAGE   jex list\n\nThe libraries of the index; a * marks the ones that are installed.\nEXAMPLES   jex list\n"; return true; }
+    if c == "installed" { jout << "USAGE   jex installed\n\nThe libraries that are here.\nEXAMPLES   jex installed\n"; return true; }
+    if c == "lib" { jout << "USAGE   jex lib update | jex lib list | jex lib install NAME\n\nThe same words as the short commands, and  lib update : every library that is here is fetched again, a newer one replaces the older.\nEXAMPLES   jex lib update\n"; return true; }
+    if c == "update" { jout << "USAGE   jex update\n\nGets a newer compiler and its Library (the work is done by  ex update jexcmp ).\nEXAMPLES   jex update\n"; return true; }
+    if c == "doctor" { jout << "USAGE   jex doctor\n\nSays if the compiler and the folder of the libraries are there. Exit 0: whole, 1: something is missing.\nEXAMPLES   jex doctor\n"; return true; }
+    return false;
+}
+
+i64 wrong_command(String word) {
+    jerr << "jex: unknown command \"" << word << "\"\n\n  jex " << word << "\n      ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    String near = nearest_word(word + "", jex_commands() + "");
+    if near.len > 0 { jerr << "\ndid you mean:  jex " << near << "\n"; }
+    jerr << "\ncommands: " << jex_commands() << "\nsee: jex help\n";
+    return 2;
+}
+
 i64 main() {
     String[] a = Env::args();
     if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "jex " << jex_version() << "\n"; return 0; }
+    if a.len >= 3 && a[1] == "help" {
+        if help_page(a[2] + "") { return 0; }
+        jerr << "jex: no help page \"" << a[2] << "\"\npages: " << jex_commands() << "\nsee: jex help\n";
+        return 2;
+    }
+    if a.len >= 3 && (a[2] == "--help" || a[2] == "-h") {
+        String hc = a[1] + "";
+        if help_page(hc) { return 0; }
+    }
     if a.len < 2 || a[1] == "-h" || a[1] == "--help" || a[1] == "help" { return usage(); }
     if a[1] == "lib" || a[1] == "libs" {
         if a.len >= 3 && a[2] == "update" { return lib_update(); }
@@ -100,6 +177,5 @@ i64 main() {
         return u.take();
     }
     if a[1] == "doctor" { return doctor(); }
-    jerr << "jex: unknown command " << a[1] << " (jex help)\n";
-    return 2;
+    return wrong_command(a[1] + "");
 }
