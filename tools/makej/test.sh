@@ -6,7 +6,16 @@ ROOT=$PWD
 ROOT=$PWD
 JCMP=${1:-jexcmp}
 sh ./build.sh
-sh dist/makej --help 2>&1 | grep -q "^examples:" || { echo "makej test: --help has examples"; exit 1; }
+sh dist/makej --help 2>&1 | grep -q "^EXAMPLES" || { echo "makej test: --help has examples"; exit 1; }
+# the standard of docs/CLI-STANDARD.md: help pages, a page for every command, the same page from COMMAND --help, a wrong word says which one and what was meant
+for c in build list clean install run test doc init kinds doctor apk pack linux dist targets; do
+    sh dist/makej help $c > "${TMPDIR:-/tmp}/mkh1.txt" 2>&1 || { echo "makej test: help $c does not exit 0"; exit 1; }
+    sh dist/makej $c --help > "${TMPDIR:-/tmp}/mkh2.txt" 2>&1 || { echo "makej test: $c --help does not exit 0"; exit 1; }
+    cmp -s "${TMPDIR:-/tmp}/mkh1.txt" "${TMPDIR:-/tmp}/mkh2.txt" || { echo "makej test: help $c differs from $c --help"; exit 1; }
+    grep -q "^USAGE" "${TMPDIR:-/tmp}/mkh1.txt" || { echo "makej test: the page of $c has no USAGE"; exit 1; }
+done
+sh dist/makej help nosuch >/dev/null 2>&1 && { echo "makej test: help nosuch must exit 2"; exit 1; }
+[ "$(sh dist/makej help nosuch >/dev/null 2>&1; echo $?)" = 2 ] || { echo "makej test: help nosuch must exit 2"; exit 1; }
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 cp -r example/. "$T/"
 sleep 1.1                                   # a build in the same second as the copy would count as older than its source
@@ -19,6 +28,12 @@ sleep 1.1
 out=$("$MKJ" -v 2>&1); echo "$out" | grep "up to date" >/dev/null || { echo "up to date: $out"; exit 1; }
 out=$("$MKJ" -j 4 2>&1); echo "$out" | grep "done" >/dev/null || { echo "jobs: $out"; exit 1; }
 if "$OLDPWD/dist/makej" nosuch 2>/dev/null; then echo "bad target"; exit 1; fi
+wm=$("$MKJ" lsit 2>&1 || true)
+[ "$(echo "$wm" | sed -n 1p)" = 'makej: unknown command or target "lsit"' ] || { echo "wrong word: first line: $wm"; exit 1; }
+echo "$wm" | grep -q '\^\^\^\^' || { echo "wrong word: no marks: $wm"; exit 1; }
+echo "$wm" | grep -q 'did you mean:  makej list' || { echo "wrong word: no near word: $wm"; exit 1; }
+wrc=0; "$MKJ" lsit >/dev/null 2>&1 || wrc=$?; [ $wrc = 2 ] || { echo "wrong word: exit code must be 2"; exit 1; }
+wf=$("$MKJ" -x 2>&1 || true); echo "$wf" | grep -q 'unknown flag "-x"' || { echo "wrong flag: $wf"; exit 1; }
 MK="$ROOT/dist/makej"
 mkdir "$T/ai" && cd "$T/ai"
 "$MK" init -ai >/dev/null || { echo "init -ai"; exit 1; }

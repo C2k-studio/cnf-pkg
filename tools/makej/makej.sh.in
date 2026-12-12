@@ -4,15 +4,110 @@
 # This file is the whole tool: the library of makej is inside it and is written to a cache folder at the first run.
 MAKEJ_VERSION=@VERSION@
 case "${1:-}" in --version|-version) echo "makej $MAKEJ_VERSION"; exit 0 ;; esac
-case "${1:-}" in -h|--help|help)
-    echo "makej: a build tool for J2K projects (the build file is the file makej in the folder)"
-    echo "  makej [target] [-v] [-n] [-j N]     build (-n: only show, -v: say more, -j: many jobs; -j alone = all cores)"
-    echo "  makej list | clean | install FOLDER | run | test | doc [LIBRARY]"
-    echo "  makej init                                    at a terminal: asks what you want to make;  makej kinds  lists the kinds"
-    echo "  makej init [-pro NAME | -tool NAME | -lib NAME | -game | -apk | -ai]     start a project (-apk: an Android app, -tool: a program for ex install);   makej apk | pack | dist | targets   (for games)"
-    echo "  makej --version"
-    echo "examples:  makej init    (a new project)     makej     (build)     makej run     makej -j     (all cores)     makej clean"
-    exit 0 ;;
+# the help pages (docs/CLI-STANDARD.md): makej help, makej help COMMAND, makej COMMAND --help
+makej_page() {
+    case "$1" in
+    "")
+        echo "makej: a build tool for J2K projects (the build file is the file makej in the folder)"
+        echo
+        echo "USAGE"
+        echo "  makej [TARGET] [flags]            build"
+        echo "  makej COMMAND [arguments] [flags]"
+        echo
+        echo "COMMANDS"
+        echo "  list       the targets of the build file"
+        echo "  clean      remove the folder of the results"
+        echo "  install    build, then copy the results to a folder"
+        echo "  run        build and run the program"
+        echo "  test       run the tests of the project"
+        echo "  doc        the documents of a library"
+        echo "  init       start a project (asks, or -pro -tool -lib -game -apk -ai)"
+        echo "  kinds      the kinds of project init can make"
+        echo "  doctor     what is installed and what is missing"
+        echo "  apk pack linux dist targets    make a package for a system"
+        echo
+        echo "FLAGS"
+        echo "  -v         say more          -n    only show what would be done"
+        echo "  -j [N]     many jobs (no N: all cores)       --version   --help"
+        echo
+        echo "EXAMPLES"
+        echo "  makej init        makej        makej run        makej -j        makej help init"
+        echo
+        echo "Learn more:  makej help COMMAND" ;;
+    build|"")
+        echo "USAGE   makej [TARGET] [-v] [-n] [-j [N]]"
+        echo
+        echo "Builds the targets of the build file (all, or TARGET and what it needs). A target is built again only when a source is newer."
+        echo
+        echo "FLAGS   -v say more   -n only show   -j [N] many jobs (-j alone: all cores)"
+        echo "EXAMPLES   makej      makej app -v      makej -n      makej -j 4" ;;
+    list)
+        echo "USAGE   makej list"
+        echo
+        echo "Prints the targets, their kind, the main file and what they need."
+        echo "EXAMPLES   makej list" ;;
+    clean)
+        echo "USAGE   makej clean"
+        echo
+        echo "Removes the folder of the results (_out). The sources are not touched."
+        echo "EXAMPLES   makej clean" ;;
+    install)
+        echo "USAGE   makej install FOLDER"
+        echo
+        echo "Builds everything, then copies the results to FOLDER (made when it is not there)."
+        echo "EXAMPLES   makej install ~/bin" ;;
+    run)
+        echo "USAGE   makej run [TARGET] [-- arguments]"
+        echo
+        echo "Builds, then runs the program. The words after -- go to the program."
+        echo "EXAMPLES   makej run      makej run -- --help" ;;
+    test)
+        echo "USAGE   makej test"
+        echo
+        echo "Runs the test target of the build file (its run line)."
+        echo "EXAMPLES   makej test" ;;
+    doc)
+        echo "USAGE   makej doc [LIBRARY]"
+        echo
+        echo "Shows the document of a library (or the list of them)."
+        echo "EXAMPLES   makej doc      makej doc canvas2d" ;;
+    init)
+        echo "USAGE   makej init [-pro NAME | -tool NAME | -lib NAME | -game | -apk | -ai]"
+        echo
+        echo "Starts a project in this folder. At a terminal, without a flag, it asks what you want to make."
+        echo "FLAGS   -pro NAME a program   -tool NAME a tool for ex-pkg   -lib NAME a library   -game a game   -apk an Android app   -ai an assistant"
+        echo "EXAMPLES   makej init      makej init -tool hello" ;;
+    kinds)
+        echo "USAGE   makej kinds"
+        echo
+        echo "Lists the kinds of project that  makej init  can make."
+        echo "EXAMPLES   makej kinds" ;;
+    doctor)
+        echo "USAGE   makej doctor"
+        echo
+        echo "Says what makej needs (the compiler, ex, unzip, tar, the Android tools, the libraries), what is there and the command that installs what is missing."
+        echo "Exit code 0: everything is there, 1: something is missing."
+        echo "EXAMPLES   makej doctor" ;;
+    apk|pack|linux|dist|targets)
+        echo "USAGE   makej $1 [TARGET]"
+        echo
+        echo "Makes the package of the target for a system: apk (an Android app), pack (a zip with the files), linux (a folder for Linux), dist (the files of a release), targets (lists the systems)."
+        echo "EXAMPLES   makej $1" ;;
+    *) return 1 ;;
+    esac
+}
+case "${1:-}" in
+-h|--help) makej_page ""; exit 0 ;;
+help)
+    if [ -z "${2:-}" ]; then makej_page ""; exit 0; fi
+    if makej_page "$2"; then exit 0; fi
+    echo "makej: no help page \"$2\"" >&2
+    echo "pages: build list clean install run test doc init kinds doctor apk pack linux dist targets" >&2
+    echo "see: makej help" >&2
+    exit 2 ;;
+esac
+case "${2:-}" in
+-h|--help) if makej_page "${1:-}" 2>/dev/null; then exit 0; fi ;;
 esac
 # the compiler: jexcmp (an old install may have it under its old name only)
 CMP=jexcmp

@@ -63,6 +63,50 @@ struct Build {
         if b.jobs < 1 { b.jobs = 1; }
         return b;
     }
+    // the number of changes (add, drop, change, swap) that make a into b; 99 when a word is longer than 40 letters
+    static i64 typo_cost(String a, String b) {
+        i64 d[1681];
+        i64 n = a.len; i64 m = b.len;
+        if n > 40 || m > 40 { return 99; }
+        for i = 0 < n + 1; i++ { d[i * 41] = i; }
+        for j = 0 < m + 1; j++ { d[j] = j; }
+        for i = 1 < n + 1; i++ {
+            for j = 1 < m + 1; j++ {
+                i64 sub = 1; if a[i - 1] == b[j - 1] { sub = 0; }
+                i64 v = d[(i - 1) * 41 + j - 1] + sub;
+                i64 u = d[(i - 1) * 41 + j] + 1; if u < v { v = u; }
+                i64 l = d[i * 41 + j - 1] + 1; if l < v { v = l; }
+                if i > 1 && j > 1 {
+                    if a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] { i64 tr = d[(i - 2) * 41 + j - 2] + 1; if tr < v { v = tr; } }
+                }
+                d[i * 41 + j] = v;
+            }
+        }
+        return d[n * 41 + m];
+    }
+    // words: separated by one space; the one nearest to w (at most 2 letters away, 1 for a word of up to 3 letters), "" when none
+    static String nearest(String w, String words) {
+        String best = "";
+        i64 cost = 99;
+        String one = "";
+        for i = 0 < words.len + 1; i++ {
+            bool end = i == words.len;
+            if !end { end = words[i] == ' '; }
+            if end {
+                if one.len > 0 {
+                    i64 c = Build::typo_cost(w + "", one + "");
+                    bool starts = false;
+                    if w.len >= 2 { starts = one.starts_with(w + ""); }
+                    if starts { c = 1; }
+                    if c < cost { cost = c; best = one + ""; }
+                }
+                one = "";
+            } else { one = one + words[i]; }
+        }
+        i64 most = 2; if w.len <= 3 { most = 1; }
+        if cost > most { return ""; }
+        return best;
+    }
     // the compiler: jexcmp, or jcmp (its old name) when only that one is on the PATH
     static String compiler() {
         switch Env::get("PATH") {
@@ -371,12 +415,32 @@ struct Build {
         return cmd;
     }
     // mark a target and what it needs as wanted
+    // a word that is not a command and not a target: say what is wrong, mark it, and give the word that was meant (the standard of docs/CLI-STANDARD.md)
+    void wrong_word(self, String name) {
+        String targets = "";
+        for k in 0..self.names.len { if k > 0 { targets = targets + " "; } targets = targets + self.names[k]; }
+        String commands = "list clean install run test doc init kinds doctor apk pack linux dist targets help";
+        bool isflag = name.starts_with("-");
+        if isflag { jerr << "makej: unknown flag \"" << name << "\"\n"; }
+        else { jerr << "makej: unknown command or target \"" << name << "\"\n"; }
+        jerr << "\n  makej " << name << "\n        ";
+        for k in 0..name.len { jerr << "^"; }
+        jerr << "\n";
+        String near = "";
+        if isflag { near = Build::nearest(name, "-v -n -j --version --help"); }
+        else { near = Build::nearest(name, commands + " " + targets); }
+        if near.len > 0 { jerr << "\ndid you mean:  makej " << near << "\n"; }
+        if isflag { jerr << "\nflags: -v -n -j N --version --help\n"; }
+        else {
+            jerr << "\ncommands: " << commands << "\n";
+            if targets.len > 0 { jerr << "targets:  " << targets << "\n"; } else { jerr << "targets:  (none: the build file has no target)\n"; }
+        }
+        jerr << "see: makej help\n";
+    }
     void want_it(self, String name, i64^ wanted) {
         i64 i = self.find(name);
         if i < 0 {
-            jerr << "makej: there is no target '" << name << "'. The targets: ";
-            for k in 0..self.names.len { jerr << self.names[k] << " "; }
-            jerr << "(makej list shows them)\n";
+            self.wrong_word(name);
             wanted[self.names.len] = 1;
             return;
         }
