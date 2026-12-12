@@ -258,7 +258,7 @@ echo "shell test (step 18): ok"
 T19=$(mktemp -d)
 R19=$(cd "$T19" && "$SH" -c 'ech hi; jfile2; zzzzzzzz; cam' 2>&1) || true
 case "$R19" in *"ech: command not found  (did you mean echo?)"*) ;; *) echo "shell test (step 19): did you mean: $R19"; exit 1 ;; esac
-case "$R19" in *"cam: command not found  (a tool of Jaric: ex install cam)"*) ;; *) echo "shell test (step 19): a tool that is not installed: $R19"; exit 1 ;; esac
+case "$R19" in *"cam: command not found  (not installed: ex install cam)"*) ;; *) echo "shell test (step 19): a tool that is not installed: $R19"; exit 1 ;; esac
 case "$R19" in *"zzzzzzzz: command not found"*"did you mean"*) echo "shell test (step 19): no guess for nonsense: $R19"; exit 1 ;; esac
 rm -rf "$T19"
 echo "shell test (step 19): ok"

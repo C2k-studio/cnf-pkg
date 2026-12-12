@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+* **Changed:** the hint for a tool that is not installed says `(not installed: ex install cam)`; it no longer speaks of Jaric.
+
 ## 0.16.12 (2026-12-12)
 * **Fixed:** the grey suggestion (ghost text) is marked for the app (`OSC 7777 ; ghost`): the app draws it but does not copy it with the text of the screen (an older app ignores the mark).
 * **Fixed:** pressing Enter left the grey suggestion on the screen (it looked like typed text: `mkdir -p kernel` repeated in grey after each Enter); Enter now erases it.

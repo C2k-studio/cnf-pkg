@@ -1815,7 +1815,7 @@ String tool_names() {
     return "ex jurl makej jx86 jsh fd exai rg jbox jpty fcode ascode jex jene apkj zipj tarj authj jrawser exlink cam mujic jvp4 yt-dlp jash xtorch jgit drive calc cal wget unzip tar netscan jexcmp top nc hash dig drago multi alarm xxd column split bc du simucli simu86 mipo image todo watch less at view mixsf denoise note vaken airc airn files qrcode";
 }
 
-// "  (did you mean git?)" for a command that is not there: a tool of Jaric that is not installed (exact name: how to install it), else the nearest name
+// "  (did you mean git?)" for a command that is not there: a tool that is not installed (exact name: how to install it), else the nearest name
 // of the commands or of the tools (one change for a short name, two for a long one)
 String typo_hint(String name) {
     if name.len < 2 || name.len > 30 { return ""; }
@@ -1824,7 +1824,7 @@ String typo_hint(String name) {
     }
     String tools = tool_names();
     String[] tl = tools.split(" ");
-    for i in 0..tl.len { if tl[i] == name { return "  (a tool of Jaric: ex install " + tl[i] + ")"; } }
+    for i in 0..tl.len { if tl[i] == name { return "  (not installed: ex install " + tl[i] + ")"; } }
     i64 limit = 1;
     if name.len >= 5 { limit = 2; }
     i64 best = 100;
