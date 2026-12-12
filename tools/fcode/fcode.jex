@@ -377,6 +377,45 @@ i64 ex_mode(String[] a) {
     return 0;
 }
 
+// ---- the standard of docs/CLI-STANDARD.md: a wrong flag marked with the word that was meant
+i64 fc_typo_cost(String a, String b) {
+    i64 d[1681];
+    i64 n = a.len; i64 m = b.len;
+    if n > 40 || m > 40 { return 99; }
+    for i = 0 < n + 1; i++ { d[i * 41] = i; }
+    for j = 0 < m + 1; j++ { d[j] = j; }
+    for i = 1 < n + 1; i++ {
+        for j = 1 < m + 1; j++ {
+            i64 sub = 1; if a[i - 1] == b[j - 1] { sub = 0; }
+            i64 v = d[(i - 1) * 41 + j - 1] + sub;
+            i64 u = d[(i - 1) * 41 + j] + 1; if u < v { v = u; }
+            i64 l = d[i * 41 + j - 1] + 1; if l < v { v = l; }
+            if i > 1 && j > 1 {
+                if a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] { i64 tr = d[(i - 2) * 41 + j - 2] + 1; if tr < v { v = tr; } }
+            }
+            d[i * 41 + j] = v;
+        }
+    }
+    return d[n * 41 + m];
+}
+
+i64 fc_wrong_flag(String word) {
+    String flags = "-ex --help -h --version -V";
+    jerr << "fcode: unknown flag \"" << word << "\"\n\n  fcode " << word << "\n        ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    String near = "";
+    i64 best = 3;
+    String[] fl = flags.split(" ");
+    for k in 0..fl.len {
+        i64 c = fc_typo_cost(word + "", fl[k] + "");
+        if c < best { best = c; near = fl[k] + ""; }
+    }
+    if near.len > 0 { jerr << "\ndid you mean:  fcode " << near << "\n"; }
+    jerr << "\nflags: " << flags << "\nsee: fcode --help\n";
+    return 2;
+}
+
 i64 main() {
     String[] a = Env::args();
     if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "fcode 0.9.10\n"; return 0; }
@@ -389,6 +428,7 @@ i64 main() {
     if a.len > 2 && a[1] == "--example" { jout << example_text(number_of(a[2], 0)); return 0; }          // the text of an example (the tests compile them)
     if a.len > 1 && a[1] == "-ex" { return ex_mode(a); }
     if a.len < 2 { jerr << "usage: fcode FILE...   |   fcode -ex [NAME]\n"; return 2; }
+    if a[1].len > 1 && a[1][0] == '-' { return fc_wrong_flag(a[1] + ""); }
     for k in 1..a.len {
         String no = refuse(a[k]);
         if no.len > 0 { jerr << "fcode: " << a[k] << ": " << no << "\n"; return 1; }

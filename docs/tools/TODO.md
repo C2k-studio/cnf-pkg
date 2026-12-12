@@ -21,7 +21,6 @@ The others still have the old help and the old message for a wrong word. For eac
 - drago
 - du
 - exai
-- fcode
 - fd
 - files
 - hash

@@ -363,4 +363,8 @@ grep -aq 'symbol:' "$D34/fs" && grep -aq 'line 9' "$D34/fs" || { echo "fcode tes
 rm -rf "$D34"
 python3 "$HERE/cursor_test.py" "$HERE/_out/fcode" >/dev/null || { echo "fcode test: the cursor (cursor_test.py): wide letters, Thai marks, tabs"; exit 1; }
 python3 "$HERE/scroll_test.py" "$HERE/_out/fcode" >/dev/null || { echo "fcode test: the view (scroll_test.py): the edge, PageDown, the swipe, the column of Up / Down"; exit 1; }
+# docs/CLI-STANDARD.md: a wrong flag is marked with the word that was meant (exit 2)
+rc=0; got=$("$HERE/_out/fcode" --hlep </dev/null 2>&1) || rc=$?
+[ "$rc" = 2 ] || { echo "fcode test: a wrong flag must exit 2 (got $rc)"; exit 1; }
+case "$got" in *'unknown flag "--hlep"'*'^^^^^^'*'did you mean:  fcode --help'*) ;; *) echo "fcode test: the message of a wrong flag: $got"; exit 1 ;; esac
 echo "fcode test: 0.9.5 ok"

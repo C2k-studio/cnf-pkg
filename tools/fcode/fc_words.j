@@ -3,4 +3,4 @@
 String fc_words_kw() { return "pool if else while for in return break continue switch case default struct enum class itf using module import defer try catch throw new delete true false null sizeof export operator loop local fn fnv fnf fnd move view xor shl shr self test naked frame interrupt align abi device register clobber raw asm reg goto"; }
 String fc_words_ty() { return "int i64 i32 i16 i8 u8 u16 u32 u64 double float flt f32 f64 bool char void str String f32x4 f64x2 i32x4 i64x2 i8x16 vec2 vec3 vec4 mat3 mat4"; }
 String fc_words_fn() { return "jout jin jerr nl stg arr alloc free Mem Fs Dir Env Sys Reg Syscall Bit Cpu Atomic Cache Pool"; }
-String fc_words_drt() { return "#import #if #reserve #multithread #target #start #define #!library #!nostd"; }
+String fc_words_drt() { return "#import #if #reserve #multitask #multithread #target #start #define #!library #!nostd"; }
