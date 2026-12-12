@@ -127,4 +127,18 @@ export AUTHJ_DIR="$SY/e2"; "$A" passwd > /dev/null; "$A" import "$SY/x.vault" > 
 "$A" list | grep -q "^keep" || fail "the account was imported"
 out=$("$A" import "$SY/x.vault") ; echo "$out" | grep -q "nothing new" || fail "the second import adds nothing: $out"
 rc=0; AUTHJ_PASS=wrong "$A" import "$SY/x.vault" >/dev/null 2>&1 || rc=$?; [ $rc = 1 ] || fail "a wrong passphrase for the import ($rc)"
+# docs/CLI-STANDARD.md: a page for every command, a word that is no command and no account is marked with the word that was meant (exit 2)
+PG=$(mktemp -d)
+for c in add add-uri code list remove now scan passwd export import sync; do
+    "$A" help $c > "$PG/h1.txt" 2>&1 || fail "help $c does not exit 0"
+    "$A" $c --help > "$PG/h2.txt" 2>&1 || fail "$c --help does not exit 0"
+    cmp -s "$PG/h1.txt" "$PG/h2.txt" || fail "help $c differs from $c --help"
+    grep -q "^USAGE" "$PG/h1.txt" || fail "the page of $c has no USAGE"
+done
+rm -rf "$PG"
+rc=0; got=$("$A" lsit 2>&1) || rc=$?
+[ "$rc" = 2 ] || fail "a word that is no command and no account must exit 2 (got $rc)"
+case "$got" in *'"lsit" is not a command'*'^^^^'*'did you mean:  authj list'*) ;; *) fail "the message of a wrong word: $got" ;; esac
+rc=0; "$A" help nosuch >/dev/null 2>&1 || rc=$?
+[ "$rc" = 2 ] || fail "help of a page that does not exist must exit 2"
 echo "authj tests passed"

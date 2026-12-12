@@ -577,9 +577,92 @@ void usage() {
     jout << "the accounts are in ~/.authj/vault (AUTHJ_DIR changes the folder, AUTHJ_PASS gives the passphrase)\n";
 }
 
+// ---- the standard of docs/CLI-STANDARD.md: pages, a wrong word marked with the word that was meant
+i64 typo_cost(String a, String b) {
+    i64 d[1681];
+    i64 n = a.len; i64 m = b.len;
+    if n > 40 || m > 40 { return 99; }
+    for i = 0 < n + 1; i++ { d[i * 41] = i; }
+    for j = 0 < m + 1; j++ { d[j] = j; }
+    for i = 1 < n + 1; i++ {
+        for j = 1 < m + 1; j++ {
+            i64 sub = 1; if a[i - 1] == b[j - 1] { sub = 0; }
+            i64 v = d[(i - 1) * 41 + j - 1] + sub;
+            i64 u = d[(i - 1) * 41 + j] + 1; if u < v { v = u; }
+            i64 l = d[i * 41 + j - 1] + 1; if l < v { v = l; }
+            if i > 1 && j > 1 {
+                if a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] { i64 tr = d[(i - 2) * 41 + j - 2] + 1; if tr < v { v = tr; } }
+            }
+            d[i * 41 + j] = v;
+        }
+    }
+    return d[n * 41 + m];
+}
+
+String nearest_word(String w, String words) {
+    String best = "";
+    i64 cost = 99;
+    String one = "";
+    for i = 0 < words.len + 1; i++ {
+        bool end = i == words.len;
+        if !end { end = words[i] == ' '; }
+        if end {
+            if one.len > 0 {
+                i64 c = typo_cost(w + "", one + "");
+                bool starts = false;
+                if w.len >= 2 { starts = one.starts_with(w + ""); }
+                if starts { c = 1; }
+                if c < cost { cost = c; best = one + ""; }
+            }
+            one = "";
+        } else { one = one + words[i]; }
+    }
+    i64 most = 2; if w.len <= 3 { most = 1; }
+    if cost > most { return ""; }
+    return best;
+}
+
+String authj_commands() { return "add add-uri code list remove now scan passwd export import sync help"; }
+
+bool help_page(String c) {
+    if c == "add" { jout << "USAGE   authj add NAME SECRET [--digits 6] [--period 30] [--algo sha1|sha256|sha512]\n\nKeeps an account (the secret is base32 text, like the one a site shows next to its QR code) and shows its code.\nEXAMPLES   authj add github JBSWY3DPEHPK3PXP\n"; return true; }
+    if c == "add-uri" { jout << "USAGE   authj add-uri 'otpauth://totp/...'\n\nKeeps the account that an otpauth address holds.\nEXAMPLES   authj add-uri 'otpauth://totp/me?secret=JBSWY3DPEHPK3PXP'\n"; return true; }
+    if c == "code" { jout << "USAGE   authj code [NAME] [--raw]\n\nShows the code of an account (all of them without a name; part of a name is enough). --raw: only the digits, for scripts. AUTHJ_PASS opens a locked vault without asking.\nEXAMPLES   authj code github      authj code --raw github\n"; return true; }
+    if c == "list" { jout << "USAGE   authj list\n\nThe accounts that are kept (no secret is shown).\nEXAMPLES   authj list\n"; return true; }
+    if c == "remove" { jout << "USAGE   authj remove NAME\n\nForgets an account.\nEXAMPLES   authj remove github\n"; return true; }
+    if c == "now" { jout << "USAGE   authj now SECRET\n\nA code for a secret without keeping the secret.\nEXAMPLES   authj now JBSWY3DPEHPK3PXP\n"; return true; }
+    if c == "scan" { jout << "USAGE   authj scan PICTURE\n\nReads the QR code in a PNG or JPEG picture and keeps the account.\nEXAMPLES   authj scan qr.png\n"; return true; }
+    if c == "passwd" { jout << "USAGE   authj passwd\n\nSets, changes or removes the passphrase of the vault (empty = no lock).\nEXAMPLES   authj passwd\n"; return true; }
+    if c == "export" { jout << "USAGE   authj export FILE\n\nWrites the locked vault to a file (send it with  ex share FILE ). The vault must have a passphrase.\nEXAMPLES   authj export backup.vault\n"; return true; }
+    if c == "import" { jout << "USAGE   authj import FILE\n\nReads a locked vault file and joins its accounts to yours.\nEXAMPLES   authj import backup.vault\n"; return true; }
+    if c == "sync" { jout << "USAGE   authj sync setup github USER/REPO | authj sync | authj sync off\n\nA locked copy in a PRIVATE repository of GitHub (a token is asked once); sync brings in what is there and sends what is only here.\nEXAMPLES   authj sync setup github me/vault      authj sync\n"; return true; }
+    return false;
+}
+
+i64 wrong_word(String word, String accounts) {
+    jerr << "authj: \"" << word << "\" is not a command and not the name of an account\n\n  authj " << word << "\n        ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    String near = nearest_word(word + "", authj_commands() + " " + accounts);
+    if near.len > 0 { jerr << "\ndid you mean:  authj " << near << "\n"; }
+    jerr << "\ncommands: " << authj_commands() << "\n";
+    if accounts.len > 0 { jerr << "accounts: " << accounts << "\n"; }
+    jerr << "see: authj help\n";
+    return 2;
+}
+
 i64 main() {
     String[] a = Env::args();
     if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "authj 0.4.1\n"; return 0; }
+    if a.len >= 3 && a[1] == "help" {
+        if help_page(a[2] + "") { return 0; }
+        jerr << "authj: no help page \"" << a[2] << "\"\npages: " << authj_commands() << "\nsee: authj help\n";
+        return 2;
+    }
+    if a.len >= 3 && (a[2] == "--help" || a[2] == "-h") {
+        String hc = a[1] + "";
+        if help_page(hc) { return 0; }
+    }
     if a.len < 2 || a[1] == "help" || a[1] == "--help" || a[1] == "-h" { usage(); return 0; }
     String cmd = a[1];
     g_pass = "";
@@ -588,7 +671,7 @@ i64 main() {
     Option<String> forced = Env::get("AUTHJ_NOW");                  // a fixed time (for tests)
     if forced.is_some() { String fs = forced.unwrap(); now_s = fs.to_int(); }
     if cmd == "now" {
-        if a.len < 3 { usage(); return 1; }
+        if a.len < 3 { usage(); return 2; }
         String key = base32_decode(a[2]);
         if key.len == 0 { jerr << "authj: the secret is not base32 text\n"; return 1; }
         Account ac;
@@ -597,7 +680,7 @@ i64 main() {
         return 0;
     }
     if cmd == "scan" {
-        if a.len < 3 { usage(); return 1; }
+        if a.len < 3 { usage(); return 2; }
         Result<String, Error> rd = Fs::read_bytes(a[2]);
         if rd.is_err() { jerr << "authj: cannot read " << a[2] << "\n"; return 1; }
         String bytes = rd.take();
@@ -639,18 +722,23 @@ i64 main() {
             if !exact && nl.contains(wl) { hit = true; }
             if hit { show(accts[i], now_s); any = true; }
         }
-        if !any { jerr << "authj: no account named " << want << " (authj list)\n"; return 1; }
+        if !any {
+            if cmd == "code" { jerr << "authj: no account named " << want << " (authj list)\n"; return 1; }
+            String names = "";
+            for i in 0..accts.len { if i > 0 { names = names + " "; } names = names + accts[i].name; }
+            return wrong_word(want + "", names);
+        }
         return 0;
     }
     if cmd == "add" || cmd == "add-uri" {
         Account ac;
         ac.digits = 6; ac.period = 30; ac.algo = "sha1";
         if cmd == "add" {
-            if a.len < 4 { usage(); return 1; }
+            if a.len < 4 { usage(); return 2; }
             ac.name = a[2] + ""; ac.secret = a[3].upper();
             ac.digits = opt_int(a, "--digits", 6); ac.period = opt_int(a, "--period", 30); ac.algo = opt(a, "--algo", "sha1");
         } else {
-            if a.len < 3 { usage(); return 1; }
+            if a.len < 3 { usage(); return 2; }
             String u = a[2] + "";
             i64 q = u.find("?");
             String path = u; String query = "";
@@ -684,7 +772,7 @@ i64 main() {
         return 0;
     }
     if cmd == "remove" {
-        if a.len < 3 { usage(); return 1; }
+        if a.len < 3 { usage(); return 2; }
         Account[] out = arr(4);
         bool found = false;
         for i in 0..accts.len { if accts[i].name == a[2] { found = true; } else { out.push(accts[i]); } }
