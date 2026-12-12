@@ -1,7 +1,7 @@
 // drive: the drives of Jaric (f:/ 0:/ r:/ and the ones you make). The list is kept in ~/.jsh_drives, the file that jsh reads.
 #import <stdlib>
 
-String drive_version() { return "0.4.1"; }
+String drive_version() { return "0.4.2"; }
 
 String env_or(String name, String fallback) {
     switch Env::get(name) {

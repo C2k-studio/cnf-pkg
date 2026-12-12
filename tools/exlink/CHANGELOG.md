@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 (2026-12-13)
 * **Added: help like `gh`**: `exlink help`, `exlink help COMMAND` and `exlink COMMAND --help` (the old flags -viw -snd ... give the same page); a wrong command is marked and the word that was meant is named, exit 2.
 * **Changed:** the message when the app does not answer no longer speaks of Jaric.
 

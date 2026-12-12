@@ -653,7 +653,7 @@ i64 wrong_word(String word, String accounts) {
 
 i64 main() {
     String[] a = Env::args();
-    if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "authj 0.4.1\n"; return 0; }
+    if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "authj 0.4.2\n"; return 0; }
     if a.len >= 3 && a[1] == "help" {
         if help_page(a[2] + "") { return 0; }
         jerr << "authj: no help page \"" << a[2] << "\"\npages: " << authj_commands() << "\nsee: authj help\n";

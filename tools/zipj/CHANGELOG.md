@@ -1,5 +1,8 @@
 # zipj changelog
 
+## 0.1.4 (2026-12-13)
+* **Added:** a wrong option or command is marked with `^`, the word that was meant is named and the valid words are listed (exit 2); help pages where the tool has commands (docs/CLI-STANDARD.md).
+
 ## 0.1.3
 * **Changed:** the keyboard key by key (raw mode) is `Term::raw_on` / `raw_keys` / `raw_full` / `raw_off` of the library, not a copy of the termios code.
 * **Changed:** system calls are made by name (`Sys::tty_get`, `Sys::read_at` ...) instead of by number.

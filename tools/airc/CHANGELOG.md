@@ -1,5 +1,8 @@
 # airc changelog
 
+## 0.2.2 (2026-12-13)
+* **Added:** a wrong option or command is marked with `^`, the word that was meant is named and the valid words are listed (exit 2); help pages where the tool has commands (docs/CLI-STANDARD.md).
+
 ## 0.2.1
 * **Changed:** system calls are made by name (`Sys::tty_get`, `Sys::read_at` ...) instead of by number.
 

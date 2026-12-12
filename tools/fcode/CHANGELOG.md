@@ -93,7 +93,7 @@
 ## 0.1.0
 * First release: edit, save, select (Shift + arrows), copy / cut / paste (also to the clipboard of the Jaric app), find, go to a line, colours for J2K, auto indent.
 
-## Unreleased
+## 0.9.11 (2026-12-13)
 * Extensions that you write: `~/.config/coderin/extensions/NAME/{snippets,words,commands}` and `DIR/coderin-extensions/NAME/` on the PATH; command bar `run NAME`, `extensions`.
 * The j2k extension shows the errors of the compiler: after a save the lines with an error are marked, `next` / `check` in the command bar.
 * A list of words under the cursor while typing (Down / Up / Tab / Enter / Esc), like VS Code.

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.16.13 (2026-12-13)
 * **Added:** `jsh help` (the same page as `--help`, on the standard output, exit 0; a file that is called help is still run); a wrong flag (`jsh --verison`) is marked, the word that was meant is named, the flags are listed, exit 2 (docs/CLI-STANDARD.md).
 
 ## Unreleased

@@ -65,7 +65,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.5.1"; }
+String version() { return "0.5.2"; }
 
 void help() {
     jout << "netscan: which TCP ports answer on a host\n\n";

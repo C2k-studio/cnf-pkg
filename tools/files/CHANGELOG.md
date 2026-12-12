@@ -1,5 +1,8 @@
 # files changelog
 
+## 0.1.1 (2026-12-13)
+* **Added:** a wrong option or command is marked with `^`, the word that was meant is named and the valid words are listed (exit 2); help pages where the tool has commands (docs/CLI-STANDARD.md).
+
 ## 0.1.0
 * **New tool:** a few things cp/mv/rm (in jsh) do not.
   * `files ls` / `files du` — a listing with human-readable sizes (folders too, added up).

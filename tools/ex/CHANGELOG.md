@@ -1,5 +1,8 @@
 # ex changelog
 
+## 0.16.13 (2026-12-13)
+* **Added:** a wrong option or command is marked with `^`, the word that was meant is named and the valid words are listed (exit 2); help pages where the tool has commands (docs/CLI-STANDARD.md).
+
 ## 0.16.12 (2026-12-09)
 * **Fixed:** `ex install NAME` asked `install NAME? [y/n]` before it knew that NAME exists. It now looks the name up first (the list of tools, then the packages): a name that is neither is told at once (`ex: there is no tool or package 'NAME'; did you mean ...`) and nobody is asked; with several names the known ones are asked about and the unknown ones are told. Test with a pty.
 

@@ -66,7 +66,7 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String version() { return "0.4.1"; }
+String version() { return "0.4.2"; }
 
 void help() {
     jout << "mipo: browse the web\n\n";

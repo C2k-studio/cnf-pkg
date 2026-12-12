@@ -78,7 +78,7 @@ i64 wr(i64 fd, char^ buf, i64 n) {
 
 i64 main() {
     String[] a = Env::args();
-    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "jpty 0.1.4\n"; return 0; }
+    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "jpty 0.1.5\n"; return 0; }
     if a.len > 1 && a[1] == "--help" { jout << "jpty: run a program on a pseudo terminal.   jpty [-w COLUMNS] [-h ROWS] PROGRAM [arguments]\n"; return 0; }
     i64 cols = 80;
     i64 rows = 24;

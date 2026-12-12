@@ -63,7 +63,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.0"; }
+String version() { return "0.1.1"; }
 
 void help() {
     jout << "view: look at a file, whatever it is\n\n";

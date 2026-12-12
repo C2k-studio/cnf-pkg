@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.6 (2026-12-13)
 * **Added: help like `gh`**: `jex help COMMAND` and `jex COMMAND --help` give the page of every command; a wrong command is marked with `^`, the word that was meant is named and the commands are listed (exit 2).
 
 ## 0.2.5

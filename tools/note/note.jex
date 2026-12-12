@@ -63,7 +63,7 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.0"; }
+String version() { return "0.1.1"; }
 
 void help() {
     jout << "note: short notes\n\n";

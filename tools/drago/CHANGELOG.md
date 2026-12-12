@@ -1,5 +1,8 @@
 # drago changelog
 
+## 0.3.1 (2026-12-13)
+* **Added:** a wrong option or command is marked with `^`, the word that was meant is named and the valid words are listed (exit 2); help pages where the tool has commands (docs/CLI-STANDARD.md).
+
 ## 0.3.0
 * **Added:** `drago disasm FILE [--arch arm64] [-s AT] [-n N] [--addr ADDR] [--raw]` — the ARM64 (AArch64) instructions of a program, one a line (address, the machine word, the text): `.text` of an ELF by default, the first executable segment when a file has no section headers (jexcmp's own output), or `--raw` to read a flat file of instructions directly. Checked word for word against what `jexcmp -mc` itself says its own output is, on a real compiled program. x86-64 is the next step; SIMD and floating point instructions are not decoded yet (shown as `.word` — `jx86`, the engine this reads the same instruction set as, cannot run them either).
 

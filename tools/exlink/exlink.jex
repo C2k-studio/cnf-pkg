@@ -153,7 +153,7 @@ i64 wrong_word(String word) {
 
 i64 main() {
     String[] a = Env::args();
-    if a.len > 1 && (a[1] == "--version") { jout << "exlink 0.3.0\n"; return 0; }
+    if a.len > 1 && (a[1] == "--version") { jout << "exlink 0.3.1\n"; return 0; }
     if a.len < 2 { jerr << "exlink: needs a command\n\n"; help_page(""); return 2; }
     if a[1] == "--help" || a[1] == "-h" { help_page(""); return 0; }
     if a[1] == "help" {

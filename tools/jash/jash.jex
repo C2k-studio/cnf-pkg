@@ -71,7 +71,7 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String jash_version() { return "0.1.1"; }
+String jash_version() { return "0.1.2"; }
 
 i64 fail(String msg) {
     jerr << "jash: " << msg << "\n";

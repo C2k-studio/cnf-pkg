@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.3 (2026-12-13)
 * **Added:** a wrong flag (`ascode --mdoe read`) is marked with `^`, the word that was meant is named, the flags are listed, exit 2 (it used to become a part of the task); `ascode help` shows the help.
 
 ## 0.7.2

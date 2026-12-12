@@ -78,7 +78,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.3"; }
+String version() { return "0.1.4"; }
 
 void help() {
     jout << "multi: terminal sessions that stay alive\n\n";

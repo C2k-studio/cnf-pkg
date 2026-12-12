@@ -9,7 +9,7 @@
 #import <stdlib>
 #import <deflate>
 
-String jgit_version() { return "0.5.3"; }
+String jgit_version() { return "0.5.4"; }
 
 i64 fail(String msg) {
     jerr << "jgit: " << msg << "\n";

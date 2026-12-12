@@ -1,5 +1,8 @@
 # Changelog of redev
 
+## 0.1.2 (2026-12-13)
+* **Added:** a wrong option or command is marked with `^`, the word that was meant is named and the valid words are listed (exit 2); help pages where the tool has commands (docs/CLI-STANDARD.md).
+
 ## 0.1.1 (2026-12-09)
 * **Fixed:** the tests opened the issue form in the browser of the developer (an issue "Register: mytool" was made by it). `REDEV_NO_OPEN=1` stops redev from opening a page or a mail program (the tests set it); the README says so.
 

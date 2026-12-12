@@ -6,7 +6,7 @@
 //   ask [-n N] [-d DIR]... words of the question
 // It reads the .md, .txt and .jex files of the folders (two levels down): ASK_DIRS (a list with :), else the docs of Jcmp and Jcmp-libs in your home.
 
-String ask_version() { return "0.1.0"; }
+String ask_version() { return "0.1.1"; }
 
 Retrieve ask_r;
 

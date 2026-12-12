@@ -64,7 +64,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.0"; }
+String version() { return "0.1.1"; }
 
 void help() {
     jout << "mixsf: mix sounds (WAV files) into one sound\n\n";

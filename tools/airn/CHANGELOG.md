@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 (2026-12-13)
 * **Added: a wrong command** is marked with `^`, the word that was meant is named, the commands are listed, exit 2 (docs/CLI-STANDARD.md); `test_cli.sh`.
 
 ## 0.1.1

@@ -273,7 +273,7 @@ i64 do_zipj(String[] a) {
 
 i64 main() {
     String[] args = Env::args();
-    if args.len > 1 && args[1] == "--version" { jout << "zipj 0.1.3\n"; return 0; }
+    if args.len > 1 && args[1] == "--version" { jout << "zipj 0.1.4\n"; return 0; }
     if args.len >= 3 && args[1] == "help" {
         if help_page(args[2] + "") { return 0; }
         jerr << "zipj: no help page \"" << args[2] << "\"\npages: zipj unj\nsee: zipj help\n";

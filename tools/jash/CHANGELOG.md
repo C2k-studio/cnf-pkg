@@ -1,5 +1,8 @@
 # jash changelog
 
+## 0.1.2 (2026-12-13)
+* **Added:** a wrong option or command is marked with `^`, the word that was meant is named and the valid words are listed (exit 2); help pages where the tool has commands (docs/CLI-STANDARD.md).
+
 ## 0.1.1
 * **Changed:** `jash edit` opens `fcode` (it was `coderin`) when `EDITOR` is not set.
 * **Fixed:** none.

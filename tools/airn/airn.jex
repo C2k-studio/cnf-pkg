@@ -80,7 +80,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.1"; }
+String version() { return "0.1.2"; }
 
 void help() {
     jout << "airn: the work of the web (the browser is airn, the checks are airc)\n\n";
