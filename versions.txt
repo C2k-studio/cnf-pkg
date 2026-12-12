@@ -30,7 +30,7 @@ jash 0.1.2
 jbox 0.17.5
 jene 0.2.3
 jex 0.2.6
-jexcmp 1.2.49.0
+jexcmp 1.2.49.1
 jgit 0.5.4
 jpty 0.1.5
 jrawser 0.1.0
