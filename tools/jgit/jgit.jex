@@ -989,19 +989,109 @@ i64 do_diff() {
     return 0;
 }
 
+// ---- the standard of docs/CLI-STANDARD.md: help pages, a wrong word says what is wrong and which word was meant
+i64 typo_cost(String a, String b) {
+    i64 d[1681];
+    i64 n = a.len; i64 m = b.len;
+    if n > 40 || m > 40 { return 99; }
+    for i = 0 < n + 1; i++ { d[i * 41] = i; }
+    for j = 0 < m + 1; j++ { d[j] = j; }
+    for i = 1 < n + 1; i++ {
+        for j = 1 < m + 1; j++ {
+            i64 sub = 1; if a[i - 1] == b[j - 1] { sub = 0; }
+            i64 v = d[(i - 1) * 41 + j - 1] + sub;
+            i64 u = d[(i - 1) * 41 + j] + 1; if u < v { v = u; }
+            i64 l = d[i * 41 + j - 1] + 1; if l < v { v = l; }
+            if i > 1 && j > 1 {
+                if a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] { i64 tr = d[(i - 2) * 41 + j - 2] + 1; if tr < v { v = tr; } }
+            }
+            d[i * 41 + j] = v;
+        }
+    }
+    return d[n * 41 + m];
+}
+
+String nearest_word(String w, String words) {
+    String best = "";
+    i64 cost = 99;
+    String one = "";
+    for i = 0 < words.len + 1; i++ {
+        bool end = i == words.len;
+        if !end { end = words[i] == ' '; }
+        if end {
+            if one.len > 0 {
+                i64 c = typo_cost(w + "", one + "");
+                bool starts = false;
+                if w.len >= 2 { starts = one.starts_with(w + ""); }
+                if starts { c = 1; }
+                if c < cost { cost = c; best = one + ""; }
+            }
+            one = "";
+        } else { one = one + words[i]; }
+    }
+    i64 most = 2; if w.len <= 3 { most = 1; }
+    if cost > most { return ""; }
+    return best;
+}
+
+String jgit_commands() { return "login init clone token add commit status log diff cat branch switch remote fetch pull push help"; }
+
+// the page of one command: USAGE, what it does, an example (jgit help COMMAND, jgit COMMAND --help); false when there is no such command
+bool help_page(String c) {
+    if c == "login" { jout << "USAGE   jgit login\n\nSaves your name and token for the remote repositories.\nEXAMPLES   jgit login\n"; return true; }
+    if c == "init" { jout << "USAGE   jgit init [DIR]\n\nMakes a new repository here or in DIR.\nEXAMPLES   jgit init      jgit init myproject\n"; return true; }
+    if c == "clone" { jout << "USAGE   jgit clone URL [DIR]\n\nCopies a repository from the web.\nEXAMPLES   jgit clone https://github.com/user/repo\n"; return true; }
+    if c == "token" { jout << "USAGE   jgit token\n\nShows or changes the token that jgit uses for the remote.\nEXAMPLES   jgit token\n"; return true; }
+    if c == "add" { jout << "USAGE   jgit add PATH...\n\nTakes the files for the next commit (jgit add . takes everything, also what was removed).\nEXAMPLES   jgit add .      jgit add src/main.jex\n"; return true; }
+    if c == "commit" { jout << "USAGE   jgit commit -m \"what you did\"\n\nKeeps what was added, with a message.\nEXAMPLES   jgit commit -m \"first\"\n"; return true; }
+    if c == "status" { jout << "USAGE   jgit status\n\nShows what changed since the last commit.\nEXAMPLES   jgit status\n"; return true; }
+    if c == "log" { jout << "USAGE   jgit log [-n N]\n\nThe last commits, newest first.\nEXAMPLES   jgit log      jgit log -n 5\n"; return true; }
+    if c == "diff" { jout << "USAGE   jgit diff\n\nThe lines that changed since the last add, as plus and minus.\nEXAMPLES   jgit diff\n"; return true; }
+    if c == "cat" { jout << "USAGE   jgit cat [-r] HASH|HEAD|BRANCH\n\nShows an object, a commit or a branch.\nEXAMPLES   jgit cat HEAD\n"; return true; }
+    if c == "branch" { jout << "USAGE   jgit branch [NAME]\n\nWithout a name: the branches. With a name: a new branch.\nEXAMPLES   jgit branch      jgit branch fix\n"; return true; }
+    if c == "switch" { jout << "USAGE   jgit switch BRANCH\n\nGoes to a branch.\nEXAMPLES   jgit switch main\n"; return true; }
+    if c == "remote" { jout << "USAGE   jgit remote [add NAME URL]\n\nShows or sets the remote repositories.\nEXAMPLES   jgit remote      jgit remote add origin URL\n"; return true; }
+    if c == "fetch" { jout << "USAGE   jgit fetch [REMOTE]\n\nGets new commits from the remote (origin by default) without changing your files.\nEXAMPLES   jgit fetch\n"; return true; }
+    if c == "pull" { jout << "USAGE   jgit pull [REMOTE]\n\nGets new commits and puts them in your files.\nEXAMPLES   jgit pull\n"; return true; }
+    if c == "push" { jout << "USAGE   jgit push [REMOTE]\n\nSends your commits to the remote.\nEXAMPLES   jgit push\n"; return true; }
+    return false;
+}
+
+i64 wrong_word(String word) {
+    jerr << "jgit: unknown command \"" << word << "\"\n\n  jgit " << word << "\n       ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    String near = nearest_word(word + "", jgit_commands() + "");
+    if near.len > 0 { jerr << "\ndid you mean:  jgit " << near << "\n"; }
+    jerr << "\ncommands: " << jgit_commands() << "\nsee: jgit help\n";
+    return 2;
+}
+
 #import "jgitnet"
 
 i64 main() {
     String[] a = Env::args();
     g_git = "";
     if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "jgit " << jgit_version() << "\n"; return 0; }
+    if a.len >= 3 && a[1] == "help" {
+        if help_page(a[2] + "") { return 0; }
+        jerr << "jgit: no help page \"" << a[2] << "\"\npages: " << jgit_commands() << "\nsee: jgit help\n";
+        return 2;
+    }
+    if a.len >= 3 && (a[2] == "--help" || a[2] == "-h") {
+        String hc = a[1] + "";
+        if help_page(hc) { return 0; }
+    }
     if a.len < 2 || a[1] == "--help" || a[1] == "-h" || a[1] == "help" {
         jout << "jgit: git in J2K (the repositories are the repositories of git)\n";
         jout << "  jgit login | init [DIR] | add PATH... | commit -m \"text\" | status | log [-n N] | diff | cat HASH|REF | branch [NAME] | switch NAME\n";
         jout << "Examples:\n  jgit init                          a new repository here\n  jgit add . ; jgit commit -m \"first\"   keep what is here\n  jgit status    jgit log -n 5       what changed, what was kept\n  jgit clone https://github.com/USER/REPO\n";
         return 0;
     }
-    if a[1] == "login" || a[1] == "-login" || a[1] == "--login" { return do_login(a); }
+    if a[1] == "-login" || a[1] == "--login" { a[1] = "login"; }
+    String known = " " + jgit_commands() + " ";
+    if !known.contains(" " + a[1] + " ") { return wrong_word(a[1] + ""); }
+    if a[1] == "login" { return do_login(a); }
     if a[1] == "init" { return do_init(a); }
     if a[1] == "clone" { return do_clone(a); }
     if a[1] == "token" { return do_token(a); }

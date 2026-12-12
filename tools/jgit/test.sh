@@ -86,6 +86,19 @@ fi
   grep -q "name = Cy" "$HOME/.jgit/user" || { echo "jgit test: -login file"; exit 1; }
   true
 ) || exit 1
+# docs/CLI-STANDARD.md: a page for every command, COMMAND --help is the same page, a wrong word is marked and the word that was meant is named (also outside a repository), exit 2
+for c in login init clone token add commit status log diff cat branch switch remote fetch pull push; do
+    "$J" help $c > "$T/h1.txt" 2>&1 || { echo "jgit test: help $c does not exit 0"; exit 1; }
+    "$J" $c --help > "$T/h2.txt" 2>&1 || { echo "jgit test: $c --help does not exit 0"; exit 1; }
+    cmp -s "$T/h1.txt" "$T/h2.txt" || { echo "jgit test: help $c differs from $c --help"; exit 1; }
+    grep -q "^USAGE" "$T/h1.txt" || { echo "jgit test: the page of $c has no USAGE"; exit 1; }
+done
+mkdir -p "$T/norepo" && cd "$T/norepo"
+rc=0; got=$("$J" comit 2>&1) || rc=$?
+[ "$rc" = 2 ] || { echo "jgit test: a wrong command must exit 2 (got $rc)"; exit 1; }
+case "$got" in *'unknown command "comit"'*'^^^^^'*'did you mean:  jgit commit'*) ;; *) echo "jgit test: the message of a wrong command: $got"; exit 1 ;; esac
+rc=0; "$J" help nosuch >/dev/null 2>&1 || rc=$?
+[ "$rc" = 2 ] || { echo "jgit test: help of a page that does not exist must exit 2"; exit 1; }
 echo "jgit tests: ok"
 # the network: a real git server (git http-backend) and git itself check the clone, the push and the pull
 bash "$ROOT/net_test.sh" "$J" || { echo "jgit test: the network"; exit 1; }
