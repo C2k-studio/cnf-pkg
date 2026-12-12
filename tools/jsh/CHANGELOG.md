@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+* **Added:** `jsh help` (the same page as `--help`, on the standard output, exit 0; a file that is called help is still run); a wrong flag (`jsh --verison`) is marked, the word that was meant is named, the flags are listed, exit 2 (docs/CLI-STANDARD.md).
+
+## Unreleased
 * **Changed:** the hint for a tool that is not installed says `(not installed: ex install cam)`; it no longer speaks of Jaric.
 
 ## 0.16.12 (2026-12-12)

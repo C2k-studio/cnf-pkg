@@ -610,3 +610,8 @@ for n in qrcode old zzzzqq; do
     esac
 done
 rm -rf "$H"
+# docs/CLI-STANDARD.md: jsh help on the standard output (exit 0), a wrong flag is marked and the word that was meant is named (exit 2)
+"$ROOT/_out/jsh" help | grep -q "a small shell" || { echo "jsh test: jsh help"; exit 1; }
+rc=0; got=$("$ROOT/_out/jsh" --verison 2>&1) || rc=$?
+[ "$rc" = 2 ] || { echo "jsh test: a wrong flag must exit 2 (got $rc)"; exit 1; }
+case "$got" in *'unknown flag "--verison"'*'^^^^^^^^^'*'did you mean:  jsh --version'*) ;; *) echo "jsh test: the message of a wrong flag: $got"; exit 1 ;; esac
