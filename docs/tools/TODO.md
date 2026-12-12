@@ -1,6 +1,6 @@
 # Tools not yet migrated to the command standard (docs/CLI-STANDARD.md in the compiler repository)
 
-Migrated (help pages `help`, `help COMMAND`, `COMMAND --help`; a wrong word marked with `^`, the word that was meant, exit 2; tests): authj, discli, drive, ex, exlink, jgit, jsh, jurl, makej, redev.
+Migrated (help pages `help`, `help COMMAND`, `COMMAND --help`; a wrong word marked with `^`, the word that was meant, exit 2; tests): authj, discli, drive, ex, exlink, jgit, jsh, jurl, makej, redev, jex, tarj.
 
 **Known gap of the migrated tools:** the lines of their help pages are up to about 150 columns; section 4 of the standard wants at most 38 columns in the app (the pages of the files, 78). Fix for all at once: one wrapping function (`cli` library, `Cli::wrap(text, width)`) used when a page is printed, width from the terminal (38 in the app); then the tests check that no printed line is longer than the width.
 
@@ -54,7 +54,6 @@ The others still have the old help and the old message for a wrong word. For eac
 - simucli
 - split
 - tar
-- tarj
 - todo
 - top
 - unzip

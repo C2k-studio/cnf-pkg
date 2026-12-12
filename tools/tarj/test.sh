@@ -30,4 +30,19 @@ tar cf pax.tar --format=pax "src/$D/$D/f.txt"; mkdir r7; ./tarj x pax.tar -o r7 
 cp src/sub/nums.txt n.txt; ./gzj -k n.txt; gzip -t n.txt.gz; rm n.txt; ./gzj -d n.txt.gz; cmp n.txt src/sub/nums.txt || { echo "gzj test: round trip"; exit 1; }
 gzip -k n.txt -c > g.gz; rm n.txt; ./gzj -d g.gz; cmp g src/sub/nums.txt || { echo "gzj test: gzip file"; exit 1; }
 ./gzj -c src/a.txt | gzip -dc | grep -q "hello tar" || { echo "gzj test: -c"; exit 1; }
+# docs/CLI-STANDARD.md: pages (help X equals X --help), a wrong command and a wrong flag are marked with the word that was meant (exit 2)
+for c in c x t gzj; do
+    ./tarj help $c > h1.txt 2>&1 || { echo "tarj test: help $c does not exit 0"; exit 1; }
+    ./tarj $c --help > h2.txt 2>&1 || { echo "tarj test: $c --help does not exit 0"; exit 1; }
+    cmp -s h1.txt h2.txt || { echo "tarj test: help $c differs from $c --help"; exit 1; }
+    grep -q "^USAGE" h1.txt || { echo "tarj test: the page of $c has no USAGE"; exit 1; }
+done
+rc=0; got=$(./tarj cc a b 2>&1) || rc=$?
+[ "$rc" = 2 ] || { echo "tarj test: a wrong command must exit 2"; exit 1; }
+case "$got" in *'unknown command "cc"'*'^^'*'did you mean:  tarj c'*) ;; *) echo "tarj test: the message of a wrong command: $got"; exit 1 ;; esac
+rc=0; got=$(./tarj c -z a b 2>&1) || rc=$?
+[ "$rc" = 2 ] || { echo "tarj test: a wrong flag must exit 2"; exit 1; }
+case "$got" in *'unknown flag "-z"'*) ;; *) echo "tarj test: the message of a wrong flag: $got"; exit 1 ;; esac
+rc=0; ./tarj help nosuch >/dev/null 2>&1 || rc=$?
+[ "$rc" = 2 ] || { echo "tarj test: help of a page that does not exist must exit 2"; exit 1; }
 echo "tarj tests: ok"
