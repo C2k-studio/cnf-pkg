@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased (0.12.7)
+* **Added: help like `gh`**: `makej help`, `makej help COMMAND` and `makej COMMAND --help` give the same page (USAGE, text, flags, examples) for every command; a page that does not exist exits 2 and lists the pages.
+* **Added: a wrong word says what is wrong**: `makej lsit` marks the word with `^`, says `did you mean:  makej list`, lists the commands and the targets and exits 2; a wrong flag (`makej -x`) says `unknown flag` with the flags that exist (docs/CLI-STANDARD.md in the compiler repository).
+* **Tests:** a page for every command, `help X` equals `X --help`, the marks, the near word, exit codes.
+
 ## 0.12.6
 * **Changed:** system calls are made by name (`Sys::tty_get`, `Sys::read_at` ...) instead of by number.
 
