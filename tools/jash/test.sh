@@ -2,6 +2,7 @@
 # jash: set / get / list / unset, a value with spaces, the header, the import of the older files, reset
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
+CLI_DIR="$PWD"
 cd "$(dirname "$0")"; sh build.sh >/dev/null
 J="$PWD/_out/jash"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
@@ -25,3 +26,4 @@ printf 'export JSH_COLOR_PATH="green"\n' > "$HOME/.jshrc"
 [ "$("$J" get jsh.color_path)" = "green" ] || { echo "jash test: import of .jshrc"; exit 1; }
 "$J" reset > /dev/null; [ -f "$JASH_FILE.old" ] && [ "$("$J" list 2>&1 | grep -c nothing)" = 1 ] || { echo "jash test: reset"; exit 1; }
 echo "jash tests: ok"
+sh "$CLI_DIR/test_cli.sh" || exit 1

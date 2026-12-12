@@ -17,9 +17,7 @@ The others still have the old help and the old message for a wrong word. For eac
 - du
 - exai
 - fd
-- files
 - imgj
-- jash
 - jbox
 - jexcmp
 - jrawser
@@ -28,7 +26,6 @@ The others still have the old help and the old message for a wrong word. For eac
 - mujic
 - multi
 - nano
-- note
 - python
 - qrcode
 - rg
@@ -36,7 +33,6 @@ The others still have the old help and the old message for a wrong word. For eac
 - simu86
 - simucli
 - tar
-- todo
 - unzip
 - wget
 - xtorch
@@ -51,3 +47,5 @@ The others still have the old help and the old message for a wrong word. For eac
 
 * **Done in a batch (2026-12-12 night, a script that changes only the message at the place where the tool already refused a wrong option; each has `test_cli.sh`, run from its `test.sh`; all full tests pass):** at bc column denoise dig hash image jene jpty jx86 less mixsf nc netscan split top vaken view watch xxd.
 * **Still to do:** airc airn multi (their wrong word is a command, not an option), alarm cal exai files jash jbox jrawser mipo note todo xtorch du fd rg drago image-commands, and the rest of the list above. The list of options of the batch was read from the `--help` of each tool: where a valid option is missing from that text it is missing from the list in the message only (the tool still accepts it).
+
+* **Second batch (command words):** todo jash files note: a wrong command is marked and the commands are listed (note: the first word is a note name, so only the message of its own error changed); full tests pass.

@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
+CLI_DIR="$PWD"
 sh build.sh >/dev/null
 P="$PWD/_out/todo"
 [ "$("$P" --version)" = "todo $(cat VERSION)" ] || { echo "todo test: --version differs from VERSION"; exit 1; }
@@ -50,3 +51,4 @@ rc=0; "$P" add x >/dev/null 2>&1 || rc=$?; [ $rc = 1 ] || fail "a file that cann
 unset TODO_FILE
 HOME="$T" "$P" add at home >/dev/null; [ "$(cat "$T/.todo.txt")" = "[ ] at home" ] || fail "the file in the home folder"
 echo "todo tests: ok"
+sh "$CLI_DIR/test_cli.sh" || exit 1

@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"; sh build.sh >/dev/null
+CLI_DIR="$PWD"
 V="$PWD/_out/files"
 fail() { echo "files test: $1"; exit 1; }
 
@@ -47,3 +48,4 @@ echo "$out2" | grep -q "empty" || fail "the trash can must be empty now: $out2"
 "$V" ls "$T/no-such-dir" 2>&1 | grep -q "is not a folder" || fail "ls on a missing folder must say so"
 
 echo "files tests passed"
+sh "$CLI_DIR/test_cli.sh" || exit 1
