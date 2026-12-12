@@ -52,7 +52,7 @@ qrcode 0.1.0
 redev 0.1.1
 rg 0.1.1
 simu86 0.4.1
-simucli 0.6.1
+simucli 0.6.0
 split 0.1.0
 tar 0.1.0
 tarj 0.1.2

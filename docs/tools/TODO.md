@@ -1,0 +1,67 @@
+# Tools not yet migrated to the command standard (docs/CLI-STANDARD.md in the compiler repository)
+
+Migrated (help pages `help`, `help COMMAND`, `COMMAND --help`; a wrong word marked with `^`, the word that was meant, exit 2; tests): authj, discli, drive, ex, exlink, jgit, jsh, jurl, makej, redev.
+
+The others still have the old help and the old message for a wrong word. For each one the missing points are: (1) `NAME help` and `NAME help COMMAND` pages (a tool of one job needs `--help` and `--version` only), (2) a wrong command or flag marked with the word that was meant and the list of the valid ones (exit 2), (3) the tests of section 7 of the standard in its `test.sh`. Order of work: the tools with commands first (ask, asco, ascode, fcode, jex, jene, apkj, zipj, tarj, jbox applets), then the tools of one job.
+
+- airc
+- airn
+- alarm
+- apkj
+- ascode
+- ask
+- at
+- bc
+- cal
+- calc
+- cam
+- column
+- denoise
+- dig
+- drago
+- du
+- exai
+- fcode
+- fd
+- files
+- hash
+- image
+- imgj
+- jash
+- jbox
+- jene
+- jex
+- jexcmp
+- jpty
+- jrawser
+- jvp4
+- jx86
+- less
+- mipo
+- mixsf
+- mujic
+- multi
+- nano
+- nc
+- netscan
+- note
+- python
+- qrcode
+- rg
+- root
+- simu86
+- simucli
+- split
+- tar
+- tarj
+- todo
+- top
+- unzip
+- vaken
+- view
+- watch
+- wget
+- xtorch
+- xxd
+- yt-dlp
+- zipj
