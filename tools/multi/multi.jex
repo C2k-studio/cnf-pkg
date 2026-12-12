@@ -5,6 +5,20 @@
 #import <stdlib>
 using stdlib;
 
+// says what is wrong, marks it, names the word that was meant and lists the valid ones (the caller returns 2)
+void wrong_command(String tool, String word, String words) {
+    jerr << tool << ": unknown command \"" << word << "\"\n\n  " << tool << " " << word << "\n  ";
+    for i = 0 < tool.len; i++ { jerr << " "; }
+    jerr << " ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    String near = nearest_word(word + "", words + "");
+    if near.len > 0 { jerr << "\ndid you mean:  " << tool << " " << near << "\n"; }
+    jerr << "\ncommands: " << words << "\nsee: " << tool << " --help\n";
+}
+
+
+
 // ---- the standard of docs/CLI-STANDARD.md: a wrong option is marked with the word that was meant
 i64 typo_cost(String a, String b) {
     i64 d[1681];
@@ -525,6 +539,6 @@ i64 main() {
     if a[1] == "send" { return do_send(a); }
     if a[1] == "log" { return do_log(a); }
     if a[1] == "kill" { return do_kill(a); }
-    jerr << "multi: unknown command " << a[1] << " (multi help)\n";
+    wrong_command("multi", a[1] + "", "attach kill list log ls new send version help");
     return 2;
 }

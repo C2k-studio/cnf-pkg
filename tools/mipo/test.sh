@@ -2,6 +2,7 @@
 # mipo: a small server of python (server.py) answers; a pretend exshell (fake_app.py) takes the window
 set -eu
 cd "$(dirname "$0")"; sh build.sh >/dev/null
+CLI_DIR="$PWD"
 M="$PWD/_out/mipo"; F="$PWD/fake_app.py"
 [ "$("$M" --version)" = "mipo $(cat VERSION)" ] || { echo "mipo test: --version differs from VERSION"; exit 1; }
 "$M" --help >/dev/null || { echo "mipo test: --help"; exit 1; }
@@ -42,4 +43,4 @@ hasnt "request:"; hasnt "watch"
 rm -f "$L"; out=$(python3 -I "$F" "$M" "$T" q open localhost:1 --log "$L") || fail "open --log"
 grep -q '"kind":"page"' "$L" && grep -q 'cdn.example/x.png' "$L" && grep -q '"kind":"console"' "$L" || fail "the page and its console are in the log: $(cat "$L")"
 echo "mipo tests: ok"
-
+sh "$CLI_DIR/test_cli.sh" || exit 1

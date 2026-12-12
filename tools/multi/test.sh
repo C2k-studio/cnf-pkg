@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
+CLI_DIR="$PWD"
 sh build.sh >/dev/null
 "$PWD/_out/multi" --help 2>&1 | grep -q "Examples" || { echo "multi test: --help has examples"; exit 1; }
 M="$PWD/_out/multi"
@@ -36,3 +37,4 @@ fi
 i=0; while [ $i -lt 30 ]; do [ "$("$M" ls)" = "no sessions (multi new)" ] && break; sleep 0.2; i=$((i+1)); done
 [ "$("$M" ls)" = "no sessions (multi new)" ] || { echo "multi test: kill"; exit 1; }
 echo "multi test: ok"
+sh "$CLI_DIR/test_cli.sh" || exit 1

@@ -2,6 +2,7 @@
 # xtorch: train a tiny model on a tiny text, write on from it, talk with it, make it the assistant, read a numeric model
 set -eu
 cd "$(dirname "$0")"; export J2K_PATH="${J2K_PATH:-$HOME/Jcmp/build/libs}"; sh build.sh >/dev/null
+CLI_DIR="$PWD"
 N="$PWD/_out/xtorch"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 export HOME="$T"
@@ -70,3 +71,4 @@ if [ -f "$M" ]; then
   "$N" bench "$M" n=20 | grep -q "tokens/s" || { echo "xtorch test: bench"; exit 1; }
 fi
 echo "xtorch tests: ok"
+sh "$CLI_DIR/test_cli.sh" || exit 1

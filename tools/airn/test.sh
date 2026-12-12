@@ -2,6 +2,7 @@
 # airn: a small server of python (server.py) answers; a pretend exshell (fake_app.py) takes the window
 set -eu
 cd "$(dirname "$0")"; sh build.sh >/dev/null
+CLI_DIR="$PWD"
 M="$PWD/_out/airn"; F="$PWD/fake_app.py"
 [ "$("$M" --version)" = "airn $(cat VERSION)" ] || { echo "airn test: --version differs from VERSION"; exit 1; }
 "$M" --help >/dev/null || { echo "airn test: --help"; exit 1; }
@@ -138,3 +139,4 @@ rc=0; out=$("$M" get "$U/ok" --log 2>&1) || rc=$?; [ $rc = 2 ] || fail "--log ne
 # a url with a quote and a backslash is written as JSON
 "$M" get "$U/missing?x=%22a%22" --log "$L" > /dev/null 2>&1 || true; python3 -I -c "import json,sys; [json.loads(l) for l in open(sys.argv[1])]" "$L" || fail "every line is JSON"
 echo "airn tests: ok"
+sh "$CLI_DIR/test_cli.sh" || exit 1

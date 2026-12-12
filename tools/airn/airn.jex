@@ -7,6 +7,20 @@
 #import <net>
 using stdlib;
 
+// says what is wrong, marks it, names the word that was meant and lists the valid ones (the caller returns 2)
+void wrong_command(String tool, String word, String words) {
+    jerr << tool << ": unknown command \"" << word << "\"\n\n  " << tool << " " << word << "\n  ";
+    for i = 0 < tool.len; i++ { jerr << " "; }
+    jerr << " ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    String near = nearest_word(word + "", words + "");
+    if near.len > 0 { jerr << "\ndid you mean:  " << tool << " " << near << "\n"; }
+    jerr << "\ncommands: " << words << "\nsee: " << tool << " --help\n";
+}
+
+
+
 // ---- the standard of docs/CLI-STANDARD.md: a wrong option is marked with the word that was meant
 i64 typo_cost(String a, String b) {
     i64 d[1681];
@@ -877,6 +891,6 @@ i64 main() {
     }
     // a file or a folder (or a port): show it, as  airn learn.html 127.0.0.1 8080  does
     if Fs::exists(cmd) || Dir::exists(cmd) || sv_whole_of(cmd) >= 0 { return cmd_serve(a, 1); }
-    jerr << "airn: unknown word " << cmd << "   (airn --help)\n";
+    wrong_command("airn", cmd + "", "download get localhost log post serve help");
     return 2;
 }

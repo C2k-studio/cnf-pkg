@@ -6,8 +6,6 @@ Migrated (help pages `help`, `help COMMAND`, `COMMAND --help`; a wrong word mark
 
 The others still have the old help and the old message for a wrong word. For each one the missing points are: (1) `NAME help` and `NAME help COMMAND` pages (a tool of one job needs `--help` and `--version` only), (2) a wrong command or flag marked with the word that was meant and the list of the valid ones (exit 2), (3) the tests of section 7 of the standard in its `test.sh`. Order of work: the tools with commands first (ask, asco, ascode, fcode, jex, jene, apkj, zipj, tarj, jbox applets), then the tools of one job.
 
-- airc
-- airn
 - alarm
 - apkj
 - cal
@@ -22,9 +20,7 @@ The others still have the old help and the old message for a wrong word. For eac
 - jexcmp
 - jrawser
 - jvp4
-- mipo
 - mujic
-- multi
 - nano
 - python
 - qrcode
@@ -35,7 +31,6 @@ The others still have the old help and the old message for a wrong word. For eac
 - tar
 - unzip
 - wget
-- xtorch
 - yt-dlp
 
 ## Survey of 2026-12-12 night (each tool built and run: `--help`, then a wrong flag `--zzqqx`)
@@ -49,3 +44,5 @@ The others still have the old help and the old message for a wrong word. For eac
 * **Still to do:** airc airn multi (their wrong word is a command, not an option), alarm cal exai files jash jbox jrawser mipo note todo xtorch du fd rg drago image-commands, and the rest of the list above. The list of options of the batch was read from the `--help` of each tool: where a valid option is missing from that text it is missing from the list in the message only (the tool still accepts it).
 
 * **Second batch (command words):** todo jash files note: a wrong command is marked and the commands are listed (note: the first word is a note name, so only the message of its own error changed); full tests pass.
+
+* **Third batch (command words):** mipo xtorch airc airn multi: a wrong command is marked and the commands are listed; `test_cli.sh` in each; full tests pass. Left with their own message functions (`wrong(why)` in drago exai fd rg, letters in du): to be moved to the same form by hand.

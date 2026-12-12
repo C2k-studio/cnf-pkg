@@ -2,6 +2,7 @@
 # airc: tests scan (was netscan, same behaviour), vuln (against a tiny local server) and sim (safety gate + a real local load test)
 set -eu
 cd "$(dirname "$0")"; sh build.sh >/dev/null
+CLI_DIR="$PWD"
 V="$PWD/_out/airc"
 fail() { echo "airc test: $1"; exit 1; }
 trap 'rm -f "$PWD/mark2" "$PWD/mark4" "$PWD/mark8"' EXIT
@@ -96,3 +97,4 @@ echo "$out" | grep -qE "time: [0-9]+ ms" || fail "vuln -time must print a time l
 sh ./test_web.sh || { echo "airc test: the web part"; exit 1; }
 
 echo "airc tests passed"
+sh "$CLI_DIR/test_cli.sh" || exit 1
