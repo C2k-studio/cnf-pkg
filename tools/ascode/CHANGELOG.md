@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+* **Added:** a wrong flag (`ascode --mdoe read`) is marked with `^`, the word that was meant is named, the flags are listed, exit 2 (it used to become a part of the task); `ascode help` shows the help.
+
 ## 0.7.2
 * **Changed:** the keyboard key by key (raw mode) is `Term::raw_on` / `raw_keys` / `raw_full` / `raw_off` of the library, not a copy of the termios code.
 * **Changed:** system calls are made by name (`Sys::tty_get`, `Sys::read_at` ...) instead of by number.

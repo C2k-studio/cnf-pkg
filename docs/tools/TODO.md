@@ -10,7 +10,6 @@ The others still have the old help and the old message for a wrong word. For eac
 - airn
 - alarm
 - apkj
-- ascode
 - at
 - bc
 - cal

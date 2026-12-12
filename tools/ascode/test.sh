@@ -397,4 +397,9 @@ case "$out" in *"run  claude  itself"*"ascode setup"*) ;; *) echo "ascode test: 
 rm -rf "$CCH"
 # the line editor on a real screen: moving the cursor must not take letters away
 python3 "${A%/_out/ascode}/linetest.py" "$A" ">" --provider ollama --model x || { echo "ascode test: the screen of the line editor"; exit 1; }
+# docs/CLI-STANDARD.md: a wrong flag is marked with the word that was meant (exit 2); help on the standard output (exit 0)
+rc=0; got=$("$A" --mdoe read </dev/null 2>&1) || rc=$?
+[ "$rc" = 2 ] || { echo "ascode test: a wrong flag must exit 2 (got $rc)"; exit 1; }
+case "$got" in *'unknown flag "--mdoe"'*'^^^^^^'*'did you mean:  ascode --mode'*) ;; *) echo "ascode test: the message of a wrong flag: $got"; exit 1 ;; esac
+"$A" help </dev/null | grep -q "a harness for a model" || { echo "ascode test: ascode help"; exit 1; }
 echo "ascode test: ok"

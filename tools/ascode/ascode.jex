@@ -365,6 +365,46 @@ i64 usage() {
 #import "line"
 #import "chat"
 
+// ---- the standard of docs/CLI-STANDARD.md: a wrong flag marked with the word that was meant
+i64 typo_cost(String a, String b) {
+    i64 d[1681];
+    i64 n = a.len; i64 m = b.len;
+    if n > 40 || m > 40 { return 99; }
+    for i = 0 < n + 1; i++ { d[i * 41] = i; }
+    for j = 0 < m + 1; j++ { d[j] = j; }
+    for i = 1 < n + 1; i++ {
+        for j = 1 < m + 1; j++ {
+            i64 sub = 1; if a[i - 1] == b[j - 1] { sub = 0; }
+            i64 v = d[(i - 1) * 41 + j - 1] + sub;
+            i64 u = d[(i - 1) * 41 + j] + 1; if u < v { v = u; }
+            i64 l = d[i * 41 + j - 1] + 1; if l < v { v = l; }
+            if i > 1 && j > 1 {
+                if a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] { i64 tr = d[(i - 2) * 41 + j - 2] + 1; if tr < v { v = tr; } }
+            }
+            d[i * 41 + j] = v;
+        }
+    }
+    return d[n * 41 + m];
+}
+
+String ascode_flags() { return "--provider --model --url --mode --continue --resume --all --yes -y --help -h --version -V"; }
+
+i64 wrong_flag(String word) {
+    jerr << "ascode: unknown flag \"" << word << "\"\n\n  ascode " << word << "\n         ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    String near = "";
+    i64 best = 3;
+    String[] fl = ascode_flags().split(" ");
+    for k in 0..fl.len {
+        i64 c = typo_cost(word + "", fl[k] + "");
+        if c < best { best = c; near = fl[k] + ""; }
+    }
+    if near.len > 0 { jerr << "\ndid you mean:  ascode " << near << "\n"; }
+    jerr << "\nflags: " << ascode_flags() << "\nsee: ascode --help\n";
+    return 2;
+}
+
 i64 main() {
     String[] a = Env::args();
     g_root = "";
@@ -388,6 +428,8 @@ i64 main() {
         else if a[i] == "--resume" && i + 1 < a.len { g_resume = true; g_resume_name = a[i + 1] + ""; i += 2; continue; }
         else if a[i] == "--all" { everything = true; }
         else if a[i] == "-y" || a[i] == "--yes" { yes = true; }
+        else if a[i].len > 2 && a[i][0] == '-' && a[i][1] == '-' { return wrong_flag(a[i] + ""); }
+        else if a[i] == "help" && a.len == 2 { return usage(); }
         else { if task.len > 0 { task = task + " "; } task = task + a[i]; }
         i += 1;
     }
