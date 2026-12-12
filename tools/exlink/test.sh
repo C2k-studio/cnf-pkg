@@ -21,4 +21,19 @@ if (cd "$TD" && python3 -I "$F" "$J" ok -sh nothing.mp3 > /dev/null 2>&1); then 
 out=$(cd "$TD" && python3 -I "$F" "$J" ok -viw Blonde.mp3 2>&1) || true
 echo "$out" | grep -q "open;.*/Blonde.mp3" || { echo "exlink test: view a file: $out"; rm -rf "$TD"; exit 1; }
 rm -rf "$TD"
+# docs/CLI-STANDARD.md: a page for each command (the old flag gives the same page), a wrong command is marked with the word that was meant (exit 2)
+T9=$(mktemp -d)
+for c in view send share install pick call app apps notify; do
+    "$J" help $c > "$T9/h1.txt" 2>&1 || { echo "exlink test: help $c does not exit 0"; rm -rf "$T9"; exit 1; }
+    "$J" $c --help > "$T9/h2.txt" 2>&1 || { echo "exlink test: $c --help does not exit 0"; rm -rf "$T9"; exit 1; }
+    cmp -s "$T9/h1.txt" "$T9/h2.txt" || { echo "exlink test: help $c differs from $c --help"; rm -rf "$T9"; exit 1; }
+    grep -q "^USAGE" "$T9/h1.txt" || { echo "exlink test: the page of $c has no USAGE"; rm -rf "$T9"; exit 1; }
+done
+"$J" -viw --help | grep -q "^USAGE   exlink view" || { echo "exlink test: -viw --help"; rm -rf "$T9"; exit 1; }
+rc=0; got=$("$J" vew 2>&1) || rc=$?
+[ "$rc" = 2 ] || { echo "exlink test: a wrong command must exit 2"; rm -rf "$T9"; exit 1; }
+case "$got" in *'unknown command "vew"'*'^^^'*'did you mean:  exlink view'*) ;; *) echo "exlink test: the message of a wrong command: $got"; rm -rf "$T9"; exit 1 ;; esac
+rc=0; "$J" help nosuch >/dev/null 2>&1 || rc=$?
+[ "$rc" = 2 ] || { echo "exlink test: help of a page that does not exist must exit 2"; rm -rf "$T9"; exit 1; }
+rm -rf "$T9"
 echo "exlink test: ok"

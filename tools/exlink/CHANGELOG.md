@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+* **Added: help like `gh`**: `exlink help`, `exlink help COMMAND` and `exlink COMMAND --help` (the old flags -viw -snd ... give the same page); a wrong command is marked and the word that was meant is named, exit 2.
+* **Changed:** the message when the app does not answer no longer speaks of Jaric.
+
 ## 0.3.0 (2026-12-06)
 * **Changed: the tool is called `exlink` now** (it links the terminal to the apps of the phone). The commands are the same; the old name `jearlink` stays as an alias for one release. The name `chardrop` is a new tool (sharing files between devices), not this one.
 

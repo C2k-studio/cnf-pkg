@@ -71,15 +71,103 @@ String real_file(String name) {
     return r + "";
 }
 
+// ---- the standard of docs/CLI-STANDARD.md: pages, a wrong command marked with the word that was meant
+i64 typo_cost(String a, String b) {
+    i64 d[1681];
+    i64 n = a.len; i64 m = b.len;
+    if n > 40 || m > 40 { return 99; }
+    for i = 0 < n + 1; i++ { d[i * 41] = i; }
+    for j = 0 < m + 1; j++ { d[j] = j; }
+    for i = 1 < n + 1; i++ {
+        for j = 1 < m + 1; j++ {
+            i64 sub = 1; if a[i - 1] == b[j - 1] { sub = 0; }
+            i64 v = d[(i - 1) * 41 + j - 1] + sub;
+            i64 u = d[(i - 1) * 41 + j] + 1; if u < v { v = u; }
+            i64 l = d[i * 41 + j - 1] + 1; if l < v { v = l; }
+            if i > 1 && j > 1 {
+                if a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] { i64 tr = d[(i - 2) * 41 + j - 2] + 1; if tr < v { v = tr; } }
+            }
+            d[i * 41 + j] = v;
+        }
+    }
+    return d[n * 41 + m];
+}
+
+String nearest_word(String w, String words) {
+    String best = "";
+    i64 cost = 99;
+    String one = "";
+    for i = 0 < words.len + 1; i++ {
+        bool end = i == words.len;
+        if !end { end = words[i] == ' '; }
+        if end {
+            if one.len > 0 {
+                i64 c = typo_cost(w + "", one + "");
+                bool starts = false;
+                if w.len >= 2 { starts = one.starts_with(w + ""); }
+                if starts { c = 1; }
+                if c < cost { cost = c; best = one + ""; }
+            }
+            one = "";
+        } else { one = one + words[i]; }
+    }
+    i64 most = 2; if w.len <= 3 { most = 1; }
+    if cost > most { return ""; }
+    return best;
+}
+
+String exlink_commands() { return "view send share install pick call app apps notify help"; }
+
+// the page of one command (exlink help COMMAND, exlink COMMAND --help); the old flags (-viw -snd -sh -ins -pk -cll -ap -aps -ntf) work as before
+bool help_page(String c) {
+    if c == "" {
+        jout << "exlink: ask the app (exshell) to do something on the phone\n\nUSAGE   exlink COMMAND [ARGS]\n\nCOMMANDS\n  view URL|FILE     open it       send TEXT      share the text\n  share FILE        share a file  install FILE.apk  install an app\n  pick [image|file] choose a file call NUMBER     start a call\n  app NAME          open an app   apps           list the apps\n  notify TITLE [TEXT]  a notification\n\nThe short flags still work: -viw -snd -sh -ins -pk -cll -ap -aps -ntf.\nLearn more:  exlink help COMMAND\n";
+        return true;
+    }
+    if c == "view" { jout << "USAGE   exlink view URL|FILE   (-viw)\n\nOpens an address or a file in the app that shows it.\nEXAMPLES   exlink view https://example.org      exlink view photo.jpg\n"; return true; }
+    if c == "send" { jout << "USAGE   exlink send TEXT   (-snd)\n\nSends the text to the share menu.\nEXAMPLES   exlink send hello\n"; return true; }
+    if c == "share" { jout << "USAGE   exlink share FILE   (-sh)\n\nShares a file with another app.\nEXAMPLES   exlink share notes.txt\n"; return true; }
+    if c == "install" { jout << "USAGE   exlink install FILE.apk   (-ins)\n\nStarts the installation of an app file.\nEXAMPLES   exlink install app.apk\n"; return true; }
+    if c == "pick" { jout << "USAGE   exlink pick [image|file]   (-pk)\n\nLets you choose a file and prints its path.\nEXAMPLES   exlink pick      exlink pick file\n"; return true; }
+    if c == "call" { jout << "USAGE   exlink call NUMBER   (-cll)\n\nStarts a phone call.\nEXAMPLES   exlink call 191\n"; return true; }
+    if c == "app" { jout << "USAGE   exlink app NAME   (-ap)\n\nOpens an app by its name.\nEXAMPLES   exlink app camera\n"; return true; }
+    if c == "apps" { jout << "USAGE   exlink apps   (-aps)\n\nLists the apps that are installed.\nEXAMPLES   exlink apps\n"; return true; }
+    if c == "notify" { jout << "USAGE   exlink notify TITLE [TEXT]   (-ntf)\n\nShows a notification.\nEXAMPLES   exlink notify Done \"the build is ready\"\n"; return true; }
+    return false;
+}
+
 i64 usage() {
-    jerr << "usage: exlink -viw URL | -snd TEXT | -sh FILE | -ins FILE.apk | -pk [image] | -cll NUMBER | -ap NAME | -aps | -ntf TITLE [TEXT]   (also: view send share install pick call app apps notify)\n";
+    jerr << "usage: exlink COMMAND [ARGS]   (exlink help; the commands: " << exlink_commands() << ")\n";
+    return 2;
+}
+
+i64 wrong_word(String word) {
+    jerr << "exlink: unknown command \"" << word << "\"\n\n  exlink " << word << "\n         ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    String near = nearest_word(word + "", exlink_commands() + "");
+    if near.len > 0 { jerr << "\ndid you mean:  exlink " << near << "\n"; }
+    jerr << "\ncommands: " << exlink_commands() << "\nsee: exlink help\n";
     return 2;
 }
 
 i64 main() {
     String[] a = Env::args();
     if a.len > 1 && (a[1] == "--version") { jout << "exlink 0.3.0\n"; return 0; }
-    if a.len < 2 || a[1] == "--help" || a[1] == "-h" { usage(); if a.len < 2 { return 2; } return 0; }
+    if a.len < 2 { jerr << "exlink: needs a command\n\n"; help_page(""); return 2; }
+    if a[1] == "--help" || a[1] == "-h" { help_page(""); return 0; }
+    if a[1] == "help" {
+        if a.len == 2 { help_page(""); return 0; }
+        if help_page(a[2] + "") { return 0; }
+        jerr << "exlink: no help page \"" << a[2] << "\"\npages: " << exlink_commands() << "\nsee: exlink help\n";
+        return 2;
+    }
+    if a.len >= 3 && (a[2] == "--help" || a[2] == "-h") {
+        String hv = a[1] + "";
+        if hv == "-viw" { hv = "view"; } else if hv == "-snd" { hv = "send"; } else if hv == "-sh" { hv = "share"; } else if hv == "-pk" { hv = "pick"; }
+        else if hv == "-cll" { hv = "call"; } else if hv == "-ap" { hv = "app"; } else if hv == "-aps" { hv = "apps"; } else if hv == "-ntf" { hv = "notify"; } else if hv == "-ins" { hv = "install"; }
+        if help_page(hv) { return 0; }
+    }
     String verb = a[1];
     if verb == "-viw" { verb = "view"; }
     else if verb == "-snd" { verb = "send"; }
@@ -119,9 +207,9 @@ i64 main() {
         msg = "intent;pick;" + kind;
     } else if verb == "apps" {
         msg = "intent;apps";
-    } else { return usage(); }
+    } else { return wrong_word(verb + ""); }
     String r = ask(msg);
-    if r.len == 0 { jerr << "exlink: the Jaric app did not answer (is this the terminal of the Jaric app?)\n"; return 1; }
+    if r.len == 0 { jerr << "exlink: the app did not answer (is this the terminal of the exshell app?)\n"; return 1; }
     if r.starts_with("intent-error;") { jerr << "exlink: " << r.slice(13, r.len) << "\n"; return 1; }
     if r.starts_with("intent-apps;") {
         Result<String, Error> dec = Base64::decode(r.slice(12, r.len));
