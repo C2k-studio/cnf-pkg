@@ -46,4 +46,16 @@ dd if=/dev/zero of="$HOME/drives/big/f" bs=1024 count=100 2>/dev/null
 "$J" size big none >/dev/null; "$J" big | grep -q "no limit" || { echo "drive test: no limit"; exit 1; }
 "$J" size big 12x >/dev/null 2>&1 && { echo "drive test: a bad size"; exit 1; }
 "$J" remove big -d >/dev/null; [ ! -s "$HOME/.jsh_drive_sizes" ] || { echo "drive test: remove clears the limit"; exit 1; }
+# docs/CLI-STANDARD.md: a page for each command, a wrong option marked with the word that was meant (exit 2)
+for c in list new remove size check; do
+    "$J" help $c > "$HOME/h1.txt" 2>&1 || { echo "drive test: help $c does not exit 0"; exit 1; }
+    "$J" $c --help > "$HOME/h2.txt" 2>&1 || { echo "drive test: $c --help does not exit 0"; exit 1; }
+    cmp -s "$HOME/h1.txt" "$HOME/h2.txt" || { echo "drive test: help $c differs from $c --help"; exit 1; }
+    grep -q "^USAGE" "$HOME/h1.txt" || { echo "drive test: the page of $c has no USAGE"; exit 1; }
+done
+rc=0; got=$("$J" -alll 2>&1) || rc=$?
+[ "$rc" = 2 ] || { echo "drive test: a wrong option must exit 2"; exit 1; }
+case "$got" in *'unknown option "-alll"'*'^^^^^'*'did you mean:  drive -all'*) ;; *) echo "drive test: the message of a wrong option: $got"; exit 1 ;; esac
+rc=0; "$J" help nosuch >/dev/null 2>&1 || rc=$?
+[ "$rc" = 2 ] || { echo "drive test: help of a page that does not exist must exit 2"; exit 1; }
 echo "drive tests: ok"

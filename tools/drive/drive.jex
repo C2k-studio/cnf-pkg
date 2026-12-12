@@ -366,9 +366,84 @@ i64 do_check() {
     return over;
 }
 
+// ---- the standard of docs/CLI-STANDARD.md: pages, a wrong option marked with the word that was meant
+i64 typo_cost(String a, String b) {
+    i64 d[1681];
+    i64 n = a.len; i64 m = b.len;
+    if n > 40 || m > 40 { return 99; }
+    for i = 0 < n + 1; i++ { d[i * 41] = i; }
+    for j = 0 < m + 1; j++ { d[j] = j; }
+    for i = 1 < n + 1; i++ {
+        for j = 1 < m + 1; j++ {
+            i64 sub = 1; if a[i - 1] == b[j - 1] { sub = 0; }
+            i64 v = d[(i - 1) * 41 + j - 1] + sub;
+            i64 u = d[(i - 1) * 41 + j] + 1; if u < v { v = u; }
+            i64 l = d[i * 41 + j - 1] + 1; if l < v { v = l; }
+            if i > 1 && j > 1 {
+                if a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] { i64 tr = d[(i - 2) * 41 + j - 2] + 1; if tr < v { v = tr; } }
+            }
+            d[i * 41 + j] = v;
+        }
+    }
+    return d[n * 41 + m];
+}
+
+String nearest_word(String w, String words) {
+    String best = "";
+    i64 cost = 99;
+    String one = "";
+    for i = 0 < words.len + 1; i++ {
+        bool end = i == words.len;
+        if !end { end = words[i] == ' '; }
+        if end {
+            if one.len > 0 {
+                i64 c = typo_cost(w + "", one + "");
+                bool starts = false;
+                if w.len >= 2 { starts = one.starts_with(w + ""); }
+                if starts { c = 1; }
+                if c < cost { cost = c; best = one + ""; }
+            }
+            one = "";
+        } else { one = one + words[i]; }
+    }
+    i64 most = 2; if w.len <= 3 { most = 1; }
+    if cost > most { return ""; }
+    return best;
+}
+
+String drive_words() { return "list new remove size check help -all -p -d --version --help"; }
+
+bool help_page(String c) {
+    if c == "list" { jout << "USAGE   drive [list]\n\nThe drives and where they are.\nEXAMPLES   drive\n"; return true; }
+    if c == "new" { jout << "USAGE   drive new NAME [PATH|SIZE]\n\nA new drive with a new folder (in ~/drives), or a drive of a folder that is there (PATH). A size (2G, 500M, 64K, 1.5G) is the limit of the drive (shown and checked, not enforced yet).\nEXAMPLES   drive new work      drive new work 2G      drive new photos ~/Pictures\n"; return true; }
+    if c == "remove" { jout << "USAGE   drive remove NAME [-d]\n\nTakes a drive away. -d also deletes its folder, only a folder that drive new made.\nEXAMPLES   drive remove work      drive remove work -d\n"; return true; }
+    if c == "size" { jout << "USAGE   drive size NAME SIZE|none\n\nChanges or clears the limit of a drive.\nEXAMPLES   drive size work 500M      drive size work none\n"; return true; }
+    if c == "check" { jout << "USAGE   drive check\n\nThe drives that have a limit and what they use.\nEXAMPLES   drive check\n"; return true; }
+    return false;
+}
+
+i64 wrong_word(String what, String word) {
+    jerr << "drive: unknown " << what << " \"" << word << "\"\n\n  drive " << word << "\n        ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    String near = nearest_word(word + "", drive_words() + "");
+    if near.len > 0 { jerr << "\ndid you mean:  drive " << near << "\n"; }
+    jerr << "\ncommands: " << drive_words() << "\nsee: drive help\n";
+    return 2;
+}
+
 i64 main() {
     String[] a = Env::args();
     if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "drive " << drive_version() << "\n"; return 0; }
+    if a.len >= 3 && a[1] == "help" {
+        if help_page(a[2] + "") { return 0; }
+        jerr << "drive: no help page \"" << a[2] << "\"\npages: list new remove size check\nsee: drive help\n";
+        return 2;
+    }
+    if a.len >= 3 && (a[2] == "--help" || a[2] == "-h") {
+        String hc = a[1] + "";
+        if help_page(hc) { return 0; }
+    }
     if a.len > 1 && (a[1] == "--help" || a[1] == "-h" || a[1] == "-help" || a[1] == "help") {
         jout << "drive: the drives of Jaric (f:/ 0:/ r:/ and your own)\n";
         jout << "  drive                       the list         drive NAME            where a drive is, how many entries\n";
@@ -402,7 +477,7 @@ i64 main() {
         return 0;
     }
     if a[1] == "check" { return do_check(); }
-    if a[1].starts_with("-") { jerr << "drive: unknown option " << a[1] << "  (drive --help)\n"; return 2; }
+    if a[1].starts_with("-") { return wrong_word("option", a[1] + ""); }
     if a.len == 2 { return do_info(a[1]); }
     jerr << "usage: drive | drive NAME | drive new NAME [PATH] | drive remove NAME [-d]   (drive --help)\n";
     return 2;
