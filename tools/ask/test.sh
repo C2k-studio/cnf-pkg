@@ -12,4 +12,9 @@ printf '# ไทย\n\nการเปิดไฟล์ใช้ Fs::read\n' > 
 "$N" -d "$T" -n 1 open a file | grep -q "files.md" || { echo "ask test: open a file"; exit 1; }
 "$N" -d "$T" -n 1 เปิดไฟล์ | grep -q "thai.md" || { echo "ask test: thai"; exit 1; }
 if "$N" -d "$T" zzzzqqq > /dev/null; then echo "ask test: a question with no answer must fail"; exit 1; fi
+# docs/CLI-STANDARD.md: --help on the standard output (exit 0), a wrong flag is marked with the word that was meant (exit 2)
+"$N" --help | grep -q "^USAGE   ask" || { echo "ask test: --help"; exit 1; }
+rc=0; got=$("$N" --hlep 2>&1) || rc=$?
+[ "$rc" = 2 ] || { echo "ask test: a wrong flag must exit 2 (got $rc)"; exit 1; }
+case "$got" in *'unknown flag "--hlep"'*'^^^^^^'*'did you mean:  ask --help'*) ;; *) echo "ask test: the message of a wrong flag: $got"; exit 1 ;; esac
 echo "ask test: ok"

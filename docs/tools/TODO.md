@@ -11,7 +11,6 @@ The others still have the old help and the old message for a wrong word. For eac
 - alarm
 - apkj
 - ascode
-- ask
 - at
 - bc
 - cal
