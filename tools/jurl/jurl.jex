@@ -75,39 +75,102 @@ i64 cmd_music(String[] av, i64 at) {
     return rc;
 }
 
+i64 g_hout;                       // 1: the help goes to the standard output (jurl help, jurl --help); 0: to the standard error (a wrong use)
+void hp(String s) { if g_hout == 1 { jout << s; } else { err(s); } }
+
+// ---- a wrong word (docs/CLI-STANDARD.md): what is wrong, where, which word was meant, what exists
+i64 typo_cost(String a, String b) {
+    i64 d[1681];
+    i64 n = a.len; i64 m = b.len;
+    if n > 40 || m > 40 { return 99; }
+    for i = 0 < n + 1; i++ { d[i * 41] = i; }
+    for j = 0 < m + 1; j++ { d[j] = j; }
+    for i = 1 < n + 1; i++ {
+        for j = 1 < m + 1; j++ {
+            i64 sub = 1; if a[i - 1] == b[j - 1] { sub = 0; }
+            i64 v = d[(i - 1) * 41 + j - 1] + sub;
+            i64 u = d[(i - 1) * 41 + j] + 1; if u < v { v = u; }
+            i64 l = d[i * 41 + j - 1] + 1; if l < v { v = l; }
+            if i > 1 && j > 1 {
+                if a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] { i64 tr = d[(i - 2) * 41 + j - 2] + 1; if tr < v { v = tr; } }
+            }
+            d[i * 41 + j] = v;
+        }
+    }
+    return d[n * 41 + m];
+}
+
+String nearest_word(String w, String words) {
+    String best = "";
+    i64 cost = 99;
+    String one = "";
+    for i = 0 < words.len + 1; i++ {
+        bool end = i == words.len;
+        if !end { end = words[i] == ' '; }
+        if end {
+            if one.len > 0 {
+                i64 c = typo_cost(w + "", one + "");
+                bool starts = false;
+                if w.len >= 2 { starts = one.starts_with(w + ""); }
+                if starts { c = 1; }
+                if c < cost { cost = c; best = one + ""; }
+            }
+            one = "";
+        } else { one = one + words[i]; }
+    }
+    i64 most = 2; if w.len <= 3 { most = 1; }
+    if cost > most { return ""; }
+    return best;
+}
+
+String jurl_flags() { return "-o -O -P -l --list -r -q -s -x -f -L -S -v -I -i -d -X -H -u -A -w -m -sh -jsh --version -V --help --help-all --install --update"; }
+String jurl_commands() { return "untar tool help -sh -jsh -m --install --update --version --help --help-all"; }
+
+i64 wrong_word(String what, String word, String words) {
+    err("jurl: unknown " + what + " \"" + word + "\"\n\n  jurl " + word + "\n       ");
+    String marks = "";
+    for i = 0 < word.len; i++ { marks = marks + "^"; }
+    err(marks + "\n");
+    String near = nearest_word(word + "", words + "");
+    if near.len > 0 { err("\ndid you mean:  jurl " + near + "\n"); }
+    String label = "flags"; if what != "flag" { label = "commands"; }
+    err("\n" + label + ": " + words + "\nsee: jurl help\n");
+    return 2;
+}
+
 // the short help: what a person types most, and how a command written for curl is typed here
 i64 usage() {
-    err("jurl: get things from the web\n\n");
-    err("  jurl LINK          save the file\n");
-    err("  jurl LINK -o NAME  save it as NAME\n");
-    err("  jurl LINK -o -     show it\n");
-    err("  jurl LINK | sh     send it on\n");
-    err("  jurl -sh LINK      run a script\n");
-    err("  jurl -x LINK       save, can be run\n\n");
-    err("A command written for curl? Type\njurl in place of curl:\n");
-    err("  jurl -fsSL LINK | sh\n");
-    err("  jurl -LO LINK\n");
-    err("  jurl -I LINK       the head only\n");
-    err("  jurl -d a=1 LINK   send data\n\n");
-    err("All of it: jurl --help-all\n");
+    hp("jurl: get things from the web\n\n");
+    hp("  jurl LINK          save the file\n");
+    hp("  jurl LINK -o NAME  save it as NAME\n");
+    hp("  jurl LINK -o -     show it\n");
+    hp("  jurl LINK | sh     send it on\n");
+    hp("  jurl -sh LINK      run a script\n");
+    hp("  jurl -x LINK       save, can be run\n\n");
+    hp("A command written for curl? Type\njurl in place of curl:\n");
+    hp("  jurl -fsSL LINK | sh\n");
+    hp("  jurl -LO LINK\n");
+    hp("  jurl -I LINK       the head only\n");
+    hp("  jurl -d a=1 LINK   send data\n\n");
+    hp("All of it: jurl --help-all\n");
     return 2;
 }
 
 i64 usage_all() {
-    err("usage: jurl URL [-o FILE]               download a file (to a pipe or a file when the output goes there: jurl URL | sh)\n");
-    err("       jurl -O URL                      save it with the name in the address (even in a pipe)\n");
-    err("       jurl URL URL ...                 several files, each under its own name;  -P DIR: into the folder DIR;  -l LIST: the addresses are in the file LIST\n");
-    err("       jurl -r N URL                    try again up to N times when a download fails   (URL1|URL2: a mirror, tried in order)\n");
-    err("       jurl -x URL                      and make the file executable\n");
-    err("       jurl -m URL ...                  songs from links go to ~/music (or $MUJIC_DIR)\n");
-    err("       jurl -sh URL [args]              download a script and run it at once\n");
-    err("       jurl -jsh URL [args]             the same with jsh (a script of Jaric, first line [#jsh])\n");
-    err("       jurl -q URL                      without the progress bar (-s too)\n");
-    err("       jurl -X POST -H \"A: b\" -d DATA URL   a request like curl: -X -H -d (@file) -I -i -u user:pw -A agent -f -w \"%{{http_code}}\" -o FILE\n");
-    err("       jurl untar FILE [DIR]            open a .tar or a .tar.gz (.tgz) here or in DIR\n");
-    err("       jurl --install [DIR] | --update  install this program / replace it by the latest release\n");
-    err("       jurl --version\n");
-    err("jurl only downloads. Tools and libraries are installed by ex:  ex install NAME   jex lib install NAME   ex update\n");
+    hp("usage: jurl URL [-o FILE]               download a file (to a pipe or a file when the output goes there: jurl URL | sh)\n");
+    hp("       jurl -O URL                      save it with the name in the address (even in a pipe)\n");
+    hp("       jurl URL URL ...                 several files, each under its own name;  -P DIR: into the folder DIR;  -l LIST: the addresses are in the file LIST\n");
+    hp("       jurl -r N URL                    try again up to N times when a download fails   (URL1|URL2: a mirror, tried in order)\n");
+    hp("       jurl -x URL                      and make the file executable\n");
+    hp("       jurl -m URL ...                  songs from links go to ~/music (or $MUJIC_DIR)\n");
+    hp("       jurl -sh URL [args]              download a script and run it at once\n");
+    hp("       jurl -jsh URL [args]             the same with jsh (a script of Jaric, first line [#jsh])\n");
+    hp("       jurl -q URL                      without the progress bar (-s too)\n");
+    hp("       jurl -X POST -H \"A: b\" -d DATA URL   a request like curl: -X -H -d (@file) -I -i -u user:pw -A agent -f -w \"%{{http_code}}\" -o FILE\n");
+    hp("       jurl untar FILE [DIR]            open a .tar or a .tar.gz (.tgz) here or in DIR\n");
+    hp("       jurl --install [DIR] | --update  install this program / replace it by the latest release\n");
+    hp("       jurl --version\n");
+    hp("jurl only downloads. Tools and libraries are installed by ex:  ex install NAME   jex lib install NAME   ex update\n");
     return 1;
 }
 
@@ -219,7 +282,7 @@ i64 cmd_fetch(String[] av, i64 at) {
         else if av[i] == "-P" && av.len > i + 1 { dir = av[i + 1]; i += 2; }
         else if (av[i] == "-l" || av[i] == "--list") && av.len > i + 1 { list = av[i + 1]; i += 2; }
         else if av[i] == "-r" && av.len > i + 1 { retries = av[i + 1].to_int(); i += 2; }
-        else if av[i].len > 1 && av[i][0] == '-' && av[i] != "-" { return usage(); }
+        else if av[i].len > 1 && av[i][0] == '-' && av[i] != "-" { return wrong_word("flag", av[i], jurl_flags()); }
         else { urls.push(av[i] + ""); i += 1; }
     }
     i64 rc = 0;
@@ -414,8 +477,9 @@ i64 main() {
     if av.len < 2 { return usage(); }
     String first = av[1];
     if first == "--version" || first == "-V" { jout << "jurl " << jurl_version() << nl; return 0; }
-    if first == "--help" { usage(); return 0; }
-    if first == "--help-all" { usage_all(); return 0; }
+    if first == "--help" || first == "help" && av.len == 2 { g_hout = 1; usage(); return 0; }
+    if first == "--help-all" || first == "help" && av.len == 3 && av[2] == "all" { g_hout = 1; usage_all(); return 0; }
+    if first == "help" { err("jurl: no help page \"" + av[2] + "\"\npages: all\nsee: jurl help\n"); return 2; }
     if first == "-li" || first == "tool" { return forward_on(av); }
     if first == "-sh" { return cmd_run_script(av, 2, "sh"); }
     if first == "-jsh" { return cmd_run_script(av, 2, "jsh"); }
@@ -432,5 +496,6 @@ i64 main() {
     if first == "--update" { return cmd_update_self(); }
     if asks { return cmd_request(av, 1); }
     if first == "-o" || first == "-h" || first == "-O" || first == "-P" || first == "-l" || first == "--list" || first == "-r" || is_address(first) { return cmd_fetch(av, 1); }
-    return usage();
+    if first.len > 0 && first[0] == '-' { return wrong_word("flag", first, jurl_flags()); }
+    return wrong_word("command or address", first, jurl_commands());
 }

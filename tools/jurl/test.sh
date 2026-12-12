@@ -180,6 +180,18 @@ os.waitpid(pid, 0); sys.stdout.write(out.decode(errors="replace"))' "$J" "file:/
 case "$got" in *"saved source.bin (12 B)"*) ;; *) echo "jurl: FAIL: no word about the saved file: $got"; FAILS=$((FAILS+1)) ;; esac
 got=$(cd "$SV/into" && "$J" -O "file://$SV/source.bin" 2>&1 >/dev/null); [ -z "$got" ] || { echo "jurl: FAIL: a script must hear nothing: $got"; FAILS=$((FAILS+1)); }
 rm -rf "$SV"
+# docs/CLI-STANDARD.md: help on the standard output (exit 0), a wrong word says what is wrong, marks it, names the word that was meant (exit 2)
+got=$("$J" help 2>/dev/null); [ -n "$got" ] || { echo "jurl: FAIL: jurl help prints nothing on the standard output"; FAILS=$((FAILS+1)); }
+"$J" --help >/dev/null 2>&1 || { echo "jurl: FAIL: --help must exit 0"; FAILS=$((FAILS+1)); }
+got=$("$J" help all 2>/dev/null); case "$got" in *"jurl --install"*) ;; *) echo "jurl: FAIL: help all"; FAILS=$((FAILS+1)) ;; esac
+rc=0; got=$("$J" untr x 2>&1) || rc=$?
+[ "$rc" = 2 ] || { echo "jurl: FAIL: a wrong command must exit 2 (got $rc)"; FAILS=$((FAILS+1)); }
+case "$got" in *'unknown command or address "untr"'*'^^^^'*'did you mean:  jurl untar'*) ;; *) echo "jurl: FAIL: the message of a wrong command: $got"; FAILS=$((FAILS+1)) ;; esac
+rc=0; got=$("$J" -zz http://localhost:1/ 2>&1) || rc=$?
+[ "$rc" = 2 ] || { echo "jurl: FAIL: a wrong flag must exit 2 (got $rc)"; FAILS=$((FAILS+1)); }
+case "$got" in *'unknown flag "-zz"'*'^^^'*'flags: '*) ;; *) echo "jurl: FAIL: the message of a wrong flag: $got"; FAILS=$((FAILS+1)) ;; esac
+rc=0; "$J" help nosuch >/dev/null 2>&1 || rc=$?
+[ "$rc" = 2 ] || { echo "jurl: FAIL: help of a page that does not exist must exit 2"; FAILS=$((FAILS+1)); }
 cd / ; rm -rf "$W"
 echo "jurl: $FAILS failures"
 exit $FAILS

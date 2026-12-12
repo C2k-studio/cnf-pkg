@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (0.3.6)
+* **Added: `jurl help`** (and `jurl help all`): the help page goes to the standard output and exits 0 (`--help` too); a page that does not exist exits 2.
+* **Added: a wrong word says what is wrong** (docs/CLI-STANDARD.md): `jurl untr x` marks the word, says `did you mean:  jurl untar`, lists the commands and exits 2; a wrong flag says `unknown flag` and lists the flags.
+
 ## 0.3.5
 * **Fixed:** in exshell `jurl --install` and `jurl --update` ask `ex` (`ex install -y jurl`, `ex update jurl`) instead of copying into the folder of the system, which asks for root there.
 
