@@ -29,4 +29,16 @@ if ( cd r5 && ../unj ../enc.zip -p wrong -o w > /dev/null 2>&1 < /dev/null ); th
 mkdir r6; ( cd r6 && echo secret | ../unj ../enc.zip -o p > /dev/null 2>&1 && grep -q hello p/src/a.txt ) || { echo "zipj test: the password is asked"; exit 1; }
 printf 'gz test line\n' > g.txt; gzip -k g.txt
 mkdir r7; ( cd r7 && ../unj ../g.txt.gz > /dev/null && grep -q 'gz test' g.txt ) || { echo "zipj test: gz"; exit 1; }
+# docs/CLI-STANDARD.md: pages (help X equals X --help is the page of the tool), a wrong flag is marked with the word that was meant (exit 2)
+./zipj help zipj > h1.txt 2>&1 || { echo "zipj test: help zipj does not exit 0"; exit 1; }
+./zipj help unj > h2.txt 2>&1 || { echo "zipj test: help unj does not exit 0"; exit 1; }
+grep -q "^USAGE   zipj" h1.txt && grep -q "^USAGE   unj" h2.txt || { echo "zipj test: the pages have no USAGE"; exit 1; }
+rc=0; got=$(./zipj x.zip -z 2>&1) || rc=$?
+[ "$rc" = 2 ] || { echo "zipj test: a wrong flag must exit 2 (got $rc)"; exit 1; }
+case "$got" in *'unknown flag "-z"'*'^^'*'did you mean:  zipj -p'*) ;; *) echo "zipj test: the message of a wrong flag: $got"; exit 1 ;; esac
+rc=0; got=$(./unj out.zip -ll 2>&1) || rc=$?
+[ "$rc" = 2 ] || { echo "zipj test: unj: a wrong flag must exit 2 (got $rc)"; exit 1; }
+case "$got" in *'unknown flag "-ll"'*'did you mean:  unj -l'*) ;; *) echo "zipj test: unj: the message of a wrong flag: $got"; exit 1 ;; esac
+rc=0; ./zipj help nosuch >/dev/null 2>&1 || rc=$?
+[ "$rc" = 2 ] || { echo "zipj test: help of a page that does not exist must exit 2"; exit 1; }
 echo "zipj tests: ok"

@@ -39,6 +39,69 @@ void make_parents(String path) {
     if dir.len > 0 && !Dir::exists(dir) { Dir::make_all(dir); }
 }
 
+// ---- the standard of docs/CLI-STANDARD.md: pages, a wrong flag marked with the word that was meant
+i64 typo_cost(String a, String b) {
+    i64 d[1681];
+    i64 n = a.len; i64 m = b.len;
+    if n > 40 || m > 40 { return 99; }
+    for i = 0 < n + 1; i++ { d[i * 41] = i; }
+    for j = 0 < m + 1; j++ { d[j] = j; }
+    for i = 1 < n + 1; i++ {
+        for j = 1 < m + 1; j++ {
+            i64 sub = 1; if a[i - 1] == b[j - 1] { sub = 0; }
+            i64 v = d[(i - 1) * 41 + j - 1] + sub;
+            i64 u = d[(i - 1) * 41 + j] + 1; if u < v { v = u; }
+            i64 l = d[i * 41 + j - 1] + 1; if l < v { v = l; }
+            if i > 1 && j > 1 {
+                if a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] { i64 tr = d[(i - 2) * 41 + j - 2] + 1; if tr < v { v = tr; } }
+            }
+            d[i * 41 + j] = v;
+        }
+    }
+    return d[n * 41 + m];
+}
+
+String nearest_word(String w, String words) {
+    String best = "";
+    i64 cost = 99;
+    String one = "";
+    for i = 0 < words.len + 1; i++ {
+        bool end = i == words.len;
+        if !end { end = words[i] == ' '; }
+        if end {
+            if one.len > 0 {
+                i64 c = typo_cost(w + "", one + "");
+                bool starts = false;
+                if w.len >= 2 { starts = one.starts_with(w + ""); }
+                if starts { c = 1; }
+                if c < cost { cost = c; best = one + ""; }
+            }
+            one = "";
+        } else { one = one + words[i]; }
+    }
+    i64 most = 2; if w.len <= 3 { most = 1; }
+    if cost > most { return ""; }
+    return best;
+}
+
+i64 wrong_flag(String tool, String word, String words) {
+    jerr << tool << ": unknown flag \"" << word << "\"\n\n  " << tool << " " << word << "\n  ";
+    for i = 0 < tool.len; i++ { jerr << " "; }
+    jerr << " ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    String near = nearest_word(word + "", words + "");
+    if near.len > 0 { jerr << "\ndid you mean:  " << tool << " " << near << "\n"; }
+    jerr << "\nflags: " << words << "\nsee: " << tool << " help\n";
+    return 2;
+}
+
+bool help_page(String c) {
+    if c == "zipj" { jout << "USAGE   zipj OUT.zip FILES-OR-FOLDERS... [-p] [-P PASSWORD] [-q]\n\nMakes a zip file. Folders go in with everything inside. -p asks for a password (twice), -P gives it on the line, -q says nothing.\nEXAMPLES   zipj a.zip src notes.txt      zipj secret.zip data -p\n"; return true; }
+    if c == "unj" { jout << "USAGE   unj FILE.zip [-f] [-o FOLDER] [-p PASSWORD] [-l] [-q] [names...]\n\nOpens a zip file here. -f: into a folder named like the file, -o DIR: into DIR, -l: only list, -p: the password (it is asked when needed).\nEXAMPLES   unj a.zip      unj a.zip -f      unj a.zip -l\n"; return true; }
+    return false;
+}
+
 i64 do_unj(String[] a) {
     String file = "";
     String outdir = "";
@@ -54,6 +117,7 @@ i64 do_unj(String[] a) {
         else if a[i] == "-f" { folder = true; i += 1; }
         else if a[i] == "-l" { list = true; i += 1; }
         else if a[i] == "-q" { quiet = true; i += 1; }
+        else if a[i].len > 1 && a[i][0] == '-' { return wrong_flag("unj", a[i] + "", "-f -o -p -l -q"); }
         else if file.len == 0 { file = a[i] + ""; i += 1; }
         else { only.push(a[i] + ""); i += 1; }
     }
@@ -177,6 +241,7 @@ i64 do_zipj(String[] a) {
         if a[i] == "-p" { ask = true; i += 1; }
         else if a[i] == "-P" && i + 1 < a.len { password = a[i + 1] + ""; i += 2; }
         else if a[i] == "-q" { quiet = true; i += 1; }
+        else if a[i].len > 1 && a[i][0] == '-' { return wrong_flag("zipj", a[i] + "", "-p -P -q"); }
         else if out.len == 0 { out = a[i] + ""; i += 1; }
         else { files.push(a[i] + ""); i += 1; }
     }
@@ -209,7 +274,12 @@ i64 do_zipj(String[] a) {
 i64 main() {
     String[] args = Env::args();
     if args.len > 1 && args[1] == "--version" { jout << "zipj 0.1.3\n"; return 0; }
-    if args.len > 1 && (args[1] == "--help" || args[1] == "-h") {
+    if args.len >= 3 && args[1] == "help" {
+        if help_page(args[2] + "") { return 0; }
+        jerr << "zipj: no help page \"" << args[2] << "\"\npages: zipj unj\nsee: zipj help\n";
+        return 2;
+    }
+    if args.len > 1 && (args[1] == "--help" || args[1] == "-h" || args[1] == "help") {
         jout << "zipj OUT.zip FILES-OR-FOLDERS... [-p] [-P PASSWORD] [-q]    make a zip file (folders go in with everything inside; -p asks for a password)\n";
         jout << "unj FILE.zip [-f] [-o FOLDER] [-p PASSWORD] [-l] [-q] [names...]    open one (-f into a folder named like the file, -l only list)\n";
         return 0;
