@@ -61,3 +61,10 @@ The others still have the old help and the old message for a wrong word. For eac
 - xtorch
 - xxd
 - yt-dlp
+
+## Survey of 2026-12-12 night (each tool built and run: `--help`, then a wrong flag `--zzqqx`)
+
+* 61 of 63 tools build and run here (`apkj`, `jvp4` do not: they need the Android tools / a library that this phone lacks).
+* **All 61 have `--help` and exit 0.** 47 of them exit 2 for a wrong flag but with the old plain message: they lack the **marked message** (`^`, `did you mean`, the list of the valid words) and the tests of section 7. Those are the work that is left: airc airn alarm at bc cal column denoise dig drago du exai fd files hash image jash jene jpty jx86 less mipo mixsf multi nc netscan note rg split tar todo top vaken view watch xtorch xxd (and jbox: its applets).
+* **By design a word that looks like a flag is the content** (no wrong-flag message): `qrcode` (the text of the code), `calc` (an expression), `mujic` (a song), `jrawser`, `cam` (needs the app), `imgj` (its own usage with exit 1 for a missing argument, to be 2). `unzip` and `wget` forward to `zipj` / `jurl` (their flags are the flags of those).
+* The cheapest way for the 47: the library `cli` (`Cli::wrong`, `Cli::wrap`, released with the next push of Jcmp-libs) used in each tool, one commit per tool with its `test.sh` lines, as done for the 17 tools above.
