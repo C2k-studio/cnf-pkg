@@ -2,6 +2,7 @@
 # jx86: every test program (freestanding C, built for x86_64 with clang at several optimisation levels) must give the same output and exit code in jx86 as in qemu-x86_64
 set -eu
 cd "$(dirname "$0")"; sh build.sh >/dev/null
+CLI_DIR="$PWD"
 J="$PWD/_out/jx86"
 # on a phone the clang of Termux may not find libffi: give it the library folder (only for clang)
 if ! clang --version >/dev/null 2>&1 && [ -d "${PREFIX:-/data/data/com.termux/files/usr}/lib" ]; then CLANG_LIB="${PREFIX:-/data/data/com.termux/files/usr}/lib"; clang() { LD_LIBRARY_PATH="$CLANG_LIB" command clang "$@"; }; fi
@@ -56,3 +57,4 @@ if clang --target=aarch64-linux-gnu -ffreestanding -fno-builtin -fno-stack-prote
 fi
 [ -x /system/bin/sh ] && { rc=0; "$J" info /system/bin/sh | grep -q "can run   no" || { echo "jx86 test: a dynamic program: can run no"; exit 1; }; }
 echo "passed $ok, failed $bad"; [ $bad = 0 ]
+sh "$CLI_DIR/test_cli.sh" || exit 1

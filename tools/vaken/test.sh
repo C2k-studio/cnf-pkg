@@ -2,6 +2,7 @@
 # vaken: the readers (OBJ, STL text and binary, PLY text and binary) tell what they read; a pretend exshell (fake_app.py) takes the pictures
 set -eu
 cd "$(dirname "$0")"; sh build.sh >/dev/null
+CLI_DIR="$PWD"
 V="$PWD/_out/vaken"; F="$PWD/fake_app.py"
 [ "$("$V" --version)" = "vaken $(cat VERSION)" ] || { echo "vaken test: --version differs from VERSION"; exit 1; }
 "$V" --help | grep -q "Examples" || { echo "vaken test: --help has examples"; exit 1; }
@@ -74,3 +75,4 @@ out=$(python3 -I "$F" "$V" "$T/w" keys "$T/b.ply") || fail "keys"
 out=$(python3 -I "$F" "$V" "$T/w" cross "$T/a.stl") || fail "the cross"
 echo "$out" | grep -q "^close" && fail "the window was closed by the app: no close of ours" || true
 echo "vaken tests: ok"
+sh "$CLI_DIR/test_cli.sh" || exit 1

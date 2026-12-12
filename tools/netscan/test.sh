@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
+CLI_DIR="$PWD"
 sh build.sh >/dev/null
 N="$PWD/_out/netscan"
 [ "$("$N" --version)" = "netscan $(cat VERSION)" ] || { echo "netscan test: --version differs from VERSION"; exit 1; }
@@ -35,3 +36,4 @@ echo "$OUT" | grep -q "^1/tcp closed" || { echo "netscan test: a closed port: $O
 rc=0; "$N" 127.0.0.1 --top 0 >/dev/null 2>&1 || rc=$?; [ "$rc" = 2 ] || { echo "netscan test: --top 0 must be 2"; exit 1; }
 rc=0; "$N" 127.0.0.1 -t 0 >/dev/null 2>&1 || rc=$?; [ "$rc" = 2 ] || { echo "netscan test: -t 0 must be 2"; exit 1; }
 echo "netscan test: ok"
+sh "$CLI_DIR/test_cli.sh" || exit 1

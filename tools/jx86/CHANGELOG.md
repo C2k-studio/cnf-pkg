@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+* **Added: a wrong option** is marked with `^`, the word that was meant is named, the options are listed, exit 2 (docs/CLI-STANDARD.md); `test_cli.sh`.
+
 ## 0.7.2
 * **Changed:** the help says that jx86 has moved to simu86 (the x86-64 core is in `simu86 run | stats | trace | info`).
 

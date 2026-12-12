@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
+CLI_DIR="$PWD"
 sh build.sh >/dev/null
 P="$PWD/_out/watch"
 [ "$("$P" --version)" = "watch $(cat VERSION)" ] || { echo "watch test: --version differs from VERSION"; exit 1; }
@@ -20,3 +21,4 @@ want "without a terminal and without a count: once" "once" "$("$P" echo once)"
 "$P" -z echo >/dev/null 2>&1 && { echo "watch test: an unknown option must fail"; exit 1; }
 python3 screen_test.py "$P" >/dev/null || { echo "watch test: the screen (screen_test.py)"; exit 1; }
 echo "watch test: ok"
+sh "$CLI_DIR/test_cli.sh" || exit 1

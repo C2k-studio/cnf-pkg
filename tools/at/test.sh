@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
+CLI_DIR="$PWD"
 sh build.sh >/dev/null
 P="$PWD/_out/at"
 [ "$("$P" --version)" = "at $(cat VERSION)" ] || { echo "at test: --version differs from VERSION"; exit 1; }
@@ -28,3 +29,4 @@ OUT=$(UTC_OFFSET=420 "$P" 07:00 echo x)
 case "$OUT" in "job 3 at 07:00:00: echo x") ;; *) echo "at test: the region offset: $OUT"; exit 1;; esac
 "$P" -d 3 >/dev/null
 echo "at test: ok"
+sh "$CLI_DIR/test_cli.sh" || exit 1

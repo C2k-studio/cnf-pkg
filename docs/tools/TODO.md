@@ -10,38 +10,24 @@ The others still have the old help and the old message for a wrong word. For eac
 - airn
 - alarm
 - apkj
-- at
-- bc
 - cal
 - calc
 - cam
-- column
-- denoise
-- dig
 - drago
 - du
 - exai
 - fd
 - files
-- hash
-- image
 - imgj
 - jash
 - jbox
-- jene
 - jexcmp
-- jpty
 - jrawser
 - jvp4
-- jx86
-- less
 - mipo
-- mixsf
 - mujic
 - multi
 - nano
-- nc
-- netscan
 - note
 - python
 - qrcode
@@ -49,17 +35,11 @@ The others still have the old help and the old message for a wrong word. For eac
 - root
 - simu86
 - simucli
-- split
 - tar
 - todo
-- top
 - unzip
-- vaken
-- view
-- watch
 - wget
 - xtorch
-- xxd
 - yt-dlp
 
 ## Survey of 2026-12-12 night (each tool built and run: `--help`, then a wrong flag `--zzqqx`)
@@ -68,3 +48,6 @@ The others still have the old help and the old message for a wrong word. For eac
 * **All 61 have `--help` and exit 0.** 47 of them exit 2 for a wrong flag but with the old plain message: they lack the **marked message** (`^`, `did you mean`, the list of the valid words) and the tests of section 7. Those are the work that is left: airc airn alarm at bc cal column denoise dig drago du exai fd files hash image jash jene jpty jx86 less mipo mixsf multi nc netscan note rg split tar todo top vaken view watch xtorch xxd (and jbox: its applets).
 * **By design a word that looks like a flag is the content** (no wrong-flag message): `qrcode` (the text of the code), `calc` (an expression), `mujic` (a song), `jrawser`, `cam` (needs the app), `imgj` (its own usage with exit 1 for a missing argument, to be 2). `unzip` and `wget` forward to `zipj` / `jurl` (their flags are the flags of those).
 * The cheapest way for the 47: the library `cli` (`Cli::wrong`, `Cli::wrap`, released with the next push of Jcmp-libs) used in each tool, one commit per tool with its `test.sh` lines, as done for the 17 tools above.
+
+* **Done in a batch (2026-12-12 night, a script that changes only the message at the place where the tool already refused a wrong option; each has `test_cli.sh`, run from its `test.sh`; all full tests pass):** at bc column denoise dig hash image jene jpty jx86 less mixsf nc netscan split top vaken view watch xxd.
+* **Still to do:** airc airn multi (their wrong word is a command, not an option), alarm cal exai files jash jbox jrawser mipo note todo xtorch du fd rg drago image-commands, and the rest of the list above. The list of options of the batch was read from the `--help` of each tool: where a valid option is missing from that text it is missing from the list in the message only (the tool still accepts it).

@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
+CLI_DIR="$PWD"
 sh build.sh >/dev/null
 N="$PWD/_out/nc"
 [ "$("$N" --version)" = "nc $(cat VERSION)" ] || { echo "nc test: --version differs from VERSION"; exit 1; }
@@ -35,3 +36,4 @@ printf 'hello' | timeout 5 "$N" -w 2 127.0.0.1 "$P2" >/dev/null 2>&1 || true
 wait $LP || true
 [ "$(cat "$PWD/_out/got.txt")" = "hello" ] || { echo "nc test: listen got: $(cat "$PWD/_out/got.txt")"; exit 1; }
 echo "nc test: ok"
+sh "$CLI_DIR/test_cli.sh" || exit 1

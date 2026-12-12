@@ -2,6 +2,7 @@
 # builds jpty and checks: the program sees a terminal of the size asked for, the size can change, the exit code comes back
 set -eu
 cd "$(dirname "$0")"
+CLI_DIR="$PWD"
 sh build.sh >/dev/null
 [ "$(./_out/jpty --version)" = "jpty $(cat VERSION)" ] || { echo "jpty test: --version differs from VERSION"; exit 1; }
 SHELL_BIN=$(command -v sh)
@@ -17,3 +18,4 @@ set +e
 printf 'exit 3\n' | _out/jpty "$SHELL_BIN" >/dev/null
 [ $? = 3 ] || { echo "jpty test: exit code"; exit 1; }
 echo "jpty test: ok"
+sh "$CLI_DIR/test_cli.sh" || exit 1

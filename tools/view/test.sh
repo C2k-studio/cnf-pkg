@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
+CLI_DIR="$PWD"
 sh build.sh >/dev/null
 P="$PWD/_out/view"
 [ "$("$P" --version)" = "view $(cat VERSION)" ] || { echo "view test: --version differs from VERSION"; exit 1; }
@@ -33,3 +34,4 @@ want "by the name: mp3" "$T/x.mp3: audio" "$("$P" -k "$T/x.mp3")"
 mkdir "$T/bin"; printf '#!/bin/sh\necho "image got: $*" > "%s/got"\n' "$T" > "$T/bin/image"; chmod +x "$T/bin/image"
 PATH="$T/bin:$PATH" python3 view_test.py "$P" "$T" "$T/pic" || { echo "view test: the picture goes to image (view_test.py)"; exit 1; }
 echo "view test: ok"
+sh "$CLI_DIR/test_cli.sh" || exit 1

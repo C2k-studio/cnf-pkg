@@ -2,6 +2,7 @@
 # image: the pictures in a window (a pretend exshell), JPEG and PNG are read as another decoder (Pillow) reads them, the background of a photo goes, the sizes and the pieces are right
 set -eu
 cd "$(dirname "$0")"; sh build.sh >/dev/null; ROOT=$PWD
+CLI_DIR="$PWD"
 [ "$(./_out/image --version)" = "image $(cat VERSION)" ] || { echo "image test: --version differs from VERSION"; exit 1; }
 ./_out/image --help > /dev/null || { echo "image test: --help"; exit 1; }
 I="$PWD/_out/image"
@@ -160,3 +161,4 @@ echo "$out" | grep -qx "decode prog.jpg 0" && echo "$out" | grep -qx "present 1 
 printf 'x' > "$V2/e/BAD.gif"
 rc=0; out=$(python3 -I "$F" "$VI" "$V2/w" one "$V2/e/BAD.gif" 2>&1) || rc=$?; [ $rc = 1 ] && echo "$out" | grep -q "cannot read it" || fail "a file that the app cannot read"
 echo "image tests passed"
+sh "$CLI_DIR/test_cli.sh" || exit 1

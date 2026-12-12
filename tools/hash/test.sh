@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
+CLI_DIR="$PWD"
 sh build.sh >/dev/null
 H="$PWD/_out/hash"
 [ "$("$H" --version)" = "hash $(cat VERSION)" ] || { echo "hash test: --version differs from VERSION"; exit 1; }
@@ -28,3 +29,4 @@ rc=0; "$H" -a nothing -s x >/dev/null 2>&1 || rc=$?; [ "$rc" = 2 ] || { echo "ha
 rc=0; "$H" /nonexistent/file >/dev/null 2>&1 || rc=$?; [ "$rc" = 1 ] || { echo "hash test: a missing file must be 1"; exit 1; }
 rm -rf "$T"
 echo "hash test: ok"
+sh "$CLI_DIR/test_cli.sh" || exit 1

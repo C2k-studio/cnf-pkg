@@ -2,6 +2,7 @@
 # jene: --version, help lines of at most 38 characters, jene -c makes the folder, the project file and the program
 set -eu
 cd "$(dirname "$0")"; sh build.sh >/dev/null
+CLI_DIR="$PWD"
 "$PWD/_out/jene" --help 2>&1 | grep -q "Examples" || { echo "jene test: --help has examples"; exit 1; }
 [ "$(./_out/jene --version)" = "jene $(cat VERSION)" ] || { echo "jene test: --version differs from VERSION"; exit 1; }
 long=$(./_out/jene --help | awk 'length($0) > 38' | wc -l)
@@ -31,3 +32,4 @@ if [ -x "$JP" ] && command -v "${JCMP:-jexcmp}" >/dev/null 2>&1 && [ -f "$HOME/.
   ( cd t2 && "$J" -b >/dev/null 2>&1 && [ -x bin/t2 ] && ( sleep 3; printf '\033'; sleep 1 ) | timeout 40 "$JP" -w 60 -h 24 ./bin/t2 2>/dev/null | grep -a -q '48;2;70;190;80' ) || { echo "jene test: the -2d starter does not build or draw"; exit 1; }
 fi
 echo "jene test: ok"
+sh "$CLI_DIR/test_cli.sh" || exit 1

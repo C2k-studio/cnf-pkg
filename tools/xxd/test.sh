@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
+CLI_DIR="$PWD"
 sh build.sh >/dev/null
 X="$PWD/_out/xxd"
 [ "$("$X" --version)" = "xxd $(cat VERSION)" ] || { echo "xxd test: --version differs from VERSION"; exit 1; }
@@ -19,3 +20,4 @@ if [ -n "$(command -v xxd)" ] && [ "$(command -v xxd)" != "$X" ]; then
 fi
 rc=0; "$X" -q >/dev/null 2>&1 || rc=$?; [ "$rc" = 2 ] || { echo "xxd test: unknown option is 2"; exit 1; }
 echo "xxd test: ok"
+sh "$CLI_DIR/test_cli.sh" || exit 1

@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
+CLI_DIR="$PWD"
 sh build.sh >/dev/null
 D="$PWD/_out/dig"
 [ "$("$D" --version)" = "dig $(cat VERSION)" ] || { echo "dig test: --version differs from VERSION"; exit 1; }
@@ -42,3 +43,4 @@ P=$(cat "$PF"); S="@127.0.0.1 -p $P -t 3"
 rc=0; "$D" no.test $S 2>&1 | grep -q "NXDOMAIN" || { echo "dig test: NXDOMAIN"; exit 1; }
 rc=0; "$D" no.test $S >/dev/null 2>&1 || rc=$?; [ "$rc" = 1 ] || { echo "dig test: NXDOMAIN must exit 1"; exit 1; }
 echo "dig test: ok"
+sh "$CLI_DIR/test_cli.sh" || exit 1

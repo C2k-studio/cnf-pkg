@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
+CLI_DIR="$PWD"
 sh build.sh >/dev/null
 B="$PWD/_out/bc"
 [ "$("$B" --version)" = "bc $(cat VERSION)" ] || { echo "bc test: --version differs from VERSION"; exit 1; }
@@ -22,3 +23,4 @@ t '2 +' 'bc: the expression ends too soon'
 t 's(0)' 0 -l
 t '1/8' .125 -l
 echo "bc test: ok"
+sh "$CLI_DIR/test_cli.sh" || exit 1

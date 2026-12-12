@@ -1,4 +1,7 @@
 # Changelog
 
+## Unreleased
+* **Added: a wrong option** is marked with `^`, the word that was meant is named, the options are listed, exit 2 (docs/CLI-STANDARD.md); `test_cli.sh`.
+
 ## 0.1.0
 * **Added:** the first version: `--wind` (a high-pass filter of the fourth order), `--hum 50|60` (notches), `--reduce` (spectral subtraction of steady noise, learned from the quietest tenth of the sound or from `--profile`), mono and stereo WAV.

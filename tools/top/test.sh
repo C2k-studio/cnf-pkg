@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
+CLI_DIR="$PWD"
 sh build.sh >/dev/null
 T="$PWD/_out/top"
 [ "$("$T" --version)" = "top $(cat VERSION)" ] || { echo "top test: --version differs from VERSION"; exit 1; }
@@ -29,3 +30,4 @@ if [ -x ../jpty/_out/jpty ]; then
   if kill -0 $VP 2>/dev/null; then echo "top test: k then y must end the program"; exit 1; fi
 fi
 echo "top test: ok"
+sh "$CLI_DIR/test_cli.sh" || exit 1
