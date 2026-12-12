@@ -851,10 +851,50 @@ i64 cmd_words() {
     return 0;
 }
 
+// the page of one command (ex help COMMAND, ex COMMAND --help): USAGE, what it does, examples; false when there is no such page
+bool help_page(String c) {
+    if c == "install" { jout << "USAGE   ex install NAME [-y]\n        ex install FILE.jc [-y]\n\nGets a tool (or the program of a .jc file) and puts it where the shell finds it. It asks y/n first; -y does not ask.\nEXAMPLES   ex install mipo      ex install jexcmp -y\n"; return true; }
+    if c == "update" { jout << "USAGE   ex update [NAME]\n\nUpdates every tool that is installed, or only NAME, to the latest release.\nEXAMPLES   ex update      ex update jsh\n"; return true; }
+    if c == "unstall" || c == "uninstall" || c == "remove" { jout << "USAGE   ex unstall NAME\n\nRemoves a tool (it asks y/n first).\nEXAMPLES   ex unstall mipo\n"; return true; }
+    if c == "search" { jout << "USAGE   ex search WORD\n\nFinds the tools whose name or line of text has the word.\nEXAMPLES   ex search web\n"; return true; }
+    if c == "list" { jout << "USAGE   ex list\n\nThe tools that are installed, with their versions.\nEXAMPLES   ex list\n"; return true; }
+    if c == "tools" { jout << "USAGE   ex tools [GROUP]\n\nAll the tools there are, or those of one group.\nEXAMPLES   ex tools      ex tools media\n"; return true; }
+    if c == "pack" { jout << "USAGE   ex pack list | ex pack install NAME\n\nSets of tools that are installed together.\nEXAMPLES   ex pack list\n"; return true; }
+    if c == "doctor" { jout << "USAGE   ex doctor\n\nSays what is well and what is not (the folders, the network, the tools that are broken).\nEXAMPLES   ex doctor\n"; return true; }
+    if c == "setting" || c == "set" { jout << "USAGE   ex setting [KEY [VALUE]]\n        ex set KEY VALUE\n\nThe settings of the app: all of them, one, or change one.\nEXAMPLES   ex setting      ex set lang th\n"; return true; }
+    if c == "theme" { jout << "USAGE   ex theme NAME\n\nThe colours of the app.\nEXAMPLES   ex theme dark\n"; return true; }
+    if c == "font" { jout << "USAGE   ex font NAME\n\nThe letters of the app.\nEXAMPLES   ex font mono\n"; return true; }
+    if c == "app" { jout << "USAGE   ex app update\n\nGets a new version of the app (exshell).\nEXAMPLES   ex app update\n"; return true; }
+    if c == "restart" { jout << "USAGE   ex restart\n\nA new shell with what was updated.\nEXAMPLES   ex restart\n"; return true; }
+    if c == "run" { jout << "USAGE   ex run ID|FILE.jc [arguments]\n\nStarts a program of a .jc file.\nEXAMPLES   ex run notes\n"; return true; }
+    if c == "info" { jout << "USAGE   ex info FILE.jc\n\nWhat is in a .jc file.\nEXAMPLES   ex info game.jc\n"; return true; }
+    if c == "perm" { jout << "USAGE   ex perm ID [NAME on|off]\n\nThe permissions of a program: see them, or change one.\nEXAMPLES   ex perm notes      ex perm notes camera on\n"; return true; }
+    return false;
+}
+
+// a wrong command (docs/CLI-STANDARD.md): what is wrong, marked, the word that was meant, what exists
+i64 wrong_command(String word, String near) {
+    jerr << "ex: unknown command \"" << word << "\"\n\n  ex " << word << "\n     ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    if near.len > 0 { jerr << "\ndid you mean:  ex " << near << "\n"; }
+    jerr << "\ncommands: install update unstall search list tools pack doctor setting theme font app restart run info perm help\nsee: ex help\n";
+    return 2;
+}
+
 i64 main() {
     String[] a = Env::args();
     if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "ex " << ex_version() << "\n"; return 0; }
     if a.len < 2 { return intro(); }                                                 // `ex` alone: the basics (the settings are `ex setting`)
+    if a[1] == "help" && a.len >= 3 {
+        if help_page(a[2] + "") { return 0; }
+        jerr << "ex: no help page \"" << a[2] << "\"\npages: install update unstall search list tools pack doctor setting theme font app restart run info perm\nsee: ex help\n";
+        return 2;
+    }
+    if a.len >= 3 && (a[2] == "--help" || a[2] == "-h") {
+        String hc = a[1] + "";
+        if help_page(hc) { return 0; }
+    }
     if a[1] == "--help" || a[1] == "-h" || a[1] == "help" { return usage(); }
     if a[1] == "words" { return cmd_words(); }
     if a[1] == "play" || a[1] == "pause" || a[1] == "resume" || a[1] == "stop" { err("films and songs: jvp4 play FILE  (pause, resume, stop)\n"); return 1; }
@@ -995,8 +1035,5 @@ i64 main() {
     String wordlist = ex_words_text();
     String[] known = wordlist.split(" ");
     String near = near_names(a[1] + "", known);
-    jerr << "ex: unknown command '" << a[1] << "'";
-    if near.len > 0 { jerr << "; did you mean: " << near; }
-    jerr << " (ex help)\n";
-    return 2;
+    return wrong_command(a[1] + "", near);
 }
