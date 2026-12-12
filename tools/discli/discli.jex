@@ -6,24 +6,184 @@
 #import <discord>
 using stdlib;
 
-String version() { return "0.1.0"; }
+String version() { return "0.2.0"; }
 
-void help() {
-    jout << "Usage: discli COMMAND [ARGS]\n";
-    jout << "Use a Discord bot from the terminal.\n";
-    jout << "Commands:\n";
-    jout << "  send ID TEXT  send one message\n";
-    jout << "  read ID      show recent messages\n";
-    jout << "  watch ID     show live messages\n";
-    jout << "  bot ID       run a reply bot\n";
-    jout << "Options:\n";
-    jout << "  -n N        read up to N (1..100)\n";
-    jout << "  --prefix X  bot command prefix\n";
-    jout << "  --reply X   bot custom reply\n";
-    jout << "  -h, --help  show this help\n";
-    jout << "  -V, --version  show version\n";
-    jout << "Set DISCLI_TOKEN to a bot token.\n";
-    jout << "Bot commands: ping, echo, help.\n";
+// ---- the account: ~/.config/discli/config (token = ...), mode 600; DISCLI_TOKEN wins over the file
+String config_dir() {
+    String home = Env::get("HOME").or("");
+    String xdg = Env::get("XDG_CONFIG_HOME").or("");
+    if xdg.len > 0 { return xdg + "/discli"; }
+    return home + "/.config/discli";
+}
+String config_path() { return config_dir() + "/config"; }
+
+// the token of the file ("" when there is none)
+String file_token() {
+    Result<String, Error> r = Fs::read_text(config_path());
+    if !r.is_ok() { return ""; }
+    String[] lines = r.take().split("\n");
+    for i in 0..lines.len {
+        String l = lines[i].trim();
+        if l.starts_with("token") {
+            i64 eq = l.find("=");
+            if eq > 0 { return l.slice(eq + 1, l.len).trim() + ""; }
+        }
+    }
+    return "";
+}
+
+// the first and last 3 characters only (the token itself is never printed)
+String hidden(String token) {
+    if token.len < 12 { return "***"; }
+    return token.slice(0, 3) + "..." + token.slice(token.len - 3, token.len);
+}
+
+// the name of the bot: the "username" of GET /users/@me ("" when the token is refused)
+String who_is(String token, i64^ code) {
+    Discord bot = Discord::bot(token);
+    switch bot.call("GET", "/users/@me", "") {
+        Result::Ok(body): {
+            code[0] = 0;
+            i64 at = body.find("\"username\":\"");
+            if at < 0 { return "?"; }
+            i64 from = at + 12;
+            i64 to = body.slice(from, body.len).find("\"");
+            if to < 0 { return "?"; }
+            return body.slice(from, from + to) + "";
+        }
+        Result::Err(e): { code[0] = 1; return e.message + ""; }
+    }
+    code[0] = 1;
+    return "";
+}
+
+i64 cmd_login() {
+    String token = Env::get("DISCLI_TOKEN").or("");
+    if token.len == 0 {
+        if Sys::isatty(0) != 0 { jerr << "discli: no terminal: give the token in DISCLI_TOKEN (discli login)\n"; return 2; }
+        jout << "Bot token (it is not shown): ";
+        token = Input::password();
+        jout << "\n";
+    }
+    token = token.trim() + "";
+    if token.len == 0 { jerr << "discli: no token given\n"; return 2; }
+    i64 code[1];
+    code[0] = 0;
+    String name = who_is(token, @code);
+    if code[0] != 0 { jerr << "discli: the token is not accepted: " << name << "\n"; return 1; }
+    Dir::make_all(config_dir());
+    Sys::chmod(config_dir().c(), 448);
+    switch Fs::write_text(config_path(), "token = " + token + "\n") {
+        Result::Ok(n): { }
+        Result::Err(e): { jerr << "discli: cannot write " << config_path() << ": " << e.message << "\n"; return 1; }
+    }
+    Sys::chmod(config_path().c(), 384);
+    jout << "logged in as " << name << " (bot)\nsaved in " << config_path() << " (mode 600)\n";
+    return 0;
+}
+
+i64 cmd_logout() {
+    if !Fs::exists(config_path()) { jout << "discli: not logged in (nothing stored)\n"; return 0; }
+    Sys::unlink(config_path().c());
+    jout << "logged out: " << config_path() << " removed\n";
+    if Env::get("DISCLI_TOKEN").or("").len > 0 { jout << "note: DISCLI_TOKEN is still set in the environment\n"; }
+    return 0;
+}
+
+i64 cmd_status() {
+    String env_t = Env::get("DISCLI_TOKEN").or("");
+    String file_t = file_token();
+    if env_t.len == 0 && file_t.len == 0 { jout << "not logged in (discli login)\n"; return 1; }
+    String token = env_t;
+    String from = "DISCLI_TOKEN (environment)";
+    if token.len == 0 { token = file_t; from = config_path(); }
+    i64 code[1];
+    code[0] = 0;
+    String name = who_is(token + "", @code);
+    if code[0] != 0 { jout << "token " << hidden(token) << " from " << from << ": not accepted (" << name << ")\n"; return 1; }
+    jout << "logged in as " << name << " (bot)\ntoken " << hidden(token) << " from " << from << "\n";
+    return 0;
+}
+
+// the token for a command: the environment, then the file; "" when there is none
+String find_token() {
+    String t = Env::get("DISCLI_TOKEN").or("");
+    if t.len > 0 { return t; }
+    return file_token();
+}
+
+String commands_text() { return "login logout status send read watch bot help"; }
+
+// the pages (docs/CLI-STANDARD.md): discli help, discli help COMMAND, discli COMMAND --help
+bool help_page(String c) {
+    if c == "" {
+        jout << "discli: Discord commands and a small bot, from the terminal\n\nUSAGE   discli COMMAND [ARGS]\n\nACCOUNT\n  login     save a bot token (asks, not shown)\n  logout    forget it\n  status    who is logged in\n\nCHANNELS\n  send ID TEXT   send a message\n  read ID        recent messages (-n N)\n  watch ID       live messages\n  bot ID         a reply bot (--prefix X, --reply X)\n\nFLAGS   -h --help   -V --version\nThe token: DISCLI_TOKEN, else the file of discli login.\nLearn more:  discli help COMMAND\n";
+        return true;
+    }
+    if c == "login" { jout << "USAGE   discli login\n\nAsks for the token of a bot (it is not shown), checks it with Discord, says who it is and keeps it in ~/.config/discli/config (mode 600). DISCLI_TOKEN is used when there is no terminal.\nEXAMPLES   discli login\n"; return true; }
+    if c == "logout" { jout << "USAGE   discli logout\n\nRemoves the stored token.\nEXAMPLES   discli logout\n"; return true; }
+    if c == "status" { jout << "USAGE   discli status\n\nSays if you are logged in, which bot, and where the token is (never the whole token). Exit 1 when not logged in.\nEXAMPLES   discli status\n"; return true; }
+    if c == "send" { jout << "USAGE   discli send ID TEXT\n\nSends one message to the channel ID (digits).\nEXAMPLES   discli send 123456789 hello\n"; return true; }
+    if c == "read" { jout << "USAGE   discli read ID [-n N]\n\nShows the recent messages of a channel (N from 1 to 100, 20 by default).\nEXAMPLES   discli read 123456789 -n 5\n"; return true; }
+    if c == "watch" { jout << "USAGE   discli watch ID\n\nShows the messages of a channel as they come (Ctrl-C stops).\nEXAMPLES   discli watch 123456789\n"; return true; }
+    if c == "bot" { jout << "USAGE   discli bot ID [--prefix X] [--reply TEXT]\n\nRuns a bot in the channel. Commands: ping, echo TEXT, help (and reply with --reply).\nEXAMPLES   discli bot 123456789      discli bot 123456789 --prefix ?\n"; return true; }
+    return false;
+}
+
+i64 nearest_cost(String a, String b) {
+    i64 d[1681];
+    i64 n = a.len; i64 m = b.len;
+    if n > 40 || m > 40 { return 99; }
+    for i = 0 < n + 1; i++ { d[i * 41] = i; }
+    for j = 0 < m + 1; j++ { d[j] = j; }
+    for i = 1 < n + 1; i++ {
+        for j = 1 < m + 1; j++ {
+            i64 sub = 1; if a[i - 1] == b[j - 1] { sub = 0; }
+            i64 v = d[(i - 1) * 41 + j - 1] + sub;
+            i64 u = d[(i - 1) * 41 + j] + 1; if u < v { v = u; }
+            i64 l = d[i * 41 + j - 1] + 1; if l < v { v = l; }
+            if i > 1 && j > 1 {
+                if a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] { i64 tr = d[(i - 2) * 41 + j - 2] + 1; if tr < v { v = tr; } }
+            }
+            d[i * 41 + j] = v;
+        }
+    }
+    return d[n * 41 + m];
+}
+
+String nearest_word(String w, String words) {
+    String best = "";
+    i64 cost = 99;
+    String one = "";
+    for i = 0 < words.len + 1; i++ {
+        bool end = i == words.len;
+        if !end { end = words[i] == ' '; }
+        if end {
+            if one.len > 0 {
+                i64 c = nearest_cost(w + "", one + "");
+                bool starts = false;
+                if w.len >= 2 { starts = one.starts_with(w + ""); }
+                if starts { c = 1; }
+                if c < cost { cost = c; best = one + ""; }
+            }
+            one = "";
+        } else { one = one + words[i]; }
+    }
+    i64 most = 2; if w.len <= 3 { most = 1; }
+    if cost > most { return ""; }
+    return best;
+}
+
+i64 wrong_word(String what, String word, String words) {
+    jerr << "discli: unknown " << what << " \"" << word << "\"\n\n  discli " << word << "\n         ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    String near = nearest_word(word + "", words + "");
+    if near.len > 0 { jerr << "\ndid you mean:  discli " << near << "\n"; }
+    String label = "commands";
+    if what == "option" { label = "options"; }
+    jerr << "\n" << label << ": " << words << "\nsee: discli help\n";
+    return 2;
 }
 
 bool number_id(String id) {
@@ -98,18 +258,27 @@ i64 live(String token, String channel, bool reply, String prefix, String custom)
 
 i64 main() {
     String[] a = Env::args();
-    if a.len == 2 && (a[1] == "--help" || a[1] == "-h" || a[1] == "help") { help(); return 0; }
+    if a.len >= 2 && (a[1] == "--help" || a[1] == "-h") { help_page(""); return 0; }
     if a.len == 2 && (a[1] == "--version" || a[1] == "-V") {
         jout << "discli " << version() << "\n";
         return 0;
     }
-    if a.len < 3 { jerr << "discli: use discli --help\n"; return 2; }
-    String command = a[1] + "";
-    String channel = a[2] + "";
-    if command != "send" && command != "read" && command != "watch" && command != "bot" {
-        jerr << "discli: unknown command\n";
+    if a.len < 2 { jerr << "discli: needs a command\n\n"; help_page(""); return 2; }
+    if a[1] == "help" {
+        if a.len == 2 { help_page(""); return 0; }
+        if help_page(a[2] + "") { return 0; }
+        jerr << "discli: no help page \"" << a[2] << "\"\npages: " << commands_text() << "\nsee: discli help\n";
         return 2;
     }
+    String command = a[1] + "";
+    String known = " " + commands_text() + " ";
+    if !known.contains(" " + command + " ") { return wrong_word("command", command, commands_text()); }
+    if a.len >= 3 && (a[2] == "--help" || a[2] == "-h") { help_page(command); return 0; }
+    if command == "login" { return cmd_login(); }
+    if command == "logout" { return cmd_logout(); }
+    if command == "status" { return cmd_status(); }
+    if a.len < 3 { jerr << "discli: " << command << " needs the ID of a channel\n"; return 2; }
+    String channel = a[2] + "";
     if !number_id(channel) { jerr << "discli: ID needs digits\n"; return 2; }
     i64 count = 20;
     String prefix = "!";
@@ -135,14 +304,13 @@ i64 main() {
                 i += 2;
                 continue;
             }
-            jerr << "discli: unknown option " << x << "\n";
-            return 2;
+            return wrong_word("option", x, "-n --prefix --reply");
         }
     }
     if count < 1 || count > 100 { jerr << "discli: -n needs 1..100\n"; return 2; }
     if prefix.len == 0 || prefix.len > 8 { jerr << "discli: prefix needs 1..8 characters\n"; return 2; }
-    String token = Env::get("DISCLI_TOKEN").or("");
-    if token.len == 0 { jerr << "discli: set DISCLI_TOKEN\n"; return 2; }
+    String token = find_token();
+    if token.len == 0 { jerr << "discli: not logged in (discli login)\n"; return 2; }
     Discord bot = Discord::bot(token);
     if command == "send" { return send_one(bot, channel, words(a, 3)); }
     if command == "read" { return read_recent(bot, channel, count); }
