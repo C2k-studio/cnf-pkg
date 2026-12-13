@@ -88,3 +88,7 @@ Libraries of the language: `jex install NAME`.
 ex install ex
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s ex
 ```
+
+## The future name: `cnf` (Core Node Fetcher), inspired by `dnf`
+This tool is to become **`cnf`**, the package tool of our own operating system. Its commands (`install`, `unstall`, `checkup`, `upgrade`, `list`, `search`, `info`, `history`, `history undo`, `clean all`, `autoremove`, `verify`, `repo`, `doctor`) take their **inspiration from `dnf`** (and from `apt`): the transaction history that can be undone, `clean all`, the separate look-only step. Only the ideas are borrowed; no code of `dnf` or `apt` is used. `ex` stays as the transitional name for three releases, as `apt` does when a package changes its name. The plan: `docs/plan-locked-2026-12-13.md` of the compiler repository, round 2.
+
