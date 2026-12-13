@@ -27,7 +27,7 @@ hash 0.1.1
 image 0.3.2
 imgj 0.2.2
 jash 0.1.2
-jbox 0.17.5
+jbox 0.17.6
 jene 0.2.3
 jex 0.2.6
 jexcmp 1.2.49.1

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.17.6 (2026-12-13)
 * **Changed:** the app needs no root: `rm`, `mv` and `cp` no longer refuse usr/bin, usr/lib, usr/etc (installers and `jurl` work without `login root`). The rule is kept in the source (`needs_root`, switched off) for the own OS / Windows port.
 
 ## 0.17.5 (2026-12-09)
