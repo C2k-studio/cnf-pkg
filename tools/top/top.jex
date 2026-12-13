@@ -81,6 +81,7 @@ i64 num(String s) {
     return v;
 }
 
+String rpad(String s, i64 w) { String r = s; while r.len < w { r = r + " "; } return r; }
 String lpad(String s, i64 w) { String r = s; while r.len < w { r = " " + r; } return r; }
 
 String read_small(String path) {
@@ -125,11 +126,42 @@ struct Procs {
     String[] name;
     i64[] ticks;
     i64[] kb;
+    String[] user;
+    i64[] pr;
+    i64[] ni;
+    i64[] virt;       // kB
+    i64[] shr;        // kB
+    String[] state;
+    String[] args;
 }
+
+// the name of a user as Android shows it: root, system, shell, u0_a281 ...
+String user_of(i64 uid) {
+    if uid == 0 { return "root"; }
+    if uid == 1000 { return "system"; }
+    if uid == 2000 { return "shell"; }
+    if uid >= 10000 && uid < 20000 { return "u0_a" + stg(uid - 10000); }
+    if uid >= 100000 { return "u" + stg(uid / 100000) + "_a" + stg((uid % 100000) - 10000); }
+    return stg(uid);
+}
+
+// a size in kB as one short word: 632K 2.9M 1.6G
+String human(i64 kb) {
+    if kb >= 1048576 { return stg(kb / 1048576) + "." + stg((kb % 1048576) * 10 / 1048576) + "G"; }
+    if kb >= 10240 { return stg(kb / 1024) + "M"; }
+    if kb >= 1024 { return stg(kb / 1024) + "." + stg((kb % 1024) * 10 / 1024) + "M"; }
+    return stg(kb) + "K";
+}
+
+String two(i64 n) { if n < 10 { return "0" + stg(n); } return stg(n); }
+
+// ticks (hundredths of a second) as M:SS.cc
+String time_of(i64 t) { return stg(t / 6000) + ":" + two((t / 100) % 60) + "." + two(t % 100); }
 
 Procs scan() {
     Procs p;
     p.pid = arr(64); p.name = arr(64); p.ticks = arr(64); p.kb = arr(64);
+    p.user = arr(64); p.pr = arr(64); p.ni = arr(64); p.virt = arr(64); p.shr = arr(64); p.state = arr(64); p.args = arr(64);
     Result<String[], Error> r = Dir::list("/proc");
     if r.is_err() { return p; }
     String[] names = r.take();
@@ -149,6 +181,26 @@ Procs scan() {
         p.name.push(st.slice(op + 1, cl));
         p.ticks.push(num(f[11] + "") + num(f[12] + ""));
         p.kb.push(num(f[21] + "") * 4);
+        p.state.push(f[0] + "");
+        p.pr.push(num(f[15] + ""));
+        p.ni.push(num(f[16] + ""));
+        p.virt.push(num(f[20] + "") / 1024);
+        String sm = read_small("/proc/" + pid + "/statm");
+        String[] smw = sm.trim().split(" ");
+        i64 shr = 0;
+        if smw.len > 2 { shr = num(smw[2] + "") * 4; }
+        p.shr.push(shr);
+        i64 uid = 0;
+        String stt = read_small("/proc/" + pid + "/status");
+        String[] sl = stt.split("\n");
+        for q in 0..sl.len { String ln = sl[q] + ""; if ln.starts_with("Uid:") { String[] uw = ln.slice(4, ln.len).trim().split("\t"); if uw.len > 0 { uid = num(uw[0] + ""); } } }
+        p.user.push(user_of(uid));
+        String cl2 = read_small("/proc/" + pid + "/cmdline");
+        String ar = "";
+        for k in 0..cl2.len { if cl2[k] == 0 { ar.push(' '); } else { ar.push(cl2[k]); } }
+        ar = ar.trim();
+        if ar.len == 0 { ar = "[" + st.slice(op + 1, cl) + "]"; }
+        p.args.push(ar);
     }
     return p;
 }
@@ -231,19 +283,35 @@ void draw_list(Procs now, i64[] cpu, i64 sort, bool whole, String sel, i64 off, 
     i64 avail = mem_kb("MemAvailable:");
     i64 up = uptime_cs() / 100;
     if whole { jout << "\x1b[H\x1b[J"; }
-    if up > 0 { jout << "top  up " << up / 3600 << "h " << (up / 60) % 60 << "m   " << now.pid.len << " programs\n"; } else { jout << "top  " << now.pid.len << " programs\n"; }
-    jout << "mem  " << (total - avail) / 1024 << " of " << total / 1024 << " MB used\n";
-    String head = lpad("PID", 7) + lpad("CPU%", 6) + lpad("MEM MB", 8) + "  NAME";
+    i64 running = 0; i64 sleeping = 0; i64 stopped = 0; i64 zombie = 0;
+    i64 cpu_sum = 0;
+    for i in 0..now.pid.len {
+        String stt = now.state[i] + "";
+        if stt == "R" { running += 1; } else if stt == "T" { stopped += 1; } else if stt == "Z" { zombie += 1; } else { sleeping += 1; }
+        cpu_sum += cpu[i];
+    }
+    i64 swap_total = mem_kb("SwapTotal:");
+    i64 swap_free = mem_kb("SwapFree:");
+    String upt = "";
+    if up > 0 { upt = "   up " + stg(up / 3600) + "h " + stg((up / 60) % 60) + "m"; }
+    jout << "Tasks: " << now.pid.len << " total, " << running << " running, " << sleeping << " sleeping, " << stopped << " stopped, " << zombie << " zombie" << upt << "\n";
+    jout << "  Mem: " << lpad(human(total), 6) << " total, " << lpad(human(total - avail), 6) << " used, " << lpad(human(avail), 6) << " available\n";
+    jout << " Swap: " << lpad(human(swap_total), 6) << " total, " << lpad(human(swap_total - swap_free), 6) << " used, " << lpad(human(swap_free), 6) << " free\n";
+    jout << "  CPU: " << cpu_sum / 10 << "." << cpu_sum % 10 << "% of all the programs together (100% is one core)\n";
+    String head = lpad("PID", 6) + " " + rpad("USER", 10) + lpad("PR", 3) + lpad("NI", 4) + lpad("VIRT", 6) + lpad("RES", 6) + lpad("SHR", 6) + " S" + lpad("%CPU", 6) + lpad("%MEM", 6) + lpad("TIME+", 10) + " ARGS";
     if whole { jout << "\x1b[7m" << head << "\x1b[K\x1b[0m\n"; } else { jout << head << "\n"; }
     i64 limit = ord.len - off;
-    if whole && rows - 5 < limit { limit = rows - 5; }
+    if whole && rows - 7 < limit { limit = rows - 7; }
     for r in 0..limit {
         i64 b = ord[off + r];
-        String nm = now.name[b] + "";
-        i64 room = cols - 23;
+        String nm = now.args[b] + "";
+        i64 room = cols - 69;
         if room > 0 && nm.len > room { nm = nm.slice(0, room); }
         String pcs = stg(cpu[b] / 10) + "." + stg(cpu[b] % 10);
-        String row = lpad(now.pid[b] + "", 7) + lpad(pcs, 6) + lpad(stg(now.kb[b] / 1024), 8) + "  " + nm;
+        i64 pm = 0;
+        if total > 0 { pm = now.kb[b] * 1000 / total; }
+        String mem_pc = stg(pm / 10) + "." + stg(pm % 10);
+        String row = lpad(now.pid[b] + "", 6) + " " + rpad(now.user[b] + "", 10) + lpad(stg(now.pr[b]), 3) + lpad(stg(now.ni[b]), 4) + lpad(human(now.virt[b]), 6) + lpad(human(now.kb[b]), 6) + lpad(human(now.shr[b]), 6) + " " + now.state[b] + lpad(pcs, 6) + lpad(mem_pc, 6) + lpad(time_of(now.ticks[b]), 10) + " " + nm;
         String bpid = now.pid[b] + "";
         bool mark = whole && bpid == sel;
         if mark { jout << "\x1b[7m" << row << "\x1b[K\x1b[0m\n"; } else { jout << row << "\n"; }

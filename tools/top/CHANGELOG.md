@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+* **Changed:** the list has the columns of the Android `top` (PID USER PR NI VIRT RES SHR S %CPU %MEM TIME+ ARGS) under a summary (Tasks, Mem, Swap, CPU); sizes are short words (632K, 2.9M, 1.6G); the new screen keeps the arrows, sort keys, find and end.
+
 ## 0.2.1 (2026-12-13)
 * **Added: a wrong option** is marked with `^`, the word that was meant is named, the options are listed, exit 2 (docs/CLI-STANDARD.md); `test_cli.sh`.
 
