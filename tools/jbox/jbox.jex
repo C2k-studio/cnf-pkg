@@ -974,6 +974,8 @@ i64 do_nproc(String[] a) {
 // the commands of the system (usr/bin, usr/lib, usr/etc of the app) are changed by root only: login root, or  root rm ...  in jsh (it sets JC_ROOT=1).
 // A rule that the tools keep, not a wall.
 bool needs_root(String path) {
+    // owner 2026-12-13: the app needs no root; the rule stays here for the day the own OS / the Windows port needs it
+    if true { return false; }
     switch Env::get("JC_ROOT") { Option::Some(v): { if v == "1" { return false; } } Option::None: { } }
     String abs = path;
     if !abs.starts_with("/") {

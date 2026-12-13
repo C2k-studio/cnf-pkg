@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+* **Changed:** the app needs no root: `rm`, `mv` and `cp` no longer refuse usr/bin, usr/lib, usr/etc (installers and `jurl` work without `login root`). The rule is kept in the source (`needs_root`, switched off) for the own OS / Windows port.
+
 ## 0.17.5 (2026-12-09)
 * **Fixed:** `ln -sf TARGET LINK` replaces an old link or file of that name (`-f` was not understood, so `ex update jexcmp` ended with `ln: cannot make jexc`); `ln -s` onto a name that is there still fails, and its message says `ln -sf` replaces it. Test added.
 
