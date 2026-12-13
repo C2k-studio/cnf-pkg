@@ -1,6 +1,6 @@
 # ex changelog
 
-## Unreleased
+## 0.16.14 (2026-12-13)
 * **Changed:** `ex install NAME` shows what it found (name and what it is) BEFORE it asks y/n, so nobody answers y to a name that is not what they meant. A name that is not found is still told at once, without a question.
 
 ## 0.16.13 (2026-12-13)

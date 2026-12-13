@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-13)
 * **Changed:** the list has the columns of the Android `top` (PID USER PR NI VIRT RES SHR S %CPU %MEM TIME+ ARGS) under a summary (Tasks, Mem, Swap, CPU); sizes are short words (632K, 2.9M, 1.6G); the new screen keeps the arrows, sort keys, find and end.
 
 ## 0.2.1 (2026-12-13)
