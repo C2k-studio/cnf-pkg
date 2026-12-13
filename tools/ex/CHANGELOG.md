@@ -1,5 +1,8 @@
 # ex changelog
 
+## Unreleased
+* **Changed:** `ex install NAME` shows what it found (name and what it is) BEFORE it asks y/n, so nobody answers y to a name that is not what they meant. A name that is not found is still told at once, without a question.
+
 ## 0.16.13 (2026-12-13)
 * **Added:** a wrong option or command is marked with `^`, the word that was meant is named and the valid words are listed (exit 2); help pages where the tool has commands (docs/CLI-STANDARD.md).
 

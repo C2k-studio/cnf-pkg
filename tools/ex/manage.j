@@ -579,6 +579,15 @@ i64 cmd_tool(String[] av, i64 at) {
         }
         if known_names.len == 0 { return 1; }
         wanted = known_names;
+        // what was found is SHOWN before the question (name and what it is), so nobody answers y to a name that is not what they meant
+        for k in 0..wanted.len {
+            String desc = "";
+            for i in 0..listed.len {
+                if listed[i].starts_with(wanted[k] + "|") { String[] dw = listed[i].split("|"); if dw.len > 1 { desc = dw[1] + ""; } }
+            }
+            if desc.len == 0 { desc = "a package of ex-pkg"; }
+            jout << "found: " << wanted[k] << " - " << desc << nl;
+        }
         if !person_agrees("install " + list_text(wanted) + "?") { jout << "nothing was installed" << nl; return pre_fail; }
     }
     bool agreed_before = g_agreed;
