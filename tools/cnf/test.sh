@@ -1,6 +1,7 @@
 #!/bin/sh
 # test.sh [JCMP]: builds cnf and checks the help pages and the message of a wrong word (docs/CLI-STANDARD.md in the compiler repository)
 set -eu
+export J2K_PATH="${J2K_PATH:-$HOME/Jcmp-libs/libs}"
 cd "$(dirname "$0")"
 JCMP=${1:-jexcmp}
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
@@ -82,4 +83,6 @@ TYPOS
 # install --all is a flag; the word all is not a tool
 rc=0; "$E" install all >/dev/null 2>&1 || rc=$?
 [ "$rc" = 2 ] || { echo "cnf test: install all must say it is a flag (exit 2, got $rc)"; exit 1; }
+"$E" --words | grep -q "^cmd   install" || { echo "cnf test: --words has no install"; exit 1; }
+"$E" --words | grep -q "^flag  install --all" || { echo "cnf test: --words has no --all"; exit 1; }
 echo "cnf tests: ok"

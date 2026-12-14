@@ -130,6 +130,17 @@ bool security_refusal(String why) {
 bool g_mute;                  // while true, download_one keeps its error in g_last_err instead of printing it
 String g_last_err;
 
+// the name on the bar: the file of a tool in the making is  .NAME.new  (or .part): the bar says NAME
+String download_label(String to) {
+    i64 last = 0 - 1;
+    for i in 0..to.len { if to[i] == '/' { last = i; } }
+    String b = to.slice(last + 1, to.len);
+    if b.starts_with(".") { b = b.slice(1, b.len); }
+    if b.ends_with(".new") { b = b.slice(0, b.len - 4); }
+    if b.ends_with(".part") { b = b.slice(0, b.len - 5); }
+    return b;
+}
+
 bool download_one(String address, String to, bool quiet) {
     String native_err = "";
     if address.starts_with("http://") || address.starts_with("https://") {
@@ -138,9 +149,13 @@ bool download_one(String address, String to, bool quiet) {
                 Result::Ok(body): { Sys::write(1, body.c(), body.len); return true; }
                 Result::Err(e): { native_err = e.message; }
             }
+        } else if !quiet && Sys::isatty(2) == 0 {
+            // on a screen the bar is drawn by the library cgate (the language no longer has one): a child process downloads, this one draws the bar
+            Cgate::label(download_label(to));
+            if Cgate::get(address, to, false) { return true; }
+            return false;
         } else {
-            i64 show = 1;
-            if quiet { show = 0; }
+            i64 show = 0;
             switch Net::http.try_download(address, to, show) {
                 Result::Ok(n): { return true; }
                 Result::Err(e): { native_err = e.message; }
