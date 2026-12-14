@@ -600,7 +600,7 @@ out=$(HOME="$T33" "$SH" -c 'kill -0 $NOPE; echo st=$?' 2>&1); case "$out" in *"u
 out=$(HOME="$T33" "$SH" -c 'echo a$$b' 2>&1); case "$out" in a*b) ;; *) echo "shell test: \$\$ inside a word: $out"; exit 1 ;; esac; case "$out" in *'$'*) echo "shell test: \$\$ was not replaced: $out"; exit 1 ;; esac
 rm -rf "$T33"
 echo "shell test (step 27): ok"
-# a command that is not there: install is offered only for a package that exists in the list of ex-pkg (not for an old or an invented name)
+# a command that is not there: install is offered only for a package that exists in the list of cnf-pkg (not for an old or an invented name)
 H=$(mktemp -d); mkdir -p "$H/x/bin"; printf 'qrcode|a QR code|media\nold|(the old name of qrcode: use qrcode)|media\n' > "$H/x/bin/.tools.look"
 for n in qrcode old zzzzqq; do
     got=$(PREFIX="$H/x" HOME="$H" PATH=/usr/bin:/bin "$ROOT/_out/jsh" -c "$n" 2>&1 || true)

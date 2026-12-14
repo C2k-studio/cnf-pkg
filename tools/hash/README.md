@@ -15,7 +15,7 @@ md5 and sha1 are broken for security: use them only to see that two files are th
 ## Install
 ```
 ex install hash
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s hash     # with curl
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s hash     # with curl
 ```
 
 ## A short lesson

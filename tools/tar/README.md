@@ -12,7 +12,7 @@ tar -czf OUT.tar.gz F...  make one, also gzipped
 ## Install
 ```
 ex install tar
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s tar
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s tar
 ```
 
 ## A short lesson

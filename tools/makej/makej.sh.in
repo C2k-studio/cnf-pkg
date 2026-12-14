@@ -75,7 +75,7 @@ makej_page() {
         echo "USAGE   makej init [-pro NAME | -tool NAME | -lib NAME | -game | -apk | -ai]"
         echo
         echo "Starts a project in this folder. At a terminal, without a flag, it asks what you want to make."
-        echo "FLAGS   -pro NAME a program   -tool NAME a tool for ex-pkg   -lib NAME a library   -game a game   -apk an Android app   -ai an assistant"
+        echo "FLAGS   -pro NAME a program   -tool NAME a tool for cnf-pkg   -lib NAME a library   -game a game   -apk an Android app   -ai an assistant"
         echo "EXAMPLES   makej init      makej init -tool hello" ;;
     kinds)
         echo "USAGE   makej kinds"
@@ -120,8 +120,8 @@ if [ "${1:-}" = "doctor" ]; then
     echo "makej doctor"
     echo "the compiler and the tools of J2K:"
     if command -v "$CMP" >/dev/null 2>&1; then ok "jexcmp $($CMP -version 2>/dev/null | cut -d' ' -f2)"; else miss "jexcmp (the Jex compiler)" "ex install jexcmp"; fi
-    if command -v jc >/dev/null 2>&1; then ok "jc (installs tools and libraries)"; else miss "jc" "curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh"; fi
-    command -v ex >/dev/null 2>&1 && ok "ex (installs tools)" || miss "ex" "curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh"
+    if command -v jc >/dev/null 2>&1; then ok "jc (installs tools and libraries)"; else miss "jc" "curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh"; fi
+    command -v ex >/dev/null 2>&1 && ok "ex (installs tools)" || miss "ex" "curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh"
     echo "for a program, a game and a package (makej, makej run, makej pack):"
     command -v unzip >/dev/null 2>&1 && ok "unzip" || miss "unzip" "pkg install unzip   (or ex install zipj)"
     command -v tar >/dev/null 2>&1 && ok "tar" || miss "tar" "pkg install tar   (or ex install tarj)"
@@ -1025,7 +1025,7 @@ if [ "${1:-}" = "init" ] && [ -z "${2:-}" ] && [ -t 0 ] && [ -t 1 ] && [ ! -e ma
         case "$k" in -pro|-tool|-lib) printf 'Name: '; read -r nm || nm=; set -- init "$k" "$nm" ;; *) set -- init "$k" ;; esac
     fi
 fi
-# makej init -tool NAME: a command-line program for the store of ex-pkg (or your own): the files that ex install and release.sh of the others have
+# makej init -tool NAME: a command-line program for the store of cnf-pkg (or your own): the files that ex install and release.sh of the others have
 if [ "${1:-}" = "init" ] && [ "${2:-}" = "-tool" ]; then
     nm=${3:-}
     [ -n "$nm" ] || { echo "makej: the name of the tool is missing: makej init -tool NAME" >&2; exit 2; }
@@ -1046,7 +1046,7 @@ int main() {
 MAKEJ_TOOL_EOF
     echo 0.1.0 > VERSION; echo 0.1.0 > LATEST
     printf '# %s changelog\n\n## 0.1.0\n* **Added:** the first version.\n* **Fixed:** none.\n' "$nm" > CHANGELOG.md
-    printf '# %s\n\nWhat it does, in two lines.\n\n    %s --help\n\nInstall: `ex install %s` (when it is in the store of ex-pkg).\n' "$nm" "$nm" "$nm" > README.md
+    printf '# %s\n\nWhat it does, in two lines.\n\n    %s --help\n\nInstall: `ex install %s` (when it is in the store of cnf-pkg).\n' "$nm" "$nm" "$nm" > README.md
     cat > test.sh <<MAKEJ_TOOL_EOF
 #!/bin/sh
 # tests of $nm: makej test

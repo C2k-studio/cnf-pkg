@@ -14,7 +14,7 @@ No resume (`-c`) and no recursive download. For everything jurl can do: `jurl --
 ## Install
 ```
 ex install wget
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s wget     # with curl
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s wget     # with curl
 ```
 
 ## A short lesson

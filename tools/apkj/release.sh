@@ -1,5 +1,5 @@
 #!/bin/sh
-# release.sh [JCMP]: build, test, write dist/apkj and SHA256SUMS. Then: gh release create apkj-vX.Y.Z dist/* --repo C2k-studio/ex-pkg --title ...
+# release.sh [JCMP]: build, test, write dist/apkj and SHA256SUMS. Then: gh release create apkj-vX.Y.Z dist/* --repo C2k-studio/cnf-pkg --title ...
 set -eu
 cd "$(dirname "$0")"
 export JCMP=${1:-${JCMP:-jexcmp}}

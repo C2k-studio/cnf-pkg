@@ -15,7 +15,7 @@ The mode is chosen for the shortest code: digits only, capital letters and a few
 ## Install
 ```
 ex install qrcode
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s qrcode     # with curl
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s qrcode     # with curl
 ```
 Both check the SHA-256 of the file before anything is installed.
 

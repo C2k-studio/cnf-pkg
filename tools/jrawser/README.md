@@ -14,7 +14,7 @@ Privacy: no account, no sync; a page of the web gets no access to the files of t
 ## Install
 ```
 ex install jrawser
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s jrawser     # with curl 
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s jrawser     # with curl 
 ```
 Both check the SHA-256 of the file before anything is installed. Needs the Jaric app 0.0.206 or newer.
 

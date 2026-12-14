@@ -17,7 +17,7 @@ License: MPL-2.0. Build: `JCMP=path sh build.sh` (the library: `jex install defl
 ## Install
 ```
 ex install tarj
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s tarj     # with curl 
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s tarj     # with curl 
 ```
 In jsh: `ex install tarj`. Both check the SHA-256 of the file before anything is installed. Update later with the same command.
 

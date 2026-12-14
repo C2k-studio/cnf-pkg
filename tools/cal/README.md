@@ -9,7 +9,7 @@ cal MONTH YEAR   one month of one year
 ## Install
 ```
 ex install cal
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s cal     # with curl
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s cal     # with curl
 ```
 
 ## A short lesson

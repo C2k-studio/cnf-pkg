@@ -14,7 +14,7 @@ The answer shows the server, the status (NXDOMAIN when the name does not exist) 
 ## Install
 ```
 ex install dig
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s dig     # with curl
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s dig     # with curl
 ```
 
 ## A short lesson

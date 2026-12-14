@@ -23,7 +23,7 @@ Exit codes: 0 done, 2 wrong command line. License: MPL-2.0.
 ## Install
 ```
 ex install netscan
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s netscan     # with curl
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s netscan     # with curl
 ```
 
 ## A short lesson

@@ -384,7 +384,7 @@ i64 usage() {
 }
 
 // ------------------------------------------------------------ one world: tools and packages are installed, found and removed by the same words
-// ex tools | ex search WORD: what can be installed (the tools of ex-pkg, then the built programs); with a word only what holds it
+// ex tools | ex search WORD: what can be installed (the tools of cnf-pkg, then the built programs); with a word only what holds it
 // the groups of `ex tools` (the third part of a line of tools.txt), in this order; a tool without one is in "other"
 String[] tool_groups() {
     String[] g = arr(8);
@@ -490,7 +490,7 @@ i64 list_installed() {
 // ------------------------------------------------------------ the app itself and a check of the system
 // where the newest app is described: lines  "version X"  "code N"  "sha256 H"  "url U"  and for older apps  "patch FROMCODE SHA256 URL"
 // (EX_APP_INDEX names another file, for the tests)
-String app_index_address() { return env_or("EX_APP_INDEX", "https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/app/exshell.txt"); }
+String app_index_address() { return env_or("EX_APP_INDEX", "https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/app/exshell.txt"); }
 
 String g_app_version;
 String g_app_sha;
@@ -951,7 +951,7 @@ i64 main() {
         g_agreed = true;
     }
     if a[1] == "pack" { return cmd_pack(a); }
-    if a[1] == "pkg" { return cmd_pkg(a); }                    // the packages of ex-pkg (git, clang, python ...)
+    if a[1] == "pkg" { return cmd_pkg(a); }                    // the packages of cnf-pkg (git, clang, python ...)
     if a[1] == "info" && a.len >= 3 { return do_info(a[2]); }
     if a[1] == "update" || a[1] == "upgrade" {                 // jsh and every installed tool with a newer version, the packages, then the app
         bool dry = false;
@@ -977,7 +977,7 @@ i64 main() {
             rc = cmd_tool(w, 1);
         }
         if dbg { jerr << "[ex] packages\n"; }
-        if names.len == 0 || packages.len > 0 {                // and the packages of ex-pkg
+        if names.len == 0 || packages.len > 0 {                // and the packages of cnf-pkg
             String[] pw = arr(4);
             pw.push("jc");
             pw.push("pkg");
@@ -1014,7 +1014,7 @@ i64 main() {
         }
         w.push("jc");
         for i in 2..a.len { w.push(a[i] + ""); }
-        return cmd_tool(w, 1);                                   // a tool of ex-pkg
+        return cmd_tool(w, 1);                                   // a tool of cnf-pkg
     }
     if a[1] == "install" && a.len >= 3 {
         return do_install(a[2], g_yes);

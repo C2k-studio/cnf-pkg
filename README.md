@@ -1,6 +1,6 @@
-<p align="center"><img src="docs/banner.svg" alt="ex-pkg" width="100%"></p>
+<p align="center"><img src="docs/banner.svg" alt="cnf-pkg" width="100%"></p>
 
-# ex-pkg
+# cnf-pkg
 
 > **Learn:** every lesson of the project is on one page, [the learn hub](https://github.com/C2k-studio/Jexcmp/blob/main/docs/LEARN_HUB.md) (one section for each part: the language, the machine and the kernel, the libraries, the tools and the app) · [ศูนย์สารบัญภาษาไทย](https://github.com/C2k-studio/Jexcmp/blob/main/docs/LEARN_HUB.th.md) · [the teaching map](https://github.com/C2k-studio/Jexcmp/blob/main/docs/learn/MAP.md)
 
@@ -86,9 +86,9 @@ The app exshell can be asked for things of the phone (notes, notifications, wind
 ## Install
 
 ```
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh                 # a menu
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s -- ex makej  # the tools you name
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s -- --all      # every tool
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh                 # a menu
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s -- ex makej  # the tools you name
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s -- --all      # every tool
 ```
 Options after `sh -s --`: `--dir DIR` (default `$PREFIX/bin` on Termux, else `~/.local/bin`), `--version X.Y.Z`, `--list`, `--yes`. Every file is checked with its SHA-256. With `ex` installed: `ex tools`, `ex install NAME`, `ex install all` (and it links the second names: `unj`, `gzj`, the commands of jbox). In the Jaric app: `install NAME` in the shell.
 Libraries of Jex (`#import <name>`): `jex list`, `jex install gamej` (the game engine), `xtorch` (small neural networks), `deflate` (gzip, CRC-32) and more.

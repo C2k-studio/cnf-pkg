@@ -18,7 +18,7 @@ A limit is shown and checked (`drive work` says "used 120 MB of 2.0 GB"); it is 
 ## Install
 ```
 ex install drive
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s drive     # with curl
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s drive     # with curl
 ```
 In jsh: `ex install drive`.
 

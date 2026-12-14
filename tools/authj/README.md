@@ -43,7 +43,7 @@ Gmail or another place: `authj export file.vault`, then `ex share file.vault` an
 ## Install
 ```
 ex install authj
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s authj     # with curl 
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s authj     # with curl 
 ```
 In jsh: `ex install authj`. Both check the SHA-256 of the file before anything is installed. Update later with the same command.
 

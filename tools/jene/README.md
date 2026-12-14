@@ -34,7 +34,7 @@ The game source is in `src/`; the first game is a square that the arrows move.
 ## Install
 ```
 ex install jene
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s jene
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s jene
 ```
 
 ## A whole project

@@ -27,7 +27,7 @@ Made for a voice recorded outside: the wind, and a fan or a hiss in a room. It w
 ## Install
 ```
 ex install denoise
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s denoise     # with curl 
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s denoise     # with curl 
 ```
 Both check the SHA-256 of the file before anything is installed. Update later with the same command.
 

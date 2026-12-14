@@ -31,7 +31,7 @@ To find files by their **name** use [fd](../fd/README.md).
 ## Install
 ```
 ex install rg
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s rg     # with curl
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s rg     # with curl
 ```
 
 ## A short lesson

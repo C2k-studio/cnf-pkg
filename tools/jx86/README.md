@@ -52,7 +52,7 @@ jx86 cpus                   what each CPU can do
 ## Install
 ```
 ex install jx86
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s jx86     # with curl
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s jx86     # with curl
 ```
 
 ## A short lesson

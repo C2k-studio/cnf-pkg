@@ -5,7 +5,7 @@
 // and the names it put there are written to  usr/var/lib/jcpkg/NAME.list  so it can be removed.
 
 String pkg_index_address() {
-    return env_or("JC_PKG_INDEX", "https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/pkg/index.json");
+    return env_or("JC_PKG_INDEX", "https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/pkg/index.json");
 }
 
 // the folder that holds usr/ : JC_PKG_ROOT, else PREFIX without its last part, else ~/.jaric
@@ -225,7 +225,7 @@ i64 pkg_search(String index, String word) {
                 jout << "ex: no package of Jcmp-pkg matches '" << word << "'";
                 String near = near_names(word, all);
                 if near.len > 0 { jout << "; did you mean: " << near; }
-                jout << "\n(the tools of ex-pkg are listed by  ex tools ; your own program is not in an index: it has to be published first)\n";
+                jout << "\n(the tools of cnf-pkg are listed by  ex tools ; your own program is not in an index: it has to be published first)\n";
             }
         }
         Result::Err(e): { err("ex: the package index is not valid JSON\n"); return 1; }

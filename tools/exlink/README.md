@@ -19,7 +19,7 @@ exlink -ntf Done "the build is ready"
 ## Install
 ```
 ex install exlink
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s exlink     # with curl 
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s exlink     # with curl 
 ```
 Both check the SHA-256 of the file before anything is installed.
 

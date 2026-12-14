@@ -1,8 +1,8 @@
 #!/bin/sh
-# install.sh -- install tools of ex-pkg (github.com/C2k-studio/ex-pkg): each is one file, checked with its SHA-256 before it is put in a folder.
-#   curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh                 asks which tools (a menu), or installs ex when there is no terminal
-#   curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s -- ex jurl        the tools you name
-#   curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s -- --all       every tool
+# install.sh -- install tools of cnf-pkg (github.com/C2k-studio/cnf-pkg): each is one file, checked with its SHA-256 before it is put in a folder.
+#   curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh                 asks which tools (a menu), or installs ex when there is no terminal
+#   curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s -- ex jurl        the tools you name
+#   curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s -- --all       every tool
 # Options:  --dir DIR   the folder (default: $PREFIX/bin on Termux, else ~/.local/bin)      --version X.Y.Z   a version of the tool(s) named (one tool)
 #           --list      the tools and what they are                                          --yes   never ask (install ex when no tool is named)
 # One tool at a time: install-NAME.sh (install-ex.sh) does the same as  install.sh NAME.
@@ -10,7 +10,7 @@
 # the Library of jexcmp, python-android, xr and xaiorin of xtorch ...) that are unpacked next to them.
 # Environment for tests and mirrors: JCMPTOOLS_RAW=URL (the files of the repository), JCMPTOOLS_DL=URL (the folders NAME-vX.Y.Z of the releases; file:///folder works).
 set -eu
-REPO="C2k-studio/ex-pkg"
+REPO="C2k-studio/cnf-pkg"
 RAW="${JCMPTOOLS_RAW:-https://raw.githubusercontent.com/$REPO/main}"
 DL="${JCMPTOOLS_DL:-https://github.com/$REPO/releases/download}"
 BINDIR=""; VERSION=""; ALL=0; LIST=0; YES=0; NAMES=""
@@ -45,7 +45,7 @@ if [ -z "${NAMES# }" ]; then
         TRY=0
         while [ "$TRY" -lt 3 ] && [ -z "${NAMES# }" ]; do
             TRY=$((TRY+1))
-            echo "ex-pkg:" > /dev/tty
+            echo "cnf-pkg:" > /dev/tty
             i=1
             # one short line per tool: the name and the text up to the first ':' or '(' , cut to the width of the screen
             grep -v '^#' "$TMP/tools.txt" | while IFS='|' read -r n d; do

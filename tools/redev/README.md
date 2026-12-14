@@ -1,6 +1,6 @@
 # redev
 
-Apply to register a tool of yours with `ex` (to become a developer of ex-pkg). `redev` is a form in the terminal: it asks what the maintainer needs, checks every answer, writes a file and shows the way to send it. **It sends nothing by itself** (no account, no password): it opens your mail program or a page for you to press Send.
+Apply to register a tool of yours with `ex` (to become a developer of cnf-pkg). `redev` is a form in the terminal: it asks what the maintainer needs, checks every answer, writes a file and shows the way to send it. **It sends nothing by itself** (no account, no password): it opens your mail program or a page for you to press Send.
 
 ```
 redev                  the form: asks, then writes redev-NAME.txt

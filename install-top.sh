@@ -1,7 +1,7 @@
 #!/bin/sh
 # install-top.sh -- install top only (the same as  install.sh top):
-#   curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install-top.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install-top.sh | sh
 #   (options after `sh -s --`:  --dir DIR   --version X.Y.Z)
 set -eu
-RAW="${JCMPTOOLS_RAW:-https://raw.githubusercontent.com/C2k-studio/ex-pkg/main}"
+RAW="${JCMPTOOLS_RAW:-https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main}"
 if command -v curl >/dev/null 2>&1; then curl -fsSL "$RAW/install.sh" | sh -s -- top "$@"; else wget -qO- "$RAW/install.sh" | sh -s -- top "$@"; fi

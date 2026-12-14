@@ -13,7 +13,7 @@ The list is the plain text file `~/.todo.txt` (`TODO_FILE` names another), a lin
 ## Install
 ```
 ex install todo
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s todo     # with curl 
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s todo     # with curl 
 ```
 Both check the SHA-256 of the file before anything is installed. Update later with the same command.
 

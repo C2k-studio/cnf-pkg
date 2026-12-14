@@ -6,7 +6,7 @@ command `jex` (libraries). Source and releases of the compiler: <https://github.
 ## Install
 ```
 ex install jexcmp
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s jexcmp     # with curl
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s jexcmp     # with curl
 ```
 
 ## A short lesson

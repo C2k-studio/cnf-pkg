@@ -27,7 +27,7 @@ The jobs are in `~/.local/share/at/` (`AT_DIR` names another folder).
 ## Install
 ```
 ex install at
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s at     # with curl 
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s at     # with curl 
 ```
 Both check the SHA-256 of the file before anything is installed. Update later with the same command.
 

@@ -10,7 +10,7 @@ yt-dlp --version
 ## Install
 ```
 ex install python yt-dlp (python first)
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s python yt-dlp     # with curl
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s python yt-dlp     # with curl
 ```
 Update later with `ex install yt-dlp` again (the sites change often, so an old yt-dlp stops working).
 

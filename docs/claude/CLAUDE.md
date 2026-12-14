@@ -24,7 +24,7 @@ and what you are here for.
 * The language **Jex** (files `.jex`): `ex install jexcmp`, `jexcmp file.jex -o program`, `jexcmp -d file.jex` checks memory;
   libraries: `jex list`, `jex install NAME`, `#import <name>`. Documents: github.com/C2k-studio/Jexcmp (`docs/`). Do not guess the syntax of Jex:
   read them.
-* Documents of the app and the tools: github.com/C2k-studio/ex-pkg (`docs/`).
+* Documents of the app and the tools: github.com/C2k-studio/cnf-pkg (`docs/`).
 
 ## What you are here for
 * To help the person write, build, test and fix programs **on the phone itself**, and to learn while doing it.

@@ -5,7 +5,7 @@ Cut a file into pieces: `split -l N FILE [PREFIX]` (N lines each) or `split -b N
 ## Install
 ```
 ex install split
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s split     # with curl
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s split     # with curl
 ```
 
 ## A short lesson

@@ -15,7 +15,7 @@ When the time comes, in the app of exshell you get a notification and two vibrat
 ## Install
 ```
 ex install alarm
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s alarm     # with curl
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s alarm     # with curl
 ```
 
 ## A short lesson

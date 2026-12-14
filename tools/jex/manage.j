@@ -190,8 +190,8 @@ i64 cmd_installed() {
     return 0;
 }
 
-// ex tools | ex install NAME ... : the tools of ex-pkg (jsh, jbox, coderin, makej ...), put next to jget, checked with their SHA-256
-// where the files of ex-pkg are: the repository (raw) and the releases; JCMPTOOLS_RAW and JCMPTOOLS_DL name others (a mirror, the tests)
+// ex tools | ex install NAME ... : the tools of cnf-pkg (jsh, jbox, coderin, makej ...), put next to jget, checked with their SHA-256
+// where the files of cnf-pkg are: the repository (raw) and the releases; JCMPTOOLS_RAW and JCMPTOOLS_DL name others (a mirror, the tests)
 // the tool that was called jc is called ex (the registry keeps the old name so that old copies can update themselves)
 String shown_name(String n) {
     if n == "jc" { return "ex"; }
@@ -200,12 +200,12 @@ String shown_name(String n) {
 
 String tools_raw() {
     switch Env::get("JCMPTOOLS_RAW") { Option::Some(v): { if v.len > 0 { return v; } } Option::None: { } }
-    return "https://raw.githubusercontent.com/C2k-studio/ex-pkg/main";
+    return "https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main";
 }
 
 String tools_dl() {
     switch Env::get("JCMPTOOLS_DL") { Option::Some(v): { if v.len > 0 { return v; } } Option::None: { } }
-    return "https://github.com/C2k-studio/ex-pkg/releases/download";
+    return "https://github.com/C2k-studio/cnf-pkg/releases/download";
 }
 
 // ---- ex update / unstall
@@ -537,7 +537,7 @@ i64 cmd_library(String[] av, i64 at) {
     return usage();
 }
 
-// ex pack list | ex pack install NAME: a pack is a list of tools and packages (pack/NAME.txt of ex-pkg); every line is installed
+// ex pack list | ex pack install NAME: a pack is a list of tools and packages (pack/NAME.txt of cnf-pkg); every line is installed
 i64 cmd_pack(String[] a) {
     String me = self_path();
     if me.len == 0 { err("ex: cannot find where this program is\n"); return 1; }

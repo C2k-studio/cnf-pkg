@@ -15,7 +15,7 @@ Build: `sh build.sh` (needs the zipj sources in ../zipj). Test: `sh test.sh`.
 ## Install
 ```
 ex install apkj
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s apkj     # with curl
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s apkj     # with curl
 ```
 
 ## A short lesson

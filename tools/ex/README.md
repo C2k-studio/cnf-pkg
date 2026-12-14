@@ -86,7 +86,7 @@ Libraries of the language: `jex install NAME`.
 ## Install
 ```
 ex install ex
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s ex
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s ex
 ```
 
 ## The future name: `cnf` (Core Node Fetcher), inspired by `dnf`

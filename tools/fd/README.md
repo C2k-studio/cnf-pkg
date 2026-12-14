@@ -27,7 +27,7 @@ nothing is found, and 2 for a wrong command. With one word after `-e` that is a 
 ## Install
 ```
 ex install fd
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s fd     # with curl
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s fd     # with curl
 ```
 
 ## A short lesson

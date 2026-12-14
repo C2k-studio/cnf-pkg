@@ -25,7 +25,7 @@ ex app update          # เฉพาะแอป
 
 ## ถ้าไม่ใช้แอป (Termux หรือเครื่อง Linux ARM64)
 ```
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s -- jexcmp
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s -- jexcmp
 ```
 ใส่ชื่อเครื่องมือที่ต้องการหลัง `--` ถ้าไม่ใส่จะมีเมนูให้เลือก ไฟล์ทุกไฟล์ตรวจด้วย SHA-256
 

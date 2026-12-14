@@ -190,8 +190,8 @@ i64 cmd_installed() {
     return 0;
 }
 
-// ex tools | ex install NAME ... : the tools of ex-pkg (jsh, jbox, coderin, makej ...), put next to ex, checked with their SHA-256
-// where the files of ex-pkg are: the repository (raw) and the releases; JCMPTOOLS_RAW and JCMPTOOLS_DL name others (a mirror, the tests)
+// ex tools | ex install NAME ... : the tools of cnf-pkg (jsh, jbox, coderin, makej ...), put next to ex, checked with their SHA-256
+// where the files of cnf-pkg are: the repository (raw) and the releases; JCMPTOOLS_RAW and JCMPTOOLS_DL name others (a mirror, the tests)
 // the tool that was called jc is ex; the registry keeps jc (the same program) so that old copies find their update
 String shown_name(String n) {
     if n == "jc" { return "jc (the old name of ex)"; }
@@ -200,12 +200,12 @@ String shown_name(String n) {
 
 String tools_raw() {
     switch Env::get("JCMPTOOLS_RAW") { Option::Some(v): { if v.len > 0 { return v; } } Option::None: { } }
-    return "https://raw.githubusercontent.com/C2k-studio/ex-pkg/main";
+    return "https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main";
 }
 
 String tools_dl() {
     switch Env::get("JCMPTOOLS_DL") { Option::Some(v): { if v.len > 0 { return v; } } Option::None: { } }
-    return "https://github.com/C2k-studio/ex-pkg/releases/download";
+    return "https://github.com/C2k-studio/cnf-pkg/releases/download";
 }
 
 // ---- ex update / unstall
@@ -585,7 +585,7 @@ i64 cmd_tool(String[] av, i64 at) {
             for i in 0..listed.len {
                 if listed[i].starts_with(wanted[k] + "|") { String[] dw = listed[i].split("|"); if dw.len > 1 { desc = dw[1] + ""; } }
             }
-            if desc.len == 0 { desc = "a package of ex-pkg"; }
+            if desc.len == 0 { desc = "a package of cnf-pkg"; }
             jout << "found: " << wanted[k] << " - " << desc << nl;
         }
         if !person_agrees("install " + list_text(wanted) + "?") { jout << "nothing was installed" << nl; return pre_fail; }
@@ -603,7 +603,7 @@ i64 cmd_tool(String[] av, i64 at) {
         bool known = false;
         String[] ls = text.split("\n");
         for i in 0..ls.len { if ls[i].starts_with(name + "|") { known = true; } }
-        if !known {                                                  // not a tool: maybe a package of ex-pkg (git, clang ...)
+        if !known {                                                  // not a tool: maybe a package of cnf-pkg (git, clang ...)
             String[] pw = arr(4);
             pw.push("jc");
             pw.push("pkg");
@@ -746,7 +746,7 @@ i64 cmd_library(String[] av, i64 at) {
     return usage();
 }
 
-// ex pack list | ex pack install NAME: a pack is a list of tools and packages (pack/NAME.txt of ex-pkg); every line is installed
+// ex pack list | ex pack install NAME: a pack is a list of tools and packages (pack/NAME.txt of cnf-pkg); every line is installed
 i64 cmd_pack(String[] a) {
     String me = self_path();
     if me.len == 0 { err("ex: cannot find where this program is\n"); return 1; }

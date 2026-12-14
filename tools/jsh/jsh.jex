@@ -1788,7 +1788,7 @@ i64 edit_distance(String a, String b) {
     return prev[m];
 }
 
-// the names of the packages of ex-pkg: the list that `ex` keeps in its folder of programs (.tools.look: made by ex tools / ex search),
+// the names of the packages of cnf-pkg: the list that `ex` keeps in its folder of programs (.tools.look: made by ex tools / ex search),
 // else the list that was true when this shell was made. A name that is not here is not offered for installing.
 String tool_names() {
     String dir = "";

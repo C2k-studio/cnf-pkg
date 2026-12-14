@@ -20,7 +20,7 @@ both, `s` spin, `r` back to the start, `q` or Esc ends.
 ## Install
 ```
 ex install vaken
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s vaken     # with curl 
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s vaken     # with curl 
 ```
 Both check the SHA-256 of the file before anything is installed. Update later with the same command.
 

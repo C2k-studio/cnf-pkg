@@ -132,7 +132,7 @@ String model_path() {
     String kept = Path::join(folder, "yunet.exm");
     if Fs::exists(kept) { return kept; }
     Dir::make(folder);
-    String url = "https://github.com/C2k-studio/ex-pkg/releases/download/exai-v0.1.0/yunet.exm";
+    String url = "https://github.com/C2k-studio/cnf-pkg/releases/download/exai-v0.1.0/yunet.exm";
     jerr << "exai: fetching the model (220 KB) ...\n";
     String part = kept + ".part";
     String[] c = arr(8);

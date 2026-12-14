@@ -10,7 +10,7 @@ jpty -w 100 -h 30 /bin/sh        # build: jexcmp jpty.jex -o jpty   (jexcmp 1.0.
 ## Install
 ```
 ex install jpty
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s jpty     # with curl 
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s jpty     # with curl 
 ```
 In jsh: `ex install jpty`. Both check the SHA-256 of the file before anything is installed. Update later with the same command.
 

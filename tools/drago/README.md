@@ -29,7 +29,7 @@ an interactive hex editor, and several panes (disasm, hex, registers, strings) i
 ## Install
 ```
 ex install drago
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s drago     # with curl
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s drago     # with curl
 ```
 
 ## A short lesson

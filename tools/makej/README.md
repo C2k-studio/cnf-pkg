@@ -52,7 +52,7 @@ Status: a prototype (2026-10-22) written before the usage was designed; the desi
 ## Install
 ```
 ex install makej
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s makej     # with curl 
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s makej     # with curl 
 ```
 In jsh: `ex install makej`. Both check the SHA-256 of the file before anything is installed. Update later with the same command.
 
@@ -63,4 +63,4 @@ In jsh: `ex install makej`. Both check the SHA-256 of the file before anything i
 4. Many cores: `makej -j` builds the targets together and draws a bar for each job (`makej -j 4` uses four).
 5. `makej clean` removes the results, `makej install FOLDER` builds and copies them.
 
-License: the license of the repository (the file `LICENSE` at the root of ex-pkg).
+License: the license of the repository (the file `LICENSE` at the root of cnf-pkg).

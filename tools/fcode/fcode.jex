@@ -332,7 +332,7 @@ void handle(i64 k) {
 }
 
 // ---------------------------------------------------------------- fcode -ex : extensions from the repository of the tools (downloaded with jurl)
-String ex_base() { return "https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/extensions"; }
+String ex_base() { return "https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/extensions"; }
 i64 jurl_to(String url, String file) {
     String[] ja = arr(4);
     ja.push("-q"); ja.push(url); ja.push("-o"); ja.push(file);

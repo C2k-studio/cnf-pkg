@@ -31,7 +31,7 @@ Packed repositories (after `git gc` or a `git clone`) are read: the idx and pack
 ## Install
 ```
 ex install jgit
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s jgit     # with curl
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s jgit     # with curl
 ```
 In jsh: `ex install jgit`.
 

@@ -38,5 +38,5 @@ jex install png
 ## Install
 ```
 ex install jex
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s jex
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s jex
 ```

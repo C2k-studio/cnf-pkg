@@ -11,7 +11,7 @@ body:
     id: name
     attributes:
       label: Name of the tool
-      description: letters, digits and `-` / `_`; it must not be the name of a tool of ex-pkg
+      description: letters, digits and `-` / `_`; it must not be the name of a tool of cnf-pkg
     validations:
       required: true
   - type: input

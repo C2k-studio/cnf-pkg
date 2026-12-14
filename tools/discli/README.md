@@ -20,7 +20,7 @@ This first version uses a bot token only. It does not automate a personal Discor
 
 ```
 ex install discli
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s discli
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s discli
 ```
 
 The install commands apply after this tool is merged and released.

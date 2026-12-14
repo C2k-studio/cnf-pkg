@@ -11,7 +11,7 @@ unzip -l FILE.zip         only list
 ## Install
 ```
 ex install unzip
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s unzip
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s unzip
 ```
 
 ## A short lesson

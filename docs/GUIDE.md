@@ -103,7 +103,7 @@ All keys, settings and extensions: [fcode](../tools/fcode/README.md).
 jurl https://example.com/f.tar.gz        # saved as f.tar.gz  (a progress bar shows)
 jurl URL -o name.ext                      # another name   (-o - : to the screen)
 jurl -sh URL arg1                         # download a script and run it
-ex tools                            # the tools of ex-pkg
+ex tools                            # the tools of cnf-pkg
 ex install fcode jsh jbox                  # install tools (checked with SHA-256)
 jex list                                 # libraries of the Jex language
 jex install NAME / remove NAME

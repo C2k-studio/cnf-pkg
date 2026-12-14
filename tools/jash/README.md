@@ -23,7 +23,7 @@ A program reads its settings with `jash get SECTION.KEY`; a script can too: `col
 ## Install
 ```
 ex install jash
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s jash     # with curl
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s jash     # with curl
 ```
 In jsh: `ex install jash`.
 

@@ -1,5 +1,5 @@
 #!/bin/sh
-# release.sh [JCMP]: test, build dist/jsh and write SHA256SUMS. Then: gh release create jsh-vX.Y.Z dist/* --repo C2k-studio/ex-pkg --title ...
+# release.sh [JCMP]: test, build dist/jsh and write SHA256SUMS. Then: gh release create jsh-vX.Y.Z dist/* --repo C2k-studio/cnf-pkg --title ...
 set -eu
 cd "$(dirname "$0")"
 export JCMP=${1:-${JCMP:-jexcmp}}

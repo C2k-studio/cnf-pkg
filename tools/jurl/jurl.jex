@@ -194,7 +194,7 @@ i64 forward_on(String[] av) {
     i64 code = 127;
     if r.is_ok() { code = r.take(); }
     if code == 127 {
-        err("jurl: jurl only downloads: tools are installed by ex and libraries by jex, and " + who + " is not here.\n  get it:  curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s " + who + "\n");
+        err("jurl: jurl only downloads: tools are installed by ex and libraries by jex, and " + who + " is not here.\n  get it:  curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s " + who + "\n");
         return 2;
     }
     return code;
@@ -410,7 +410,7 @@ i64 cmd_update_self() {
     if me.len == 0 { err("jurl: cannot find where this program is\n"); return 1; }
     // the newest version of jurl is the text of tools/jurl/LATEST in the repository of the tools (a release of another tool cannot be mistaken for it)
     String lv = me + ".latest";
-    if !download("https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/tools/jurl/LATEST", lv, true) { return 1; }
+    if !download("https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/tools/jurl/LATEST", lv, true) { return 1; }
     String ver = "";
     switch Fs::read_text(lv) {
         Result::Ok(t): { ver = t.trim(); }
@@ -418,7 +418,7 @@ i64 cmd_update_self() {
     }
     Fs::remove(lv);
     if ver.len == 0 { err("jurl: cannot read the newest version\n"); return 1; }
-    String base = "https://github.com/C2k-studio/ex-pkg/releases/download/jurl-v" + ver;
+    String base = "https://github.com/C2k-studio/cnf-pkg/releases/download/jurl-v" + ver;
     String tmp = me + ".new";
     String sums = me + ".sums";
     if !download(base + "/SHA256SUMS", sums, true) { return 1; }

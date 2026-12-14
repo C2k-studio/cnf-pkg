@@ -21,7 +21,7 @@ with tarfile.open(out, "w:gz") as tf:
 h = hashlib.sha256(open(out, "rb").read()).hexdigest()
 bins = [f for f in files if f.startswith("bin/")]
 entry = {"name": name, "version": ver, "arch": "aarch64",
-         "url": "https://github.com/C2k-studio/ex-pkg/releases/download/%s/%s" % (tag, os.path.basename(out)),
+         "url": "https://github.com/C2k-studio/cnf-pkg/releases/download/%s/%s" % (tag, os.path.basename(out)),
          "sha256": h, "size": os.path.getsize(out), "unpacked": unpacked,
          "depends": [] if deps == "-" else deps.split(","), "bin": bins}
 open(os.path.join(dist, "index-%s.json" % name), "w").write(json.dumps(entry) + "\n")

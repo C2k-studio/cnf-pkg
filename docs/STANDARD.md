@@ -1,4 +1,4 @@
-# The standard of the tools of ex-pkg
+# The standard of the tools of cnf-pkg
 
 > This page is the standard of a tool in detail. The whole standard of the work (design, tools, apps, libraries, documents, delivery, checklist) is one file: [WORK-STANDARD](WORK-STANDARD.md) (Thai: [th/WORK-STANDARD](th/WORK-STANDARD.md)). A tool with an account (login / logout / status, the rules for secrets) follows its section 3.
 
@@ -22,7 +22,7 @@ Every tool follows these rules. A new tool is not released until it passes the c
 
 ## Versions and releases
 * `X.Y.Z`: Z = a fix, Y = something new, X = a break (not before 1.0). One number in `VERSION`; the program prints it; the changelog has a section for it. **The version text in the source must be changed together with `VERSION`** (jsh 0.5.1 to 0.6.0 printed 0.5.0 because it was not: `test.sh` now checks `NAME --version` against `VERSION`).
-* A release is the tag `NAME-vX.Y.Z` in ex-pkg with the file `NAME` and `SHA256SUMS`; `release.sh` builds, tests, writes the sums. `install.sh NAME` and `ex install NAME` check the sums.
+* A release is the tag `NAME-vX.Y.Z` in cnf-pkg with the file `NAME` and `SHA256SUMS`; `release.sh` builds, tests, writes the sums. `install.sh NAME` and `ex install NAME` check the sums.
 * A tool built for the Jaric app is built from the same source (no copy that differs): `build_app.sh` takes `~/jget/tools/*`; the only other copy (`os/userland/shell/jsh.jex` in Jaric) is replaced by the tool's file at every release.
 
 ## Checklist before a release
@@ -89,7 +89,7 @@ A README is the front page; a tool with more than a few commands also has a **gu
 
 
 ## How the text of a tool looks (rule added 2026-11-27 at the owner's request, adjustable)
-The screen of a phone is about 38 characters wide, and the text must be readable there (a line that is too long is cut in the middle of a word by the terminal, and nobody can read it). The same rules hold for jexcmp, ex-pkg, jbox, jsh and every tool:
+The screen of a phone is about 38 characters wide, and the text must be readable there (a line that is too long is cut in the middle of a word by the terminal, and nobody can read it). The same rules hold for jexcmp, cnf-pkg, jbox, jsh and every tool:
 1. **Lines of at most 38 characters** in `--help`, `help`, `list` and every message (messages that carry a path or a name the tool cannot cut may be longer). A tool that knows the width (`COLUMNS`, or `ioctl TIOCGWINSZ`) wraps at the width **between words**, never inside one.
 2. **The layout of a help text** (as in git, cargo and busybox): `Usage:` line first, a short sentence of what it is, then sections with a title that ends in a colon (`Commands:`, `Options:`, `Examples:`), the items under a title indented by two spaces, one item per line, name then at least two spaces then a short description (the descriptions line up in one column inside a section). No several items on one line.
 3. **Order:** Usage, what it is, Commands, Options, Examples, where to read more. Options: `-x, --long   what it does`.

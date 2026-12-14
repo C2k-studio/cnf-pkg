@@ -56,7 +56,7 @@ for n in order:
             tf.add(f, arcname=rel, filter=clean, recursive=False)
     h = hashlib.sha256(open(out, "rb").read()).hexdigest()
     deps = [d for d in deps_of(n) if d in have or d in order]
-    entry = {"name": n, "version": ver, "arch": "aarch64", "url": "https://github.com/C2k-studio/ex-pkg/releases/download/%s-%s/%s" % (tagp, n, os.path.basename(out)),
+    entry = {"name": n, "version": ver, "arch": "aarch64", "url": "https://github.com/C2k-studio/cnf-pkg/releases/download/%s-%s/%s" % (tagp, n, os.path.basename(out)),
              "sha256": h, "size": os.path.getsize(out), "unpacked": unpacked, "depends": deps, "bin": sorted(bins)}
     open(os.path.join(dist, "index-%s.json" % n), "w").write(json.dumps(entry) + "\n")
     print("%s %s: %d files, %.1f MB packed, depends %s%s" % (n, ver, len(files), entry["size"] / 1e6, deps, ("  SHEBANG of Termux in: " + ", ".join(warn[:4])) if warn else ""))

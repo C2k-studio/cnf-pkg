@@ -19,7 +19,7 @@ This is stage M0.1 of the plan: one window in a session. Next: several windows w
 ## Install
 ```
 ex install multi
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s multi     # with curl
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s multi     # with curl
 ```
 
 ## A short lesson

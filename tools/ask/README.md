@@ -13,7 +13,7 @@ This is the first step (A0) of the assistant of Jaric: the answer that a trained
 ## Install
 ```
 ex install ask
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s ask     # with curl
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s ask     # with curl
 ```
 
 ## A short lesson

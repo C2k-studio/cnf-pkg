@@ -1,11 +1,11 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// pkg: the packages of ex-pkg (git, clang, python ...): programs built for the prefix of Jaric. index.json lists them;
+// pkg: the packages of cnf-pkg (git, clang, python ...): programs built for the prefix of Jaric. index.json lists them;
 // a package is a .tar.gz of the folder usr/ (with links); it is unpacked into the folder that holds usr/ (PREFIX without /usr),
 // and the names it put there are written to  usr/var/lib/jcpkg/NAME.list  so it can be removed.
 
 String pkg_index_address() {
-    return env_or("JC_PKG_INDEX", "https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/pkg/index.json");
+    return env_or("JC_PKG_INDEX", "https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/pkg/index.json");
 }
 
 // the folder that holds usr/ : JC_PKG_ROOT, else PREFIX without its last part, else ~/.jaric

@@ -1,4 +1,4 @@
-# The tools of ex-pkg: NAME|what it is
+# The tools of cnf-pkg: NAME|what it is
 ex|The commands of the system: ex install, update, search, run, the settings of the app|basics
 jurl|Get things from the web: jurl LINK saves the file; commands written for curl work (-fsSL, -LO, -I, -d), https|net
 makej|A build tool for Jex projects: the build file is a plain file (nano makej) or a Jex program|code

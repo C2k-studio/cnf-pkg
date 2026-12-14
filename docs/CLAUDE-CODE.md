@@ -5,7 +5,7 @@ Claude Code is a program of Anthropic. It runs in exshell with the packages of `
 ## Where it comes from, where it is, what for
 | | |
 |---|---|
-| From | **Anthropic** (not a part of exshell or ex-pkg; its own terms and your own account). Installed by npm: `@anthropic-ai/claude-code@2.1.112` |
+| From | **Anthropic** (not a part of exshell or cnf-pkg; its own terms and your own account). Installed by npm: `@anthropic-ai/claude-code@2.1.112` |
 | Program | `$PREFIX/lib/node_modules/@anthropic-ai/claude-code/` (command `claude`) |
 | Your settings and history | `~/.claude/` (keep it private) |
 | What for | writing, building and fixing programs on the phone itself, and learning |
@@ -14,7 +14,7 @@ Claude Code is a program of Anthropic. It runs in exshell with the packages of `
 Claude Code reads `~/.claude/CLAUDE.md` at the start. This one explains exshell to it (origin, folders, shell, tools, purpose):
 ```
 mkdir -p ~/.claude
-jurl -o ~/.claude/CLAUDE.md https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/docs/claude/CLAUDE.md
+jurl -o ~/.claude/CLAUDE.md https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/docs/claude/CLAUDE.md
 ```
 (`ex install jurl` if it is missing. If you already have that file, the command replaces it: keep a copy.) The text: [claude/CLAUDE.md](claude/CLAUDE.md).
 

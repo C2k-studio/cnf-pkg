@@ -5,7 +5,7 @@ Put text in columns: `column -t` lines up the fields of every line (`-s SEP` spl
 ## Install
 ```
 ex install column
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s column     # with curl
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s column     # with curl
 ```
 
 ## A short lesson

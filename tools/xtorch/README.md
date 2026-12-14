@@ -35,7 +35,7 @@ Settings (`jash set xr.port 7791`; `free_text` off: when no question of the talk
 ## Install
 ```
 ex install xtorch
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s xtorch     # with curl
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s xtorch     # with curl
 ```
 In jsh: `ex install xtorch`.
 

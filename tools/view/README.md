@@ -23,7 +23,7 @@ Without a terminal (the output goes to a pipe or a file) a text or the bytes are
 ## Install
 ```
 ex install view
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s view     # with curl 
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s view     # with curl 
 ```
 Both check the SHA-256 of the file before anything is installed. Update later with the same command.
 

@@ -35,7 +35,7 @@ The folder of your songs: a folder `jsong` in the storage of the phone (`/sdcard
 ## Install
 ```
 ex install mujic
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s mujic     # with curl 
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s mujic     # with curl 
 ```
 In jsh: `ex install mujic`. Both check the SHA-256 of the file before anything is installed. Update later with the same command.
 

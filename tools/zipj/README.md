@@ -30,7 +30,7 @@ sh test.sh       # needs python3 and gzip
 ## Install
 ```
 ex install zipj
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/ex-pkg/main/install.sh | sh -s zipj     # with curl 
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s zipj     # with curl 
 ```
 In jsh: `ex install zipj`. Both check the SHA-256 of the file before anything is installed. Update later with the same command.
 

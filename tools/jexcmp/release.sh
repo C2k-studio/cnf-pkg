@@ -1,7 +1,7 @@
 #!/bin/sh
-# release.sh COMPILER LIBRARY_FOLDER VERSION : the compiler of a release of github.com/C2k-studio/Jexcmp as the tool jexcmp of ex-pkg:
+# release.sh COMPILER LIBRARY_FOLDER VERSION : the compiler of a release of github.com/C2k-studio/Jexcmp as the tool jexcmp of cnf-pkg:
 #   dist/jexcmp (the program), dist/jexcmp-files.tar (its folder Library, the pair of the compiler, and the extension of coderin) and SHA256SUMS.
-#   Then: gh release create jexcmp-vX.Y.Z.W dist/* --repo C2k-studio/ex-pkg --title ...
+#   Then: gh release create jexcmp-vX.Y.Z.W dist/* --repo C2k-studio/cnf-pkg --title ...
 set -eu
 cd "$(dirname "$0")"
 JC=$1; LIB=$2; VER=$3
