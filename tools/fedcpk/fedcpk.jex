@@ -1,0 +1,372 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// fedcpk 0.1.0: the tool of the person who looks after packages (design 49 of the compiler repository): look at the upstream of every recipe of
+// cnf-pkg, write the new version into the recipe, build the package with the recipe, test it, make the recipe of a new one. The name: fedpkg of Fedora
+// and our .cpk. It never publishes: the release is the owner's word (and, later, the merge of a pull request).
+#import <stdlib>
+#import <cgate>
+using stdlib;
+
+String version() { return "0.1.0"; }
+void out(String s) { jout << s; }
+void err(String s) { jerr << s; }
+
+// ---- the repository: --repo DIR, $FEDCPK_REPO, the folder you are in, ~/cnf-pkg
+String g_repo;
+bool repo_ok(String d) {
+    if d.len == 0 { return false; }
+    String p = d + "/pkg/recipes";
+    return Dir::exists(p);
+}
+String find_repo(String given) {
+    if given.len > 0 { if repo_ok(given) { return given; } return ""; }          // --repo says which: no other place is tried
+    String e = Env::get("FEDCPK_REPO").or("");
+    if repo_ok(e) { return e; }
+    if repo_ok(".") { return "."; }
+    String h = Env::get("HOME").or("") + "/cnf-pkg";
+    if repo_ok(h) { return h; }
+    return "";
+}
+
+// ---- a recipe: the line  NAME=x; VER=y  and the line  # upstream: KIND ARGS
+struct Recipe {
+    String name;
+    String ver;
+    String kind;
+    String[] args;
+    String path;
+}
+
+String[] recipe_names() {
+    String[] r = arr(16);
+    Result<String[], Error> l = Dir::list(g_repo + "/pkg/recipes");
+    if l.is_err() { return r; }
+    String[] names = l.take();
+    for i in 0..names.len {
+        String n = names[i] + "";
+        if n.ends_with(".sh") && n != "lib.sh" { r.push(n.slice(0, n.len - 3)); }
+    }
+    // by name
+    for i in 1..r.len {
+        String x = r[i] + "";
+        i64 j = i - 1;
+        while j >= 0 && r[j] > x { r[j + 1] = r[j]; j -= 1; }
+        r[j + 1] = x;
+    }
+    return r;
+}
+
+Recipe load(String name) {
+    Recipe r;
+    r.name = name + "";
+    r.ver = "";
+    r.kind = "";
+    r.args = arr(4);
+    r.path = g_repo + "/pkg/recipes/" + name + ".sh";
+    Result<String, Error> t = Fs::read_text(r.path);
+    if t.is_err() { return r; }
+    String[] ls = t.take().split("\n");
+    for i in 0..ls.len {
+        String l = ls[i] + "";
+        if l.starts_with("NAME=") {
+            i64 v = l.find("VER=");
+            if v >= 0 {
+                String rest = l.slice(v + 4, l.len);
+                String ver = "";
+                for k in 0..rest.len { if rest[k] == ';' || rest[k] == ' ' { break; } ver.push(rest[k]); }
+                r.ver = ver;
+            }
+        }
+        if l.starts_with("# upstream:") {
+            String[] w = l.slice(11, l.len).trim().split(" ");
+            if w.len > 0 { r.kind = w[0] + ""; }
+            for k in 1..w.len { r.args.push(w[k] + ""); }
+        }
+    }
+    return r;
+}
+
+// ---- version numbers: compared by number (1.10 is above 1.2)
+i64 vpart(String v, i64 k) {
+    String[] p = v.split(".");
+    if k >= p.len { return 0; }
+    return (p[k] + "").to_int();
+}
+bool newer(String a, String b) {
+    for k in 0..6 {
+        i64 x = vpart(a, k);
+        i64 y = vpart(b, k);
+        if x > y { return true; }
+        if x < y { return false; }
+    }
+    return false;
+}
+
+// ---- where is the newest version told
+String fetch_text(String url) {
+    if url.starts_with("file://") {                                   // a page on the disk (the tests)
+        Result<String, Error> f = Fs::read_text(url.slice(7, url.len));
+        if f.is_err() { return ""; }
+        return f.take();
+    }
+    Result<String, Error> r = Cgate::text(url);
+    if r.is_err() { return ""; }
+    return r.take();
+}
+
+String latest_github(String repo, String prefix) {
+    String body = fetch_text("https://api.github.com/repos/" + repo + "/releases/latest");
+    if body.len == 0 { return ""; }
+    Result<JsonDoc, Error> pr = Json::parse(body);
+    if pr.is_err() { return ""; }
+    JsonDoc d = pr.take();
+    i64 n = d.get(d.root(), "tag_name");
+    if n < 0 { return ""; }
+    String tag = d.text(n);
+    if prefix.len > 0 && tag.starts_with(prefix) { return tag.slice(prefix.len, tag.len); }
+    return tag;
+}
+
+// the pattern has ONE group: P(G)S. The matches of P G S are found, P and S are taken off, the highest is the newest
+String latest_html(String url, String pat) {
+    String page = fetch_text(url);
+    if page.len == 0 { return ""; }
+    i64 o = pat.find("(");
+    i64 c = pat.find(")");
+    if o < 0 || c < o { return ""; }
+    String pre = pat.slice(0, o);
+    String grp = pat.slice(o + 1, c);
+    String suf = pat.slice(c + 1, pat.len);
+    String[] all = Regex::find_all(pre + grp + suf, page);
+    String best = "";
+    for i in 0..all.len {
+        String m = all[i] + "";
+        String skip = "";
+        if pre.len > 0 { skip = Regex::find_text(pre, m); }
+        String rest = m.slice(skip.len, m.len);
+        String ver = Regex::find_text(grp, rest);
+        while ver.ends_with(".") { ver = ver.slice(0, ver.len - 1); }
+        if ver.len > 0 && (best.len == 0 || newer(ver, best)) { best = ver; }
+    }
+    return best;
+}
+
+String latest_sqlite(String url) {
+    String page = fetch_text(url);
+    String[] all = Regex::find_all("sqlite-autoconf-[0-9]{7}", page);
+    String best = "";
+    for i in 0..all.len {
+        String code = (all[i] + "").slice(16, 23);
+        if code > best { best = code + ""; }
+    }
+    if best.len != 7 { return ""; }
+    return stg(best.slice(0, 1).to_int()) + "." + stg(best.slice(1, 3).to_int()) + "." + stg(best.slice(3, 5).to_int());
+}
+
+String latest_of(Recipe r) {
+    if r.kind == "github-release" && r.args.len >= 1 {
+        String prefix = "";
+        if r.args.len >= 2 { prefix = r.args[1] + ""; }
+        return latest_github(r.args[0] + "", prefix);
+    }
+    if r.kind == "html-link" && r.args.len >= 2 { return latest_html(r.args[0] + "", r.args[1] + ""); }
+    if r.kind == "sqlite-download" && r.args.len >= 1 { return latest_sqlite(r.args[0] + ""); }
+    return "";
+}
+
+// ---- commands
+bool has_flag(String[] a, String f) { for i in 0..a.len { if a[i] == f { return true; } } return false; }
+
+// check [NAME...] [--json] : 0 all up to date, 1 some are newer, 2 a check could not be made
+i64 cmd_check(String[] names, bool json, bool bump) {
+    String[] list = names;
+    if list.len == 0 { list = recipe_names(); }
+    i64 newer_n = 0;
+    i64 bad = 0;
+    String js = "[";
+    for i in 0..list.len {
+        Recipe r = load(list[i] + "");
+        String status = "same";
+        String up = "";
+        if r.ver.len == 0 { status = "no-recipe"; bad += 1; }
+        else if r.kind.len == 0 { status = "no-upstream-line"; }
+        else {
+            up = latest_of(r);
+            if up.len == 0 { status = "error"; bad += 1; }
+            else if newer(up, r.ver) { status = "newer"; newer_n += 1; }
+            else if up != r.ver { status = "older"; }
+        }
+        if status == "newer" && bump { write_ver(r, up); }
+        if json {
+            if i > 0 { js = js + ","; }
+            js = js + "\n  {\"name\": " + Json::quote(r.name) + ", \"ours\": " + Json::quote(r.ver) + ", \"upstream\": " + Json::quote(up) + ", \"status\": " + Json::quote(status) + "}";
+        } else {
+            String line = "";
+            if status == "newer" { line = r.ver + " -> " + up + "  NEWER"; if bump { line = line + "  (written into the recipe)"; } }
+            else if status == "same" { line = r.ver + "  up to date"; }
+            else if status == "older" { line = r.ver + "  (upstream " + up + " is older: ours may be a test build)"; }
+            else if status == "error" { line = "error: the newest version could not be read (" + r.kind + ")"; }
+            else { line = status; }
+            String pad = r.name;
+            while pad.len < 9 { pad = pad + " "; }
+            out(pad + line + "\n");
+        }
+    }
+    if json { out(js + "\n]\n"); }
+    if bad > 0 { return 2; }
+    if newer_n > 0 { return 1; }
+    return 0;
+}
+
+void write_ver(Recipe r, String up) {
+    Result<String, Error> t = Fs::read_text(r.path);
+    if t.is_err() { return; }
+    String s = t.take();
+    String from = "VER=" + r.ver;
+    i64 at = s.find(from);
+    if at < 0 { return; }
+    String ns = s.slice(0, at) + "VER=" + up + s.slice(at + from.len, s.len);
+    Fs::write_text(r.path, ns);
+}
+
+// build NAME [--dist DIR]: the recipe is run by sh (it needs a compiler on this machine), the file of the package and its line of the index are in DIR
+i64 cmd_build(String name, String dist) {
+    Recipe r = load(name);
+    if r.ver.len == 0 { err("fedcpk: no recipe pkg/recipes/" + name + ".sh in " + g_repo + "\n"); return 1; }
+    out("building " + name + " " + r.ver + " with " + r.path + "\n");
+    String[] a = arr(4);
+    a.push(r.path);
+    a.push(dist);
+    Result<i64, Error> res = Proc::run("sh", a);
+    i64 code = 1;
+    if res.is_ok() { code = res.take(); }
+    if code != 0 { err("fedcpk: the recipe failed (exit " + stg(code) + ")\n"); return 1; }
+    out("built: " + dist + "/" + name + "-" + r.ver + "-aarch64.tar.gz\n");
+    return 0;
+}
+
+// test NAME [--dist DIR]: unpack the package, run its program with --version (the line of the index says which), check the size
+i64 cmd_test(String name, String dist) {
+    Recipe r = load(name);
+    String idx = dist + "/index-" + name + ".json";
+    Result<String, Error> t = Fs::read_text(idx);
+    if t.is_err() { err("fedcpk: " + idx + " is not there: build first (fedcpk build " + name + ")\n"); return 1; }
+    Result<JsonDoc, Error> pr = Json::parse(t.take());
+    if pr.is_err() { err("fedcpk: " + idx + " is not JSON\n"); return 1; }
+    JsonDoc d = pr.take();
+    i64 root = d.root();
+    i64 vn = d.get(root, "version");
+    i64 bn = d.get(root, "bin");
+    if vn < 0 || bn < 0 { err("fedcpk: the line of the index has no version or bin\n"); return 1; }
+    String ver = d.text(vn);
+    String bin = d.text(d.at(bn, 0));
+    String tarfile = dist + "/" + name + "-" + ver + "-aarch64.tar.gz";
+    String dir = dist + "/.fedcpk-test-" + name;
+    Dir::make_all(dir);
+    String[] ta = arr(4);
+    ta.push("xzf"); ta.push(tarfile); ta.push("-C"); ta.push(dir);
+    Result<i64, Error> tr = Proc::run("tar", ta);
+    if tr.is_err() { err("fedcpk: cannot unpack " + tarfile + "\n"); return 1; }
+    String prog = dir + "/usr/" + bin;
+    String[] va = arr(2);
+    va.push("--version");
+    Result<String, Error> vo = Proc::output(prog, va);
+    if vo.is_err() { err("fedcpk: " + prog + " --version did not run\n"); return 1; }
+    String line = vo.take().trim();
+    if !line.contains(ver) { err("fedcpk: the program says \"" + line + "\", not " + ver + "\n"); return 1; }
+    out("ok: " + name + " " + ver + " runs (" + line + ")\n");
+    return 0;
+}
+
+// new NAME KIND ARGS... : a recipe to fill in (the build lines are yours)
+i64 cmd_new(String name, String kind, String[] args) {
+    String path = g_repo + "/pkg/recipes/" + name + ".sh";
+    if Fs::exists(path) { err("fedcpk: " + path + " is there already\n"); return 1; }
+    String up = kind;
+    for i in 0..args.len { up = up + " " + args[i]; }
+    String s = "# " + name + ": WHAT IT IS (LICENCE), built here from the source of its authors\n# upstream: " + up + "\nNAME=" + name + "; VER=0.0.0\n. \"$(dirname \"$0\")/lib.sh\"\n: > \"$DIST/$NAME.source\"\ncd \"$W\"; fetch \"https://EXAMPLE/$NAME-$VER.tar.gz\" src.tgz; untgz src.tgz; cd $NAME-$VER\n./configure --prefix=/usr CC=\"$W/bin/clang\" >\"$W/configure.log\" 2>&1 || { tail -8 \"$W/configure.log\"; exit 1; }\nmake -j4 >\"$W/make.log\" 2>&1 || { tail -8 \"$W/make.log\"; exit 1; }\nmkdir -p \"$W/tree/usr/bin\" \"$W/tree/usr/share/doc/$NAME\"\ncp $NAME \"$W/tree/usr/bin/$NAME\"\ncp COPYING \"$W/tree/usr/share/doc/$NAME/copyright\"\npython3 -I \"$HERE/../repack_tree.py\" \"$NAME\" \"$VER\" \"$DIST\" pkg-\"$NAME\" - \"$W/tree\"\nrm -rf \"$W\"\n";
+    if !Fs::write_text(path, s).is_ok() { err("fedcpk: cannot write " + path + "\n"); return 1; }
+    out("written " + path + "\nfill in: WHAT IT IS, the licence, VER, the address of the source, the build lines; then  fedcpk check " + name + "  and  fedcpk build " + name + "\n");
+    return 0;
+}
+
+bool help_page(String c) {
+    if c == "check" { out("USAGE   fedcpk check [NAME...] [--json] [--bump]\n\nAsks the upstream of every recipe (or only NAME) and says which is newer. Exit 0 all up to date, 1 some are newer, 2 a check failed. --bump writes the new version into the recipe (that change is the pull request).\nEXAMPLES   fedcpk check      fedcpk check jq --bump\n"); return true; }
+    if c == "build" { out("USAGE   fedcpk build NAME [--dist DIR]\n\nRuns the recipe on this machine (it needs a compiler): the package NAME-VERSION-aarch64.tar.gz and its line of the index go to DIR (default: ./dist). Nothing is published.\nEXAMPLES   fedcpk build jq      fedcpk build sqlite --dist /tmp/out\n"); return true; }
+    if c == "test" { out("USAGE   fedcpk test NAME [--dist DIR]\n\nUnpacks the built package, runs its program with --version and checks that it says the version of the package.\nEXAMPLES   fedcpk test jq\n"); return true; }
+    if c == "new" { out("USAGE   fedcpk new NAME KIND ARGS...\n\nWrites pkg/recipes/NAME.sh from a template. KIND ARGS tell where the newest version is told: github-release OWNER/REPO [TAG-PREFIX] | html-link URL REGEX(one group) | sqlite-download URL.\nEXAMPLES   fedcpk new lua html-link https://www.lua.org/ftp/ lua-([0-9.]+)\\.tar\\.gz\n"); return true; }
+    return false;
+}
+
+void help() {
+    out("fedcpk: look after the packages of cnf-pkg\n\n");
+    out("  fedcpk check [NAME]    is the upstream newer?\n");
+    out("  fedcpk build NAME      make the package\n");
+    out("  fedcpk test NAME       does it start?\n");
+    out("  fedcpk new NAME ...    a recipe to fill in\n\n");
+    out("Flags: --repo DIR  --dist DIR  --json  --bump\n");
+    out("It never publishes. More: fedcpk help COMMAND\n");
+}
+
+void words_export() {
+    out("# fedcpk " + version() + "\n");
+    out("cmd   check   is the upstream newer\n");
+    out("cmd   build   make the package from the recipe\n");
+    out("cmd   test    does the package start\n");
+    out("cmd   new     a recipe to fill in\n");
+    out("cmd   help    the page of a command\n");
+    out("arg   check   NAME...\n");
+    out("arg   build   NAME\n");
+    out("arg   test    NAME\n");
+    out("flag  --repo DIR   the folder of cnf-pkg\n");
+    out("flag  --dist DIR   where the package goes\n");
+    out("flag  --json       as JSON\n");
+    out("flag  --bump       write the new version into the recipe\n");
+}
+
+String commands() { return "check build test new help"; }
+
+i64 main() {
+    String[] a = Env::args();
+    String cmd = "";
+    String given = "";
+    String dist = "dist";
+    bool json = false;
+    bool bump = false;
+    String[] rest = arr(8);
+    i64 i = 1;
+    while i < a.len {
+        String x = a[i] + "";
+        if x == "--help" || x == "-h" { if cmd.len > 0 && help_page(cmd) { return 0; } help(); return 0; }
+        else if x == "--version" || x == "-V" { out("fedcpk " + version() + "\n"); return 0; }
+        else if x == "--words" { words_export(); return 0; }
+        else if x == "help" && cmd.len == 0 {
+            if i + 1 < a.len { if help_page(a[i + 1] + "") { return 0; } err("fedcpk: no help page \"" + a[i + 1] + "\"\npages: check build test new\nsee: fedcpk help\n"); return 2; }
+            help(); return 0;
+        }
+        else if x == "--repo" && i + 1 < a.len { i += 1; given = a[i] + ""; }
+        else if x == "--dist" && i + 1 < a.len { i += 1; dist = a[i] + ""; }
+        else if x == "--json" { json = true; }
+        else if x == "--bump" { bump = true; }
+        else if cmd.len == 0 && (x == "check" || x == "build" || x == "test" || x == "new") { cmd = x + ""; }
+        else if cmd.len > 0 && !x.starts_with("--") { rest.push(x); }
+        else {
+            String what = "option";
+            if cmd.len == 0 { what = "command"; }
+            err("fedcpk: unknown " + what + " \"" + x + "\"\n\ncommands: " + commands() + "\nsee: fedcpk help\n");
+            return 2;
+        }
+        i += 1;
+    }
+    if cmd.len == 0 { help(); return 0; }
+    g_repo = find_repo(given);
+    if g_repo.len == 0 { err("fedcpk: cannot find cnf-pkg (pkg/recipes): use --repo DIR, or set FEDCPK_REPO, or run it inside the folder\n"); return 2; }
+    if cmd == "check" { return cmd_check(rest, json, bump); }
+    if rest.len == 0 { err("fedcpk: " + cmd + " needs a NAME   (fedcpk help " + cmd + ")\n"); return 2; }
+    if cmd == "build" { return cmd_build(rest[0] + "", dist); }
+    if cmd == "test" { return cmd_test(rest[0] + "", dist); }
+    String[] more = arr(4);
+    for k in 2..rest.len { more.push(rest[k] + ""); }
+    if rest.len < 2 { err("fedcpk: new needs NAME KIND ARGS...   (fedcpk help new)\n"); return 2; }
+    return cmd_new(rest[0] + "", rest[1] + "", more);
+}
