@@ -1,5 +1,12 @@
 # Changelog (the tool was called jurl until 0.3.x)
 
+## 0.6.0 (2026-12-14, not released yet)
+**The commands in the shape of `gh` (docs/design/47-cgate-commands.md; the owner accepted the proposal).**
+* **Added: `cgate request URL`** (one request, curl's way: `-X --method`, `-H --header`, `-d --data`, `-u --user`, `-A --agent`, `-I --head`, `-i --include`, `-f --fail`, `-w --write-out`, `-o --output`) and **`cgate run [--shell sh|cmsh] URL [ARGS]`** (a script from the net, run at once; was `-sh` / `-jsh`). Pages: `cgate help request`, `help run`, `COMMAND --help`.
+* **Added: long words for every flag:** `--output --dir --jobs --retry --exec --quiet --method --agent --list`, with the short letters unchanged. `cgate --words` lists the commands and the flags (design 46).
+* **Changed: the old forms say the new one** (one line on the error output; they work for three releases): `-sh` / `-jsh` -> `cgate run`, `untar` -> `cmsize open`, `-m` -> `mujic`, `--install` / `--update` -> `cnf`.
+* `cgate URL` stays as the short form of `cgate get URL` (for good), and the words of curl (`-fsSL`) keep working.
+
 ## 0.5.0 (2026-12-14, not released yet)
 * **Fixed:** `cgate get --help` and `cgate check --help` gave the page of curl; they give their own page now (gh: COMMAND --help). The text of `--help-all` named `ex`; it says `cnf`.
 * **Added: two clear modes** `cgate get URL... [-j N] [-P DIR] [-q]` (several files at once, N at a time, a bar for each file: name, bar, percent, size, speed, time left, and a line for the whole) and `cgate check URL... [-j N]` (a HEAD request to each, all at once: code, size, address; exit 1 when one is not good). They use the library libcgate (`#import <cgate>`: the build needs it, `jex lib install cgate`). The old forms stay as they were.

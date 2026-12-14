@@ -46,6 +46,16 @@ t "download: -P puts the files into a folder (made when missing)" '$J -q -P sub/
 printf '# a list\nhttp://127.0.0.1:%s/hello.sh\n\nhttp://127.0.0.1:%s/prog.bin\n' $PORT $PORT > list.txt
 t "download: -l reads the addresses from a file" '$J -q -P fromlist -l list.txt && [ -f fromlist/hello.sh ] && [ -f fromlist/prog.bin ]'
 t "download: one bad address in several: the others come, the exit code says it" '$J -q http://127.0.0.1:$PORT/nothing_here.xyz http://127.0.0.1:$PORT/page.txt 2>/dev/null; [ $? -ne 0 ] && [ -f page.txt ]'
+t "request: the head only, with the long flags" '$J request --head --method GET http://127.0.0.1:$PORT/page.txt | grep -qi "^content-length: 12"'
+t "request: a method and a body" '[ "$($J request -X POST -d abc http://127.0.0.1:$PORT/echo 2>/dev/null)" != "" ]'
+t "request: --help is its page" '$J request --help | head -1 | grep -q "^USAGE   cgate request"'
+printf '#!/bin/sh\necho script-says "$1"\n' > "$W/www/hello2.sh"
+t "run: a script from the net, with its arguments (a local address)" '[ "$($J run http://127.0.0.1:$PORT/hello2.sh one 2>/dev/null)" = "script-says one" ]'
+t "run: --help is its page" '$J run --help | head -1 | grep -q "^USAGE   cgate run"'
+t "run: the old -sh names the new form" '$J -sh http://127.0.0.1:$PORT/hello2.sh x 2>&1 >/dev/null | grep -q "cgate run"'
+t "get: the long flags (--jobs --dir --quiet)" 'rm -rf lg; $J get --jobs 2 --dir lg --quiet http://127.0.0.1:$PORT/page.txt http://127.0.0.1:$PORT/twice.j && [ "$(cat lg/page.txt)" = "hello cgate" ]'
+t "words: the commands and the flags" '$J --words | grep -q "^cmd   request" && $J --words | grep -q "^flag  -j --jobs"'
+t "the old untar names cmsize" '$J untar nosuchfile 2>&1 | grep -q "cmsize open"'
 t "get: two files at once, each under its own name" 'rm -rf gm; $J get -q -P gm http://127.0.0.1:$PORT/page.txt http://127.0.0.1:$PORT/twice.j && [ "$(cat gm/page.txt)" = "hello cgate" ] && [ -s gm/twice.j ]'
 t "get: one bad address: the others come, the exit code says it" 'rm -rf gm2; ! $J get -q -P gm2 http://127.0.0.1:$PORT/nothing_here.xyz http://127.0.0.1:$PORT/page.txt 2>/dev/null && [ "$(cat gm2/page.txt)" = "hello cgate" ]'
 t "check: the code and the size of each, exit 1 for a bad one" 'o=$($J check http://127.0.0.1:$PORT/page.txt http://127.0.0.1:$PORT/nothing_here.xyz 2>/dev/null); r=$?; [ $r = 1 ] && echo "$o" | grep -q " 200 " && echo "$o" | grep -q "404"'

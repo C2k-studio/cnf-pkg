@@ -96,3 +96,13 @@ License: the license of the repository (the file `LICENSE` at the root of cnf-pk
 * `cgate get URL... [-j N] [-P DIR] [-q]`: several files at once, N at a time (4 if not said). On a screen a line for each file (name, bar, percent, size, speed, time left) and one for the whole; each file is downloaded by its own process, so one bad server does not stop the others.
 * `cgate check URL... [-j N]`: a HEAD request to each address, all at once: the code, the size and the address; exit 1 when one is not good (not 2xx). Nothing is downloaded.
 Both use the library libcgate (`#import <cgate>`, Jcmp-libs, docs/cgate.md there); the bar is drawn there, no longer in the standard library of the compiler.
+
+## The commands (0.6.0, the shape of gh)
+| Command | What it does |
+|---|---|
+| `cgate get URL... [-j N] [-P DIR] [-q]` | download (one or many, N at a time); `cgate URL` is the short form |
+| `cgate check URL... [-j N]` | is it there, how big (HEAD, all at once) |
+| `cgate request URL [FLAGS]` | one request, the answer to the screen (curl's way) |
+| `cgate run [--shell sh\|cmsh] URL [ARGS]` | get a script and run it |
+| `cgate help [COMMAND]` / `COMMAND --help` / `--words` | the page of a command / the words for the shell |
+Every flag has a long word (`--output --dir --jobs --retry --exec --quiet --method --header --data --user --agent --head --include --fail --write-out`). The old forms (`-sh`, `-jsh`, `-m`, `untar`, `--install`, `--update`) work for three releases and name the new form.

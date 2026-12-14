@@ -39,7 +39,7 @@ using stdlib;
 #import "core"
 #import "request"
 
-String cgate_version() { return "0.5.0"; }
+String cgate_version() { return "0.6.0"; }
 
 // the folder for songs: $MUJIC_DIR, else ~/music
 String music_folder() {
@@ -125,7 +125,7 @@ String nearest_word(String w, String words) {
 }
 
 String cgate_flags() { return "-o -O -P -l --list -r -q -s -x -f -L -S -v -I -i -d -X -H -u -A -w -m -sh -jsh --version -V --help --help-all --install --update"; }
-String cgate_commands() { return "get check untar tool help -sh -jsh -m --install --update --version --help --help-all"; }
+String cgate_commands() { return "get check request run untar tool help -sh -jsh -m --install --update --version --help --help-all"; }
 
 i64 wrong_word(String what, String word, String words) {
     err("cgate: unknown " + what + " \"" + word + "\"\n\n  cgate " + word + "\n       ");
@@ -464,6 +464,8 @@ i64 main() {
     bool asks = false;                     // a request with a method, headers or data
     bool named = false;
     bool script = false;
+    if all.len > 1 && all[1] == "run" { script = true; }
+    if all.len > 1 && all[1] == "request" { asks = true; }
     for i in 1..all.len {
         String a = all[i] + "";
         if a == "-sh" || a == "-jsh" { script = true; }
@@ -489,14 +491,58 @@ i64 main() {
         av = hv;
         first = "help";
     }
+    if first == "--words" {
+        jout << "# cgate " << cgate_version() << "\n";
+        jout << "cmd   get       download one or many files (a bar for each)\n";
+        jout << "cmd   check     is it there, how big (HEAD, all at once)\n";
+        jout << "cmd   request   one request, the answer to the screen (curl's way)\n";
+        jout << "cmd   run       get a script and run it\n";
+        jout << "cmd   help      the page of a command\n";
+        jout << "arg   get       URL...\n";
+        jout << "arg   check     URL...\n";
+        jout << "arg   request   URL\n";
+        jout << "arg   run       URL\n";
+        jout << "flag  -o --output FILE   save as FILE (- the screen)\n";
+        jout << "flag  -P --dir DIR       into the folder DIR\n";
+        jout << "flag  -j --jobs N        N at a time (get, check)\n";
+        jout << "flag  -r --retry N       try again N times\n";
+        jout << "flag  -x --exec          make the file executable\n";
+        jout << "flag  -q --quiet         no bar\n";
+        jout << "flag  -X --method M      request: the method\n";
+        jout << "flag  -H --header TEXT   request: a header\n";
+        jout << "flag  -d --data DATA     request: the body\n";
+        jout << "flag  -u --user U:PW     request: the login\n";
+        jout << "flag  -A --agent TEXT    request: the name of the program\n";
+        jout << "flag  -I --head          request: the head only\n";
+        jout << "flag  -i --include       request: show the head too\n";
+        jout << "flag  -f --fail          request: an error code is an error\n";
+        jout << "flag  --shell sh|cmsh    run: which shell\n";
+        return 0;
+    }
     if first == "--help" || first == "help" && av.len == 2 { g_hout = 1; usage(); return 0; }
     if first == "--help-all" || first == "help" && av.len == 3 && av[2] == "all" { g_hout = 1; usage_all(); return 0; }
+    if (first == "request" || first == "run") && av.len == 3 && (av[2] == "--help" || av[2] == "-h") {
+        String[] hv2 = arr(4);
+        hv2.push("cgate"); hv2.push("help"); hv2.push(first + "");
+        av = hv2;
+        first = "help";
+    }
+    if first == "help" && av.len == 3 && av[2] == "request" { g_hout = 1; hp("USAGE   cgate request URL [FLAGS]\n\nOne request, the answer goes to the screen (curl's way). Flags: -X --method M, -H --header \"A: b\", -d --data DATA (or @file), -u --user user:pw, -A --agent TEXT, -I --head, -i --include, -f --fail, -w --write-out FORMAT, -o --output FILE. The words of curl (-fsSL) work too.\nEXAMPLES   cgate request -I https://example.org      cgate request -X POST -d a=1 URL\n"); return 0; }
+    if first == "help" && av.len == 3 && av[2] == "run" { g_hout = 1; hp("USAGE   cgate run [--shell sh|cmsh] URL [ARGS]\n\nFetches a script and runs it at once with sh (or cmsh), then deletes it. It asks first when the address is not one you know (a script from the net runs with your rights). What comes after URL belongs to the script.\nEXAMPLES   cgate run https://example.org/install.sh      cgate run --shell cmsh URL arg1\n"); return 0; }
     if first == "help" && av.len == 3 && av[2] == "get" { g_hout = 1; hp("USAGE   cgate get URL... [-j N] [-P DIR] [-q]\n\nFetches several files at once, N at a time (4 if not said), each in its own process. On a screen: a line for each file (name, bar, percent, size, speed, time left) and one for the whole. Each file has the name in its address; URL1|URL2 is a mirror (the first that works).\nEXAMPLES   cgate get a.zip b.zip c.zip -P files      cgate get -j 8 -q LINK LINK\n"); return 0; }
     if first == "help" && av.len == 3 && av[2] == "check" { g_hout = 1; hp("USAGE   cgate check URL... [-j N]\n\nAsks each address with a HEAD request, all at once, and writes the code, the size and the address. Nothing is downloaded. Exit 1 when one is not good (not 2xx).\nEXAMPLES   cgate check LINK LINK LINK      cgate check -j 16 LINK...\n"); return 0; }
-    if first == "help" { err("cgate: no help page \"" + av[2] + "\"\npages: all get check\nsee: cgate help\n"); return 2; }
+    if first == "help" { err("cgate: no help page \"" + av[2] + "\"\npages: all get check request run\nsee: cgate help\n"); return 2; }
     if first == "-li" || first == "tool" { return forward_on(av); }
-    if first == "-sh" { return cmd_run_script(av, 2, "sh"); }
-    if first == "-jsh" { return cmd_run_script(av, 2, "jsh"); }
+    if first == "run" {
+        String shell = "sh";
+        i64 at = 2;
+        if av.len > 3 && av[2] == "--shell" { shell = av[3] + ""; at = 4; }
+        if shell != "sh" && shell != "cmsh" { err("cgate: --shell is sh or cmsh\n"); return 2; }
+        return cmd_run_script(av, at, shell);
+    }
+    if first == "request" { return cmd_request(av, 2); }
+    if first == "-sh" { err("cgate: -sh is  cgate run URL  now (the old form works for three releases)\n"); return cmd_run_script(av, 2, "sh"); }
+    if first == "-jsh" { err("cgate: -jsh is  cgate run --shell cmsh URL  now (the old form works for three releases)\n"); return cmd_run_script(av, 2, "jsh"); }
     if first == "get" || first == "check" {                 // the two clear modes: several addresses at once (libcgate)
         i64 jobs = 4;
         bool quiet = false;
@@ -522,6 +568,7 @@ i64 main() {
         return 0;
     }
     if first == "untar" {                                  // cgate untar FILE [DIR] : a .tar or a gzip-packed tar (.tar.gz, .tgz)
+        err("cgate: untar is  cmsize open FILE  now (the old form works for three releases)\n");
         if av.len < 3 { return usage(); }
         String into = ".";
         if av.len >= 4 { into = av[3]; }
@@ -529,9 +576,9 @@ i64 main() {
         if untar(av[2], into) { return 0; }
         return 1;
     }
-    if first == "-m" { return cmd_music(av, 2); }
-    if first == "--install" { return cmd_install_self(av, 2); }
-    if first == "--update" { return cmd_update_self(); }
+    if first == "-m" { err("cgate: -m belongs to the music player now: mujic (the old form works for three releases)\n"); return cmd_music(av, 2); }
+    if first == "--install" { err("cgate: --install is  cnf install cgate  now (the old form works for three releases)\n"); return cmd_install_self(av, 2); }
+    if first == "--update" { err("cgate: --update is  cnf upgrade cgate  now (the old form works for three releases)\n"); return cmd_update_self(); }
     if asks { return cmd_request(av, 1); }
     if first == "-o" || first == "-h" || first == "-O" || first == "-P" || first == "-l" || first == "--list" || first == "-r" || is_address(first) { return cmd_fetch(av, 1); }
     if first.len > 0 && first[0] == '-' { return wrong_word("flag", first, cgate_flags()); }

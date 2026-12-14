@@ -24,6 +24,13 @@ String curl_long(String a) {
     if a == "--write-out" { return "-w"; }
     if a == "--retry" { return "-r"; }
     if a == "--insecure" { return "-k"; }
+    if a == "--method" { return "-X"; }
+    if a == "--agent" { return "-A"; }
+    if a == "--dir" { return "-P"; }
+    if a == "--jobs" { return "-j"; }
+    if a == "--exec" { return "-x"; }
+    if a == "--quiet" { return "-q"; }
+    if a == "--list" { return "-l"; }
     return a + "";
 }
 
@@ -39,6 +46,7 @@ String[] curl_words(String[] av) {
         String a = av[i] + "";
         if i == 0 || script { out.push(a + ""); i += 1; continue; }
         if a == "-sh" || a == "-jsh" { script = true; out.push(a + ""); i += 1; continue; }
+        if i == 1 && a == "run" { script = true; out.push(a + ""); i += 1; continue; }          // cgate run: what comes after belongs to the script
         if curl_dropped(a) { i += 1; continue; }
         if curl_dropped_value(a) { i += 2; continue; }
         if a.starts_with("--") {
@@ -72,7 +80,7 @@ String[] curl_words(String[] av) {
     return out;
 }
 
-bool req_letter_takes_value(String a) { return a == "-o" || a == "-X" || a == "-H" || a == "-d" || a == "-u" || a == "-A" || a == "-w" || a == "-r" || a == "-P" || a == "-l"; }
+bool req_letter_takes_value(String a) { return a == "-o" || a == "-X" || a == "-H" || a == "-d" || a == "-u" || a == "-A" || a == "-w" || a == "-r" || a == "-P" || a == "-l" || a == "-j"; }
 
 // is every letter of a bundle one that is known (up to the first that takes a value)
 bool cluster_known(String a) {
