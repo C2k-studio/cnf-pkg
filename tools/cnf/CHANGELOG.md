@@ -1,6 +1,11 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
-## 0.19.0 (2026-12-14, not released yet)
+## 0.20.0 (2026-12-14, not released yet)
+* **Added: `cnf --words`** (design 46): the commands, what their words are and the flags, one line each (`cmd`, `arg`, `flag`), for the shell and the guess.
+* **Changed: the bar of a download is drawn by the library `cgate`** (`Cgate::get`: the name of the tool, a bar, percent, size, speed, time left), because the language no longer has a bar (compiler 1.2.49.5). Without it a `cnf` built by the new compiler would download without any bar. The build needs the library (`J2K_PATH`, default `~/Jcmp-libs/libs`).
+* Not yet: the Fedora-style total of several packages (`[2/5]`, the whole bar, Verifying / Installing steps): the downloads of one command are still one after the other.
+
+## 0.19.0 (2026-12-14)
 * **Added: `cnf install --all`** (`-a`): every tool of the list that is not here yet (not the old names); it lists them and asks first (-y does not ask). The word `all` is not a tool any more (it was `update`): `cnf install all` says to use the flag (exit 2).
 * **Changed: the guess of a wrong word is exact** (`did you mean`): two letters swapped is one change, a key next to the right one costs half, a name that starts with the typed word comes first (`inst` -> install), the length of the word sets how many changes are allowed, the best name is first and a much worse one is not named. A test of 25 typos (24 first guesses must be right; they are 25 of 25).
 * **Changed: the old name `ex` is gone** (the owner: use cnf fully). cnf no longer makes or keeps a copy named ex; a file named ex beside cnf is taken away at the first run (with its mark), with one line. `ex` is not released any more (no ex entry in tools.txt). The app does not ship it, the other tools call `cnf`.
