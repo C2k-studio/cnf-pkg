@@ -7,7 +7,7 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 "$JCMP" ex.jex -o "$T/ex" > "$T/build.txt" 2>&1 || { cat "$T/build.txt"; echo "ex test: it does not build"; exit 1; }
 E="$T/ex"
 "$E" --version | grep -q "^ex " || { echo "ex test: --version"; exit 1; }
-for c in cpk clean autoremove verify repo checkup history install update unstall search list tools pack doctor setting theme font app restart run info perm; do
+for c in diroot cpk clean autoremove verify repo checkup history install update unstall search list tools pack doctor setting theme font app restart run info perm; do
     "$E" help $c > "$T/h1.txt" 2>&1 || { echo "ex test: help $c does not exit 0"; exit 1; }
     "$E" $c --help > "$T/h2.txt" 2>&1 || { echo "ex test: $c --help does not exit 0"; exit 1; }
     cmp -s "$T/h1.txt" "$T/h2.txt" || { echo "ex test: help $c differs from $c --help"; exit 1; }
@@ -40,4 +40,5 @@ cmp -s "$P/in/bin/top" "$P/out/bin/top" && [ -x "$P/out/bin/top" ] || { echo "ex
 printf 'X' | dd of="$P/top.cpk" bs=1 seek=40 conv=notrunc 2>/dev/null
 rc=0; "$E" cpk verify "$P/top.cpk" >/dev/null 2>&1 || rc=$?
 [ "$rc" = 1 ] || { echo "ex test: a damaged .cpk must be refused (exit 1, got $rc)"; exit 1; }
+"$E" diroot | grep -q "^r:/" || { echo "ex test: diroot does not show the root"; exit 1; }
 echo "ex tests: ok"

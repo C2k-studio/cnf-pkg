@@ -96,3 +96,35 @@ i64 cmd_repo() {
     jout << "(JCMPTOOLS_RAW, JCMPTOOLS_DL, EX_APP_INDEX, JC_PKG_INDEX name other places: a mirror, the tests)" << nl;
     return 0;
 }
+
+// ex diroot: everything in the root / : what it is, how many things are inside, and the drive that points into it
+// (h: = the home, 0: = the phone storage, r: = the root itself; the same as the prompt of cmsh)
+i64 cmd_diroot() {
+    String home = env_or("HOME", "");
+    String[] names = dir_names("/");
+    jout << "r:/  =  /" << nl;
+    if names.len == 0 {                                          // Android does not let a program list /: ask for the usual names one by one
+        jout << "(this system does not let / be listed; the usual names are tried one by one)" << nl;
+        names = "bin boot cache config data dev etc lib mnt odm oem proc product sbin sdcard storage sys system tmp usr var vendor".split(" ");
+        String[] present = arr(8);
+        for i in 0..names.len { if Dir::exists("/" + names[i]) { present.push(names[i] + ""); } }
+        names = present;
+    }
+    for i in 0..names.len {
+        String n = names[i] + "";
+        if n == "." || n == ".." { continue; }
+        String path = "/" + n;
+        String kind = "file";
+        String inside = "";
+        if Dir::exists(path) {
+            kind = "folder";
+            String[] sub = dir_names(path);
+            if sub.len == 0 { inside = "  (empty or not readable)"; } else { inside = "  " + stg(sub.len) + " items"; }
+        }
+        String drive = "";
+        if home.starts_with(path + "/") || home == path { drive = "  <- h: (home) is in here"; }
+        if n == "sdcard" || n == "storage" { drive = "  <- 0: (phone) is in here"; }
+        jout << "  r:/" << n << "  " << kind << inside << drive << nl;
+    }
+    return 0;
+}

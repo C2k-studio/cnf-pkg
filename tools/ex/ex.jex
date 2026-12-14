@@ -845,7 +845,7 @@ i64 cmd_app(String[] a) {
 
 // ex words: every word that may stand after `ex`, one on a line (the shell asks for them, so that its guesses are never behind)
 // the words of ex, parted by spaces (`ex words` gives them one on a line; a word near a wrong one is guessed from them)
-String ex_words_text() { return "install update upgrade checkup history clean autoremove verify repo cpk unstall uninstall remove list tools search info pkg pack doctor setting settings set app restart run perm help words awake font theme size anim volume keys_bar storage mascot sparkle toast notify copy paste vibrate torch battery open share send pick apk apps launch call tab popup exit api"; }
+String ex_words_text() { return "install update upgrade checkup history clean autoremove verify repo cpk diroot unstall uninstall remove list tools search info pkg pack doctor setting settings set app restart run perm help words awake font theme size anim volume keys_bar storage mascot sparkle toast notify copy paste vibrate torch battery open share send pick apk apps launch call tab popup exit api"; }
 
 i64 cmd_words() {
     String all = ex_words_text();
@@ -862,6 +862,7 @@ bool help_page(String c) {
     if c == "autoremove" { jout << "USAGE   ex autoremove [-y]\n\nRemoves the version markers of tools that are not there any more. It lists them and asks first.\nEXAMPLES   ex autoremove\n"; return true; }
     if c == "verify" { jout << "USAGE   ex verify [NAME]\n\nChecks the SHA-256 of the installed tools against the sums of their release. Exit 1 when one differs.\nEXAMPLES   ex verify      ex verify jbox\n"; return true; }
     if c == "cpk" { jout << "USAGE   ex cpk pack DIR MANIFEST OUT.cpk\n        ex cpk list FILE.cpk\n        ex cpk verify FILE.cpk\n        ex cpk extract FILE.cpk DEST\n\nThe package file of Chemora OS (design 45): one file, a table of files with the SHA-256 of each, a check sum at the end, no script inside. A path with .. is refused.\nEXAMPLES   ex cpk pack top/ manifest.txt top.cpk      ex cpk verify top.cpk\n"; return true; }
+    if c == "diroot" { jout << "USAGE   ex diroot\n\nShows everything in the root /: each thing, a folder or a file, how many items are in it, and where the drives h: (home) and 0: (phone) point into it.\nEXAMPLES   ex diroot\n"; return true; }
     if c == "repo" { jout << "USAGE   ex repo\n\nWhere ex gets its lists, files and releases from, and the variables that change the places.\nEXAMPLES   ex repo\n"; return true; }
     if c == "checkup" { jout << "USAGE   ex checkup [NAME]\n\nOnly looks: tells what has a newer version (tools, packages, the app). Changes nothing; ex upgrade takes the new versions.\nEXAMPLES   ex checkup      ex checkup jsh\n"; return true; }
     if c == "update" { jout << "USAGE   ex update [NAME]\n\nUpdates every tool that is installed, or only NAME, to the latest release.\nEXAMPLES   ex update      ex update jsh\n"; return true; }
@@ -979,6 +980,7 @@ i64 main() {
         err("USAGE   ex cpk pack DIR MANIFEST OUT.cpk | list FILE | verify FILE | extract FILE DEST\n");
         return 2;
     }
+    if a[1] == "diroot" { return cmd_diroot(); }
     if a[1] == "repo" { return cmd_repo(); }
     if a[1] == "clean" || a[1] == "autoremove" || a[1] == "verify" {
         if a[1] == "clean" && !(a.len > 2 && a[2] == "all") { err("ex: clean all: removes the leftovers (ex clean all)\n"); return 2; }

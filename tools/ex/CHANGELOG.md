@@ -1,6 +1,7 @@
 # ex changelog
 
 ## Unreleased
+* **Added:** `ex diroot` (the name `cnf diroot` later): everything in the root `/`, what each thing is, how many items, and where the drives `h:` and `0:` point into it.
 * **Added:** `ex cpk pack | list | verify | extract`: the package file `.cpk` of Chemora OS (design 45: one file, a table of files with the SHA-256 of each, a check sum at the end, no script inside; a path with `..` is refused). The format is version 1, not compressed. `ex install` does not read `.cpk` yet.
 
 ## 0.17.0 (2026-12-14)
