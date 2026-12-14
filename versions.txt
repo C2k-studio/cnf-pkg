@@ -10,8 +10,10 @@ bc 0.1.1
 cal 0.1.0
 calc 0.3.1
 cam 0.4.2
-cmsh 0.1.1
+cmsh 0.1.2
+cmsize 0.1.0
 cnf 0.18.0
+cnflink 0.4.0
 column 0.1.1
 denoise 0.1.1
 dig 0.1.2

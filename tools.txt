@@ -16,13 +16,15 @@ ascode|An assistant in a folder (Claude, OpenRouter, OpenAI, Gemini, a local ser
 jex|The command of the language: fetch libraries, update the compiler (jex install NAME)|code
 jene|Make and run games with jex: jene -c NAME, -b, -rc|games
 apkj|Builds an Android apk of a Jex app with no Android tools (zip, binary manifest, signing); makej apk uses it|code
-zipj|Make and open zip files (zipj, unj): folders, a password, deflate, also .gz|basics
-tarj|Make and open tar archives (.tar, .tar.gz, .tgz) and gzip files (tarj, gzj)|basics
+cmsize|Compress and make archives: cmsize pack | open | list for .zip .tar .tar.gz .gz and our own .char (replaces zipj, unj, tarj, gzj)|basics
+zipj|Old name of cmsize (zip files: zipj, unj); kept for three releases|basics
+tarj|Old name of cmsize (tar and gzip: tarj, gzj); kept for three releases|basics
 imgj|(the old name of image: use image)|media
 authj|One-time codes for two-step logins (TOTP like Google Authenticator) for GitHub and other sites; a vault locked with a passphrase|security
 jrawser|(the browser of the old Jaric app only: use mipo)|net
 jearlink|(the old name of exlink: use exlink)|basics
-exlink|Links the terminal to the apps of the phone: open links, share, install an apk (-ins), call, start apps, notifications (-viw -snd -sh -cll -ap -aps -ntf); was jearlink|basics
+cnflink|Links the terminal to the apps of the phone: open links, share, install an apk (-ins), call, start apps, notifications (-viw -snd -sh -cll -ap -aps -ntf); was jearlink|basics
+exlink|Old name of cnflink; kept for three releases|basics
 cam|The camera of the phone: film, photo and QR codes in one screen, full screen or in a window (-popup)|media
 mujic|A music player for the terminal: your songs, free songs to fetch, synced lyrics (mujic)|media
 jvp4|Play films and songs in exshell (jvp4 play FILE) and read what is in an mp4 / mov file|media
@@ -36,7 +38,7 @@ cal|A calendar for the terminal: cal, cal YEAR, cal MONTH YEAR|basics
 wget|Download a file (the common words); forwards to jurl|net
 unzip|Open a .zip file (the common words); forwards to zipj|basics
 tar|Pack and open .tar files (the common words); forwards to tarj|basics
-netscan|Find open TCP ports on your own device or private network only (public addresses are refused)|net
+netscan|Old name: use airc scan (the ports that answer); kept for three releases|net
 jexcmp|The Jex compiler, with its standard library (the command jex comes with it)|code
 top|The running programs, live, on a screen of its own (the old screen comes back when you leave)|basics
 nc|Talk over a TCP connection: connect, listen (-l), test a port (-z)|net
