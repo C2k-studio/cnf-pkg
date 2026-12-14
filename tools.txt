@@ -4,6 +4,7 @@ jurl|Get things from the web: jurl LINK saves the file; commands written for cur
 makej|A build tool for Jex projects: the build file is a plain file (nano makej) or a Jex program|code
 jx86|Moved to simu86 (ex install simu86): run an x86-64 or arm64 program on a simulated CPU|learn
 jsh|A small shell for Jex machines: line editing, ghost text, pipes, variables, aliases, scripts|basics
+cmsh|The shell of Chemora OS (a skeleton made from jsh): #!cmsh and .cm scripts, the drive h:, the cover CMF|basics
 fd|Find files and folders by name: fd report, fd -e pdf, fd -t d config|basics
 exai|Small AI on the NPU: exai faces PHOTO finds the faces|learn
 rg|Search for text in the files of a folder: rg total, rg -e jex total, rg -C 2 word|basics

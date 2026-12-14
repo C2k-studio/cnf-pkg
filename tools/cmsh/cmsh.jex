@@ -3972,7 +3972,41 @@ i64 run_file(String path) {
     return run_script_text(text);
 }
 
-// the cover: what the first screen of Jaric shows (a tip changes every day; the file ~/.jsh_quiet makes it one line)
+// facts for the cover: read from /proc (empty when not there)
+String cover_cpu() {
+    Result<String, Error> r = Fs::read_text("/proc/cpuinfo");
+    if r.is_err() { return ""; }
+    String[] ls = r.take().split("\n");
+    String name = "";
+    i64 cores = 0;
+    for i in 0..ls.len {
+        String l = ls[i];
+        if l.starts_with("processor") { cores += 1; }
+        if name.len == 0 && (l.starts_with("model name") || l.starts_with("Hardware") || l.starts_with("Processor")) {
+            i64 c = l.find(":");
+            if c >= 0 { name = l.slice(c + 1, l.len).trim(); }
+        }
+    }
+    if name.len == 0 { name = "cpu"; }
+    return name + "  (" + stg(cores) + " cores)";
+}
+String cover_mem() {
+    Result<String, Error> r = Fs::read_text("/proc/meminfo");
+    if r.is_err() { return ""; }
+    String[] ls = r.take().split("\n");
+    for i in 0..ls.len {
+        if ls[i].starts_with("MemTotal:") {
+            String v = ls[i].slice(9, ls[i].len).trim();
+            i64 sp = v.find(" ");
+            if sp > 0 { v = v.slice(0, sp); }
+            i64 kb = v.to_int();
+            if kb > 0 { return stg(kb / 1024) + " MB"; }
+        }
+    }
+    return "";
+}
+
+// the cover: what the first screen shows (a tip changes every day; the file ~/.jsh_quiet makes it one line)
 void cover() {
     String[] tips = arr(16);
     tips.push("Tab takes the grey text after the cursor: it comes from what you typed before.");
@@ -3994,12 +4028,26 @@ void cover() {
     String tip = tips[day % tips.len];
     String e = esc();
     String room = "  ";
-    jout << "\n";    jout << room << e << "[1;97mexshell" << e << "[0m\n";
-    jout << room << "A terminal and toolbox" << e << "[0m\n";
-    jout << room << "for your phone, made in Jex" << e << "[0m\n";
-    jout << room << e << "[2mby C2k-studio" << e << "[0m\n";
-    jout << room << e << "[2mgithub.com/C2k-studio/exshell" << e << "[0m\n\n";
-    jout << e << "[2m  shell cmsh " << jsh_version() << e << "[0m\n\n";
+    // the cover: the logo CMF (the owner's figlet art, font "Big Money-nw") and the facts of the machine, like neofetch
+    String[] logo = arr(8);
+    logo.push("  /$$$$$$  /$$      /$$ /$$$$$$$$");
+    logo.push(" /$$__  $$| $$$    /$$$| $$_____/");
+    logo.push("| $$  \\__/| $$$$  /$$$$| $$");
+    logo.push("| $$      | $$ $$/$$ $$| $$$$$");
+    logo.push("| $$      | $$  $$$| $$| $$__/");
+    logo.push("| $$    $$| $$\\  $ | $$| $$");
+    logo.push("|  $$$$$$/| $$ \\/  | $$| $$");
+    logo.push(" \\______/ |__/     |__/|__/");
+    jout << "\n";
+    for i in 0..logo.len { jout << e << "[1;97m" << logo[i] << e << "[0m\n"; }
+    jout << "\n";
+    jout << room << e << "[1;97mcmf" << e << "[0m  " << e << "[2mCommand Mode Framework: the terminal of Chemora OS" << e << "[0m\n";
+    jout << room << e << "[2mcmsh " << jsh_version() << "  ·  by C2k-studio" << e << "[0m\n";
+    String cpu = cover_cpu();
+    String mem = cover_mem();
+    if cpu.len > 0 { jout << room << e << "[96mcpu" << e << "[0m    " << cpu << "\n"; }
+    if mem.len > 0 { jout << room << e << "[96mram" << e << "[0m    " << mem << "\n"; }
+    jout << room << e << "[96mdrive" << e << "[0m  h: home   0: phone   r: root\n\n";
     jout << e << "[1m  Start here" << e << "[0m\n";
     jout << "  " << e << "[96mex install X" << e << "[0m   get a tool\n";
     jout << "  " << e << "[96mex doctor" << e << "[0m      is all well\n";
