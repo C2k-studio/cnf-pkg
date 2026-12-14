@@ -1,0 +1,32 @@
+# upstream: once a day look at the upstream of every package that has a recipe (pkg/recipes/NAME.sh, the line "# upstream: ...").
+# When one is newer the workflow opens a PULL REQUEST that changes only VER in the recipe and holds the report. Nothing is built or published here:
+# the owner's merge is the word (docs/design/49-package-recipes.md of the compiler repository, section 6).
+name: upstream
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: report and bump
+        run: |
+          python3 pkg/upstream-check.py --bump | tee report.txt || true
+      - name: pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- pkg/recipes; then echo "nothing is newer"; exit 0; fi
+          day=$(date +%Y-%m-%d)
+          git config user.name "cnf-pkg upstream bot"
+          git config user.email "noreply@github.com"
+          git checkout -b "upstream/$day"
+          git add pkg/recipes
+          git commit -m "upstream: newer versions ($day)"
+          git push origin "upstream/$day"
+          gh pr create --title "upstream: newer versions ($day)" --body "$(printf 'The upstream of these packages is newer:\n\n```\n%s\n```\nMerging this is the word to build and release them (nothing is built here).' "$(cat report.txt)")"
