@@ -1,0 +1,4 @@
+# Changelog
+
+## 0.1.0 (2026-12-14)
+* **Added: cmsize**, one tool for `zipj`, `unj`, `tarj` and `gzj` (they work under their old names for three releases) and the new file `.char` (compressed, a SHA-256 for every file and one at the end). `cmsize pack | open | list`.

@@ -1,0 +1,100 @@
+// cmsize: compress and make archives, one tool: zip, tar, gzip and our own .char file.
+//   cmsize pack OUT FILES...      make an archive; the kind comes from the name of OUT (.zip .tar .tar.gz .tgz .gz .char)
+//   cmsize open FILE [options]    open one; cmsize list FILE   only list
+// The old names work the same for three releases: zipj unj tarj gzj (this program started under those names), and tar / unzip
+// forward here. Parts: zpart.j (zip), tpart.j (tar, gzip), zipcore.j (the zip and deflate code).
+#import <stdlib>
+#import <deflate>
+#import "zipcore"
+#import "zpart"
+#import "tpart"
+#import "charfile"
+
+String cmsize_version() { return "0.1.0"; }
+
+bool ends(String s, String e) { return s.ends_with(e); }
+
+String[] rest(String[] a, i64 from, String first) {
+    String[] r = arr(a.len + 2);
+    r.push("x");
+    r[0] = first;
+    for i in from..a.len { r.push(a[i] + ""); }
+    return r;
+}
+
+i64 main() {
+    String[] args = Env::args();
+    String app = Path::name(args[0]);
+    if app == "unj" { return z_do_unj(args); }
+    if app == "zipj" { return z_do_zipj(args); }
+    if app == "gzj" { return t_do_gzj(args); }
+    if app == "tarj" { return t_do_tarj(args); }
+    if args.len > 1 && args[1] == "--version" { jout << "cmsize " << cmsize_version() << "\n"; return 0; }
+    if args.len < 2 || args[1] == "--help" || args[1] == "-h" || args[1] == "help" { return cm_help(args); }
+    String cmd = args[1] + "";
+    if cmd == "pack" || cmd == "open" || cmd == "list" {
+        if args.len < 3 { jerr << "cmsize: " << cmd << " needs a file name   (cmsize help " << cmd << ")\n"; return 2; }
+        String f = args[2] + "";
+
+        String[] w = rest(args, 3, "x");
+        if f.ends_with(".char") { return char_command(cmd, args); }
+        if f.ends_with(".zip") {
+            if cmd == "pack" { String[] r = rest(args, 2, "zipj"); return z_do_zipj(r); }
+            String[] r = rest(args, 2, "unj");
+            if cmd == "list" { r.push("-l"); }
+            return z_do_unj(r);
+        }
+        if f.ends_with(".tar") || f.ends_with(".tar.gz") || f.ends_with(".tgz") {
+            String verb = "c";
+            if cmd == "open" { verb = "x"; }
+            if cmd == "list" { verb = "t"; }
+            String[] r = rest(args, 2, "tarj");
+            String[] r2 = arr(r.len + 2);
+            r2.push("tarj");
+            r2.push(verb);
+            for i in 1..r.len { r2.push(r[i] + ""); }
+            return t_do_tarj(r2);
+        }
+        if f.ends_with(".gz") {
+            if cmd == "list" { jerr << "cmsize: a .gz holds one file; there is nothing to list\n"; return 2; }
+            if cmd == "open" { String[] r = arr(4); r.push("gzj"); r.push("-d"); r.push(f); return t_do_gzj(r); }
+            if args.len < 4 { jerr << "cmsize: pack OUT.gz FILE: say which file to pack\n"; return 2; }
+            String src = args[3] + "";
+            String[] r = arr(4);                                  // gzj writes FILE.gz and keeps FILE (-k); the name is changed to OUT
+            r.push("gzj");
+            r.push("-k");
+            r.push(src);
+            i64 rc = t_do_gzj(r);
+            String made = src + ".gz";
+            if rc == 0 && made != f { Fs::rename(made, f); }
+            return rc;
+        }
+        jerr << "cmsize: the kind of \"" << f << "\" is not known (.zip .tar .tar.gz .tgz .gz .char)\n";
+        return 2;
+    }
+    if cmd == "zipj" || cmd == "unj" || cmd == "tarj" || cmd == "gzj" {                // the old names as a word
+        String[] r = rest(args, 1, cmd);
+        if cmd == "unj" { return z_do_unj(r); }
+        if cmd == "zipj" { return z_do_zipj(r); }
+        if cmd == "gzj" { return t_do_gzj(r); }
+        return t_do_tarj(r);
+    }
+    jerr << "cmsize: unknown command \"" << cmd << "\"\n  cmsize pack | open | list FILE ...    see: cmsize help\n";
+    return 2;
+}
+
+i64 cm_help(String[] args) {
+    if args.len >= 3 {
+        String c = args[2] + "";
+        if c == "pack" { jout << "USAGE   cmsize pack OUT FILES-OR-FOLDERS... [-q]\n\nMakes an archive; the kind comes from the name of OUT: .zip .tar .tar.gz .tgz .gz .char (our own file: compressed, a SHA-256 for every file and one at the end). A zip takes -p (ask for a password) or -P PASSWORD.\nEXAMPLES   cmsize pack a.zip src docs      cmsize pack a.char src\n"; return 0; }
+        if c == "open" { jout << "USAGE   cmsize open FILE [-o DIR] [-f] [-p PASSWORD] [-q]\n\nOpens an archive here or into DIR (-f: into a folder named like the file). A path that goes out of the folder is refused.\nEXAMPLES   cmsize open a.zip      cmsize open a.char -o out\n"; return 0; }
+        if c == "list" { jout << "USAGE   cmsize list FILE\n\nLists the names in an archive (.zip .tar .tar.gz .tgz .char).\nEXAMPLES   cmsize list a.char\n"; return 0; }
+        jerr << "cmsize: no help page \"" << c << "\"\npages: pack open list\nsee: cmsize help\n";
+        return 2;
+    }
+    jout << "cmsize pack OUT FILES...    make an archive (.zip .tar .tar.gz .tgz .gz .char)\n";
+    jout << "cmsize open FILE [-o DIR]   open one\n";
+    jout << "cmsize list FILE            list the names\n";
+    jout << "\nOld names (three releases): zipj, unj, tarj, gzj, tar, unzip.\n";
+    return 0;
+}

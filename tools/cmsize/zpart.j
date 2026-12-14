@@ -1,0 +1,302 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// zipj and unj: make and open .zip files (and open .gz). One program: it acts as unj or as zipj by its name (a link or a copy).
+
+i64 z_fail(String who, String msg) {
+    jerr << who << ": " << msg << "\n";
+    return 1;
+}
+
+// a password typed without an echo (the letters are not shown)
+String z_ask_password(String prompt) {
+    jerr << prompt;
+    bool tty = Term::raw_keys();                          // no echo, no line editing (the keys of the signals still work)
+    String pw = "";
+    char b[2];
+    i64 n = Sys::read(0, @b, 1);
+    while n > 0 && b[0] != 10 && b[0] != 13 {
+        if b[0] == 127 || b[0] == 8 { if pw.len > 0 { pw = pw.slice(0, pw.len - 1); } }
+        else { pw.push(b[0]); }
+        n = Sys::read(0, @b, 1);
+    }
+    if tty { Term::raw_off(); }
+    jerr << "\n";
+    return pw;
+}
+
+bool z_safe_name(String name) {
+    if name.len == 0 || name[0] == '/' { return false; }
+    String[] parts = name.split("/");
+    for i in 0..parts.len { if parts[i] == ".." { return false; } }
+    return true;
+}
+
+// makes the folders above a file
+void z_make_parents(String path) {
+    String dir = Path::parent(path);
+    if dir.len > 0 && !Dir::exists(dir) { Dir::make_all(dir); }
+}
+
+// ---- the standard of docs/CLI-STANDARD.md: pages, a wrong flag marked with the word that was meant
+i64 z_typo_cost(String a, String b) {
+    i64 d[1681];
+    i64 n = a.len; i64 m = b.len;
+    if n > 40 || m > 40 { return 99; }
+    for i = 0 < n + 1; i++ { d[i * 41] = i; }
+    for j = 0 < m + 1; j++ { d[j] = j; }
+    for i = 1 < n + 1; i++ {
+        for j = 1 < m + 1; j++ {
+            i64 sub = 1; if a[i - 1] == b[j - 1] { sub = 0; }
+            i64 v = d[(i - 1) * 41 + j - 1] + sub;
+            i64 u = d[(i - 1) * 41 + j] + 1; if u < v { v = u; }
+            i64 l = d[i * 41 + j - 1] + 1; if l < v { v = l; }
+            if i > 1 && j > 1 {
+                if a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] { i64 tr = d[(i - 2) * 41 + j - 2] + 1; if tr < v { v = tr; } }
+            }
+            d[i * 41 + j] = v;
+        }
+    }
+    return d[n * 41 + m];
+}
+
+String z_nearest_word(String w, String words) {
+    String best = "";
+    i64 cost = 99;
+    String one = "";
+    for i = 0 < words.len + 1; i++ {
+        bool end = i == words.len;
+        if !end { end = words[i] == ' '; }
+        if end {
+            if one.len > 0 {
+                i64 c = z_typo_cost(w + "", one + "");
+                bool starts = false;
+                if w.len >= 2 { starts = one.starts_with(w + ""); }
+                if starts { c = 1; }
+                if c < cost { cost = c; best = one + ""; }
+            }
+            one = "";
+        } else { one = one + words[i]; }
+    }
+    i64 most = 2; if w.len <= 3 { most = 1; }
+    if cost > most { return ""; }
+    return best;
+}
+
+i64 z_wrong_flag(String tool, String word, String words) {
+    jerr << tool << ": unknown flag \"" << word << "\"\n\n  " << tool << " " << word << "\n  ";
+    for i = 0 < tool.len; i++ { jerr << " "; }
+    jerr << " ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    String near = z_nearest_word(word + "", words + "");
+    if near.len > 0 { jerr << "\ndid you mean:  " << tool << " " << near << "\n"; }
+    jerr << "\nflags: " << words << "\nsee: " << tool << " help\n";
+    return 2;
+}
+
+bool z_help_page(String c) {
+    if c == "zipj" { jout << "USAGE   zipj OUT.zip FILES-OR-FOLDERS... [-p] [-P PASSWORD] [-q]\n\nMakes a zip file. Folders go in with everything inside. -p asks for a password (twice), -P gives it on the line, -q says nothing.\nEXAMPLES   zipj a.zip src notes.txt      zipj secret.zip data -p\n"; return true; }
+    if c == "unj" { jout << "USAGE   unj FILE.zip [-f] [-o FOLDER] [-p PASSWORD] [-l] [-q] [names...]\n\nOpens a zip file here. -f: into a folder named like the file, -o DIR: into DIR, -l: only list, -p: the password (it is asked when needed).\nEXAMPLES   unj a.zip      unj a.zip -f      unj a.zip -l\n"; return true; }
+    return false;
+}
+
+i64 z_do_unj(String[] a) {
+    String file = "";
+    String outdir = "";
+    bool folder = false;
+    bool list = false;
+    bool quiet = false;
+    String password = "";
+    String[] only = arr(4);
+    i64 i = 1;
+    while i < a.len {
+        if a[i] == "-o" && i + 1 < a.len { outdir = a[i + 1] + ""; i += 2; }
+        else if a[i] == "-p" && i + 1 < a.len { password = a[i + 1] + ""; i += 2; }
+        else if a[i] == "-f" { folder = true; i += 1; }
+        else if a[i] == "-l" { list = true; i += 1; }
+        else if a[i] == "-q" { quiet = true; i += 1; }
+        else if a[i].len > 1 && a[i][0] == '-' { return z_wrong_flag("unj", a[i] + "", "-f -o -p -l -q"); }
+        else if file.len == 0 { file = a[i] + ""; i += 1; }
+        else { only.push(a[i] + ""); i += 1; }
+    }
+    if file.len == 0 {
+        jerr << "usage: unj FILE.zip [-f] [-o FOLDER] [-p PASSWORD] [-l] [-q] [names...]\n";
+        jerr << "  (nothing)  open here, without a folder      -f  open into a folder named like the file (test.zip -> test)\n";
+        jerr << "  -o DIR     open into DIR                    -l  only list                -p  the password (without it, it is asked when needed)\n";
+        return 2;
+    }
+    String lf = file.lower();
+    if lf.ends_with(".tar") || lf.ends_with(".tar.gz") || lf.ends_with(".tgz") {         // a tar archive: tarj opens it (and the gzip around it) in one step
+        String[] ta = arr(8);
+        ta.push("x"); ta.push(file);
+        if outdir.len > 0 { ta.push("-o"); ta.push(outdir); }
+        if quiet { ta.push("-q"); }
+        Result<i64, Error> tr = Proc::run("tarj", ta);
+        if tr.is_ok() { return tr.take(); }
+        return z_fail("unj", "a tar archive is opened by tarj: ex install tarj");
+    }
+    bool rok = false;
+    String z = read_bin(file, @rok);
+    if !rok { return z_fail("unj", "cannot read " + file); }
+    if z.len > 2 && (z[0] & 255) == 31 && (z[1] & 255) == 139 { return z_do_gunzip(file, z, outdir, quiet); }
+    if !zip_list(z) { return z_fail("unj", file + " is not a zip file"); }
+    String base = Path::name(file);
+    if base.ends_with(".zip") { base = base.slice(0, base.len - 4); }
+    String dest = outdir;
+    if dest.len == 0 && folder { dest = base; }
+    i64 rc = 0;
+    i64 done = 0;
+    for k in 0..zn_name.len {
+        String name = zn_name[k];
+        if only.len > 0 {
+            bool want = false;
+            for q in 0..only.len { String pre = only[q] + "/"; if name == only[q] { want = true; } if name.starts_with(pre) { want = true; } }
+            if !want { continue; }
+        }
+        if list {
+            String mark = " ";
+            if (zn_flags[k] & 1) != 0 { mark = "*"; }
+            jout << mark << " " << zn_usize[k] << "\t" << name << "\n";
+            continue;
+        }
+        if !z_safe_name(name) { rc = z_fail("unj", "skipped " + name + " (a path that goes out of the folder)"); continue; }
+        String target = name;
+        if dest.len > 0 { target = Path::join(dest, name); }
+        if name.ends_with("/") {
+            Dir::make_all(target);
+            continue;
+        }
+        String data = zip_extract(z, k, password);
+        if zip_err == "password" && password.len == 0 {
+            password = z_ask_password("Password for " + file + ": ");
+            data = zip_extract(z, k, password);
+        }
+        if zip_err.len > 0 {
+            if zip_err == "password" { return z_fail("unj", "the password is wrong"); }
+            rc = z_fail("unj", name + ": " + zip_err);
+            continue;
+        }
+        z_make_parents(target);
+        Result<i64, Error> w = Fs::write_text(target, data);
+        if !w.is_ok() { rc = z_fail("unj", "cannot write " + target); continue; }
+        done += 1;
+        if !quiet { jout << "  " << target << "\n"; }
+    }
+    if !list && !quiet { jout << done << " files\n"; }
+    return rc;
+}
+
+// a .gz file: one file, opened next to it (or into -o)
+i64 z_do_gunzip(String file, String z, String outdir, bool quiet) {
+    i64 flg = z[3] & 255;
+    i64 p = 10;
+    if (flg & 4) != 0 { p += 2 + le16(z, p); }
+    String nm = "";
+    if (flg & 8) != 0 { while p < z.len && z[p] != 0 { nm.push(z[p]); p += 1; } p += 1; }
+    if (flg & 16) != 0 { while p < z.len && z[p] != 0 { p += 1; } p += 1; }
+    if (flg & 2) != 0 { p += 2; }
+    bool ok = false;
+    String data = inflate_raw(z, p, z.len - 8, @ok);
+    if !ok { return z_fail("unj", file + " is damaged"); }
+    if crc32_of(data, 0, data.len) != le32(z, z.len - 8) { return z_fail("unj", "the check sum of " + file + " is wrong"); }
+    String target = Path::name(file);
+    if target.ends_with(".gz") { target = target.slice(0, target.len - 3); } else { target = target + ".out"; }
+    if outdir.len > 0 { Dir::make_all(outdir); target = Path::join(outdir, target); }
+    Fs::write_text(target, data);
+    if !quiet { jout << "  " << target << "\n"; }
+    return 0;
+}
+
+// ---------------------------------------------------------------- zipj
+void z_add_path(String path, String name, String password, bool quiet) {
+    if Dir::exists(path) {
+        String dname = name;
+        if !dname.ends_with("/") { dname = dname + "/"; }
+        zw_add(dname, "", true, "");
+        Result<String[], Error> r = Dir::list(path);
+        if r.is_ok() {
+            String[] names = r.take();
+            names.sort();
+            for i in 0..names.len { z_add_path(Path::join(path, names[i]), Path::join(name, names[i]), password, quiet); }
+        }
+        return;
+    }
+    bool rok = false;
+    String t = read_bin(path, @rok);
+    if !rok { jerr << "zipj: cannot read " << path << "\n"; return; }
+    zw_add(name, t, false, password);
+    if !quiet { jout << "  adding " << name << "\n"; }
+}
+
+i64 z_do_zipj(String[] a) {
+    String out = "";
+    String password = "";
+    bool ask = false;
+    bool quiet = false;
+    String[] files = arr(8);
+    i64 i = 1;
+    while i < a.len {
+        if a[i] == "-p" { ask = true; i += 1; }
+        else if a[i] == "-P" && i + 1 < a.len { password = a[i + 1] + ""; i += 2; }
+        else if a[i] == "-q" { quiet = true; i += 1; }
+        else if a[i].len > 1 && a[i][0] == '-' { return z_wrong_flag("zipj", a[i] + "", "-p -P -q"); }
+        else if out.len == 0 { out = a[i] + ""; i += 1; }
+        else { files.push(a[i] + ""); i += 1; }
+    }
+    if out.len == 0 || files.len == 0 {
+        jerr << "usage: zipj OUT.zip FILES-OR-FOLDERS... [-p] [-P PASSWORD] [-q]\n";
+        jerr << "  folders are added with everything inside      -p  ask for a password (twice)      -P PASS  give it on the line\n";
+        return 2;
+    }
+    if ask {
+        password = z_ask_password("Password: ");
+        String again = z_ask_password("Again: ");
+        if again != password { return z_fail("zipj", "the two passwords differ"); }
+    }
+    zw_start();
+    for k in 0..files.len {
+        String name = files[k];
+        while name.starts_with("./") { name = name.slice(2, name.len); }
+        while name.len > 1 && name.ends_with("/") { name = name.slice(0, name.len - 1); }
+        if name.starts_with("/") { name = name.slice(1, name.len); }
+        if !Dir::exists(files[k]) && !Fs::exists(files[k]) { return z_fail("zipj", files[k] + ": no such file"); }
+        z_add_path(files[k], name, password, quiet);
+    }
+    String z = zw_finish();
+    Result<i64, Error> w = Fs::write_text(out, z);
+    if !w.is_ok() { return z_fail("zipj", "cannot write " + out); }
+    if !quiet { jout << zw_count << " entries, " << z.len << " bytes: " << out << "\n"; }
+    return 0;
+}
+
+i64 z_main() {
+    String[] args = Env::args();
+    if args.len > 1 && args[1] == "--version" { jout << "zipj 0.1.4\n"; return 0; }
+    if args.len >= 3 && args[1] == "help" {
+        if z_help_page(args[2] + "") { return 0; }
+        jerr << "zipj: no help page \"" << args[2] << "\"\npages: zipj unj\nsee: zipj help\n";
+        return 2;
+    }
+    if args.len > 1 && (args[1] == "--help" || args[1] == "-h" || args[1] == "help") {
+        jout << "zipj OUT.zip FILES-OR-FOLDERS... [-p] [-P PASSWORD] [-q]    make a zip file (folders go in with everything inside; -p asks for a password)\n";
+        jout << "unj FILE.zip [-f] [-o FOLDER] [-p PASSWORD] [-l] [-q] [names...]    open one (-f into a folder named like the file, -l only list)\n";
+        return 0;
+    }
+    if args.len > 1 && args[1] == "--install" {
+        String self = "";
+        self.append((char^)Sys::arg(0));
+        String dir = Path::parent(self);
+        if dir.len == 0 { dir = "."; }
+        String link = Path::join(dir, "unj");
+        if !Fs::exists(link) { Sys::symlink("zipj".c(), link.c()); }
+        jout << "zipj: unj linked in " << dir << "\n";
+        return 0;
+    }
+    String app = Path::name(args[0]);
+    if app == "unj" { return z_do_unj(args); }
+    if app == "zipj" { return z_do_zipj(args); }
+    if args.len > 1 && args[1] == "unj" { String[] r = arr(args.len); for i in 1..args.len { r.push(args[i]); } return z_do_unj(r); }
+    if args.len > 1 && args[1] == "zipj" { String[] r = arr(args.len); for i in 1..args.len { r.push(args[i]); } return z_do_zipj(r); }
+    jerr << "zipj: make a zip file     unj: open one.   Names: zipj OUT.zip files...   unj FILE.zip [-f] [-o DIR]\n";
+    return 2;
+}
