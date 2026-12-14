@@ -3877,8 +3877,9 @@ String prompt_text() {
     String c_err = colour_rgb(cenv("ERROR"), "255;95;95");                  // red after a failure (echo $? shows the code)
     String mark = e + "[1;38;2;" + c_mark + "m>" + reset;
     if last_status != 0 { mark = e + "[1;38;2;" + c_err + "m>" + reset; }
-    String who = "cmf";
-    if root_on == 1 { c_name = "255;60;60"; }                   // as root the name stays cmf, in red
+    String who = "cmsh";                                       // the name of the shell; inside the app cmf it is the name of the app
+    if Env::get("EXSHELL").or("") == "1" { who = "cmf"; }
+    if root_on == 1 { c_name = "255;60;60"; }                   // as root the name stays, in red
     return e + "[1;38;2;" + c_name + "m" + who + reset + " " + e + "[38;2;" + c_path + "m" + dir + reset + mark + " " + prompt_mark();
 }
 
