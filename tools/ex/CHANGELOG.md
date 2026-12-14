@@ -1,5 +1,8 @@
 # ex changelog
 
+## Unreleased
+* **Added:** `ex checkup [NAME]` (a step towards `cnf`): only looks at what has a newer version, changes nothing (the same as `ex upgrade -n`); help page and word list.
+
 ## 0.16.14 (2026-12-13)
 * **Changed:** `ex install NAME` shows what it found (name and what it is) BEFORE it asks y/n, so nobody answers y to a name that is not what they meant. A name that is not found is still told at once, without a question.
 
