@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.2 (not released yet)
+* **Changed:** the prompt says `cmf h:/>` (the name of the terminal is cmf, it was `ex`); the tips name `cnf` instead of `ex`.
+
 ## 0.1.1 (2026-12-14)
 * **Changed:** the cover shows only the logo, the facts of the machine and one line: `upgrade` and `help`, then the tip (the list of Start here is gone).
 * **Added:** the alias `upgrade` (= `ex upgrade`).
