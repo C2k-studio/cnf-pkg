@@ -16,6 +16,16 @@ check "-c runs one line" "$("$S" -c 'echo hi')" "hi"
 check "h: is home" "$("$S" -c 'cd h:/; pwd')" "h:/"
 check "drive new refuses a name of the system" "$("$S" -c 'drive new h /sdcard' 2>&1)" "drive: h is a drive of the system and cannot be changed"
 check "drive new refuses a digit" "$("$S" -c 'drive new 3 /sdcard' 2>&1)" "drive: 3 is a drive of the system and cannot be changed"
+# the files of a person: the new names, and the old names while the new ones do not exist
+H="$T/home"; rm -rf "$H"; mkdir -p "$H"
+HOME="$H" "$S" -c 'drive new music /sdcard' > /dev/null 2>&1
+check "a new drive is kept in ~/.cmsh_drives" "$(cat "$H/.cmsh_drives" 2>/dev/null | cut -d' ' -f1)" "music"
+rm -rf "$H"; mkdir -p "$H"; printf 'old /sdcard\n' > "$H/.jsh_drives"
+HOME="$H" "$S" -c 'drive new music /sdcard' > /dev/null 2>&1
+check "the old ~/.jsh_drives is used while there is no new file" "$(cut -d' ' -f1 "$H/.jsh_drives" | tr '\n' ' ')" "old music "
+check "the prompt path names home h:" "$(HOME="$H" "$S" -c 'cd :/; pwd' 2>&1)" "h:/"
+check "the old colour name still works" "$(HOME="$H" JSH_COLOR_MARK=red "$S" -c 'echo ok' 2>&1)" "ok"
+check "the new colour name works" "$(HOME="$H" CMSH_COLOR_MARK=red "$S" -c 'echo ok' 2>&1)" "ok"
 "$S" --wrong > "$T/w.txt" 2>&1 && R=0 || R=$?
 check "a wrong flag is an error" "$R" "2"
 echo "passed $P, failed $F"

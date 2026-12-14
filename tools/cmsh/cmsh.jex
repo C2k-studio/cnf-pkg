@@ -5,7 +5,7 @@
 #import <stdlib>
 using Input;
 
-String jsh_version() { return "0.0.1"; }
+String jsh_version() { return "0.1.0"; }
 String[] history;
 String g_kill_text;                                             // what Ctrl-K / Ctrl-U / Ctrl-W cut last (Ctrl-Y puts it back)
 i64 last_status;
@@ -215,7 +215,7 @@ void trie_sync() {                                            // puts the histor
     }
 }
 
-// ---- the grey text, better: it follows what was typed before (this session and the sessions before: ~/.jsh_history keeps the command and the folder it was typed in).
+// ---- the grey text, better: it follows what was typed before (this session and the sessions before: ~/.cmsh_history keeps the command and the folder it was typed in).
 // 1. a line of the history that continues what is typed: the best one counts the times it was typed, the same folder and the newer one;
 // 2. a tree of WORDS made from the history (git -> commit -> -m ...): the word that most often follows the words typed, also after && ; | (each part is its own command);
 // 3. the first command or file name that fits; $NAME completes the names of variables.
@@ -1175,6 +1175,19 @@ String getv(String name) {
     if k < 0 { return ""; }
     return envv[k].slice(name.len + 1, envv[k].len);
 }
+// the file of a person: the new name ~/.cmshTAIL; the old name ~/.jshTAIL is used while the new one does not exist (transitional, 3 releases)
+String home_file(String tail) {
+    String n = getv("HOME") + "/.cmsh" + tail;
+    String o = getv("HOME") + "/.jsh" + tail;
+    if !Fs::exists(n) && Fs::exists(o) { return o; }
+    return n;
+}
+// a colour setting of the prompt: CMSH_COLOR_NAME, and the old JSH_COLOR_NAME when the new one is not set (transitional)
+String cenv(String name) {
+    String v = getv("CMSH_COLOR_" + name);
+    if v.len == 0 { v = getv("CMSH_COLOR_" + name); }
+    return v;
+}
 void setv(String name, String val) {
     i64 k = findv(name);
     String e = name + "=" + val;
@@ -1230,10 +1243,10 @@ void glob_into(String[] w, String word) {
 }
 
 // $? and $NAME in a word
-// ---- The drives (the owner's design, 2026-10-23; docs/os-userland-ideas.md). A path can start with a drive: f:/jaric, 0:/Download.
+// ---- The drives (the owner's design, 2026-10-23; docs/os-userland-ideas.md). A path can start with a drive: h:/jaric, 0:/Download.
 //      The drive f is home (the basic path); a path that starts with  :/  (no letter) is the same as ~/ : home.  The drive 0 is the phone storage,
-//      r is the root / of the system. More drives: "drive new NAME PATH" (kept in ~/.jsh_drives).
-//      The prompt says where you are:  ex f:/>  at home,  ex f:/jaric>  in ~/jaric,  ex 0:/Download>  in the storage.
+//      r is the root / of the system. More drives: "drive new NAME PATH" (kept in ~/.cmsh_drives).
+//      The prompt says where you are:  ex h:/>  at home,  ex h:/jaric>  in ~/jaric,  ex 0:/Download>  in the storage.
 String[] dr_name;
 String[] dr_path;
 i64 dr_ready;
@@ -1268,7 +1281,7 @@ void drives_load() {
     drive_add("f", getv("HOME"));
     if Dir::exists("/storage/emulated/0") { drive_add("u", "/storage/emulated/0"); drive_add("0", "/storage/emulated/0"); }      // u: the files of the user (photos, Download, Documents ...); 0: is the old name of it
     else if Dir::exists("/sdcard") { drive_add("u", "/sdcard"); drive_add("0", "/sdcard"); }
-    String file = getv("HOME") + "/.jsh_drives";
+    String file = home_file("_drives");
     if Fs::exists(file) {
         Result<String, Error> r = Fs::read_text(file);
         if r.is_ok() {
@@ -1351,7 +1364,7 @@ String drive_root_of(String real) {
 
 void drive_list() {
     drives_load();
-    jout << ":/   home (the same as ~/ and f:/)\n";
+    jout << ":/   home (the same as ~/ and h:/)\n";
     for i in 0..dr_name.len { jout << dr_name[i] << ":/  " << dr_path[i] << "\n"; }
 }
 
@@ -1359,7 +1372,7 @@ void drive_list() {
 i64 drive_command(String[] a) {
     drives_load();
     if a.len == 1 { drive_list(); return 0; }
-    String file = getv("HOME") + "/.jsh_drives";
+    String file = home_file("_drives");
     if a[1] == "new" && a.len >= 4 {
         String name = a[2];
         String path = a[3];
@@ -2102,11 +2115,12 @@ String setting_value(i64 i) {
     if i == 23 { String v = kv_get(setting_cfg(), "xr_learn", false); if v.len == 0 { v = "off"; } return v; }
     if i == 24 { String v = kv_get(setting_cfg(), "xr_autostart", false); if v.len == 0 { v = "off"; } return v; }
     if i == 25 { String v = kv_get(setting_cfg(), "wakelock", false); if v.len == 0 { v = "off"; } return v; }
-    String home_rc = getv("HOME") + "/.jshrc";
-    String key = "JSH_COLOR_NAME";
-    if i == 9 { key = "JSH_COLOR_PATH"; } else if i == 10 { key = "JSH_COLOR_MARK"; } else if i == 11 { key = "JSH_COLOR_ERROR"; }
+    String home_rc = home_file("rc");
+    String key = "CMSH_COLOR_NAME";
+    if i == 9 { key = "CMSH_COLOR_PATH"; } else if i == 10 { key = "CMSH_COLOR_MARK"; } else if i == 11 { key = "CMSH_COLOR_ERROR"; }
     if i >= 8 && i <= 11 {
         String v = kv_get(home_rc, key, true);
+        if v.len == 0 { v = kv_get(home_rc, "JSH" + key.slice(4, key.len), true); }          // the old name JSH_COLOR_...
         if v.len == 0 { v = "(default)"; }
         return v;
     }
@@ -2124,7 +2138,7 @@ String[] colour_names() {
 void setting_change(i64 i, i64 dir) {
     String cfg = setting_cfg();
     String th = setting_theme();
-    String home_rc = getv("HOME") + "/.jshrc";
+    String home_rc = home_file("rc");
     String cur = setting_value(i);
     if i == 0 {
         String[] n = arr(8);
@@ -2197,9 +2211,9 @@ void setting_change(i64 i, i64 dir) {
         if a == "y" || a == "Y" {
             if Fs::exists(cfg) { Fs::remove(cfg); }
             if Fs::exists(th) { Fs::remove(th); }
-            kv_set(home_rc, "JSH_COLOR_NAME", "", true); kv_set(home_rc, "JSH_COLOR_PATH", "", true);
-            kv_set(home_rc, "JSH_COLOR_MARK", "", true); kv_set(home_rc, "JSH_COLOR_ERROR", "", true);
-            setv("JSH_COLOR_NAME", ""); setv("JSH_COLOR_PATH", ""); setv("JSH_COLOR_MARK", ""); setv("JSH_COLOR_ERROR", "");
+            kv_set(home_rc, "CMSH_COLOR_NAME", "", true); kv_set(home_rc, "CMSH_COLOR_PATH", "", true);
+            kv_set(home_rc, "CMSH_COLOR_MARK", "", true); kv_set(home_rc, "CMSH_COLOR_ERROR", "", true);
+            setv("CMSH_COLOR_NAME", ""); setv("CMSH_COLOR_PATH", ""); setv("CMSH_COLOR_MARK", ""); setv("CMSH_COLOR_ERROR", ""); setv("JSH_COLOR_NAME", ""); setv("JSH_COLOR_PATH", ""); setv("JSH_COLOR_MARK", ""); setv("JSH_COLOR_ERROR", "");
         }
         return;
     }
@@ -2225,8 +2239,8 @@ void setting_change(i64 i, i64 dir) {
         else { kv_set(th, key, "\"" + rgb_to_hex(colour_rgb(chosen, "0;0;0")) + "\"", false); }
         return;
     }
-    String key = "JSH_COLOR_NAME";
-    if i == 9 { key = "JSH_COLOR_PATH"; } else if i == 10 { key = "JSH_COLOR_MARK"; } else if i == 11 { key = "JSH_COLOR_ERROR"; }
+    String key = "CMSH_COLOR_NAME";
+    if i == 9 { key = "CMSH_COLOR_PATH"; } else if i == 10 { key = "CMSH_COLOR_MARK"; } else if i == 11 { key = "CMSH_COLOR_ERROR"; }
     if chosen == "(default)" { chosen = ""; }
     kv_set(home_rc, key, chosen, true);
     setv(key, chosen);                                                      // the next prompt uses it
@@ -2376,7 +2390,7 @@ String exec_failed_text(String path, i64 er) {
     if mode < 0 { return "no such file"; }
     if er == 0 - 13 || er == 0 - 1 {
         if (mode & 73) == 0 { return "the file is not executable: chmod +x " + path; }
-        return "permission denied: a program cannot run from this place (shared storage like u:/ does not allow it). Copy it to f:/ and run it there";
+        return "permission denied: a program cannot run from this place (shared storage like 0:/ does not allow it). Copy it to h:/ and run it there";
     }
     if er == 0 - 8 { return "this file is not a program that this phone can run (wrong format or built for another system)"; }
     if er == 0 - 2 { return "the file is there, but the system could not load it (its loader is missing: built for another system?)"; }
@@ -2602,7 +2616,7 @@ bool builtin(String[] a) {
         }
         return true;
     }
-    if name == "pwd" {                                           // pwd: the drive and the path (f:/jaric); -p the real path; -d the drive; -help
+    if name == "pwd" {                                           // pwd: the drive and the path (h:/jaric); -p the real path; -d the drive; -help
         bcode = 0;
         bool physical = false;
         bool drive_only = false;
@@ -2610,7 +2624,7 @@ bool builtin(String[] a) {
             if a[k] == "-p" || a[k] == "-P" { physical = true; }
             else if a[k] == "-d" { drive_only = true; }
             else if a[k] == "-help" || a[k] == "--help" || a[k] == "-h" {
-                jout << "pwd           where you are, with the drive:  f:/jaric\n";
+                jout << "pwd           where you are, with the drive:  h:/jaric\n";
                 jout << "pwd -p        the real path of the system:  /data/user/0/.../home/jaric\n";
                 jout << "pwd -d        only the drive:  f      (drive lists them, drive new makes more)\n";
                 return true;
@@ -3146,9 +3160,9 @@ bool builtin(String[] a) {
         jout << "Tools:\n";
         jout << "  ex install NAME\n  ex list\n  ex update [-n]\n  ex unstall NAME\n\n";
         jout << "Drives (paths):\n";
-        jout << "  f:/  home       :/x   ~/x\n  u:/  the phone (u:/Download)\n  r:/  the root /\n  drive new NAME PATH\n\n";
+        jout << "  h:/  home       :/x   ~/x\n  0:/  the phone (0:/Download)\n  r:/  the root /\n  drive new NAME PATH\n\n";
         jout << "Examples:\n";
-        jout << "  ls | grep txt     find names\n  cd u:/Download    go to the phone\n  x=5; echo $x      a variable\n  for f in *.txt; do cat $f; done\n  jsh script.jsh    run a script\n  history           what you typed\n\n";
+        jout << "  ls | grep txt     find names\n  cd 0:/Download    go to the phone\n  x=5; echo $x      a variable\n  for f in *.txt; do cat $f; done\n  jsh script.jsh    run a script\n  history           what you typed\n\n";
         jout << "The app:\n";
         jout << "  ex set theme NAME | ex set size N\n";
         bcode = 0;
@@ -3576,7 +3590,7 @@ i64 run_script_text(String text) {
                 body = body + bl + "\n";
             }
             here_n += 1;
-            String tmp = Path::join(getv("HOME"), ".jsh_here_" + stg(here_n));
+            String tmp = Path::join(getv("HOME"), ".cmsh_here_" + stg(here_n));
             Fs::write_text(tmp, body);
             here_files.push(tmp);
             line = line.slice(0, hd) + "< " + tmp + line.slice(b, line.len);
@@ -3695,7 +3709,7 @@ void run_words(String[] raw0) {
             else if w[i] == "&>>" && i + 1 < nwords { out_file = w[i + 1]; append = 1; err_mode = 3; i += 2; }
             else if w[i] == "<<<" && i + 1 < nwords {                                  // a here-string: the word and a new line become the input
                 here_n += 1;
-                in_file = Path::join(getv("HOME"), ".jsh_here_" + stg(here_n));
+                in_file = Path::join(getv("HOME"), ".cmsh_here_" + stg(here_n));
                 Fs::write_text(in_file, w[i + 1] + "\n");
                 here_files.push(in_file);
                 i += 2;
@@ -3848,7 +3862,7 @@ String colour_rgb(String spec, String fallback) {
     return fallback;
 }
 
-// the colours of the prompt can be set in ~/.jshrc:  export JSH_COLOR_MARK=white   (JSH_COLOR_NAME, JSH_COLOR_PATH, JSH_COLOR_MARK, JSH_COLOR_ERROR)
+// the colours of the prompt can be set in ~/.cmshrc:  export CMSH_COLOR_MARK=white   (CMSH_COLOR_NAME, CMSH_COLOR_PATH, CMSH_COLOR_MARK, CMSH_COLOR_ERROR; the old JSH_COLOR_* still work)
 String prompt_text() {
     char buf[512];
     String dir = "?";
@@ -3857,10 +3871,10 @@ String prompt_text() {
     dir = drive_form(dir);
     String e = esc();
     String reset = e + "[0m";
-    String c_name = colour_rgb(getv("JSH_COLOR_NAME"), "110;170;255");
-    String c_path = colour_rgb(getv("JSH_COLOR_PATH"), "200;200;200");
-    String c_mark = colour_rgb(getv("JSH_COLOR_MARK"), "255;255;255");               // the mark is white
-    String c_err = colour_rgb(getv("JSH_COLOR_ERROR"), "255;95;95");                  // red after a failure (echo $? shows the code)
+    String c_name = colour_rgb(cenv("NAME"), "110;170;255");
+    String c_path = colour_rgb(cenv("PATH"), "200;200;200");
+    String c_mark = colour_rgb(cenv("MARK"), "255;255;255");               // the mark is white
+    String c_err = colour_rgb(cenv("ERROR"), "255;95;95");                  // red after a failure (echo $? shows the code)
     String mark = e + "[1;38;2;" + c_mark + "m>" + reset;
     if last_status != 0 { mark = e + "[1;38;2;" + c_err + "m>" + reset; }
     String who = "ex";
@@ -3897,8 +3911,8 @@ bool looks_secret(String c) {
     return l.contains("password") || l.contains("passwd") || l.contains("token") || l.contains("secret") || l.contains("authorization") || l.contains("api_key") || l.contains("apikey");
 }
 
-// ---- the history of the commands lives in ~/.jsh_history (the folder, a tab, the command); the last 3000 are read when the shell starts
-String history_file() { return getv("HOME") + "/.jsh_history"; }
+// ---- the history of the commands lives in ~/.cmsh_history (the folder, a tab, the command); the last 3000 are read when the shell starts
+String history_file() { return home_file("_history"); }
 
 void history_load() {
     hist_cwd = arr(16);
@@ -3955,7 +3969,7 @@ void run_line(String text) {
     run_script_text(text);
 }
 
-// the lines of a file are run one by one (a script, .jshrc); the result is the status of the last line
+// the lines of a file are run one by one (a script, .cmshrc); the result is the status of the last line
 i64 run_file(String path) {
     String text = "";
     Result<String, Error> r = Fs::read_text(path);
@@ -4006,24 +4020,24 @@ String cover_mem() {
     return "";
 }
 
-// the cover: what the first screen shows (a tip changes every day; the file ~/.jsh_quiet makes it one line)
+// the cover: what the first screen shows (a tip changes every day; the file ~/.cmsh_quiet makes it one line)
 void cover() {
     String[] tips = arr(16);
     tips.push("Tab takes the grey text after the cursor: it comes from what you typed before.");
-    tips.push("u:/ is the storage of the phone, :/ is your home; cd u:/Download goes there.");
+    tips.push("0:/ is the storage of the phone, h:/ (or :/) is your home; cd 0:/Download goes there.");
     tips.push("cam scans a QR code: touch the link on the card, or choose Open with.");
     tips.push("jearlink -ntf Done \"ready\" shows a notification; chain it: makej && jearlink -ntf ok");
     tips.push("man NAME shows the manual of a tool; man alone lists them.");
     tips.push("mujic plays your songs; /scan finds the songs of the phone.");
     tips.push("ex install NAME gets a tool; ex list shows what is installed.");
     tips.push("cmd1 && cmd2 runs the second only when the first worked; cmd1 || cmd2 when it failed.");
-    tips.push("A script is a text file: put #jsh on its first line and run it by its name.");
+    tips.push("A script is a text file: put #!cmsh on its first line and run it by its name.");
     tips.push("In braces after a dollar: name%.txt cuts the end of a variable, name:-x gives x when it is empty.");
     tips.push("jurl URL downloads a file with a progress bar.");
     tips.push("ex doctor says what is in place and what to do.");
     tips.push("jgit clone URL gets a repository; authj keeps your two-step codes.");
     tips.push("!! is not needed: the up arrow brings back the last line, and Tab completes it.");
-    tips.push("help shows all the commands of the shell; type a name wrongly and jsh guesses.");
+    tips.push("help shows all the commands of the shell; type a name wrongly and cmsh guesses.");
     i64 day = Time::now_ms() / 86400000;
     String tip = tips[day % tips.len];
     String e = esc();
@@ -4100,7 +4114,8 @@ i64 main() {
     setv("SHELL", "cmsh");
     String tmpdir = getv("TMPDIR");
     if tmpdir.len == 0 { tmpdir = getv("HOME"); }
-    setv("JSH_HINT_FILE", tmpdir + "/.jsh_hint." + stg(Sys::getpid()));
+    setv("JSH_HINT_FILE", tmpdir + "/.cmsh_hint." + stg(Sys::getpid()));
+    setv("CMSH_HINT_FILE", getv("JSH_HINT_FILE"));                 // the same file under the new name (ex still writes into JSH_HINT_FILE)
     setv("PWD", cwd0);
     String[] cmdline = Env::args();
     if cmdline.len > 1 && (cmdline[1] == "--version" || cmdline[1] == "-V") { jout << "cmsh " << jsh_version() << "\n"; return 0; }
@@ -4129,7 +4144,7 @@ i64 main() {
     if wants_help {
         jout << "cmsh: the shell of Chemora OS (a new shell; the language is still the one of jsh).   cmsh [FILE [arguments]]   run a script;   cmsh   the prompt (type  help  inside)\n";
         jout << "Examples:  cmsh script.cm a b     run a script with $1 $2     cmsh -c 'ls | wc -l'     one line\n";
-        jout << "  ex install NAME ...    install tools      cmsh --version      settings: jaric setting; colours in ~/.jshrc (JSH_COLOR_*)\n";
+        jout << "  ex install NAME ...    install tools      cmsh --version      settings: jaric setting; colours in ~/.cmshrc (CMSH_COLOR_*)\n";
         return 0;
     }
     if cmdline.len > 1 {                                      // jsh -c "commands"   or   jsh script
@@ -4164,11 +4179,11 @@ i64 main() {
         jv[0] = g_shell_pg;
         if g_shell_pg > 1 && Sys::ioctl(0, 21520, @jv) == 0 { g_jc = true; }
     }
-    String quiet_file = getv("HOME") + "/.jsh_quiet";
+    String quiet_file = home_file("_quiet");
     bool quiet = Fs::exists(quiet_file);
     if tty && !quiet { cover(); }
     else { jout << "cmsh " << jsh_version() << " (the shell of cmf): help shows the commands\n"; }
-    String rc_file = getv("HOME") + "/.jshrc";
+    String rc_file = home_file("rc");
     if tty && Fs::exists(rc_file) { run_file(rc_file); }      // the settings: aliases, export, ...
     if tty { history_load(); }                                  // the commands of the sessions before (the arrows and the grey text use them)
     while running == 1 {

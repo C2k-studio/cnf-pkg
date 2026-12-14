@@ -13,7 +13,7 @@ The app exshell can be asked for things of the phone (notes, notifications, wind
 | tool | what it does |
 |---|---|
 | [makej](tools/makej/README.md) | the build tool: `makej`, `-j N` (many cores, a bar for each job and each core), `init`, `init -pro`, `init -game`, `init -ai` (a project that trains an AI into a `.jw`), `apk`, `pack` (.jc), `dist`, `targets` |
-| [jsh](tools/jsh/README.md) | the shell: line editing, ghost text, pipes, redirects, scripts (first line `[#jsh]`, `$1 $#`), aliases, `start PROGRAM` (a new tab), `jaric setting` in sections, `jaric -restart`, `jaric video` (MPL-2.0) |
+| [cmsh](tools/cmsh/README.md) | the new name of jsh (the shell of Chemora OS): scripts `#!cmsh` and `.cm`, the drive `h:`, the cover CMF. [jsh](tools/jsh/README.md) is kept for three releases. The old text: line editing, ghost text, pipes, redirects, scripts (first line `[#jsh]`, `$1 $#`), aliases, `start PROGRAM` (a new tab), `jaric setting` in sections, `jaric -restart`, `jaric video` (MPL-2.0) |
 | [ascode](tools/ascode/README.md) | a harness for a model (like the claude command): tools, modes ask / read / auto (MPL-2.0) |
 | [jex](tools/jex/README.md) | the command of the language: `jex install NAME`, `jex update`, `jex doctor` (MPL-2.0) |
 | [jene](tools/jene/README.md) | make, build and run a game: `jene -c NAME`, `-b`, `-rc` (the game tool of Jexcmp; needs `ex install jex`) (MPL-2.0) |
@@ -51,7 +51,7 @@ The app exshell can be asked for things of the phone (notes, notifications, wind
 | [jgit](tools/jgit/README.md) | git in Jex: `jgit init / add / commit / status / log / diff / branch / switch`; the format of the repository is the one of git, both read each other (packs are read; no network yet) (MPL-2.0) |
 | [jurl](tools/jurl/README.md) | download from the web (like curl): `jurl LINK` saves the file and says its name; `-o -O -X -H -d -I -L`, https (MPL-2.0) |
 | [jash](tools/jash/README.md) | the settings of your programs in one file `~/.jash` and the command `jash list / get / set / unset / edit / import / reset` (MPL-2.0) |
-| [drive](tools/drive/README.md) | new drives: `drive new NAME [PATH]`, `drive remove NAME`, the list of `f:/ 0:/ r:/` and yours (`~/.jsh_drives`) |
+| [drive](tools/drive/README.md) | new drives: `drive new NAME [PATH]`, `drive remove NAME`, the list of `f:/ 0:/ r:/` and yours (`~/.cmsh_drives`; `~/.jsh_drives` is still read) |
 | [calc](tools/calc/README.md) | a calculator: sums, hex / binary / octal, `xor and or`, shifts, functions, variables (`calc "0xff xor 0x0f"`) |
 | [xtorch](tools/xtorch/README.md) | small AI models on the phone, all in Jex: `xtorch train / run / chat / install`; the assistant **xaiorin** (`xr`) runs in the background, answers `xr "question"` and can learn from the shell (off by default) |
 | [python](tools/python/README.md) | Python 3.14 (the official Android ARM64 build) started by a Jex launcher: `python3`, `pip`, ssl, sqlite3 |
@@ -104,7 +104,7 @@ Libraries of Jex (`#import <name>`): `jex list`, `jex install gamej` (the game e
 ```
 * **Everything is a program** that reads the keyboard and writes text; the Jaric app draws that text, and also understands small messages (`7777;gfx`, `7777;audio`, `7777;video`, `7777;theme`, ...) so a program can show a picture or play a sound. Elsewhere (any terminal) the messages are ignored and the program falls back to text. The full list: `docs/app-protocol.md` in the Jaric documents.
 * **Packages:** a tool is one file; a program with data is a **`.jc`** (a zip: `manifest.toml`, the program, `assets/`) made by `makej pack`; an Android app is an **`.apk`** made by `makej apk`.
-* **Settings** are plain text files you can edit (`usr/etc/config.local`, `theme.toml`, `~/.jshrc`); `jaric setting` is a screen over them.
+* **Settings** are plain text files you can edit (`usr/etc/config.local`, `theme.toml`, `~/.cmshrc`; `~/.jshrc` is still read); `jaric setting` is a screen over them.
 * **Standard:** every tool answers `--version` and `--help`, prints errors as `name: message`, exits 0 / 1 / 2, and is tested before a release ([docs/STANDARD.md](docs/STANDARD.md)).
 
 ## How to write programs (a tour)

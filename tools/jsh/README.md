@@ -1,5 +1,7 @@
 # jsh: a small shell for Jex machines
 
+> **jsh is now called [cmsh](../cmsh/README.md)** (command shell, the shell of Chemora OS; owner's decision of 2026-12-14). `cmsh` runs every script of `jsh`; it reads `~/.jshrc`, `~/.jsh_history` and `~/.jsh_drives` while the new files `~/.cmshrc`, `~/.cmsh_history` and `~/.cmsh_drives` do not exist. jsh is kept for three releases and then removed.
+
 A shell written in Jex, on the Jex library only. It is the shell of the Jaric project and works on any Linux ARM64 machine.
 
 * Line editing (arrows, Home / End, Delete, Ctrl-A / E / B / F / P / N / T / U / W / K / Y / D / C / L / R (R searches the history), Alt-B / F / D and Ctrl+arrows by words, Tab then Tab again lists the names; UTF-8 aware, so a Thai vowel is erased alone) and history; **grey ghost text** while you type (the newest history line that continues yours, else a command or file name) and **Tab** takes it (with no ghost, Tab lists the choices); the paths you type are coloured (folder blue, file light green, not found light red); a prompt with the folder and `>>` (red `[status]` after a failure).
