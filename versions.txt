@@ -44,7 +44,7 @@ jurl 0.5.0
 jvp4 0.3.1
 jx86 0.7.3
 less 0.1.1
-makej 0.12.5
+makej 0.12.7
 mipo 0.4.2
 mixsf 0.1.1
 mujic 0.15.2

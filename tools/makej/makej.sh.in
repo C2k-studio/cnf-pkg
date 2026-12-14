@@ -906,7 +906,7 @@ int main() {
         g.clear(Game::rgb(8, 8, 24));
         g.rect((int)px, g.h - 6, 12, 4, Game::rgb(120, 220, 255));
         g.circle((int)sx, (int)sy, 1, Game::rgb(255, 230, 80));
-        g.text(2, 2, "SCORE " + str(score), Game::rgb(255, 255, 255));
+        g.text(2, 2, "SCORE " + stg(score), Game::rgb(255, 255, 255));
         g.end();
     }
     g.close();
@@ -975,7 +975,7 @@ int main() {
         g.clear(Game::rgb(12, 14, 30));
         g.rect((int)px, g.h - 6, 8, 4, Game::rgb(120, 220, 255));
         for i in 0..6 { g.rect((int)bx[i], (int)by[i], 4, 4, Game::rgb(255, 90, 90)); }
-        g.text(2, 2, "TIME " + str((int)alive_time) + "  BEST " + str(best), Game::rgb(255, 255, 255));
+        g.text(2, 2, "TIME " + stg((int)alive_time) + "  BEST " + stg(best), Game::rgb(255, 255, 255));
         g.end();
     }
     g.close();
