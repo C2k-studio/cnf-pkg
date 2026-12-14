@@ -42,10 +42,10 @@ Gmail or another place: `authj export file.vault`, then `ex share file.vault` an
 
 ## Install
 ```
-ex install authj
+cnf install authj
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s authj     # with curl 
 ```
-In jsh: `ex install authj`. Both check the SHA-256 of the file before anything is installed. Update later with the same command.
+In jsh: `cnf install authj`. Both check the SHA-256 of the file before anything is installed. Update later with the same command.
 
 ## A short lesson
 1. On the site (GitHub: Settings, Password and authentication, Two-factor, set up an authenticator app) choose "enter this text code" and copy the secret.

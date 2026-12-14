@@ -1,4 +1,4 @@
-> **jx86 has moved to [simucli](https://github.com/C2k-studio/simu-cpu)** (`ex install simucli`): the same x86-64 core and the same tests are in it now (`simu86 run | stats | trace | info PROG`), together with the ARM64 machine and the empty machine for an operating system. jx86 stays installable for a while.
+> **jx86 has moved to [simucli](https://github.com/C2k-studio/simu-cpu)** (`cnf install simucli`): the same x86-64 core and the same tests are in it now (`simu86 run | stats | trace | info PROG`), together with the ARM64 machine and the empty machine for an operating system. jx86 stays installable for a while.
 
 # jx86
 
@@ -51,7 +51,7 @@ jx86 cpus                   what each CPU can do
 
 ## Install
 ```
-ex install jx86
+cnf install jx86
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s jx86     # with curl
 ```
 

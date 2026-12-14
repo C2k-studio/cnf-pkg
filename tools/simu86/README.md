@@ -1,4 +1,4 @@
-> **Renamed: this tool is now `simucli`** (`ex install simucli`). The page of the old name stays for the users of 0.4.x.
+> **Renamed: this tool is now `simucli`** (`cnf install simucli`). The page of the old name stays for the users of 0.4.x.
 
 # simu86
 
@@ -86,7 +86,7 @@ sh test.sh
 ```
 
 ## Install
-In exshell: `ex install simu86`. Anywhere on Linux ARM64 (a phone with Termux too), from the releases of this repository:
+In exshell: `cnf install simu86`. Anywhere on Linux ARM64 (a phone with Termux too), from the releases of this repository:
 ```
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/simu86/main/install.sh | sh
 ```

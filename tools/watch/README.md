@@ -12,7 +12,7 @@ The first line says `Every 2.0s: COMMAND` and the time (UTC). The error output o
 
 ## Install
 ```
-ex install watch
+cnf install watch
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s watch     # with curl 
 ```
 Both check the SHA-256 of the file before anything is installed. Update later with the same command.

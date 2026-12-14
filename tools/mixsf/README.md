@@ -28,7 +28,7 @@ Files of another rate are fitted to the rate of the first file (a straight line 
 
 ## Install
 ```
-ex install mixsf
+cnf install mixsf
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s mixsf     # with curl 
 ```
 Both check the SHA-256 of the file before anything is installed. Update later with the same command.

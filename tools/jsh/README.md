@@ -43,10 +43,10 @@ Put in `~/.jshrc`: `export JSH_COLOR_MARK=sky` (also `JSH_COLOR_NAME` for `jc`, 
 
 ## Install
 ```
-ex install jsh
+cnf install jsh
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s jsh     # with curl 
 ```
-In jsh: `ex install jsh`. Both check the SHA-256 of the file before anything is installed. Update later with the same command.
+In jsh: `cnf install jsh`. Both check the SHA-256 of the file before anything is installed. Update later with the same command.
 
 ## A short lesson
 1. Start it: `jsh`. Type a few letters: the grey ghost text is the newest history line that continues them; Tab takes it.

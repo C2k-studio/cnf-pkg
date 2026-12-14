@@ -107,6 +107,6 @@ ascode --model mock:s.txt --mode read look
 
 ## Install
 ```
-ex install ascode
+cnf install ascode
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s ascode
 ```

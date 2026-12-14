@@ -16,7 +16,7 @@ The app exshell can be asked for things of the phone (notes, notifications, wind
 | [cmsh](tools/cmsh/README.md) | the new name of jsh (the shell of Chemora OS): scripts `#!cmsh` and `.cm`, the drive `h:`, the cover CMF. [jsh](tools/jsh/README.md) is kept for three releases. The old text: line editing, ghost text, pipes, redirects, scripts (first line `[#jsh]`, `$1 $#`), aliases, `start PROGRAM` (a new tab), `jaric setting` in sections, `jaric -restart`, `jaric video` (MPL-2.0) |
 | [ascode](tools/ascode/README.md) | a harness for a model (like the claude command): tools, modes ask / read / auto (MPL-2.0) |
 | [jex](tools/jex/README.md) | the command of the language: `jex install NAME`, `jex update`, `jex doctor` (MPL-2.0) |
-| [jene](tools/jene/README.md) | make, build and run a game: `jene -c NAME`, `-b`, `-rc` (the game tool of Jexcmp; needs `ex install jex`) (MPL-2.0) |
+| [jene](tools/jene/README.md) | make, build and run a game: `jene -c NAME`, `-b`, `-rc` (the game tool of Jexcmp; needs `cnf install jex`) (MPL-2.0) |
 | [fd](tools/fd/README.md) | find files and folders by name: `fd report`, `fd -e pdf`, `fd -t d config` (MPL-2.0) |
 | [exai](tools/exai/README.md) | small AI on the NPU of the phone: `exai faces photo.jpg` finds faces (MPL-2.0; model YuNet, MIT) |
 | [rg](tools/rg/README.md) | search for text in code: `rg total`, `rg -e jex total`, `rg -C 2 word` (MPL-2.0) |
@@ -58,7 +58,7 @@ The app exshell can be asked for things of the phone (notes, notifications, wind
 | [yt-dlp](tools/yt-dlp/README.md) | yt-dlp on that Python, for what you may download (mujic `/get ADDRESS` uses it) |
 | [jvp4](tools/jvp4/README.md) | films and songs: `jvp4 play FILE` in exshell; `jvp4 info FILE` reads mp4 / mov (own decoders come step by step) |
 | [jpty](tools/jpty/README.md) | run a program on a pseudo terminal (for apps and tests) (MPL-2.0) |
-| [jexcmp](tools/jexcmp/README.md) | the compiler and its library, as a tool: `ex install jexcmp` (always the newest release; makej and the other tools need 1.2.0.0 or newer) |
+| [jexcmp](tools/jexcmp/README.md) | the compiler and its library, as a tool: `cnf install jexcmp` (always the newest release; makej and the other tools need 1.2.0.0 or newer) |
 | [alarm](tools/alarm/README.md) | a timer and an alarm clock that goes on in the background |
 | [apkj](tools/apkj/README.md) | makes an Android apk from a Jex app without the Android tools |
 | [ask](tools/ask/README.md) | finds the answer in your own documents (no model, no network) |
@@ -69,7 +69,7 @@ The app exshell can be asked for things of the phone (notes, notifications, wind
 | [du](tools/du/README.md) | says how much room folders and files take |
 | [hash](tools/hash/README.md) | makes and checks checksums |
 | [jexcmp](tools/jexcmp/README.md) | the Jex compiler with its standard libraries |
-| [jx86](tools/jx86/README.md) | (moved to simucli: `ex install simucli`; `simucli run PROG` runs an x86-64 or arm64 program) runs a static Linux program made for another CPU |
+| [jx86](tools/jx86/README.md) | (moved to simucli: `cnf install simucli`; `simucli run PROG` runs an x86-64 or arm64 program) runs a static Linux program made for another CPU |
 | [simucli](tools/simucli/README.md) | run a program on a simulated ARM64, ARM32 or x86-64 CPU and look inside: step, registers, memory; boot a bare program on an empty machine (`simucli demo`). It was called simu86 before 0.5.0 (`simu86` still works for a few releases). Source and releases: [github.com/C2k-studio/simu-cpu](https://github.com/C2k-studio/simu-cpu) |
 | [multi](tools/multi/README.md) | terminal sessions that stay alive in the background |
 | [nc](tools/nc/README.md) | talks over a TCP connection |
@@ -90,7 +90,7 @@ curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh 
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s -- ex makej  # the tools you name
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s -- --all      # every tool
 ```
-Options after `sh -s --`: `--dir DIR` (default `$PREFIX/bin` on Termux, else `~/.local/bin`), `--version X.Y.Z`, `--list`, `--yes`. Every file is checked with its SHA-256. With `ex` installed: `ex tools`, `ex install NAME`, `ex install all` (and it links the second names: `unj`, `gzj`, the commands of jbox). In the Jaric app: `install NAME` in the shell.
+Options after `sh -s --`: `--dir DIR` (default `$PREFIX/bin` on Termux, else `~/.local/bin`), `--version X.Y.Z`, `--list`, `--yes`. Every file is checked with its SHA-256. With `ex` installed: `cnf tools`, `cnf install NAME`, `cnf install all` (and it links the second names: `unj`, `gzj`, the commands of jbox). In the Jaric app: `install NAME` in the shell.
 Libraries of Jex (`#import <name>`): `jex list`, `jex install gamej` (the game engine), `xtorch` (small neural networks), `deflate` (gzip, CRC-32) and more.
 
 ## How it all works (the short picture)

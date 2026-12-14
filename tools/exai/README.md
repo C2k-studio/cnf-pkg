@@ -26,7 +26,7 @@ NASA portrait (public domain).
 
 ## Install
 ```
-ex install exai
+cnf install exai
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s exai     # with curl
 ```
 

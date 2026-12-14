@@ -19,7 +19,7 @@ fcode FILE
   * `bindings`: lines `Ctrl-s = save`. Actions: `save quit find goto copy cut paste selectall duplicate deleteline command undo redo`.
   * `colors/NAME`: lines `keyword = #RRGGBB` (`keyword string number comment type text gutter selection`).
 * Colours for Jex (keywords, types, function names, `{value}` inside a text, comments, `#import`), line numbers, auto indent.
-* **The look of Dev-C++** (`set colorscheme devcpp`): a white page, a **menu bar** on the first row (F10 or a touch: File, Edit, Search, Run, Help), and the keys for building programs: **F9** compile, **F11** compile and run, **F5** run, **F8** the next error, **F1** the keys. The log of the compiler or the output of the program shows in a pane under the text (Esc closes it); a line with an error gets a red number. File > Examples puts a small program (hello, loops, struct, read a file, arguments) in the text. `set menubar on` gives the menu bar and the keys to the other schemes. Needs `jexcmp` (`ex install jexcmp`).
+* **The look of Dev-C++** (`set colorscheme devcpp`): a white page, a **menu bar** on the first row (F10 or a touch: File, Edit, Search, Run, Help), and the keys for building programs: **F9** compile, **F11** compile and run, **F5** run, **F8** the next error, **F1** the keys. The log of the compiler or the output of the program shows in a pane under the text (Esc closes it); a line with an error gets a red number. File > Examples puts a small program (hello, loops, struct, read a file, arguments) in the text. `set menubar on` gives the menu bar and the keys to the other schemes. Needs `jexcmp` (`cnf install jexcmp`).
 
 * A pasted text keeps its own indentation. `fcode a.jex b.jex` opens several files (Alt + Right / Left). Files up to 32 MB; a folder or a binary file is refused.
 * **Extensions** (switch them with  `extensions = undo j2k`  in the settings; both are on): **undo** (Ctrl-Z) and **redo** (Ctrl-Y), typing and deleting in one go are one step; **j2k**: Tab after `main`, `for`, `fori`, `loop`, `while`, `if`, `ife`, `struct`, `enum`, `switch`, `try`, `jout`, `list`, `fn`, `fnv`, `fnf` or `exp` at the start of a line writes the snippet and puts the cursor in it, and Tab after the start of a word (2 letters or more) completes it with the words of Jex and of the text (the common start; again to see the choices).
@@ -31,7 +31,7 @@ fcode FILE
 
 **A list of words under the cursor, as in VS Code** (extensions on): type 2 letters or more and a small list shows the words that continue it (Jex, the extensions, the text). Down / Up choose, Tab or Enter take the word, Esc closes, any other key goes on typing.
 
-**Errors of the compiler** (extension j2k, the compiler): saving a `.jex` file runs `jexcmp` on it (`ex install jexcmp`); the lines with an error get a red number with `!`, the cursor goes to the first error and the status line says it (`error 1/2 line 5: ...`). Ctrl-E then `next` shows the next one, `check` runs the compiler again.
+**Errors of the compiler** (extension j2k, the compiler): saving a `.jex` file runs `jexcmp` on it (`cnf install jexcmp`); the lines with an error get a red number with `!`, the cursor goes to the first error and the status line says it (`error 1/2 line 5: ...`). Ctrl-E then `next` shows the next one, `check` runs the compiler again.
 
 A letter that is two columns wide (Japanese, Korean, emoji) and the marks of Thai that take no column are counted right, so the cursor and the tap are where the text is. A line wider than the screen scrolls by half a screen. Not yet: wrapping of long lines (see PLAN.md).
 
@@ -44,10 +44,10 @@ sh test.sh
 
 ## Install
 ```
-ex install fcode
+cnf install fcode
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s fcode     # with curl 
 ```
-In jsh: `ex install fcode`. Both check the SHA-256 of the file before anything is installed. Update later with the same command.
+In jsh: `cnf install fcode`. Both check the SHA-256 of the file before anything is installed. Update later with the same command.
 
 ## A short lesson
 1. Open or make a file: `fcode hello.jex`. Type: brackets close for you; Tab after `main` writes a program skeleton.

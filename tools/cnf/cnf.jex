@@ -1,9 +1,9 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // ex: the commands of the system, one program (it was two: ex of the app for the settings, and jc for the tools).
-//   ex install NAME | update [-n] | unstall NAME | tools | search WORD | list | pack ...           tools and programs (one set of words)
-//   ex info FILE.jc | install FILE.jc [-y] | run ID|FILE.jc [args] | list | perm ID [NAME on|off]  programs in a .jc file
-//   ex setting | set KEY [VALUE] | theme NAME | font NAME | size N | awake on|off                  the settings of exshell
+//   cnf install NAME | update [-n] | unstall NAME | tools | search WORD | list | pack ...           tools and programs (one set of words)
+//   cnf info FILE.jc | install FILE.jc [-y] | run ID|FILE.jc [args] | list | perm ID [NAME on|off]  programs in a .jc file
+//   cnf setting | set KEY [VALUE] | theme NAME | font NAME | size N | awake on|off                  the settings of exshell
 // The libraries of the language are the job of jex; building a project is the job of makej. `jc` is the old name (the same program).
 // A .jc is a zip file: manifest.toml (name, id, version, type, entry, permissions = ["files", "network", ...]), the program (entry) and assets/.
 // A program started by ex finds JC_ASSETS (its assets folder), JC_HOME (its own folder) and JC_PERMS (the permissions it has, with commas).
@@ -18,10 +18,10 @@
 #import "cpk"
 #import "exapi"
 
-String ex_version() { return "0.17.0"; }
+String ex_version() { return "0.18.0"; }
 
 i64 fail(String msg) {
-    jerr << "ex: " << msg << "\n";
+    jerr << "cnf: " << msg << "\n";
     return 1;
 }
 
@@ -167,14 +167,14 @@ i64 do_install(String path, bool yes) {
         String a = Input::line().trim();
         if a == "n" || a == "N" || a == "no" { jout << "not installed\n"; return 1; }
     } else if !yes && !same_or_less && asked.len > 0 {
-        return fail("this package asks for permissions and there is no terminal to ask; use  ex install -y FILE.jc  to give them");
+        return fail("this package asks for permissions and there is no terminal to ask; use  cnf install -y FILE.jc  to give them");
     }
     String dir = app_dir(id);
     Dir::make_all(dir);
     i64 written = 0;
     for i in 0..zn_name.len {
         String n = zn_name[i];
-        if !safe_name(n) { jerr << "ex: skipped " << n << " (an odd name)\n"; continue; }
+        if !safe_name(n) { jerr << "cnf: skipped " << n << " (an odd name)\n"; continue; }
         if n.ends_with("/") { Dir::make_all(dir + "/" + n); continue; }
         String data = zip_extract(z, i, "");
         if zip_err.len > 0 { return fail(n + ": " + zip_err); }
@@ -201,7 +201,7 @@ bool installed(String id) {
 }
 
 i64 do_run(String[] a) {
-    if a.len < 3 { return fail("usage: ex run ID|FILE.jc [arguments]"); }
+    if a.len < 3 { return fail("usage: cnf run ID|FILE.jc [arguments]"); }
     String what = a[2];
     String id = what;
     if what.ends_with(".jc") {
@@ -212,7 +212,7 @@ i64 do_run(String[] a) {
         id = manifest_value(m, "id");
         if !installed(id) { if do_install(what, false) != 0 { return 1; } }
     }
-    if !installed(id) { return fail("no program '" + id + "' is installed (ex list; ex install FILE.jc)"); }
+    if !installed(id) { return fail("no program '" + id + "' is installed (cnf list; cnf install FILE.jc)"); }
     Result<String, Error> mr = Fs::read_text(app_dir(id) + "/manifest.toml");
     if !mr.is_ok() { return fail("cannot read the manifest of " + id); }
     String entry = manifest_value(mr.take(), "entry");
@@ -234,7 +234,7 @@ i64 do_run(String[] a) {
 
 i64 do_list() {
     String root = jc_home() + "/apps";
-    if !Dir::exists(root) { jout << "nothing is installed (ex install FILE.jc)\n"; return 0; }
+    if !Dir::exists(root) { jout << "nothing is installed (cnf install FILE.jc)\n"; return 0; }
     Result<String[], Error> r = Dir::list(root);
     if !r.is_ok() { return 0; }
     String[] names = r.take();
@@ -250,16 +250,16 @@ i64 do_list() {
         jout << names[i] << "  " << manifest_value(m, "version") << "  " << manifest_value(m, "name") << "   permissions: " << p << "\n";
         n += 1;
     }
-    if n == 0 { jout << "nothing is installed (ex install FILE.jc)\n"; }
+    if n == 0 { jout << "nothing is installed (cnf install FILE.jc)\n"; }
     return 0;
 }
 
 i64 do_perm(String[] a) {
-    if a.len < 3 { return fail("usage: ex perm ID [NAME on|off]"); }
+    if a.len < 3 { return fail("usage: cnf perm ID [NAME on|off]"); }
     String id = a[2];
     if !installed(id) { return fail("no program '" + id + "' is installed"); }
     if a.len == 3 { String p = granted(id); if p.len == 0 { p = "(none)"; } jout << id << " has: " << p << "\n"; return 0; }
-    if a.len < 5 { return fail("usage: ex perm ID NAME on|off"); }
+    if a.len < 5 { return fail("usage: cnf perm ID NAME on|off"); }
     String name = a[3];
     if !known_perm(name) { return fail("unknown permission '" + name + "' (files network audio camera location clipboard run sessions assistant)"); }
     String[] cur = granted(id).split(",");
@@ -292,7 +292,7 @@ i64 run_other(String prog, String[] words) {              // another program of 
     String[] args = arr(words.len + 1);
     for i in 0..words.len { args.push(words[i]); }
     Result<i64, Error> r = Proc::run(prog, args);
-    if !r.is_ok() { return fail("cannot start " + prog + " (ex install " + prog + ")"); }
+    if !r.is_ok() { return fail("cannot start " + prog + " (cnf install " + prog + ")"); }
     return r.take();
 }
 
@@ -300,9 +300,9 @@ bool is_package_name(String what) {                        // FILE.jc or a path:
     return what.ends_with(".jc") || what.contains("/") || Fs::exists(what);
 }
 
-// `ex` alone, as `pkg` does it: the few things to know first, one line each (the whole list is `ex help`)
+// `cnf` alone, as `pkg` does it: the few things to know first, one line each (the whole list is `cnf help`)
 i64 intro() {
-    jout << "ex: tools and settings\n\n";
+    jout << "cnf: tools and settings\n\n";
     jout << "The basics:\n";
     jout << "  search WORD  find a tool\n";
     jout << "  install NAME get it\n";
@@ -323,15 +323,15 @@ i64 intro() {
     jout << "  setting KEY VALUE\n";
     jout << "               change one\n";
     jout << "  (theme, font, window_theme,\n   size, anim, keys_bar ...)\n\n";
-    jout << "More:  ex help (every word)\n";
-    jout << "Try:   ex search net\n";
+    jout << "More:  cnf help (every word)\n";
+    jout << "Try:   cnf search net\n";
     return 0;
 }
 
 // the help (manage.j calls it when a command is used wrongly)
 i64 usage() {
-    jout << "ex: the commands of the system\n\n";
-    jout << "Usage: ex COMMAND\n\n";
+    jout << "cnf: the commands of the system\n\n";
+    jout << "Usage: cnf COMMAND\n\n";
     jout << "Tools and programs:\n";
     jout << "  tools [GROUP] what there is\n";
     jout << "  install NAME  get it\n";
@@ -356,7 +356,7 @@ i64 usage() {
     jout << "  awake on|off  keep running\n";
     jout << "  app update    a new app\n";
     jout << "  restart       a new shell, with\n                what was updated\n\n";
-    jout << "Ask the app (ex api):\n";
+    jout << "Ask the app (cnf api):\n";
     jout << "  toast TEXT    a short note\n";
     jout << "  notify T TEXT a notification\n";
     jout << "  copy / paste  the clipboard\n";
@@ -369,26 +369,26 @@ i64 usage() {
     jout << "  exit          close the app\n\n";
     jout << "Libraries: jex install NAME\n\n";
     jout << "Examples:\n";
-    jout << "  ex install mipo\n";
+    jout << "  cnf install mipo\n";
     jout << "                get a tool\n";
-    jout << "  ex search web\n";
+    jout << "  cnf search web\n";
     jout << "                find tools\n";
-    jout << "  ex update     bring all up\n";
+    jout << "  cnf update     bring all up\n";
     jout << "                to date\n";
-    jout << "  ex doctor     is all well?\n";
-    jout << "  ex set theme black\n";
+    jout << "  cnf doctor     is all well?\n";
+    jout << "  cnf set theme black\n";
     jout << "                change a setting\n";
-    jout << "  ex toast \"done\"\n";
+    jout << "  cnf toast \"done\"\n";
     jout << "                ask the app\n";
-    jout << "  ex install rust\n";
+    jout << "  cnf install rust\n";
     jout << "                a big package: it\n";
     jout << "                says the size first\n";
     return 0;
 }
 
 // ------------------------------------------------------------ one world: tools and packages are installed, found and removed by the same words
-// ex tools | ex search WORD: what can be installed (the tools of cnf-pkg, then the built programs); with a word only what holds it
-// the groups of `ex tools` (the third part of a line of tools.txt), in this order; a tool without one is in "other"
+// cnf tools | cnf search WORD: what can be installed (the tools of cnf-pkg, then the built programs); with a word only what holds it
+// the groups of `cnf tools` (the third part of a line of tools.txt), in this order; a tool without one is in "other"
 String[] tool_groups() {
     String[] g = arr(8);
     g.push("basics"); g.push("code"); g.push("net"); g.push("media"); g.push("games"); g.push("security"); g.push("learn"); g.push("other");
@@ -404,7 +404,7 @@ bool is_group(String w) {
 // one line of the list: the name and the first part of the sentence (the whole sentence when it is a search)
 void print_tool(String[] p, bool whole) {
     String d = p[1] + "";
-    if !whole {                                              // the plain list: only the first part of the sentence (ex search WORD shows it whole)
+    if !whole {                                              // the plain list: only the first part of the sentence (cnf search WORD shows it whole)
         i64 cut = d.len;
         for k in 0..d.len { if (d[k] == ':' || d[k] == '(' || d[k] == ',') && k > 8 { cut = k; break; } }
         if cut > 44 { cut = 44; while cut > 8 && d[cut] != ' ' { cut -= 1; } }
@@ -413,7 +413,7 @@ void print_tool(String[] p, bool whole) {
     print_item(p[0] + "", d, 11);
 }
 
-// ex tools: the tools in groups; ex tools GROUP: one group; ex search WORD: the lines that hold the word (a group name finds its tools)
+// cnf tools: the tools in groups; cnf tools GROUP: one group; cnf search WORD: the lines that hold the word (a group name finds its tools)
 i64 search_all(String word) {
     String f = default_bin_dir() + "/.tools.look";
     if !download(tools_raw() + "/tools.txt", f, true) { return fail("cannot read the list (is the network there?)"); }
@@ -456,8 +456,8 @@ i64 search_all(String word) {
     }
     Fs::remove(f);
     if word.len == 0 {
-        jout << nl << "programs (git, clang, python, nodejs ...):" << nl << "  ex pkg list   all of them" << nl;
-        jout << nl << "ex install NAME   ex search WORD" << nl;
+        jout << nl << "programs (git, clang, python, nodejs ...):" << nl << "  cnf pkg list   all of them" << nl;
+        jout << nl << "cnf install NAME   cnf search WORD" << nl;
         return 0;
     }
     String index = pkg_fetch_index();
@@ -465,11 +465,11 @@ i64 search_all(String word) {
         jout << nl << "programs (git, clang ...):" << nl;
         pkg_search(index, word);
     }
-    jout << nl << "ex install NAME" << nl;
+    jout << nl << "cnf install NAME" << nl;
     return 0;
 }
 
-// ex list: what is installed here: tools, programs of packages, and the .jc programs
+// cnf list: what is installed here: tools, programs of packages, and the .jc programs
 i64 list_installed() {
     String dir = default_bin_dir();
     String me = self_path();
@@ -481,7 +481,7 @@ i64 list_installed() {
             String[] marks = arr(names.len + 1);
             for i in 0..names.len { if names[i].starts_with(".") && names[i].ends_with(".version") { marks.push(names[i].slice(1, names[i].len - 8)); } }
             marks.sort();
-            if marks.len > 0 { jout << "tools (updated by ex):" << nl; }
+            if marks.len > 0 { jout << "tools (updated by cnf):" << nl; }
             for i in 0..marks.len { String m = marks[i] + ""; jout << "  " << m << "  " << tool_installed_version(dir, m) << nl; }
         }
         Result::Err(e): { }
@@ -628,7 +628,7 @@ i64 app_update(bool dry) {
     jout << "app here:   " << shown << nl;
     jout << "app newest: " << g_app_version << nl;
     if have >= g_app_code { jout << "the app is up to date" << nl; return 0; }
-    if dry { jout << "ex app update installs it" << nl; offer_command("ex app update"); return 0; }
+    if dry { jout << "cnf app update installs it" << nl; offer_command("cnf app update"); return 0; }
     if !person_agrees("update the app?") { jout << "the app was not changed" << nl; return 0; }
     String dir = env_or("HOME", ".") + "/.cache";
     Dir::make_all(dir);
@@ -653,7 +653,7 @@ fnv check_line(str name, str text) {
     jout << n << text << nl;
 }
 
-// ex doctor: is everything in place, and what to do when it is not
+// cnf doctor: is everything in place, and what to do when it is not
 i64 doctor() {
     String me = self_path();
     String dir = default_bin_dir();
@@ -661,17 +661,17 @@ i64 doctor() {
     for i in 0..me.len { if me[i] == '/' { slash = i; } }
     if slash > 0 { dir = me.slice(0, slash); }
     i64 todo = 0;
-    check_line("ex", ex_version());
+    check_line("cnf", ex_version());
     String vtext = tool_versions_text(dir);
     if vtext.len == 0 { check_line("network", "no: nothing can be fetched"); todo += 1; } else { check_line("network", "ok"); }
     String[] names = "jsh jbox jex jexcmp jurl fcode".split(" ");
     for i in 0..names.len {
         String nm = names[i] + "";
         String have = tool_installed_version(dir, nm);
-        if nm == "jexcmp" && have.len > 0 && !compiler_complete(dir) { check_line(nm, "its folder Library is missing  (ex install jexcmp)"); todo += 1; continue; }
-        if have.len == 0 { check_line(names[i] + "", "not here (ex install " + names[i] + ")"); todo += 1; continue; }
+        if nm == "jexcmp" && have.len > 0 && !compiler_complete(dir) { check_line(nm, "its folder Library is missing  (cnf install jexcmp)"); todo += 1; continue; }
+        if have.len == 0 { check_line(names[i] + "", "not here (cnf install " + names[i] + ")"); todo += 1; continue; }
         String lat = tool_latest(vtext, nm);
-        if lat.len > 0 && have != "unknown" && tool_ver_newer(lat, have) { check_line(nm, have + " -> " + lat + "  (ex update)"); todo += 1; }
+        if lat.len > 0 && have != "unknown" && tool_ver_newer(lat, have) { check_line(nm, have + " -> " + lat + "  (cnf update)"); todo += 1; }
         else { check_line(nm, have); }
     }
     // every other tool that is installed: is there a newer one
@@ -681,10 +681,10 @@ i64 doctor() {
         String[] w = (tl[i] + "").trim().split(" ");
         if w.len < 2 { continue; }
         String tn = w[0] + "";
-        if tn == "jsh" || tn == "jbox" || tn == "jex" || tn == "jexcmp" || tn == "jcmp" || tn == "jurl" || tn == "fcode" || tn == "ex" { continue; }
+        if tn == "jsh" || tn == "jbox" || tn == "jex" || tn == "jexcmp" || tn == "jcmp" || tn == "jurl" || tn == "fcode" || tn == "ex" || tn == "cnf" { continue; }
         String hv = tool_installed_version(dir, tn);
         if hv.len == 0 || hv == "unknown" { continue; }
-        if tool_ver_newer(w[1] + "", hv) { check_line(tn, hv + " -> " + w[1] + "  (ex update)"); outdated += 1; todo += 1; }
+        if tool_ver_newer(w[1] + "", hv) { check_line(tn, hv + " -> " + w[1] + "  (cnf update)"); outdated += 1; todo += 1; }
     }
     if outdated == 0 { check_line("others", "up to date"); }
     // the libraries of the language that were downloaded
@@ -713,7 +713,7 @@ i64 doctor() {
         if app_newest() {
             i64 have = app_code_here();
             if have >= g_app_code { check_line("app", env_or("EXSHELL_VERSION", "") + ""); }
-            else { check_line("app", "newer: ex app update"); offer_command("ex app update"); todo += 1; }
+            else { check_line("app", "newer: cnf app update"); offer_command("cnf app update"); todo += 1; }
         }
         Result<String[], Error> st = Dir::list("/storage/emulated/0");
         if st.is_err() { check_line("storage", "closed: run  cd u:/"); todo += 1; } else { check_line("storage", "open (u:/)"); }
@@ -765,32 +765,32 @@ str real_file(str name) {
     return r + "";
 }
 
-// ex set KEY [VALUE] | ex set NAME... PICTURE.png COLS [ROWS]
+// cnf set KEY [VALUE] | cnf set NAME... PICTURE.png COLS [ROWS]
 fn cmd_set(str[] a) {
     str c = a[1];
-    if c == "set" && a.len > 3 {                                                 // ex set NAME [NAME ...] FILE.png COLS [ROWS [ROW [FPS]]]: NAME is idle, walk, jump or any other name; several names share the picture
+    if c == "set" && a.len > 3 {                                                 // cnf set NAME [NAME ...] FILE.png COLS [ROWS [ROW [FPS]]]: NAME is idle, walk, jump or any other name; several names share the picture
         int k = 0 - 1;
         for int q = 3; q < a.len; q++ { if k < 0 && a[q].ends_with(".png") { k = q; } }
         if k > 2 && a.len > k + 1 {
             str real2 = real_file(a[k]);
-            if real2.len == 0 { jerr << "ex: there is no such file: " << a[k] << "\n"; return 1; }
+            if real2.len == 0 { jerr << "cnf: there is no such file: " << a[k] << "\n"; return 1; }
             str spec = real2;
             for int q = k + 1; q < a.len; q++ { spec = spec + " " + a[q]; }
             int rcs = 0;
             for int q = 2; q < k; q++ { rcs = setting("mascot_anim_" + a[q], spec); }
             return rcs;
         }
-        if k > 2 { jerr << "ex: how many pictures side by side? ex set " << a[2] << " " << a[k] << " 6   (the number of columns; then rows)\n"; return 2; }
+        if k > 2 { jerr << "cnf: how many pictures side by side? cnf set " << a[2] << " " << a[k] << " 6   (the number of columns; then rows)\n"; return 2; }
     }
-    if c == "set" && a.len > 3 && a[2].ends_with(".png") {                       // ex set nun_idle.png 4 [ROWS]: that picture is the mascot, with 4 frames side by side
+    if c == "set" && a.len > 3 && a[2].ends_with(".png") {                       // cnf set nun_idle.png 4 [ROWS]: that picture is the mascot, with 4 frames side by side
         str real = real_file(a[2]);
-        if real.len == 0 { jerr << "ex: there is no such file: " << a[2] << "\n"; return 1; }
+        if real.len == 0 { jerr << "cnf: there is no such file: " << a[2] << "\n"; return 1; }
         str rows = "1";
         if a.len > 4 { rows = a[4]; }
         return setting("mascot_sheet", real + " " + a[3] + " " + rows);
     }
     if c == "set" {
-        if a.len < 3 { jerr << "ex: usage: ex set KEY [VALUE]   (ex setting list shows the keys)\n"; return 2; }
+        if a.len < 3 { jerr << "cnf: usage: cnf set KEY [VALUE]   (cnf setting list shows the keys)\n"; return 2; }
         str v = "";
         if a.len > 3 { v = a[3]; }
         return setting(a[2], v);
@@ -835,7 +835,7 @@ i64 cmd_app(String[] a) {
         w.push(rest_words(a, 2));
     }
     ExResult r = Ex::request(w);
-    if !r.ok { jerr << "ex: " << r.text << "\n"; return 1; }
+    if !r.ok { jerr << "cnf: " << r.text << "\n"; return 1; }
     if r.text.len > 0 {
         jout << r.text;
         if !r.text.ends_with("\n") { jout << nl; }
@@ -843,8 +843,8 @@ i64 cmd_app(String[] a) {
     return 0;
 }
 
-// ex words: every word that may stand after `ex`, one on a line (the shell asks for them, so that its guesses are never behind)
-// the words of ex, parted by spaces (`ex words` gives them one on a line; a word near a wrong one is guessed from them)
+// cnf words: every word that may stand after `ex`, one on a line (the shell asks for them, so that its guesses are never behind)
+// the words of ex, parted by spaces (`cnf words` gives them one on a line; a word near a wrong one is guessed from them)
 String ex_words_text() { return "install update upgrade checkup history clean autoremove verify repo cpk diroot unstall uninstall remove list tools search info pkg pack doctor setting settings set app restart run perm help words awake font theme size anim volume keys_bar storage mascot sparkle toast notify copy paste vibrate torch battery open share send pick apk apps launch call tab popup exit api"; }
 
 i64 cmd_words() {
@@ -854,52 +854,77 @@ i64 cmd_words() {
     return 0;
 }
 
-// the page of one command (ex help COMMAND, ex COMMAND --help): USAGE, what it does, examples; false when there is no such page
+// the page of one command (cnf help COMMAND, ex COMMAND --help): USAGE, what it does, examples; false when there is no such page
 bool help_page(String c) {
-    if c == "install" { jout << "USAGE   ex install NAME [-y]\n        ex install FILE.jc [-y]\n\nGets a tool (or the program of a .jc file) and puts it where the shell finds it. It asks y/n first; -y does not ask.\nEXAMPLES   ex install mipo      ex install jexcmp -y\n"; return true; }
-    if c == "history" { jout << "USAGE   ex history\n        ex history undo\n\nWhat ex did (install, upgrade, unstall of tools), one line each. undo takes the last step back (an install is unstalled, an unstall is installed again; an upgrade cannot be taken back yet).\nEXAMPLES   ex history      ex history undo\n"; return true; }
-    if c == "clean" { jout << "USAGE   ex clean all [-y]\n\nRemoves the leftovers of ex: downloads that stopped, the cached lists. It lists them and asks first.\nEXAMPLES   ex clean all\n"; return true; }
-    if c == "autoremove" { jout << "USAGE   ex autoremove [-y]\n\nRemoves the version markers of tools that are not there any more. It lists them and asks first.\nEXAMPLES   ex autoremove\n"; return true; }
-    if c == "verify" { jout << "USAGE   ex verify [NAME]\n\nChecks the SHA-256 of the installed tools against the sums of their release. Exit 1 when one differs.\nEXAMPLES   ex verify      ex verify jbox\n"; return true; }
-    if c == "cpk" { jout << "USAGE   ex cpk pack DIR MANIFEST OUT.cpk\n        ex cpk list FILE.cpk\n        ex cpk verify FILE.cpk\n        ex cpk extract FILE.cpk DEST\n\nThe package file of Chemora OS (design 45): one file, a table of files with the SHA-256 of each, a check sum at the end, no script inside. A path with .. is refused.\nEXAMPLES   ex cpk pack top/ manifest.txt top.cpk      ex cpk verify top.cpk\n"; return true; }
-    if c == "diroot" { jout << "USAGE   ex diroot\n\nShows everything in the root /: each thing, a folder or a file, how many items are in it, and where the drives h: (home) and 0: (phone) point into it.\nEXAMPLES   ex diroot\n"; return true; }
-    if c == "repo" { jout << "USAGE   ex repo\n\nWhere ex gets its lists, files and releases from, and the variables that change the places.\nEXAMPLES   ex repo\n"; return true; }
-    if c == "checkup" { jout << "USAGE   ex checkup [NAME]\n\nOnly looks: tells what has a newer version (tools, packages, the app). Changes nothing; ex upgrade takes the new versions.\nEXAMPLES   ex checkup      ex checkup jsh\n"; return true; }
-    if c == "update" { jout << "USAGE   ex update [NAME]\n\nUpdates every tool that is installed, or only NAME, to the latest release.\nEXAMPLES   ex update      ex update jsh\n"; return true; }
-    if c == "unstall" || c == "uninstall" || c == "remove" { jout << "USAGE   ex unstall NAME\n\nRemoves a tool (it asks y/n first).\nEXAMPLES   ex unstall mipo\n"; return true; }
-    if c == "search" { jout << "USAGE   ex search WORD\n\nFinds the tools whose name or line of text has the word.\nEXAMPLES   ex search web\n"; return true; }
-    if c == "list" { jout << "USAGE   ex list\n\nThe tools that are installed, with their versions.\nEXAMPLES   ex list\n"; return true; }
-    if c == "tools" { jout << "USAGE   ex tools [GROUP]\n\nAll the tools there are, or those of one group.\nEXAMPLES   ex tools      ex tools media\n"; return true; }
-    if c == "pack" { jout << "USAGE   ex pack list | ex pack install NAME\n\nSets of tools that are installed together.\nEXAMPLES   ex pack list\n"; return true; }
-    if c == "doctor" { jout << "USAGE   ex doctor\n\nSays what is well and what is not (the folders, the network, the tools that are broken).\nEXAMPLES   ex doctor\n"; return true; }
-    if c == "setting" || c == "set" { jout << "USAGE   ex setting [KEY [VALUE]]\n        ex set KEY VALUE\n\nThe settings of the app: all of them, one, or change one.\nEXAMPLES   ex setting      ex set lang th\n"; return true; }
-    if c == "theme" { jout << "USAGE   ex theme NAME\n\nThe colours of the app.\nEXAMPLES   ex theme dark\n"; return true; }
-    if c == "font" { jout << "USAGE   ex font NAME\n\nThe letters of the app.\nEXAMPLES   ex font mono\n"; return true; }
-    if c == "app" { jout << "USAGE   ex app update\n\nGets a new version of the app (exshell).\nEXAMPLES   ex app update\n"; return true; }
-    if c == "restart" { jout << "USAGE   ex restart\n\nA new shell with what was updated.\nEXAMPLES   ex restart\n"; return true; }
-    if c == "run" { jout << "USAGE   ex run ID|FILE.jc [arguments]\n\nStarts a program of a .jc file.\nEXAMPLES   ex run notes\n"; return true; }
-    if c == "info" { jout << "USAGE   ex info FILE.jc\n\nWhat is in a .jc file.\nEXAMPLES   ex info game.jc\n"; return true; }
-    if c == "perm" { jout << "USAGE   ex perm ID [NAME on|off]\n\nThe permissions of a program: see them, or change one.\nEXAMPLES   ex perm notes      ex perm notes camera on\n"; return true; }
+    if c == "install" { jout << "USAGE   cnf install NAME [-y]\n        cnf install FILE.jc [-y]\n\nGets a tool (or the program of a .jc file) and puts it where the shell finds it. It asks y/n first; -y does not ask.\nEXAMPLES   cnf install mipo      cnf install jexcmp -y\n"; return true; }
+    if c == "history" { jout << "USAGE   cnf history\n        cnf history undo\n\nWhat cnf did (install, upgrade, unstall of tools), one line each. undo takes the last step back (an install is unstalled, an unstall is installed again; an upgrade cannot be taken back yet).\nEXAMPLES   cnf history      cnf history undo\n"; return true; }
+    if c == "clean" { jout << "USAGE   cnf clean all [-y]\n\nRemoves the leftovers of cnf: downloads that stopped, the cached lists. It lists them and asks first.\nEXAMPLES   cnf clean all\n"; return true; }
+    if c == "autoremove" { jout << "USAGE   cnf autoremove [-y]\n\nRemoves the version markers of tools that are not there any more. It lists them and asks first.\nEXAMPLES   cnf autoremove\n"; return true; }
+    if c == "verify" { jout << "USAGE   cnf verify [NAME]\n\nChecks the SHA-256 of the installed tools against the sums of their release. Exit 1 when one differs.\nEXAMPLES   cnf verify      cnf verify jbox\n"; return true; }
+    if c == "cpk" { jout << "USAGE   cnf cpk pack DIR MANIFEST OUT.cpk\n        cnf cpk list FILE.cpk\n        cnf cpk verify FILE.cpk\n        cnf cpk extract FILE.cpk DEST\n\nThe package file of Chemora OS (design 45): one file, a table of files with the SHA-256 of each, a check sum at the end, no script inside. A path with .. is refused.\nEXAMPLES   cnf cpk pack top/ manifest.txt top.cpk      cnf cpk verify top.cpk\n"; return true; }
+    if c == "diroot" { jout << "USAGE   cnf diroot\n\nShows everything in the root /: each thing, a folder or a file, how many items are in it, and where the drives h: (home) and 0: (phone) point into it.\nEXAMPLES   cnf diroot\n"; return true; }
+    if c == "repo" { jout << "USAGE   cnf repo\n\nWhere cnf gets its lists, files and releases from, and the variables that change the places.\nEXAMPLES   cnf repo\n"; return true; }
+    if c == "checkup" { jout << "USAGE   cnf checkup [NAME]\n\nOnly looks: tells what has a newer version (tools, packages, the app). Changes nothing; cnf upgrade takes the new versions.\nEXAMPLES   cnf checkup      cnf checkup jsh\n"; return true; }
+    if c == "update" { jout << "USAGE   cnf update [NAME]\n\nUpdates every tool that is installed, or only NAME, to the latest release.\nEXAMPLES   cnf update      cnf update jsh\n"; return true; }
+    if c == "unstall" || c == "uninstall" || c == "remove" { jout << "USAGE   cnf unstall NAME\n\nRemoves a tool (it asks y/n first).\nEXAMPLES   cnf unstall mipo\n"; return true; }
+    if c == "search" { jout << "USAGE   cnf search WORD\n\nFinds the tools whose name or line of text has the word.\nEXAMPLES   cnf search web\n"; return true; }
+    if c == "list" { jout << "USAGE   cnf list\n\nThe tools that are installed, with their versions.\nEXAMPLES   cnf list\n"; return true; }
+    if c == "tools" { jout << "USAGE   cnf tools [GROUP]\n\nAll the tools there are, or those of one group.\nEXAMPLES   cnf tools      cnf tools media\n"; return true; }
+    if c == "pack" { jout << "USAGE   cnf pack list | cnf pack install NAME\n\nSets of tools that are installed together.\nEXAMPLES   cnf pack list\n"; return true; }
+    if c == "doctor" { jout << "USAGE   cnf doctor\n\nSays what is well and what is not (the folders, the network, the tools that are broken).\nEXAMPLES   cnf doctor\n"; return true; }
+    if c == "setting" || c == "set" { jout << "USAGE   cnf setting [KEY [VALUE]]\n        cnf set KEY VALUE\n\nThe settings of the app: all of them, one, or change one.\nEXAMPLES   cnf setting      cnf set lang th\n"; return true; }
+    if c == "theme" { jout << "USAGE   cnf theme NAME\n\nThe colours of the app.\nEXAMPLES   cnf theme dark\n"; return true; }
+    if c == "font" { jout << "USAGE   cnf font NAME\n\nThe letters of the app.\nEXAMPLES   cnf font mono\n"; return true; }
+    if c == "app" { jout << "USAGE   cnf app update\n\nGets a new version of the app (exshell).\nEXAMPLES   cnf app update\n"; return true; }
+    if c == "restart" { jout << "USAGE   cnf restart\n\nA new shell with what was updated.\nEXAMPLES   cnf restart\n"; return true; }
+    if c == "run" { jout << "USAGE   cnf run ID|FILE.jc [arguments]\n\nStarts a program of a .jc file.\nEXAMPLES   cnf run notes\n"; return true; }
+    if c == "info" { jout << "USAGE   cnf info FILE.jc\n\nWhat is in a .jc file.\nEXAMPLES   cnf info game.jc\n"; return true; }
+    if c == "perm" { jout << "USAGE   cnf perm ID [NAME on|off]\n\nThe permissions of a program: see them, or change one.\nEXAMPLES   cnf perm notes      cnf perm notes camera on\n"; return true; }
     return false;
 }
 
 // a wrong command (docs/CLI-STANDARD.md): what is wrong, marked, the word that was meant, what exists
 i64 wrong_command(String word, String near) {
-    jerr << "ex: unknown command \"" << word << "\"\n\n  ex " << word << "\n     ";
+    jerr << "cnf: unknown command \"" << word << "\"\n\n  cnf " << word << "\n     ";
     for i = 0 < word.len; i++ { jerr << "^"; }
     jerr << "\n";
-    if near.len > 0 { jerr << "\ndid you mean:  ex " << near << "\n"; }
-    jerr << "\ncommands: install update unstall search list tools pack doctor setting theme font app restart run info perm help\nsee: ex help\n";
+    if near.len > 0 { jerr << "\ndid you mean:  cnf " << near << "\n"; }
+    jerr << "\ncommands: install update unstall search list tools pack doctor setting theme font app restart run info perm help\nsee: cnf help\n";
     return 2;
+}
+
+// the name this program was started under: "cnf", or "ex" (the old name, kept for three releases like apt does)
+String my_name() {
+    String me = self_path();
+    i64 slash = 0 - 1;
+    for i in 0..me.len { if me[i] == '/' { slash = i; } }
+    if slash >= 0 { return me.slice(slash + 1, me.len); }
+    return "cnf";
+}
+
+// started as `ex`: the first time a copy named cnf is put beside it, and one line says the new name
+void old_name_notice(String name) {
+    String dir = ex_dir();
+    if !Fs::exists(dir + "/cnf") {
+        bool ok = false;
+        String me = read_bin(self_path(), @ok);
+        String copy = dir + "/cnf";
+        bool wrote = false;
+        if ok { wrote = Fs::write_bytes(copy, me).is_ok(); }
+        if wrote { Sys::chmod(copy.c(), MODE_DIR); err("ex is now called cnf: a copy named cnf is beside it now; use  cnf  from now on (ex still works for a while)\n"); return; }
+    }
+    if Sys::isatty(2) == 0 { err("ex is the old name of cnf (it works the same); use  cnf\n"); }
 }
 
 i64 main() {
     String[] a = Env::args();
-    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "ex " << ex_version() << "\n"; return 0; }
-    if a.len < 2 { return intro(); }                                                 // `ex` alone: the basics (the settings are `ex setting`)
+    String who = my_name();
+    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << who << " " << ex_version() << "\n"; return 0; }
+    if who == "ex" && a.len > 1 { old_name_notice(who); }
+    if a.len < 2 { return intro(); }                                                 // `cnf` alone: the basics (the settings are `cnf setting`)
     if a[1] == "help" && a.len >= 3 {
         if help_page(a[2] + "") { return 0; }
-        jerr << "ex: no help page \"" << a[2] << "\"\npages: install update unstall search list tools pack doctor setting theme font app restart run info perm\nsee: ex help\n";
+        jerr << "cnf: no help page \"" << a[2] << "\"\npages: install update unstall search list tools pack doctor setting theme font app restart run info perm\nsee: cnf help\n";
         return 2;
     }
     if a.len >= 3 && (a[2] == "--help" || a[2] == "-h") {
@@ -922,15 +947,15 @@ i64 main() {
         if a[2] == "file" || a[2] == "reload" || a[2] == "check" { say("settings;" + a[2]); Time::sleep_ms(300); return 0; }     // the file of the settings: where it is, read it again, what is wrong in it
         str sv = "";
         if a.len > 3 { sv = a[3]; }
-        return (i64)setting(a[2], sv);                                                 // ex setting KEY: see it; ex setting KEY VALUE: change it
+        return (i64)setting(a[2], sv);                                                 // cnf setting KEY: see it; cnf setting KEY VALUE: change it
     }
     if a[1] == "doctor" { return doctor(); }
     if a[1] == "install" && a.len >= 3 && a[2] == "mascot" {                      // the mascot of the app: it is off until it is asked for
-        if !person_agrees("install the mascot?  (ex unstall mascot takes it away)") { jout << "nothing was installed" << nl; return 0; }
+        if !person_agrees("install the mascot?  (cnf unstall mascot takes it away)") { jout << "nothing was installed" << nl; return 0; }
         return (i64)setting("mascot", "on");
     }
     if is_app_word(a[1]) { return cmd_app(a); }
-    if a[1] == "restart" { err("ex restart works at the prompt of the shell (jsh 0.15.7 or newer: ex update jsh)\n"); return 1; }          // jsh does it itself
+    if a[1] == "restart" { err("cnf restart works at the prompt of the shell (jsh 0.15.7 or newer: cnf update jsh)\n"); return 1; }          // jsh does it itself
     if a[1] == "app" {
         bool dry = a.len < 3 || a[2] != "update";
         for i in 2..a.len { if a[i] == "-n" { dry = true; } }
@@ -940,7 +965,7 @@ i64 main() {
     String[] keys = "awake font theme size anim volume keys_bar top_margin window_theme window_color window_border storage mascot sparkle num_sprite_sheet mascot_name mascot_gender mascot_size mascot_dir mascot_sheet".split(" ");
     String val = "";
     if a.len > 2 { val = a[2] + ""; }
-    for i in 0..keys.len {                                                  // ex theme black, ex setfont pixel, ex awake on ...
+    for i in 0..keys.len {                                                  // cnf theme black, ex setfont pixel, cnf awake on ...
         String longer = "set" + keys[i];
         if a[1] == keys[i] || a[1] == longer { return (i64)setting(keys[i] + "", val); }
     }
@@ -953,7 +978,7 @@ i64 main() {
         i64 from = 2;
         if a[1] == "pkg" { from = 3; }
         if a[from] == "mascot" || a[from] == "mascos" || a[from] == "mascos" {          // the mascot is a part of the app: taking it out is turning it off
-            if !person_agrees("turn the mascot off?  (ex set mascot on brings it back)") { jout << "nothing was changed" << nl; return 0; }
+            if !person_agrees("turn the mascot off?  (cnf set mascot on brings it back)") { jout << "nothing was changed" << nl; return 0; }
             return (i64)setting("mascot", "off");
         }
         String[] gone = arr(4);
@@ -977,13 +1002,13 @@ i64 main() {
             jout << "packed " << a[5] << nl;
             return 0;
         }
-        err("USAGE   ex cpk pack DIR MANIFEST OUT.cpk | list FILE | verify FILE | extract FILE DEST\n");
+        err("USAGE   cnf cpk pack DIR MANIFEST OUT.cpk | list FILE | verify FILE | extract FILE DEST\n");
         return 2;
     }
     if a[1] == "diroot" { return cmd_diroot(); }
     if a[1] == "repo" { return cmd_repo(); }
     if a[1] == "clean" || a[1] == "autoremove" || a[1] == "verify" {
-        if a[1] == "clean" && !(a.len > 2 && a[2] == "all") { err("ex: clean all: removes the leftovers (ex clean all)\n"); return 2; }
+        if a[1] == "clean" && !(a.len > 2 && a[2] == "all") { err("cnf: clean all: removes the leftovers (cnf clean all)\n"); return 2; }
         for i in 0..a.len { if i > 1 && (a[i] == "-y" || a[i] == "--yes") { g_yes = true; } }
         if a[1] == "clean" { return cmd_clean(a, ex_dir()); }
         if a[1] == "autoremove" { return cmd_autoremove(ex_dir()); }
@@ -1012,8 +1037,8 @@ i64 main() {
             else { packages.push(names[i] + ""); }
         }
         i64 rc = 0;
-        bool dbg = env_or("EX_DEBUG", "") == "1";                  // EX_DEBUG=1 ex update : says which step it is in (to find a crash)
-        if dbg { jerr << "[ex] tools\n"; }
+        bool dbg = env_or("EX_DEBUG", "") == "1";                  // EX_DEBUG=1 cnf update : says which step it is in (to find a crash)
+        if dbg { jerr << "[cnf] tools\n"; }
         if names.len == 0 || tools.len > 0 {
             String[] w = arr(a.len + 2);
             w.push("jc");
@@ -1022,7 +1047,7 @@ i64 main() {
             for i in 0..tools.len { w.push(tools[i] + ""); }
             rc = cmd_tool(w, 1);
         }
-        if dbg { jerr << "[ex] packages\n"; }
+        if dbg { jerr << "[cnf] packages\n"; }
         if names.len == 0 || packages.len > 0 {                // and the packages of cnf-pkg
             String[] pw = arr(4);
             pw.push("jc");
@@ -1033,7 +1058,7 @@ i64 main() {
             if names.len == 0 { pw.push("--quiet"); }          // nothing to say when there are no packages or they are up to date
             if cmd_pkg(pw) != 0 { rc = 1; }
         }
-        if dbg { jerr << "[ex] app\n"; }
+        if dbg { jerr << "[cnf] app\n"; }
         String inside = env_or("EXSHELL", "");
         bool newer_app = false;
         if app && inside == "1" { newer_app = app_newest() && app_code_here() < g_app_code; }

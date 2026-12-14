@@ -32,10 +32,10 @@ sh test.sh       # needs python3 with Pillow: the JPEG reader is compared with P
 
 ## Install
 ```
-ex install imgj
+cnf install imgj
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s imgj     # with curl 
 ```
-In jsh: `ex install imgj`. Both check the SHA-256 of the file before anything is installed. Update later with the same command.
+In jsh: `cnf install imgj`. Both check the SHA-256 of the file before anything is installed. Update later with the same command.
 
 ## A short lesson
 1. Get a picture you may use (for example from images.nasa.gov) and look at it: `imgj info rocket.jpg`.

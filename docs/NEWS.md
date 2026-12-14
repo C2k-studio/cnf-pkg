@@ -3,9 +3,9 @@
 [ภาษาไทย](th/NEWS.md)
 
 ## 2026-12-09
-* **`simucli` 0.5.0 (was `simu86`):** the tool is renamed (`ex install simucli`; the command `simu86` still works for a few releases) and it now runs ARM64, ARM32 and x86-64 machines; the ARM64 `virt` machine is closer to QEMU (the PL011 serial port, a GICv2 interrupt controller with the timer). Source and releases: [github.com/C2k-studio/simu-cpu](https://github.com/C2k-studio/simu-cpu).
+* **`simucli` 0.5.0 (was `simu86`):** the tool is renamed (`cnf install simucli`; the command `simu86` still works for a few releases) and it now runs ARM64, ARM32 and x86-64 machines; the ARM64 `virt` machine is closer to QEMU (the PL011 serial port, a GICv2 interrupt controller with the timer). Source and releases: [github.com/C2k-studio/simu-cpu](https://github.com/C2k-studio/simu-cpu).
 * **New tools:** `redev` 0.1.1 (apply to register a tool of yours: a form in the terminal; see [REGISTER.md](../REGISTER.md)), `discli` 0.1.0 (a draft: send, read, watch, a bot for Discord; not yet in the list of tools).
-* **`jbox` 0.17.5:** `ln -sf` replaces an old link (`ex update jexcmp` no longer ends with `ln: cannot make jexc`). **`ex` 0.16.11:** one error line, with `did you mean`, for a name that is not a tool.
+* **`jbox` 0.17.5:** `ln -sf` replaces an old link (`cnf update jexcmp` no longer ends with `ln: cannot make jexc`). **`ex` 0.16.11:** one error line, with `did you mean`, for a name that is not a tool.
 * **Removed:** the tool `mulap`.
 * **jexcmp 1.2.48.0:** can be installed on Linux x86-64 (`install.sh` takes `jcmp-linux-x86_64`): see [INSTALL-x86_64](https://github.com/C2k-studio/Jexcmp/blob/main/docs/INSTALL-x86_64.md).
 * **Registration of tools of other repositories:** [REGISTER.md](../REGISTER.md) (the rules, the form, the five checks) and the standard of the work [WORK-STANDARD](WORK-STANDARD.md).
@@ -25,8 +25,8 @@
 * **New tool `vaken` 0.1.0:** look at 3D models (OBJ, STL, PLY) in a window of exshell; a finger turns the model, two fingers zoom, `w` wire.
 * **exai 0.4.0:** `exai look PHOTO` tells the colours and the light of a picture (plain code, no model).
 * **Release 3:** `mipo` 0.3.0 (`mipo open FILE` serves a file or folder and opens it; the log: `--log FILE`, `mipo log`, `-v`, with the requests the page makes itself), `authj` 0.4.0 (**sync of the locked vault to a private repository of GitHub**, `authj export` / `import`; [how](../tools/authj/README.md)), `jsh` 0.16.6 (a message of the app that arrives at the prompt is dropped, not typed).
-* **Release 2026-12-02 (2):** `mipo` 0.2.0 (`download`, `ip`, `route`, `ssh`, `scp`, `forget`), `ex` 0.16.5 (`ex tools` in groups, the size of a package before it is fetched, a guess for a wrong word, examples in `ex help`), `jsh` 0.16.5 (`$$`, `$PPID`, `$!`, drives and examples in `help`, `kill` with a word that is not a number says so), and examples in `--help` of fcode 0.9.1, jgit 0.5.2, jene 0.2.2, ascode 0.7.1, multi 0.1.1, jbox 0.17.1, makej 0.12.3, simu86 0.2.3.
-* **New tools (2026-12-02):** `mipo` (the net side: a page in a window, get / post / inspect / scan, serve a folder; who is [Mipo](MIPO.md)), `image` (look at pictures and PDF pages; it was `imgj`), `todo`, `note`. **cam 0.3.2:** `-popup` / `--full`. **jsh 0.16.4:** paths coloured (file light green, not found light red), the words of `ex`. **Package `rust` 1.100.1** (rustc, cargo, rustdoc: `ex install rust`). Which parts need the newer exshell (0.1.128, not released yet): the web window of `mipo open`, PDF and more kinds in `image`, the window of `cam -popup`.
+* **Release 2026-12-02 (2):** `mipo` 0.2.0 (`download`, `ip`, `route`, `ssh`, `scp`, `forget`), `ex` 0.16.5 (`cnf tools` in groups, the size of a package before it is fetched, a guess for a wrong word, examples in `ex help`), `jsh` 0.16.5 (`$$`, `$PPID`, `$!`, drives and examples in `help`, `kill` with a word that is not a number says so), and examples in `--help` of fcode 0.9.1, jgit 0.5.2, jene 0.2.2, ascode 0.7.1, multi 0.1.1, jbox 0.17.1, makej 0.12.3, simu86 0.2.3.
+* **New tools (2026-12-02):** `mipo` (the net side: a page in a window, get / post / inspect / scan, serve a folder; who is [Mipo](MIPO.md)), `image` (look at pictures and PDF pages; it was `imgj`), `todo`, `note`. **cam 0.3.2:** `-popup` / `--full`. **jsh 0.16.4:** paths coloured (file light green, not found light red), the words of `ex`. **Package `rust` 1.100.1** (rustc, cargo, rustdoc: `cnf install rust`). Which parts need the newer exshell (0.1.128, not released yet): the web window of `mipo open`, PDF and more kinds in `image`, the window of `cam -popup`.
 
 ## 2026-12-01
 * **jvp4 0.2.0 and ex 0.16.4:** films and songs are `jvp4 play FILE` (`jvp4 pause`, `resume`, `stop`); `ex play` is gone. The film window with a time bar comes with exshell 0.1.119 (not released yet; exshell 0.1.114 plays only the sound).
@@ -40,7 +40,7 @@
 * **ascode 0.7.0:** `claudecode` and `ascode login` are taken out: run `claude` itself.
 * **exshell 0.1.111:** a frame is painted only when it is whole: against flashing (Claude Code: also `export TERM_PROGRAM=contour`).
 * **simu86 0.2.1, ascode 0.6.3:** fixed: moving the cursor in the typed line made letters disappear.
-* **ex 0.16.2:** fixed: some files of packages had names cut short (npm did not start). Run `ex update`.
+* **ex 0.16.2:** fixed: some files of packages had names cut short (npm did not start). Run `cnf update`.
 * **Jexcmp 1.2.41.14:** `return [a, b];` makes a new array.
 * **simu86 0.2.0:** a simulator of ARM64 to run and look inside programs and small kernels ([its page](https://github.com/C2k-studio/simu-cpu)).
 

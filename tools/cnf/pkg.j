@@ -34,12 +34,12 @@ String pkg_fetch_index() {
     String addr = pkg_index_address();
     if !addr.starts_with("http") {
         String local = pkg_read(addr);
-        if local.len == 0 { err("ex: cannot read the package index " + addr + "\n"); }
+        if local.len == 0 { err("cnf: cannot read the package index " + addr + "\n"); }
         return local;
     }
     String tmp = pkg_root() + "/.index.tmp";
     make_dir(pkg_root());
-    if !download(addr, tmp, true) { err("ex: cannot fetch the package index " + addr + "\n"); return ""; }
+    if !download(addr, tmp, true) { err("cnf: cannot fetch the package index " + addr + "\n"); return ""; }
     String fetched = pkg_read(tmp);
     Fs::remove(tmp);
     return fetched;
@@ -101,7 +101,7 @@ String pkg_entry(String index, String name) {
                 }
             }
         }
-        Result::Err(e): { err("ex: the package index is not valid JSON: " + e.message + "\n"); }
+        Result::Err(e): { err("cnf: the package index is not valid JSON: " + e.message + "\n"); }
     }
     return found;
 }
@@ -127,19 +127,19 @@ void relocate_scripts(String root, String names) {
         String first = (char^)@head;
         if !first.starts_with(start) { continue; }
         switch Fs::read_text(path) {
-            Result::Ok(t): { String moved = t.replace(built, real); Result<i64, Error> w = Fs::write_bytes(path, moved); if !w.is_ok() { err("ex: cannot change " + path + "\n"); } }
+            Result::Ok(t): { String moved = t.replace(built, real); Result<i64, Error> w = Fs::write_bytes(path, moved); if !w.is_ok() { err("cnf: cannot change " + path + "\n"); } }
             Result::Err(e): { }
         }
     }
 }
 
-bool g_pkg_quiet_missing;       // true while ex install asks the package list as its second try: the caller says the one error
+bool g_pkg_quiet_missing;       // true while cnf install asks the package list as its second try: the caller says the one error
 
 i64 pkg_install(String index, String name, i64 depth) {
     if pkg_installed(name) { return 0; }
-    if depth > 20 { err("ex: the dependencies of " + name + " go too deep\n"); return 1; }
+    if depth > 20 { err("cnf: the dependencies of " + name + " go too deep\n"); return 1; }
     String line = pkg_entry(index, name);
-    if line.len == 0 { if !g_pkg_quiet_missing { err("ex: there is nothing called " + name + " (ex search WORD)\n"); } return 1; }
+    if line.len == 0 { if !g_pkg_quiet_missing { err("cnf: there is nothing called " + name + " (cnf search WORD)\n"); } return 1; }
     String[] f = line.split("|");
     String[] deps = f[3].split(",");
     for i in 0..deps.len {
@@ -153,42 +153,42 @@ i64 pkg_install(String index, String name, i64 depth) {
     String words = "";
     if f.len >= 6 { words = size_words(f[4].to_int(), f[5].to_int()); }
     if words.len > 0 { words = "  (" + words + ")"; }
-    jout << "ex: " << name << " " << f[0] << words << "\n";
-    if !download(f[1], tmp, true) { err("ex: cannot download " + name + "\n"); return 1; }
+    jout << "cnf: " << name << " " << f[0] << words << "\n";
+    if !download(f[1], tmp, true) { err("cnf: cannot download " + name + "\n"); return 1; }
     switch Sha256::file(tmp) {
         Result::Ok(h): {
             if h != f[2] {
                 Fs::remove(tmp);
-                err("ex: the checksum of " + name + " does not match the index, nothing was installed\n");
+                err("cnf: the checksum of " + name + " does not match the index, nothing was installed\n");
                 return 1;
             }
         }
-        Result::Err(e): { err("ex: cannot check " + name + ": " + e.message + "\n"); return 1; }
+        Result::Err(e): { err("cnf: cannot check " + name + ": " + e.message + "\n"); return 1; }
     }
     tar_names = "";
     tar_record = true;
     bool ok = untar(tmp, root);
     tar_record = false;
     Fs::remove(tmp);
-    if !ok { err("ex: cannot unpack " + name + "\n"); return 1; }
+    if !ok { err("cnf: cannot unpack " + name + "\n"); return 1; }
     relocate_scripts(root, tar_names);
     String list = f[0] + "\n" + tar_names;
     Result<i64, Error> wr = Fs::write_bytes(pkg_state() + "/" + name + ".list", list);
-    if !wr.is_ok() { err("ex: cannot write the list of " + name + "\n"); return 1; }
+    if !wr.is_ok() { err("cnf: cannot write the list of " + name + "\n"); return 1; }
     return 0;
 }
 
 i64 pkg_remove(String name) {
     String lp = pkg_state() + "/" + name + ".list";
     String listed = pkg_read(lp);
-    if listed.len == 0 { err("ex: " + name + " is not installed\n"); return 1; }
+    if listed.len == 0 { err("cnf: " + name + " is not installed\n"); return 1; }
     String[] lines = listed.split("\n");
     String root = pkg_root();
     for i in 1..lines.len {
         if lines[i].len > 0 && !lines[i].contains("..") { Sys::unlink((root + "/" + lines[i]).c()); }
     }
     Fs::remove(lp);
-    jout << "ex: removed " << name << "\n";
+    jout << "cnf: removed " << name << "\n";
     return 0;
 }
 
@@ -289,13 +289,13 @@ i64 pkg_search(String index, String word) {
                 }
             }
             if found == 0 && word.len > 0 {
-                jout << "ex: nothing matches '" << word << "'";
+                jout << "cnf: nothing matches '" << word << "'";
                 String near = near_names(word, all);
                 if near.len > 0 { jout << "; did you mean: " << near; }
                 jout << "\n";
             }
         }
-        Result::Err(e): { err("ex: the package index is not valid JSON\n"); return 1; }
+        Result::Err(e): { err("cnf: the package index is not valid JSON\n"); return 1; }
     }
     return 0;
 }
@@ -342,17 +342,17 @@ i64 pkg_update(String index, bool dry, bool quiet, String[] only) {
     String[] todo = arr(8);
     bool dbg = env_or("EX_DEBUG", "") == "1";                     // EX_DEBUG=1: each package that is looked at is said (to find a crash)
     for i in 0..mine.len {
-        if dbg { jerr << "[ex] package file " << mine[i] << "\n"; }
+        if dbg { jerr << "[cnf] package file " << mine[i] << "\n"; }
         String line = pkg_line(st, mine[i] + "");
         String[] pv = line.split("  ");
-        if pv.len < 2 { if dbg { jerr << "[ex]   no version in " << mine[i] << "\n"; } continue; }
+        if pv.len < 2 { if dbg { jerr << "[cnf]   no version in " << mine[i] << "\n"; } continue; }
         String name = pv[0] + "";
         String have = pv[1] + "";
-        if dbg { jerr << "[ex]   " << name << " is " << have << "; looking in the index\n"; }
+        if dbg { jerr << "[cnf]   " << name << " is " << have << "; looking in the index\n"; }
         String[] f = pkg_entry(index, name).split("|");
         if f.len < 1 { continue; }
         String want = f[0] + "";
-        if dbg { jerr << "[ex]   the index has " << want << "\n"; }
+        if dbg { jerr << "[cnf]   the index has " << want << "\n"; }
         bool asked = only.len == 0;
         for k in 0..only.len { if only[k] == name { asked = true; } }
         if !asked { continue; }
@@ -361,7 +361,7 @@ i64 pkg_update(String index, bool dry, bool quiet, String[] only) {
         shown += 1;
         todo.push(name + "");
     }
-    for k in 0..only.len { if !pkg_installed(only[k]) { jout << only[k] << " is not installed (ex install " << only[k] << ")\n"; shown += 1; } }
+    for k in 0..only.len { if !pkg_installed(only[k]) { jout << only[k] << " is not installed (cnf install " << only[k] << ")\n"; shown += 1; } }
     if !dry && todo.len > 0 {
         if !person_agrees("install " + list_text(todo) + "?") { jout << "nothing was changed\n"; return 0; }
         for k in 0..todo.len {
@@ -373,11 +373,11 @@ i64 pkg_update(String index, bool dry, bool quiet, String[] only) {
     return rc;
 }
 
-// ex pkg install NAME... | remove NAME... | list | search [WORD]
+// cnf pkg install NAME... | remove NAME... | list | search [WORD]
 i64 cmd_pkg(String[] a) {
-    if a.len < 3 { err("usage: ex pkg install NAME | remove NAME | update [-n] | list | search [WORD]\n"); return 1; }
+    if a.len < 3 { err("usage: cnf pkg install NAME | remove NAME | update [-n] | list | search [WORD]\n"); return 1; }
     String sub = a[2] + "";
-    // ex update asks quietly: with no package installed there is nothing to update, so the index is not even fetched
+    // cnf update asks quietly: with no package installed there is nothing to update, so the index is not even fetched
     String statedir = pkg_state();
     bool quiet_ask = sub == "update" && a[a.len - 1] == "--quiet";
     if quiet_ask && !Dir::exists(statedir) { return 0; }
@@ -385,7 +385,7 @@ i64 cmd_pkg(String[] a) {
         i64 lrc = pkg_list();
         String lindex = pkg_fetch_index();
         if lindex.len == 0 { return 1; }
-        jout << "\navailable (ex install NAME):\n";
+        jout << "\navailable (cnf install NAME):\n";
         pkg_search(lindex, "");
         return lrc;
     }
@@ -408,7 +408,7 @@ i64 cmd_pkg(String[] a) {
             for i in 3..a.len { if a[i] == "-n" { dry = true; } else if a[i] == "--quiet" { quiet = true; } else { only.push(a[i] + ""); } }
             return pkg_update(index, dry, quiet, only);
         }
-        if a.len < 4 { err("usage: ex pkg install NAME\n"); return 1; }
+        if a.len < 4 { err("usage: cnf pkg install NAME\n"); return 1; }
         String[] fresh = arr(4);
         for i in 3..a.len { if !pkg_installed(a[i]) { fresh.push(a[i] + ""); } }
         if fresh.len > 0 {
@@ -419,9 +419,9 @@ i64 cmd_pkg(String[] a) {
         g_agreed = true;
         for i in 3..a.len {
             String want = a[i] + "";
-            if pkg_installed(want) { jout << "ex: " << pkg_line(statedir, want + ".list") << " is installed already (ex unstall " << want << " takes it away)\n"; continue; }
+            if pkg_installed(want) { jout << "cnf: " << pkg_line(statedir, want + ".list") << " is installed already (cnf unstall " << want << " takes it away)\n"; continue; }
             if pkg_entry(index, want).len == 0 && tool_listed(want) {                  // a tool asked for as a package
-                jout << "ex: " << want << " is a tool, not a package: installing the tool (ex install " << want << ")\n";
+                jout << "cnf: " << want << " is a tool, not a package: installing the tool (cnf install " << want << ")\n";
                 String[] tw = arr(4);
                 tw.push("jc");
                 tw.push("install");
@@ -434,6 +434,6 @@ i64 cmd_pkg(String[] a) {
         g_agreed = agreed_before;
         return 0;
     }
-    err("usage: ex pkg install NAME | remove NAME | update [-n] | list | search [WORD]\n");
+    err("usage: cnf pkg install NAME | remove NAME | update [-n] | list | search [WORD]\n");
     return 1;
 }

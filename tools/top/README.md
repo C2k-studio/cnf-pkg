@@ -13,7 +13,7 @@ Android shows only your own programs. License: MPL-2.0.
 
 ## Install
 ```
-ex install top
+cnf install top
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s top     # with curl
 ```
 

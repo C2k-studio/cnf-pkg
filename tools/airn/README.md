@@ -13,4 +13,4 @@ airn download URL                    save a file (the tool jurl)
 ```
 `serve` gives GET and HEAD only; only this device reaches it unless `--lan` or another address is given, and nothing outside the folder is given out.
 
-It was part of `mipo` before 0.4.0 (`mipo get`, `post`, `serve`, `download`). Install: `ex install airn`. License: MPL-2.0.
+It was part of `mipo` before 0.4.0 (`mipo get`, `post`, `serve`, `download`). Install: `cnf install airn`. License: MPL-2.0.

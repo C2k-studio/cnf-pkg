@@ -10,7 +10,7 @@ unzip -l FILE.zip         only list
 
 ## Install
 ```
-ex install unzip
+cnf install unzip
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s unzip
 ```
 

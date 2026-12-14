@@ -18,7 +18,7 @@ This is stage M0.1 of the plan: one window in a session. Next: several windows w
 
 ## Install
 ```
-ex install multi
+cnf install multi
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s multi     # with curl
 ```
 

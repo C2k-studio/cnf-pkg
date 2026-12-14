@@ -1,10 +1,10 @@
 # How to register a tool (and become a developer of ex)
 
-> **Status:** the registration (applications, the rules, the review, the records in `registry.txt`) works today, done by the maintainer. The part of `ex` that reads the registry and checks the five things (`ex install NAME` for a registered tool) is being written: until it is released the maintainer applies the same checks by hand and `ex` installs only the tools of this repository.
+> **Status:** the registration (applications, the rules, the review, the records in `registry.txt`) works today, done by the maintainer. The part of `ex` that reads the registry and checks the five things (`cnf install NAME` for a registered tool) is being written: until it is released the maintainer applies the same checks by hand and `ex` installs only the tools of this repository.
 
 Registering is **applying to be a developer**: you tell us who you are (your GitHub name), what the tool does and what it touches, and the maintainer reads your code before anything is installed on anybody's phone. There are two ways to apply: **by e-mail** to the project mail address **aichao.cn.co@gmail.com** (write the name of the tool, the repository, the commit and two lines about it; the maintainer answers by mail and turns it into the same record), or **by git**: an issue with the form **Register a tool** (you may also write to the maintainer first and ask a question: open an issue with the label `question`).
 
-`ex install NAME` takes a tool from this repository first. If the name is not here, it looks in the **registry** (`registry.txt`): a list of tools that live in other people's repositories and that the maintainer has **read, built and pinned to one commit**. A repository that is not in the registry cannot be installed with `ex`.
+`cnf install NAME` takes a tool from this repository first. If the name is not here, it looks in the **registry** (`registry.txt`): a list of tools that live in other people's repositories and that the maintainer has **read, built and pinned to one commit**. A repository that is not in the registry cannot be installed with `ex`.
 
 ## What you need
 * A repository with the **Jex source** of the tool: `NAME.jex` at the root or in `src/` (more files are fine). A `LICENSE`, and a `README.md` that says what the tool does, how to use it with one example, and **every network call it makes and why**.
@@ -48,7 +48,7 @@ All five must be right, or `ex` stops and says which one failed. (The code is an
 ## What happens then
 The maintainer adds one line to `registry.txt`:
 `NAME | owner/repo | one-line description | commit sha | sha256 of the tarball of that commit | dev | app code | sha256 of the private code | date | status`
-The users get **exactly that commit**. If you change your code, open a new issue with the new commit: an update line replaces the old one. If a problem is found later the status becomes `withdrawn`: `ex list` warns and `ex update` offers to remove the tool.
+The users get **exactly that commit**. If you change your code, open a new issue with the new commit: an update line replaces the old one. If a problem is found later the status becomes `withdrawn`: `cnf list` warns and `cnf update` offers to remove the tool.
 
 ## What `ex` shows the user
-`ex search WORD` and `ex list` mark such a tool "(registered: owner/repo)". Before installing, `ex` shows the file list, the size and the first lines of the main file, and asks `[y/n]`.
+`cnf search WORD` and `cnf list` mark such a tool "(registered: owner/repo)". Before installing, `ex` shows the file list, the size and the first lines of the main file, and asks `[y/n]`.

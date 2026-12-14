@@ -30,14 +30,14 @@ xr "what is your name"                one answer;   xr  alone = a chat
 Settings (`jash set xr.port 7791`; `free_text` off: when no question of the talk is like yours, `xr` says "I do not know" instead of letting the small model write noise; `on` brings the writing back): `port` (7790), `temperature` (0.7), `max` (bytes of an answer, 200), `autostart` (on / off: the Jaric app starts `xr start` when it opens; `jaric setting`, section "assistant").
 
 ## The tool and the library are two things
-`ex install xtorch` installs this **program** (train, run, chat, xr). `jex install xtorch` installs the **library** `<xtorch>` (a Jex source file with `Tensor` and `Network`, for your own programs). The project of `makej init -ai` needs only the program, and its steps install it by themselves.
+`cnf install xtorch` installs this **program** (train, run, chat, xr). `jex install xtorch` installs the **library** `<xtorch>` (a Jex source file with `Tensor` and `Network`, for your own programs). The project of `makej init -ai` needs only the program, and its steps install it by themselves.
 
 ## Install
 ```
-ex install xtorch
+cnf install xtorch
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s xtorch     # with curl
 ```
-In jsh: `ex install xtorch`.
+In jsh: `cnf install xtorch`.
 
 ## A short lesson
 1. Get the sample: write a file `chat.txt` of lines `You: ...` and `Bot: ...` (40 or more lines, the same questions again and again help a small model), or copy `example/chat.txt`.

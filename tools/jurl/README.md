@@ -18,7 +18,7 @@ jurl untar FILE [DIR]                         open a .tar or a .tar.gz
 jurl --install [DIR]  /  jurl --update        put this program in your commands folder / replace it by the latest release
 ```
 
-Tools and libraries: `ex install NAME`, `ex update`, `ex unstall NAME`, `ex tools`, `jex install NAME`. (The old forms `jurl tool ...` and `jurl -li ...` are sent to `ex` and `jex`.)
+Tools and libraries: `cnf install NAME`, `cnf update`, `cnf unstall NAME`, `cnf tools`, `jex install NAME`. (The old forms `jurl tool ...` and `jurl -li ...` are sent to `ex` and `jex`.)
 
 ## The everyday commands
 | You want to | Type |
@@ -81,7 +81,7 @@ jurl is written in Jex and needs the compiler `jexcmp` (0.9.187 or newer) with i
 jurl --install                                                       # a jurl you already have puts itself in your commands folder
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s jurl     # with curl, the first time
 ```
-Update later with `jurl --update`. In jsh: `ex install jurl`.
+Update later with `jurl --update`. In jsh: `cnf install jurl`.
 
 ## A short lesson
 1. Fetch a file: `jurl https://example.com/file.zip` (a bar shows the progress; `-q` hides it, `-o name` names the file).

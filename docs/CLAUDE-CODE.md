@@ -16,17 +16,17 @@ Claude Code reads `~/.claude/CLAUDE.md` at the start. This one explains exshell 
 mkdir -p ~/.claude
 jurl -o ~/.claude/CLAUDE.md https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/docs/claude/CLAUDE.md
 ```
-(`ex install jurl` if it is missing. If you already have that file, the command replaces it: keep a copy.) The text: [claude/CLAUDE.md](claude/CLAUDE.md).
+(`cnf install jurl` if it is missing. If you already have that file, the command replaces it: keep a copy.) The text: [claude/CLAUDE.md](claude/CLAUDE.md).
 
 ## Install (once)
 ```
-ex update                      # jsh 0.16.2 or newer, ex 0.16.2 or newer
-ex install nodejs              # node and npm
-ex install bash                # Claude Code needs bash or zsh (jsh cannot take its place)
+cnf update                      # jsh 0.16.2 or newer, ex 0.16.2 or newer
+cnf install nodejs              # node and npm
+cnf install bash                # Claude Code needs bash or zsh (jsh cannot take its place)
 mkdir -p $PREFIX/tmp
 npm install -g @anthropic-ai/claude-code@2.1.112
 ```
-If `nodejs` was installed before ex 0.16.2, install it again: `ex update`, or `ex unstall nodejs` and `ex install nodejs`
+If `nodejs` was installed before ex 0.16.2, install it again: `cnf update`, or `cnf unstall nodejs` and `cnf install nodejs`
 (an older `ex` wrote long file names cut short, and npm said `Cannot find module 'npm-bundled'`).
 
 ## Settings
@@ -63,8 +63,8 @@ such layer yet**. An old version does not get new features and fixes.
 ## When something is wrong
 | message | do |
 |---|---|
-| `claude: command not found` | `ex update` (jsh 0.16.2), or `node $PREFIX/lib/node_modules/@anthropic-ai/claude-code/cli.js` |
-| `No suitable shell found` | `ex install bash` and the two shell lines above |
+| `claude: command not found` | `cnf update` (jsh 0.16.2), or `node $PREFIX/lib/node_modules/@anthropic-ai/claude-code/cli.js` |
+| `No suitable shell found` | `cnf install bash` and the two shell lines above |
 | the search of files fails | `export USE_BUILTIN_RIPGREP=0` (the program inside the package is made for ordinary Linux); a system `rg` is then needed |
 | `unable to get local issuer certificate` | `export SSL_CERT_FILE=$PREFIX/etc/tls/cert.pem` (jsh sets it by itself) |
 | `EACCES` / `/tmp` errors | check the two temp lines: `echo $CLAUDE_CODE_TMPDIR` |

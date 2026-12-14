@@ -1,4 +1,4 @@
-// history.j: the log of what ex did (the road to cnf): ex history, ex history undo.
+// history.j: the log of what ex did (the road to cnf): cnf history, cnf history undo.
 // One line per event in NAME-OF-THE-FOLDER-OF-EX/.ex-history:  SECONDS ACTION NAME VERSION [OLD]
 // ACTION: install | upgrade | unstall. `undo` takes the last line back (install -> unstall, unstall -> install); an upgrade is told, not undone.
 
@@ -9,7 +9,7 @@ i64 cmd_history(String[] a, String dir) {
         String[] w = ls[ls.len - 1].split(" ");
         String act = w[1] + "";
         String name = w[2] + "";
-        if act == "upgrade" { err("ex: the last step was an upgrade of " + name + " (" + w[4] + " -> " + w[3] + "): an upgrade cannot be taken back yet\n"); return 1; }
+        if act == "upgrade" { err("cnf: the last step was an upgrade of " + name + " (" + w[4] + " -> " + w[3] + "): an upgrade cannot be taken back yet\n"); return 1; }
         // the line is dropped first, so that the undo is not undone by itself
         String rest = "";
         for i in 0..(ls.len - 1) { rest.append(ls[i] + "\n"); }
@@ -20,7 +20,7 @@ i64 cmd_history(String[] a, String dir) {
         av.push("install"); av.push(name); jout << "undo: install " << name << nl;
         return cmd_tool(av, 1);
     }
-    if ls.len == 0 { jout << "the history is empty (ex install / unstall / upgrade write to it)" << nl; return 0; }
+    if ls.len == 0 { jout << "the history is empty (cnf install / unstall / upgrade write to it)" << nl; return 0; }
     for i in 0..ls.len {
         String[] w = ls[i].split(" ");
         String when = w[0] + "";

@@ -16,17 +16,17 @@ Claude Code จะอ่าน `~/.claude/CLAUDE.md` ทุกครั้งท
 mkdir -p ~/.claude
 jurl -o ~/.claude/CLAUDE.md https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/docs/claude/CLAUDE.md
 ```
-(ถ้ายังไม่มี `jurl` ให้ `ex install jurl` ถ้ามีไฟล์นี้อยู่แล้ว คำสั่งจะเขียนทับ ให้สำรองก่อน) ดูข้อความ: [claude/CLAUDE.md](../claude/CLAUDE.md) (ภาษาอังกฤษ)
+(ถ้ายังไม่มี `jurl` ให้ `cnf install jurl` ถ้ามีไฟล์นี้อยู่แล้ว คำสั่งจะเขียนทับ ให้สำรองก่อน) ดูข้อความ: [claude/CLAUDE.md](../claude/CLAUDE.md) (ภาษาอังกฤษ)
 
 ## ติดตั้ง (ครั้งเดียว)
 ```
-ex update                      # ต้องได้ jsh 0.16.2 และ ex 0.16.2 ขึ้นไป
-ex install nodejs              # node และ npm
-ex install bash                # Claude Code ต้องมี bash หรือ zsh (ใช้ jsh แทนไม่ได้)
+cnf update                      # ต้องได้ jsh 0.16.2 และ ex 0.16.2 ขึ้นไป
+cnf install nodejs              # node และ npm
+cnf install bash                # Claude Code ต้องมี bash หรือ zsh (ใช้ jsh แทนไม่ได้)
 mkdir -p $PREFIX/tmp
 npm install -g @anthropic-ai/claude-code@2.1.112
 ```
-ถ้าติดตั้ง `nodejs` ไว้ก่อน `ex` 0.16.2 ต้องติดตั้งใหม่: `ex update` หรือ `ex unstall nodejs` แล้ว `ex install nodejs`
+ถ้าติดตั้ง `nodejs` ไว้ก่อน `ex` 0.16.2 ต้องติดตั้งใหม่: `cnf update` หรือ `cnf unstall nodejs` แล้ว `cnf install nodejs`
 (`ex` รุ่นเก่าตัดชื่อไฟล์ยาว ทำให้ npm ขึ้น `Cannot find module 'npm-bundled'`)
 
 ## ตั้งค่า
@@ -63,8 +63,8 @@ claude
 ## เมื่อมีปัญหา
 | ข้อความ | วิธีแก้ |
 |---|---|
-| `claude: command not found` | `ex update` (ให้ได้ jsh 0.16.2) หรือ `node $PREFIX/lib/node_modules/@anthropic-ai/claude-code/cli.js` |
-| `No suitable shell found` | `ex install bash` และใส่ 2 บรรทัดเรื่อง shell ข้างบน |
+| `claude: command not found` | `cnf update` (ให้ได้ jsh 0.16.2) หรือ `node $PREFIX/lib/node_modules/@anthropic-ai/claude-code/cli.js` |
+| `No suitable shell found` | `cnf install bash` และใส่ 2 บรรทัดเรื่อง shell ข้างบน |
 | ค้นหาไฟล์ไม่ได้ | `export USE_BUILTIN_RIPGREP=0` (ตัวที่มากับแพ็กเกจเป็นของ Linux ทั่วไป) แล้วต้องมี `rg` ของระบบ |
 | `unable to get local issuer certificate` | `export SSL_CERT_FILE=$PREFIX/etc/tls/cert.pem` (ปกติ jsh ตั้งให้) |
 | error เรื่อง `/tmp` | ตรวจ 2 บรรทัดเรื่องโฟลเดอร์ชั่วคราว: `echo $CLAUDE_CODE_TMPDIR` |

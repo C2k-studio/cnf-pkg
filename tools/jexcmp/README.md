@@ -1,16 +1,16 @@
 # jexcmp
 
-The Jex compiler with its standard library (the folder `Library`; a compiler and its library are a pair). `ex install jexcmp` also brings the
+The Jex compiler with its standard library (the folder `Library`; a compiler and its library are a pair). `cnf install jexcmp` also brings the
 command `jex` (libraries). Source and releases of the compiler: <https://github.com/C2k-studio/Jexcmp>. (`jexcmp` was its old name.)
 
 ## Install
 ```
-ex install jexcmp
+cnf install jexcmp
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s jexcmp     # with curl
 ```
 
 ## A short lesson
-1. `ex install jexcmp` installs it (the commands `jexcmp` and `jexc` are the same program).
+1. `cnf install jexcmp` installs it (the commands `jexcmp` and `jexc` are the same program).
 2. Save `fnv main() { jout << "hi\n"; }` as `hi.jex`.
 3. `jexcmp hi.jex -o hi && ./hi` prints hi.
 

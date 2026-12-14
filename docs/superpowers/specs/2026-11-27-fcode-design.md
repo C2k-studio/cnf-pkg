@@ -8,7 +8,7 @@ names, extensions, usable on a phone. They chose approach A below on 2026-11-27.
 
 ## Goals
 * The command names of VS Code and keys close to its own, with Ctrl only where Shift is not there.
-* Extensions that are installed with `ex install`, in our own format, able to read VS Code themes and snippets.
+* Extensions that are installed with `cnf install`, in our own format, able to read VS Code themes and snippets.
 * Language help through the Language Server Protocol (LSP).
 * Good on 40 columns with touch, and on a wide screen with a keyboard.
 
@@ -58,7 +58,7 @@ palette: Ctrl+E, the command bar of today, and F1); no change of the app is need
 ## Stages (each one is released and usable)
 1. **Daily editor**: the parts above without extensions: tabs, tree, quick open, palette, many cursors, replace, the new keys. It replaces coderin
    only when it does everything today's editor does (save, find, undo, selection, clipboard, mouse, brackets, run and compile, next error).
-2. **Make it yours**: settings and keybindings, themes and snippets of VS Code, extensions from `ex install fcode-ext-NAME` (today's
+2. **Make it yours**: settings and keybindings, themes and snippets of VS Code, extensions from `cnf install fcode-ext-NAME` (today's
    `snippets`, `words`, `commands` folders keep working).
 3. **Language help**: LSP, first `clangd` (package clang) and `pylsp` (python); a server for Jex later (a language task, paused now).
 4. **Extension commands**: programs that talk to the editor (JSON in and out) to add features.
@@ -67,7 +67,7 @@ palette: Ctrl+E, the command bar of today, and F1); no change of the app is need
 * Written in Jex, one static program, `fcode`. The editor of today was renamed to fcode on 2026-11-27 (`coderin` is its old name); stage 1 builds on
   it. It reads `~/.config/coderin/` when there is no `~/.config/fcode/`.
 * An extension of fcode is one file `NAME.fcde` (the owner, 2026-11-27): a zip with the manifest and its files, like a `.vsix`; `fcode --install NAME.fcde`
-  and `ex install` put it in `~/.config/fcode/extensions/`.
+  and `cnf install` put it in `~/.config/fcode/extensions/`.
 * Tests drive it through a pseudo terminal and read the screen with exshell's own terminal at 40 and 80 columns.
 * Every release comes with its lesson in the documents.
 

@@ -1,6 +1,6 @@
 # tarj and gzj: tar and gzip files
 
-`tarj` makes and opens `.tar` / `.tar.gz` / `.tgz`, `gzj` packs one file with gzip. Written in Jex (library `deflate`). One program with two names: `ex install tarj` installs it and a link `gzj`.
+`tarj` makes and opens `.tar` / `.tar.gz` / `.tgz`, `gzj` packs one file with gzip. Written in Jex (library `deflate`). One program with two names: `cnf install tarj` installs it and a link `gzj`.
 
 ```
 tarj c out.tar.gz src docs    make an archive (.gz or .tgz in the name: gzip too); folders go in with everything inside
@@ -16,10 +16,10 @@ License: MPL-2.0. Build: `JCMP=path sh build.sh` (the library: `jex install defl
 
 ## Install
 ```
-ex install tarj
+cnf install tarj
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s tarj     # with curl 
 ```
-In jsh: `ex install tarj`. Both check the SHA-256 of the file before anything is installed. Update later with the same command.
+In jsh: `cnf install tarj`. Both check the SHA-256 of the file before anything is installed. Update later with the same command.
 
 ## A short lesson
 1. Pack a folder: `tarj c backup.tar.gz src docs`.

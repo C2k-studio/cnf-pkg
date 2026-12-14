@@ -20,8 +20,8 @@ and what you are here for.
 * Programs cannot run from `/sdcard`: copy them to the home folder first.
 
 ## The tools here
-* `ex tools` lists them, `ex install NAME` gets a tool or a program (git, python, nodejs ...), `ex update` updates. These ask y/n; `-y` does not ask.
-* The language **Jex** (files `.jex`): `ex install jexcmp`, `jexcmp file.jex -o program`, `jexcmp -d file.jex` checks memory;
+* `cnf tools` lists them, `cnf install NAME` gets a tool or a program (git, python, nodejs ...), `cnf update` updates. These ask y/n; `-y` does not ask.
+* The language **Jex** (files `.jex`): `cnf install jexcmp`, `jexcmp file.jex -o program`, `jexcmp -d file.jex` checks memory;
   libraries: `jex list`, `jex install NAME`, `#import <name>`. Documents: github.com/C2k-studio/Jexcmp (`docs/`). Do not guess the syntax of Jex:
   read them.
 * Documents of the app and the tools: github.com/C2k-studio/cnf-pkg (`docs/`).

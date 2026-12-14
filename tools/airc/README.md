@@ -52,7 +52,7 @@ sh test.sh       # needs python3
 
 ## Install
 ```
-ex install airc
+cnf install airc
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s airc     # with curl
 ```
 

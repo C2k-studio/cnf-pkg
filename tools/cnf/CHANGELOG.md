@@ -1,6 +1,8 @@
-# ex changelog
+# cnf changelog (the tool was called ex until 0.17.x)
 
-## Unreleased
+## 0.18.0 (2026-12-14)
+* **Changed: `ex` is now `cnf`** (the folder is tools/cnf; the messages, the help pages and the documents say cnf; the log of what was done is `.cnf-history` now). The old name `ex` keeps working for three releases: the same program is released as `ex` too; started under that name it says so and puts a copy named `cnf` beside itself (`ex update` brings it, `cnf update` updates both).
+
 * **Added:** `ex diroot` (the name `cnf diroot` later): everything in the root `/`, what each thing is, how many items, and where the drives `h:` and `0:` point into it.
 * **Added:** `ex cpk pack | list | verify | extract`: the package file `.cpk` of Chemora OS (design 45: one file, a table of files with the SHA-256 of each, a check sum at the end, no script inside; a path with `..` is refused). The format is version 1, not compressed. `ex install` does not read `.cpk` yet.
 

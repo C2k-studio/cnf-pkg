@@ -1,6 +1,6 @@
 # simucli
 
-> Before 0.5.0 this tool was called **simu86**. `ex install simucli` is the new name; the command `simu86` still works for a few releases (it prints one line that the name changed). The source and the releases are at https://github.com/C2k-studio/simu-cpu.
+> Before 0.5.0 this tool was called **simu86**. `cnf install simucli` is the new name; the command `simu86` still works for a few releases (it prints one line that the name changed). The source and the releases are at https://github.com/C2k-studio/simu-cpu.
 
 > **Learn:** every lesson of the project is on one page, [the learn hub](https://github.com/C2k-studio/Jexcmp/blob/main/docs/LEARN_HUB.md) (one section for each part: the language, the machine and the kernel, the libraries, the tools and the app) · [ศูนย์สารบัญภาษาไทย](https://github.com/C2k-studio/Jexcmp/blob/main/docs/LEARN_HUB.th.md) · [the teaching map](https://github.com/C2k-studio/Jexcmp/blob/main/docs/learn/MAP.md)
 
@@ -86,7 +86,7 @@ sh test.sh
 ```
 
 ## Install
-In exshell: `ex install simucli`. Anywhere on Linux ARM64 (a phone with Termux too), from the releases of this repository:
+In exshell: `cnf install simucli`. Anywhere on Linux ARM64 (a phone with Termux too), from the releases of this repository:
 ```
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/simu-cpu/main/install.sh | sh
 ```

@@ -13,10 +13,10 @@ License: MPL-2.0. Build: `JCMP=path sh build.sh` (jexcmp 1.1.0.0 or newer). Test
 ## Install
 `play`, `pause`, `resume` and `stop` need the app exshell. The film window with its time bar is in exshell 0.1.119 or newer, which is not released yet; the released app (0.1.114) plays only the sound.
 ```
-ex install jvp4
+cnf install jvp4
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s jvp4     # with curl 
 ```
-In jsh: `ex install jvp4`. Both check the SHA-256 of the file before anything is installed. Update later with the same command.
+In jsh: `cnf install jvp4`. Both check the SHA-256 of the file before anything is installed. Update later with the same command.
 
 ## A short lesson
 1. Check the file: `jvp4 info movie.mp4` shows the tracks, the size, the length and the codecs.

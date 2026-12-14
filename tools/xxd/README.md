@@ -13,7 +13,7 @@ License: MPL-2.0.
 
 ## Install
 ```
-ex install xxd
+cnf install xxd
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s xxd     # with curl
 ```
 

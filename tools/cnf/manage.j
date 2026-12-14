@@ -37,11 +37,11 @@ String fetch_index(String dir) {
         if download_one(where[i], tmp, true) {
             switch Fs::read_text(tmp) {
                 Result::Ok(t): { Fs::remove(tmp); return t; }
-                Result::Err(e): { err("ex: cannot read the index: " + e.message + "\n"); }
+                Result::Err(e): { err("cnf: cannot read the index: " + e.message + "\n"); }
             }
         }
     }
-    err("ex: the index of libraries could not be fetched; set JGET_INDEX to the address (or the path) of an index\n");
+    err("cnf: the index of libraries could not be fetched; set JGET_INDEX to the address (or the path) of an index\n");
     return "";
 }
 
@@ -102,7 +102,7 @@ i64 cmd_install(String name) {
         return 0;
     }
     if !name_ok(name) {
-        err("ex: '" + name + "' is not a library name (letters, digits and _ only)\n");
+        err("cnf: '" + name + "' is not a library name (letters, digits and _ only)\n");
         return 1;
     }
     String dir = lib_dir();
@@ -111,7 +111,7 @@ i64 cmd_install(String name) {
     if index.len == 0 { return 1; }
     String[] e = find_entry(index, name);
     if e.len < 4 {
-        err("ex: the index has no library named '" + name + "' (try: jex lib list)\n");
+        err("cnf: the index has no library named '" + name + "' (try: jex lib list)\n");
         return 1;
     }
     String tmp = dir + "/." + name + ".tmp";
@@ -120,38 +120,38 @@ i64 cmd_install(String name) {
         Result::Ok(h): {
             if h != e[3] {
                 Fs::remove(tmp);
-                err("ex: the checksum of " + name + " does not match the index, nothing was installed\n");
+                err("cnf: the checksum of " + name + " does not match the index, nothing was installed\n");
                 err("  index: " + e[3] + "\n");
                 err("  file : " + h + "\n");
                 return 1;
             }
         }
         Result::Err(er): {
-            err("ex: cannot check the file: " + er.message + "\n");
+            err("cnf: cannot check the file: " + er.message + "\n");
             return 1;
         }
     }
     String target = dir + "/" + name + ".j";
     switch Fs::rename(tmp, target) {
         Result::Ok(x): { jout << "installed " << shown_name(name) << " " << e[1] << " in " << target << nl; install_deps(target, dir); return 0; }
-        Result::Err(er): { err("ex: cannot install: " + er.message + "\n"); return 1; }
+        Result::Err(er): { err("cnf: cannot install: " + er.message + "\n"); return 1; }
     }
     return 1;
 }
 
 i64 cmd_remove(String name) {
     if !name_ok(name) {
-        err("ex: '" + name + "' is not a library name\n");
+        err("cnf: '" + name + "' is not a library name\n");
         return 1;
     }
     String target = lib_dir() + "/" + name + ".j";
     if !Fs::exists(target) {
-        err("ex: " + name + " is not installed\n");
+        err("cnf: " + name + " is not installed\n");
         return 1;
     }
     switch Fs::remove(target) {
         Result::Ok(x): { jout << "removed " << name << nl; return 0; }
-        Result::Err(er): { err("ex: cannot remove: " + er.message + "\n"); return 1; }
+        Result::Err(er): { err("cnf: cannot remove: " + er.message + "\n"); return 1; }
     }
     return 1;
 }
@@ -190,11 +190,11 @@ i64 cmd_installed() {
     return 0;
 }
 
-// ex tools | ex install NAME ... : the tools of cnf-pkg (jsh, jbox, coderin, makej ...), put next to ex, checked with their SHA-256
+// cnf tools | cnf install NAME ... : the tools of cnf-pkg (jsh, jbox, coderin, makej ...), put next to ex, checked with their SHA-256
 // where the files of cnf-pkg are: the repository (raw) and the releases; JCMPTOOLS_RAW and JCMPTOOLS_DL name others (a mirror, the tests)
 // the tool that was called jc is ex; the registry keeps jc (the same program) so that old copies find their update
 String shown_name(String n) {
-    if n == "jc" { return "jc (the old name of ex)"; }
+    if n == "jc" { return "jc (the old name of cnf)"; }
     return n;
 }
 
@@ -208,7 +208,7 @@ String tools_dl() {
     return "https://github.com/C2k-studio/cnf-pkg/releases/download";
 }
 
-// ---- ex update / unstall
+// ---- cnf update / unstall
 // is version a newer than version b (numbers with dots; 2026.10.21 and 3.14.0.3 work too)
 bool tool_ver_newer(String a, String b) {
     String[] x = a.split(".");
@@ -240,7 +240,7 @@ bool jbox_broken(String dir) {
 // the version of an installed tool: the marker .NAME.version that ex wrote, else what NAME --version says; "" when it is not installed
 String tool_installed_version(String dir, String name) {
     if !Fs::exists(dir + "/" + name) { return ""; }
-    if name == "jbox" && jbox_broken(dir) { return "0"; }          // another program was written over it: ex update puts it back
+    if name == "jbox" && jbox_broken(dir) { return "0"; }          // another program was written over it: cnf update puts it back
     String marker = dir + "/." + name + ".version";
     if Fs::exists(marker) {
         switch Fs::read_text(marker) {
@@ -253,7 +253,7 @@ String tool_installed_version(String dir, String name) {
     switch Proc::output(dir + "/" + name, va) {
         Result::Ok(t): {
             String[] w = t.trim().split(" ");
-            if w.len >= 2 && (w[0] == name || (name == "jc" && w[0] == "ex")) { return w[1] + ""; }
+            if w.len >= 2 && (w[0] == name || (name == "jc" && (w[0] == "ex" || w[0] == "cnf"))) { return w[1] + ""; }
         }
         Result::Err(e): { }
     }
@@ -291,16 +291,16 @@ String tool_latest(String vtext, String name) {
     return "";
 }
 
-// ex install unstall NAME ...: the program of a tool and the files that came with it
+// cnf install unstall NAME ...: the program of a tool and the files that came with it
 i64 tool_unstall(String[] av, i64 at, String dir) {
     i64 rc = 0;
     for k in at..av.len {
         String name = av[k];
-        if name == "ex" { err("ex: " + name + " stays: ex uses it (delete the file by hand if you want to)\n"); rc = 1; continue; }
-        if name == "jsh" { err("ex: jsh is the shell: it stays (ex update brings it up to date)\n"); rc = 1; continue; }
+        if name == "cnf" || name == "ex" { err("cnf: " + name + " stays: cnf uses it (delete the file by hand if you want to)\n"); rc = 1; continue; }
+        if name == "jsh" { err("cnf: jsh is the shell: it stays (cnf update brings it up to date)\n"); rc = 1; continue; }
         if !Fs::exists(dir + "/" + name) {
             if pkg_installed(name + "") { if pkg_remove(name + "") != 0 { rc = 1; } continue; }          // a package: the same words remove it
-            err("ex: " + name + " is not installed here\n"); rc = 1; continue;
+            err("cnf: " + name + " is not installed here\n"); rc = 1; continue;
         }
         String[] extra = arr(4);
         if name == "python" { extra.push("python3"); extra.push("pip"); extra.push("pip3"); extra.push("python-android"); }
@@ -331,7 +331,7 @@ void unstall_roots(String name) {
     if here.len == 0 { return; }
     bool yes = g_yes;
     if !yes {
-        if Sys::isatty(0) != 0 { jout << name << ": its settings and data stay (ex unstall -y " << name << " deletes them too):" << nl; for i in 0..here.len { jout << "  " << here[i] << nl; } return; }
+        if Sys::isatty(0) != 0 { jout << name << ": its settings and data stay (cnf unstall -y " << name << " deletes them too):" << nl; for i in 0..here.len { jout << "  " << here[i] << nl; } return; }
         jout << name << " also has settings and data:" << nl;
         for i in 0..here.len { jout << "  " << here[i] << nl; }
         jout << "delete them too? [y/n] ";
@@ -350,7 +350,7 @@ void offer_command(String c) {
     }
 }
 
-// ex install jexcmp: the compiler and then every library of the index (so that  #import <name>  works at once)
+// cnf install jexcmp: the compiler and then every library of the index (so that  #import <name>  works at once)
 i64 install_all_libs() {
     String dir = lib_dir();
     if !make_dir(dir) { return 1; }
@@ -367,7 +367,7 @@ i64 install_all_libs() {
         String nm = w[0] + "";
         if cmd_install(nm) != 0 { rc = 1; } else { n += 1; }
     }
-    jout << "ex: " << n << " libraries" << nl;
+    jout << "cnf: " << n << " libraries" << nl;
     return rc;
 }
 
@@ -427,7 +427,7 @@ i64 cmd_tool(String[] av, i64 at) {
     i64 pre_fail = 0;                                               // 1 when a name was neither a tool nor a package (told before anybody is asked)
     if av.len > at + 1 && av[at] == "install" { at += 1; }          // the names start after the word (it was taken for a name)
     String me = self_path();
-    if me.len == 0 { err("ex: cannot find where this program is\n"); return 1; }
+    if me.len == 0 { err("cnf: cannot find where this program is\n"); return 1; }
     String dir = default_bin_dir();
     i64 slash = 0 - 1;
     for i in 0..me.len { if me[i] == '/' { slash = i; } }
@@ -457,7 +457,7 @@ i64 cmd_tool(String[] av, i64 at) {
             jout << nl << "programs (python, clang, git ...):" << nl;
             pkg_search_marked(pindex, "");
         }
-        if av.len <= at { jout << nl << "ex install NAME installs one (more than one: ex install jsh jbox coderin)" << nl; }
+        if av.len <= at { jout << nl << "cnf install NAME installs one (more than one: cnf install jsh jbox coderin)" << nl; }
         return 0;
     }
     if av[at] == "unstall" || av[at] == "uninstall" || av[at] == "remove" { return tool_unstall(av, at + 1, dir); }
@@ -468,18 +468,18 @@ i64 cmd_tool(String[] av, i64 at) {
     for k in at..av.len {
         if av[k] == "update" || av[k] == "all" { want_update = true; }
         else if av[k] == "-n" { dry = true; }
-        else if av[k] == "jcmp" { jout << "ex: the compiler is called jexcmp now" << nl; wanted.push("jexcmp"); }
+        else if av[k] == "jcmp" { jout << "cnf: the compiler is called jexcmp now" << nl; wanted.push("jexcmp"); }
         else { wanted.push(av[k]); }
     }
     String lookfail = "";                                      // tools whose newest version could not be read: told at the very end
     if want_update {
         bool have_new = Fs::exists(dir + "/jexcmp");
         if have_new && !dry { drop_old_compiler(dir); }                                   // the link of the old name, made by an older ex
-        String[] only = arr(8);                          // ex update NAME ... : those and no others
+        String[] only = arr(8);                          // cnf update NAME ... : those and no others
         for k in 0..wanted.len { only.push(wanted[k] + ""); }
         wanted = arr(8);
         for k in 0..only.len {
-            if tool_installed_version(dir, only[k]).len == 0 { jout << only[k] << " is not installed (ex install " << only[k] << ")\n"; }
+            if tool_installed_version(dir, only[k]).len == 0 { jout << only[k] << " is not installed (cnf install " << only[k] << ")\n"; }
         }
         String vtext = tool_versions_text(dir);
         String[] tl = text.split("\n");
@@ -535,7 +535,7 @@ i64 cmd_tool(String[] av, i64 at) {
             shown += 1;
         }
         if shown == 0 { jout << "everything is up to date" << nl; if lookfail.len > 0 { jout << "fail: could not read the newest version of:\n" << lookfail; } return 0; }
-        if dry { jout << "(ex update installs them)" << nl; offer_command("ex update"); return 0; }
+        if dry { jout << "(cnf update installs them)" << nl; offer_command("cnf update"); return 0; }
         if !person_agrees("install " + stg(shown) + " update(s)?") { jout << "nothing was changed" << nl; if lookfail.len > 0 { jout << "fail: could not read the newest version of:\n" << lookfail; } return 0; }
     } else if wanted.len > 0 {
         String[] fresh_tools = arr(8);                                   // check first: what is installed already is only told, not fetched again
@@ -546,7 +546,7 @@ i64 cmd_tool(String[] av, i64 at) {
             else if pkg_installed(wn) { have_now = "(a program)"; }
             else { have_now = tool_installed_version(dir, wn); }
             if have_now.len > 0 && have_now != "unknown" && wn != "list" {
-                jout << wn << " is installed already (" << have_now << "); ex update " << wn << " for a newer one" << nl;
+                jout << wn << " is installed already (" << have_now << "); cnf update " << wn << " for a newer one" << nl;
             } else { fresh_tools.push(wn); }
         }
         if fresh_tools.len == 0 { return 0; }
@@ -573,9 +573,9 @@ i64 cmd_tool(String[] av, i64 at) {
                 i64 comma0 = near0.find(",");
                 String first0 = near0 + "";
                 if comma0 >= 0 { first0 = near0.slice(0, comma0); }
-                offer_command("ex install " + first0);
+                offer_command("cnf install " + first0);
             }
-            err("ex: there is no tool or package '" + nm + "'" + hint0 + " (ex tools, ex search WORD)\n");
+            err("cnf: there is no tool or package '" + nm + "'" + hint0 + " (cnf tools, cnf search WORD)\n");
             pre_fail = 1;
         }
         if known_names.len == 0 { return 1; }
@@ -600,7 +600,7 @@ i64 cmd_tool(String[] av, i64 at) {
     bool with_jex = false;
     for k in 0..wanted.len {
         String name = wanted[k];
-        if name == "jexcmp" { with_jex = true; jout << "ex: jexcmp is the compiler with its standard library and the command jex (a library you need later: jex install NAME)" << nl; }       // the whole toolchain at once
+        if name == "jexcmp" { with_jex = true; jout << "cnf: jexcmp is the compiler with its standard library and the command jex (a library you need later: jex install NAME)" << nl; }       // the whole toolchain at once
         bool known = false;
         String[] ls = text.split("\n");
         for i in 0..ls.len { if ls[i].starts_with(name + "|") { known = true; } }
@@ -623,15 +623,15 @@ i64 cmd_tool(String[] av, i64 at) {
                     i64 comma = near.find(",");
                     String first = near + "";
                     if comma >= 0 { first = near.slice(0, comma); }
-                    offer_command("ex install " + first);
+                    offer_command("cnf install " + first);
                 }
-                err("ex: there is no tool or package '" + name + "'" + hint + " (ex tools, ex search WORD)\n");
+                err("cnf: there is no tool or package '" + name + "'" + hint + " (cnf tools, cnf search WORD)\n");
                 rc = 1;
             }
             continue;
         }
         if !g_versions_loaded { g_versions_text = tool_versions_text(dir); g_versions_loaded = true; }
-        String ver = tool_latest(g_versions_text, name);                      // the same list that  ex update  showed (one file, so the two cannot disagree)
+        String ver = tool_latest(g_versions_text, name);                      // the same list that  cnf update  showed (one file, so the two cannot disagree)
         if ver.len == 0 {
             String lv = dir + "/." + name + ".latest";
             if !download(bust(tools_raw() + "/tools/" + name + "/LATEST"), lv, true) { rc = 1; failed = failed + " " + name; continue; }
@@ -641,7 +641,7 @@ i64 cmd_tool(String[] av, i64 at) {
             }
             Fs::remove(lv);
         }
-        if ver.len == 0 { err("ex: cannot read the newest version of " + name + "\n"); rc = 1; failed = failed + " " + name; continue; }
+        if ver.len == 0 { err("cnf: cannot read the newest version of " + name + "\n"); rc = 1; failed = failed + " " + name; continue; }
         String base = tools_dl() + "/" + name + "-v" + ver;
         String tmp = dir + "/." + name + ".new";
         String sums = dir + "/." + name + ".sums";
@@ -669,7 +669,7 @@ i64 cmd_tool(String[] av, i64 at) {
         if want.len == 0 || want != have {
             Fs::remove(tmp);
             Fs::remove(sums + ".keep");
-            err("ex: the checksum of " + name + " does not match, nothing was installed\n");
+            err("cnf: the checksum of " + name + " does not match, nothing was installed\n");
             rc = 1;
             continue;
         }
@@ -689,7 +689,7 @@ i64 cmd_tool(String[] av, i64 at) {
                     Result::Ok(h): { thave = h; }
                     Result::Err(e): { }
                 }
-                if thave == extra { if !untar(tarfile, dir) { rc = 1; } } else { err("ex: the checksum of the files of " + name + " does not match\n"); rc = 1; }
+                if thave == extra { if !untar(tarfile, dir) { rc = 1; } } else { err("cnf: the checksum of the files of " + name + " does not match\n"); rc = 1; }
                 Fs::remove(tarfile);
             } else { rc = 1; }
             Fs::remove(sums + ".keep");
@@ -718,7 +718,7 @@ i64 cmd_tool(String[] av, i64 at) {
         }
     }
     if lookfail.len > 0 { jout << "fail: could not read the newest version of:\n" << lookfail; }
-    if failed.len > 0 { err("ex: not installed:" + failed + "  (the others were done; run the same command again to try these again)\n"); }
+    if failed.len > 0 { err("cnf: not installed:" + failed + "  (the others were done; run the same command again to try these again)\n"); }
     if with_jex && jexcmp_done {                                    // jex (the command that fetches the libraries) comes with the compiler
         String[] jw = arr(4);
         jw.push("jc");
@@ -728,7 +728,7 @@ i64 cmd_tool(String[] av, i64 at) {
     }
     if with_libs { if install_all_libs() != 0 { rc = 1; } }
     String where = env_or("PREFIX", "");
-    if rc == 0 && wanted.len > 0 && where.contains("com.exshell") { jout << "ex restart  uses the new versions" << nl; offer_command("ex restart"); }
+    if rc == 0 && wanted.len > 0 && where.contains("com.exshell") { jout << "cnf restart  uses the new versions" << nl; offer_command("cnf restart"); }
     g_agreed = agreed_before;
     return rc;
 }
@@ -741,7 +741,7 @@ i64 cmd_library(String[] av, i64 at) {
     if cmd == "install" || cmd == "remove" || cmd == "unstall" || cmd == "uninstall" {
         if av.len <= at + 1 { return usage(); }
         i64 lrc = 0;
-        for k in (at + 1)..av.len {                                  // every name given: ex lib install png sprite tilemap
+        for k in (at + 1)..av.len {                                  // every name given: cnf lib install png sprite tilemap
             String name = av[k];
             i64 one = 0;
             if cmd == "install" { one = cmd_install(name); } else { one = cmd_remove(name); }
@@ -752,24 +752,24 @@ i64 cmd_library(String[] av, i64 at) {
     return usage();
 }
 
-// ex pack list | ex pack install NAME: a pack is a list of tools and packages (pack/NAME.txt of cnf-pkg); every line is installed
+// cnf pack list | cnf pack install NAME: a pack is a list of tools and packages (pack/NAME.txt of cnf-pkg); every line is installed
 i64 cmd_pack(String[] a) {
     String me = self_path();
-    if me.len == 0 { err("ex: cannot find where this program is\n"); return 1; }
+    if me.len == 0 { err("cnf: cannot find where this program is\n"); return 1; }
     String tmp = me + ".pack";
     if a.len < 3 || a[2] == "list" {
-        if !download(tools_raw() + "/pack/index.txt", tmp, true) { err("ex: cannot fetch the list of packs\n"); return 1; }
+        if !download(tools_raw() + "/pack/index.txt", tmp, true) { err("cnf: cannot fetch the list of packs\n"); return 1; }
         switch Fs::read_text(tmp) {
             Result::Ok(t): { String[] ls = t.split("\n"); for i in 0..ls.len { String[] f = ls[i].split("|"); if f.len >= 2 { jout << f[0] << "  " << f[1] << "\n"; } } }
             Result::Err(e): { }
         }
         Fs::remove(tmp);
-        jout << "(ex pack install NAME)\n";
+        jout << "(cnf pack install NAME)\n";
         return 0;
     }
-    if a[2] != "install" || a.len < 4 { err("usage: ex pack list | ex pack install NAME\n"); return 1; }
+    if a[2] != "install" || a.len < 4 { err("usage: cnf pack list | cnf pack install NAME\n"); return 1; }
     String name = a[3] + "";
-    if !download(tools_raw() + "/pack/" + name + ".txt", tmp, true) { err("ex: there is no pack named " + name + " (ex pack list)\n"); return 1; }
+    if !download(tools_raw() + "/pack/" + name + ".txt", tmp, true) { err("cnf: there is no pack named " + name + " (cnf pack list)\n"); return 1; }
     String[] w = arr(16);
     w.push("jc");
     w.push("install");
@@ -781,6 +781,6 @@ i64 cmd_pack(String[] a) {
         Result::Err(e): { }
     }
     Fs::remove(tmp);
-    if w.len < 3 { err("ex: the pack " + name + " is empty\n"); return 1; }
+    if w.len < 3 { err("cnf: the pack " + name + " is empty\n"); return 1; }
     return cmd_tool(w, 1);
 }

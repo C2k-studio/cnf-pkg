@@ -19,6 +19,6 @@
 }
 ```
 
-* `ex install NAME`: pick the entries of NAME for this `arch`, install `depends` first, show `size`/`unpacked`, download, compare sha256 (a mismatch deletes the file and stops), unpack into `~/.jaric/pkg/NAME/VERSION`, link every `bin` entry into the Jaric `bin` folder.
+* `cnf install NAME`: pick the entries of NAME for this `arch`, install `depends` first, show `size`/`unpacked`, download, compare sha256 (a mismatch deletes the file and stops), unpack into `~/.jaric/pkg/NAME/VERSION`, link every `bin` entry into the Jaric `bin` folder.
 * `jc remove NAME` removes the links and the folder. `jc list` shows what is installed.
 * The archive has a top folder `usr/` laid out like the Jaric prefix (`bin lib etc share`).

@@ -18,11 +18,11 @@ view a.jpg b.txt         several files, one after the other
 | `view -t FILE` | as a text, whatever it is |
 | `view -k FILE` | only say what kind it is: `picture`, `pdf`, `video`, `audio`, `text`, `binary`, `folder` |
 
-Without a terminal (the output goes to a pipe or a file) a text or the bytes are printed and nothing is opened; a picture, a video or a song says that it needs a terminal. The tools are looked up in the PATH; one that is missing is named: `ex install image less jvp4 mujic`.
+Without a terminal (the output goes to a pipe or a file) a text or the bytes are printed and nothing is opened; a picture, a video or a song says that it needs a terminal. The tools are looked up in the PATH; one that is missing is named: `cnf install image less jvp4 mujic`.
 
 ## Install
 ```
-ex install view
+cnf install view
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s view     # with curl 
 ```
 Both check the SHA-256 of the file before anything is installed. Update later with the same command.

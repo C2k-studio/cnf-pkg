@@ -9,19 +9,19 @@
 
 ## 2. คำสั่งแรก
 ```
-ex doctor              # อะไรพร้อมแล้ว อะไรต้องทำ
-ex install jexcmp      # ภาษา: คอมไพเลอร์, jex และไลบรารี
-ex tools               # มีอะไรอีก
-ex install ชื่อ          # เครื่องมือหรือโปรแกรม (git, python, nodejs, bash ...)
+cnf doctor              # อะไรพร้อมแล้ว อะไรต้องทำ
+cnf install jexcmp      # ภาษา: คอมไพเลอร์, jex และไลบรารี
+cnf tools               # มีอะไรอีก
+cnf install ชื่อ          # เครื่องมือหรือโปรแกรม (git, python, nodejs, bash ...)
 jex install ชื่อ         # ไลบรารีของภาษา (jex list ดูรายชื่อ)
 ```
 ## 3. อัปเดตให้ใหม่เสมอ
 ```
-ex update -n           # ดูอย่างเดียว
-ex update              # เครื่องมือ โปรแกรม และแอป
-ex app update          # เฉพาะแอป
+cnf update -n           # ดูอย่างเดียว
+cnf update              # เครื่องมือ โปรแกรม และแอป
+cnf app update          # เฉพาะแอป
 ```
-`ex unstall ชื่อ` ถอนออก คำสั่ง `install`, `update`, `unstall` จะถาม y/n ก่อน (`-y` ไม่ถาม)
+`cnf unstall ชื่อ` ถอนออก คำสั่ง `install`, `update`, `unstall` จะถาม y/n ก่อน (`-y` ไม่ถาม)
 
 ## ถ้าไม่ใช้แอป (Termux หรือเครื่อง Linux ARM64)
 ```

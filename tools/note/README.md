@@ -13,7 +13,7 @@ Each note is a plain text file in `~/notes` (`NOTE_DIR` names another folder).
 
 ## Install
 ```
-ex install note
+cnf install note
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s note     # with curl 
 ```
 Both check the SHA-256 of the file before anything is installed. Update later with the same command.

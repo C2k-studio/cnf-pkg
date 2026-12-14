@@ -30,10 +30,10 @@ Packed repositories (after `git gc` or a `git clone`) are read: the idx and pack
 
 ## Install
 ```
-ex install jgit
+cnf install jgit
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s jgit     # with curl
 ```
-In jsh: `ex install jgit`.
+In jsh: `cnf install jgit`.
 
 ## A short lesson
 1. `mkdir notes && cd notes`, then `jgit init`. Tell it who you are (`export JGIT_NAME=... JGIT_EMAIL=...`).

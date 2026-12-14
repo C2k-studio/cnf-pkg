@@ -19,7 +19,7 @@ This first version uses a bot token only. It does not automate a personal Discor
 ## Install
 
 ```
-ex install discli
+cnf install discli
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s discli
 ```
 

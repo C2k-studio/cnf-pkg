@@ -8,7 +8,7 @@ Numbers are doubles (about 15 digits), not the endless digits of the real bc. Li
 
 ## Install
 ```
-ex install bc
+cnf install bc
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s bc     # with curl
 ```
 

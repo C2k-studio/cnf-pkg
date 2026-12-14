@@ -21,7 +21,7 @@ License: MPL-2.0. Build: `JCMP=path sh build.sh`. Test: `sh test.sh`.
 | `jex installed` | only the installed ones | `jex installed` |
 | `jex remove NAME` | delete a library | `jex remove png` |
 | `jex lib update` | fetch the newer versions of the installed ones | `jex lib update` |
-| `jex update` | update the compiler (runs `ex update jexcmp`) | `jex update` |
+| `jex update` | update the compiler (runs `cnf update jexcmp`) | `jex update` |
 | `jex doctor` | is the compiler here, where the libraries are | `jex doctor` |
 | `jex help`, `jex --version` | the list of commands, the version | |
 
@@ -30,13 +30,13 @@ After `jex install png`, write `#import <png>` in a program. What each library d
 
 ## A short lesson
 ```
-ex install jexcmp     # the compiler and jex
+cnf install jexcmp     # the compiler and jex
 jex list
 jex install png
 ```
 
 ## Install
 ```
-ex install jex
+cnf install jex
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s jex
 ```

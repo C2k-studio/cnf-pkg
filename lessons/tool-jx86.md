@@ -23,7 +23,7 @@ void _start(void) {
     __asm__ volatile("syscall" : : "a"(60), "D"(7) : "rcx", "r11");
 }
 ```
-Build for x86-64 (needs the `clang` package: `ex install clang`):
+Build for x86-64 (needs the `clang` package: `cnf install clang`):
 `clang --target=x86_64-linux-gnu -static -nostdlib -O1 hello.c -o hello`
 Then: `jx86 info hello`, `jx86 run hello` (prints the text; the exit code is 7), `jx86 trace hello 4` (the first instructions), `jx86 stats hello` (10 instructions in all).
 

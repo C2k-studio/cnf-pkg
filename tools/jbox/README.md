@@ -15,10 +15,10 @@ sh test.sh
 
 ## Install
 ```
-ex install jbox
+cnf install jbox
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s jbox     # with curl 
 ```
-In jsh: `ex install jbox`. Both check the SHA-256 of the file before anything is installed. Update later with the same command.
+In jsh: `cnf install jbox`. Both check the SHA-256 of the file before anything is installed. Update later with the same command.
 
 ## A short lesson
 1. `jbox help` lists the commands. Use one: `jbox dir -l`, or make links so the plain names work: `jbox --install DIR` (jsh does this for you).

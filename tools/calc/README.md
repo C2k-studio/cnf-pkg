@@ -48,7 +48,7 @@ Constants: `pi e tau phi`, `c0` (speed of light), `g0`, `G`, `h`, `hbar`, `qe`, 
 
 ## Install
 ```
-ex install calc
+cnf install calc
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s calc     # with curl
 ```
 

@@ -1,8 +1,9 @@
 # The tools of cnf-pkg: NAME|what it is
-ex|The commands of the system: ex install, update, search, run, the settings of the app|basics
+cnf|The package tool and the commands of the system: cnf install, upgrade, checkup, search, history, verify, run, the settings of the app (was ex)|basics
+ex|Old name of cnf: the same program, kept for three releases (it puts a copy named cnf beside it)|basics
 jurl|Get things from the web: jurl LINK saves the file; commands written for curl work (-fsSL, -LO, -I, -d), https|net
 makej|A build tool for Jex projects: the build file is a plain file (nano makej) or a Jex program|code
-jx86|Moved to simu86 (ex install simu86): run an x86-64 or arm64 program on a simulated CPU|learn
+jx86|Moved to simu86 (cnf install simu86): run an x86-64 or arm64 program on a simulated CPU|learn
 jsh|(now cmsh; kept for three releases) A small shell for Jex machines: line editing, ghost text, pipes, variables, aliases, scripts|basics
 cmsh|The shell of Chemora OS (a skeleton made from jsh): #!cmsh and .cm scripts, the drive h:, the cover CMF|basics
 fd|Find files and folders by name: fd report, fd -e pdf, fd -t d config|basics

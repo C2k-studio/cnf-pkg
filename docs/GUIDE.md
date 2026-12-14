@@ -58,7 +58,7 @@ greet world
 read ANSWER                # reads a line from the keyboard
 ```
 `test` / `[ ]`: `-f -d -e -z -n`, `= !=`, `-eq -ne -lt -gt -le -ge`, `!`. Other built-ins: `cd pwd echo history export unset env type which source exit help install`.
-Type `ex` alone for the first help (as `pkg`): the few basic words and how to change a setting; `ex help` is the whole list. `ex tools` lists the tools; `ex install jexcmp fcode` fetches them. In exshell the app is set with `ex setting` (the screen), `ex setting list` (every key), `ex setting KEY` (see one), `ex setting KEY VALUE` (change one); `ex theme NAME` and `ex font NAME` are short ways.
+Type `ex` alone for the first help (as `pkg`): the few basic words and how to change a setting; `ex help` is the whole list. `cnf tools` lists the tools; `cnf install jexcmp fcode` fetches them. In exshell the app is set with `cnf setting` (the screen), `cnf setting list` (every key), `cnf setting KEY` (see one), `cnf setting KEY VALUE` (change one); `ex theme NAME` and `ex font NAME` are short ways.
 
 ### Prompt colours
 In `~/.jshrc`:  `export JSH_COLOR_MARK=sky`  (and `JSH_COLOR_NAME`, `JSH_COLOR_PATH`, `JSH_COLOR_ERROR`). A value: white grey black red green blue sky cyan yellow orange magenta, `#ff8800` or `255,136,0`. The mark is white, red after a failed command.
@@ -103,8 +103,8 @@ All keys, settings and extensions: [fcode](../tools/fcode/README.md).
 jurl https://example.com/f.tar.gz        # saved as f.tar.gz  (a progress bar shows)
 jurl URL -o name.ext                      # another name   (-o - : to the screen)
 jurl -sh URL arg1                         # download a script and run it
-ex tools                            # the tools of cnf-pkg
-ex install fcode jsh jbox                  # install tools (checked with SHA-256)
+cnf tools                            # the tools of cnf-pkg
+cnf install fcode jsh jbox                  # install tools (checked with SHA-256)
 jex list                                 # libraries of the Jex language
 jex install NAME / remove NAME
 jurl --update                             # replace jurl by the latest release
@@ -135,10 +135,10 @@ void main() {
     cout << "hello\n";
 }
 ```
-`ex install jexcmp` brings the compiler and its library. The tutorial and the reference are in the repository of the language.
+`cnf install jexcmp` brings the compiler and its library. The tutorial and the reference are in the repository of the language.
 
 ## 6b. zipj, unj, tarj, gzj: archives
-Install: `ex install zipj`, `ex install tarj` (each also makes its second name: `unj`, `gzj`).
+Install: `cnf install zipj`, `cnf install tarj` (each also makes its second name: `unj`, `gzj`).
 ```
 unj test.zip                open here, no folder          unj test.zip -f   into a folder named test
 unj test.zip -o dest        into dest                     unj test.zip -l   only list
@@ -167,7 +167,7 @@ makej pack           make _out/game.jc, the package of the game (a zip: manifest
 The library `<gamej>`: `Game g = Game::open("title"); while g.running() { g.begin(); ...draw...; g.end(); } g.close();` Draw: clear pixel rect frame_rect line circle text art. Input: `g.held(Key::left())`, `g.hit(' ')`. Time: `g.dt`. Collision: `Game::overlap(...)`. Sound (Jaric app): `g.sound("a.mp3")`. Esc ends the game.
 
 ## 6c. mujic: music
-Install: `ex install mujic`. Songs are in `~/music`.
+Install: `cnf install mujic`. Songs are in `~/music`.
 ```
 mujic                       the player: up/down, Enter play, Space pause, n/p, left/right jump, l lyrics, g fetch, q quit
 mujic catalog               free songs;   mujic get sneaky-snitch   fetch one
@@ -179,15 +179,15 @@ mujic lyrics "My Song" -q "artist title"          lyrics with times, kept next t
 `jpty [-w COLS] [-h ROWS] PROGRAM args` runs a program on a pseudo terminal (so a shell or an editor sees a real terminal). It is what the Jaric app uses to start `jsh`.
 
 ## 7b. Small tools: watch, less, at, view, mixsf, denoise
-`ex install watch`, then `watch COMMAND` runs a command every 2 seconds on a screen of its own (`q` leaves, Space runs it now): `watch df -h`, `watch -n 0.5 date`, `watch 'ls | wc -l'`, `watch -c 3 COMMAND` (3 times, then stop), `watch -e COMMAND` (stop when the answer stays the same). `-n` is the time between runs here, not a dry run.
+`cnf install watch`, then `watch COMMAND` runs a command every 2 seconds on a screen of its own (`q` leaves, Space runs it now): `watch df -h`, `watch -n 0.5 date`, `watch 'ls | wc -l'`, `watch -c 3 COMMAND` (3 times, then stop), `watch -e COMMAND` (stop when the answer stays the same). `-n` is the time between runs here, not a dry run.
 
-`ex install less`, then `less FILE` or `COMMAND | less` reads a long text page by page: Space next page, `b` back, `j` / `k` a line, `g` / `G` top / end, `/text` search (`n` the next), `#` line numbers, `q` leave. `ls -l | less`.
+`cnf install less`, then `less FILE` or `COMMAND | less` reads a long text page by page: Space next page, `b` back, `j` / `k` a line, `g` / `G` top / end, `/text` search (`n` the next), `#` line numbers, `q` leave. `ls -l | less`.
 
-`ex install at`, then `at +10m COMMAND` or `at 18:30 COMMAND` runs a command later in the background: `at -l` the jobs, `at -c 1` the output, `at -d 1` cancel, `at --clear`. The clock is UTC plus `~/.config/exshell/utc_offset` (minutes; Thailand 420).
+`cnf install at`, then `at +10m COMMAND` or `at 18:30 COMMAND` runs a command later in the background: `at -l` the jobs, `at -c 1` the output, `at -d 1` cancel, `at --clear`. The clock is UTC plus `~/.config/exshell/utc_offset` (minutes; Thailand 420).
 
-`ex install view`, then `view FILE` opens a file with the tool for its kind: a picture or a PDF in `image`, a video in `jvp4`, a song in `mujic`, a text in `less`; `view -x FILE` shows the bytes, `view FOLDER` the names, `view -k FILE` only the kind.
+`cnf install view`, then `view FILE` opens a file with the tool for its kind: a picture or a PDF in `image`, a video in `jvp4`, a song in `mujic`, a text in `less`; `view -x FILE` shows the bytes, `view FOLDER` the names, `view -k FILE` only the kind.
 
-For a recorded voice (WAV files): `ex install denoise mixsf`. `denoise take.wav -o clean.wav` cuts the rumble of wind (`--wind 150`), the mains hum (`--hum 50`) and steady hiss (`--reduce 12`). `mixsf -o show.wav clean.wav song.wav -v 1,0.3 --duck --fade-out 3` mixes the voice over a song that gets quieter while you speak. `mixsf --info FILE` tells the rate and the length.
+For a recorded voice (WAV files): `cnf install denoise mixsf`. `denoise take.wav -o clean.wav` cuts the rumble of wind (`--wind 150`), the mains hum (`--hum 50`) and steady hiss (`--reduce 12`). `mixsf -o show.wav clean.wav song.wav -v 1,0.3 --duck --fade-out 3` mixes the voice over a song that gets quieter while you speak. `mixsf --info FILE` tells the rate and the length.
 
 ## 8. The app exshell
 The screen, the keys bar, settings and keeping programs running: the [guide of exshell](https://github.com/C2k-studio/exshell/blob/exshell/docs/GUIDE.md).

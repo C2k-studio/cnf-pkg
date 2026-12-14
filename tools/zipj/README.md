@@ -1,6 +1,6 @@
 # zipj and unj: zip files
 
-`zipj` makes a .zip, `unj` opens one (and a .gz). Written in Jex (the library is `zipcore.j`: CRC-32, DEFLATE, ZIP, and the old ZIP password). One program with two names: `ex install zipj` installs it and a link `unj`.
+`zipj` makes a .zip, `unj` opens one (and a .gz). Written in Jex (the library is `zipcore.j`: CRC-32, DEFLATE, ZIP, and the old ZIP password). One program with two names: `cnf install zipj` installs it and a link `unj`.
 
 ```
 unj test.zip                 open here, without a folder
@@ -29,10 +29,10 @@ sh test.sh       # needs python3 and gzip
 
 ## Install
 ```
-ex install zipj
+cnf install zipj
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s zipj     # with curl 
 ```
-In jsh: `ex install zipj`. Both check the SHA-256 of the file before anything is installed. Update later with the same command.
+In jsh: `cnf install zipj`. Both check the SHA-256 of the file before anything is installed. Update later with the same command.
 
 ## A short lesson
 1. Pack: `zipj out.zip file1 folder` (folders go in with everything inside).

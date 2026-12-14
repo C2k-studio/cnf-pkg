@@ -13,7 +13,7 @@ The answer shows the server, the status (NXDOMAIN when the name does not exist) 
 
 ## Install
 ```
-ex install dig
+cnf install dig
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s dig     # with curl
 ```
 

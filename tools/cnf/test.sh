@@ -1,0 +1,49 @@
+#!/bin/sh
+# test.sh [JCMP]: builds cnf and checks the help pages and the message of a wrong word (docs/CLI-STANDARD.md in the compiler repository)
+set -eu
+cd "$(dirname "$0")"
+JCMP=${1:-jexcmp}
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+"$JCMP" cnf.jex -o "$T/cnf" > "$T/build.txt" 2>&1 || { cat "$T/build.txt"; echo "cnf test: it does not build"; exit 1; }
+E="$T/cnf"
+"$E" --version | grep -q "^cnf " || { echo "cnf test: --version"; exit 1; }
+for c in diroot cpk clean autoremove verify repo checkup history install update unstall search list tools pack doctor setting theme font app restart run info perm; do
+    "$E" help $c > "$T/h1.txt" 2>&1 || { echo "cnf test: help $c does not exit 0"; exit 1; }
+    "$E" $c --help > "$T/h2.txt" 2>&1 || { echo "cnf test: $c --help does not exit 0"; exit 1; }
+    cmp -s "$T/h1.txt" "$T/h2.txt" || { echo "cnf test: help $c differs from $c --help"; exit 1; }
+    grep -q "^USAGE" "$T/h1.txt" || { echo "cnf test: the page of $c has no USAGE"; exit 1; }
+done
+rc=0; got=$("$E" instal 2>&1) || rc=$?
+[ "$rc" = 2 ] || { echo "cnf test: a wrong command must exit 2 (got $rc)"; exit 1; }
+case "$got" in *'unknown command "instal"'*'^^^^^^'*'did you mean:  cnf install'*'commands: '*) ;; *) echo "cnf test: the message of a wrong command: $got"; exit 1 ;; esac
+rc=0; "$E" help nosuch >/dev/null 2>&1 || rc=$?
+[ "$rc" = 2 ] || { echo "cnf test: help of a page that does not exist must exit 2"; exit 1; }
+# history: a hand-made log next to a copy of ex; undo of an install removes the tool, and the log shrinks
+H="$T/hist"; mkdir -p "$H"; cp "$E" "$H/cnf"; printf '#!/bin/sh\n' > "$H/fake"; chmod +x "$H/fake"
+echo "1 install fake 1.0 " > "$H/.cnf-history"
+got=$("$H/cnf" history 2>&1); case "$got" in *"install fake 1.0"*) ;; *) echo "cnf test: history does not list the line: $got"; exit 1 ;; esac
+got=$("$H/cnf" history undo 2>&1); [ ! -e "$H/fake" ] || { echo "cnf test: history undo did not remove the tool: $got"; exit 1; }
+echo "2 upgrade fake 2.0 1.0" > "$H/.cnf-history"
+rc=0; "$H/cnf" history undo >/dev/null 2>&1 || rc=$?
+[ "$rc" = 1 ] || { echo "cnf test: history undo of an upgrade must say it cannot (exit 1, got $rc)"; exit 1; }
+# clean all and autoremove: leftovers and markers of tools that are gone
+touch "$H/.fake.new" "$H/.gone.version"
+"$H/cnf" clean all -y >/dev/null 2>&1; [ ! -e "$H/.fake.new" ] || { echo "cnf test: clean all left a leftover"; exit 1; }
+"$H/cnf" autoremove -y >/dev/null 2>&1; [ ! -e "$H/.gone.version" ] || { echo "cnf test: autoremove left a marker"; exit 1; }
+"$H/cnf" repo | grep -q "releases:" || { echo "cnf test: repo does not show the releases"; exit 1; }
+# .cpk: pack, verify, extract (same bytes, a program stays a program), a damaged file is refused, a path with .. is refused
+P="$T/pk"; mkdir -p "$P/in/bin" "$P/in/share"; printf 'hello\n' > "$P/in/bin/top"; printf 'man\n' > "$P/in/share/top.1"; printf 'name top\nversion 0.3.0\n' > "$P/m.txt"
+"$E" cpk pack "$P/in" "$P/m.txt" "$P/top.cpk" >/dev/null || { echo "cnf test: cpk pack failed"; exit 1; }
+"$E" cpk verify "$P/top.cpk" >/dev/null || { echo "cnf test: cpk verify of a good file failed"; exit 1; }
+"$E" cpk extract "$P/top.cpk" "$P/out" >/dev/null || { echo "cnf test: cpk extract failed"; exit 1; }
+cmp -s "$P/in/bin/top" "$P/out/bin/top" && [ -x "$P/out/bin/top" ] || { echo "cnf test: cpk extract: the bytes or the x bit differ"; exit 1; }
+printf 'X' | dd of="$P/top.cpk" bs=1 seek=40 conv=notrunc 2>/dev/null
+rc=0; "$E" cpk verify "$P/top.cpk" >/dev/null 2>&1 || rc=$?
+[ "$rc" = 1 ] || { echo "cnf test: a damaged .cpk must be refused (exit 1, got $rc)"; exit 1; }
+"$E" diroot | grep -q "^r:/" || { echo "cnf test: diroot does not show the root"; exit 1; }
+# the old name: started as ex it works the same, says the new name, and puts a copy named cnf beside it
+O="$T/old"; mkdir -p "$O"; cp "$E" "$O/ex"
+"$O/ex" --version | grep -q "^ex " || { echo "cnf test: ex --version"; exit 1; }
+got=$("$O/ex" repo 2>&1); case "$got" in *"now called cnf"*"releases:"*) ;; *) echo "cnf test: the old name gives no notice / does not work: $got"; exit 1 ;; esac
+[ -x "$O/cnf" ] || { echo "cnf test: ex did not put a copy named cnf beside it"; exit 1; }
+echo "cnf tests: ok"

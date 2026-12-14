@@ -13,7 +13,7 @@ No resume (`-c`) and no recursive download. For everything jurl can do: `jurl --
 
 ## Install
 ```
-ex install wget
+cnf install wget
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s wget     # with curl
 ```
 

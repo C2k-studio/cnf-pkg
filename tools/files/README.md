@@ -27,7 +27,7 @@ sh test.sh
 
 ## Install
 ```
-ex install files
+cnf install files
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s files     # with curl
 ```
 

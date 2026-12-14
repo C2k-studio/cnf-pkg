@@ -15,7 +15,7 @@ String[] dir_names(String dir) {
     return none;
 }
 
-// ex clean all: the leftovers (downloads that stopped, the cached lists, the sums); asks first, -y does not
+// cnf clean all: the leftovers (downloads that stopped, the cached lists, the sums); asks first, -y does not
 i64 cmd_clean(String[] a, String dir) {
     String[] names = dir_names(dir);
     String[] gone = arr(8);
@@ -33,7 +33,7 @@ i64 cmd_clean(String[] a, String dir) {
     return 0;
 }
 
-// ex autoremove: a marker .NAME.version of a tool that is not there any more (the tool was deleted by hand); asks first
+// cnf autoremove: a marker .NAME.version of a tool that is not there any more (the tool was deleted by hand); asks first
 i64 cmd_autoremove(String dir) {
     String[] names = dir_names(dir);
     String[] gone = arr(4);
@@ -53,7 +53,7 @@ i64 cmd_autoremove(String dir) {
     return 0;
 }
 
-// ex verify [NAME]: the SHA-256 of every installed tool against the SHA256SUMS of its release
+// cnf verify [NAME]: the SHA-256 of every installed tool against the SHA256SUMS of its release
 i64 cmd_verify(String[] a, String dir) {
     String[] names = dir_names(dir);
     i64 bad = 0;
@@ -82,12 +82,12 @@ i64 cmd_verify(String[] a, String dir) {
         else if want == have { jout << tool << " " << ver << ": ok" << nl; }
         else { jout << tool << " " << ver << ": DIFFERENT (changed or from another build)" << nl; bad += 1; }
     }
-    if seen == 0 && a.len > 2 { err("ex: " + a[2] + " is not installed\n"); return 1; }
+    if seen == 0 && a.len > 2 { err("cnf: " + a[2] + " is not installed\n"); return 1; }
     if bad > 0 { return 1; }
     return 0;
 }
 
-// ex repo: where ex gets its files from (the two sources and the variables that change them)
+// cnf repo: where ex gets its files from (the two sources and the variables that change them)
 i64 cmd_repo() {
     jout << "list and files:  " << tools_raw() << nl;
     jout << "releases:        " << tools_dl() << nl;
@@ -97,7 +97,7 @@ i64 cmd_repo() {
     return 0;
 }
 
-// ex diroot: everything in the root / : what it is, how many things are inside, and the drive that points into it
+// cnf diroot: everything in the root / : what it is, how many things are inside, and the drive that points into it
 // (h: = the home, 0: = the phone storage, r: = the root itself; the same as the prompt of cmsh)
 i64 cmd_diroot() {
     String home = env_or("HOME", "");

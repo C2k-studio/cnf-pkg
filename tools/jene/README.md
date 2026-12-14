@@ -8,7 +8,7 @@ jene -b         build the project of this folder (bin/)
 jene -rc        run it in the console
 jene -rec       reset the cache
 ```
-The project file `NAME.jene` is short TOML. `jene` calls the compiler `jexcmp`, the compiler comes with `ex install jexcmp`.
+The project file `NAME.jene` is short TOML. `jene` calls the compiler `jexcmp`, the compiler comes with `cnf install jexcmp`.
 License: MPL-2.0. Build: `JCMP=path sh build.sh`. Test: `sh test.sh`.
 
 ## Commands
@@ -33,7 +33,7 @@ The game source is in `src/`; the first game is a square that the arrows move.
 
 ## Install
 ```
-ex install jene
+cnf install jene
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s jene
 ```
 

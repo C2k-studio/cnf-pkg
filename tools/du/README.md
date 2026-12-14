@@ -1,6 +1,6 @@
 # du
 
-How much room folders and files take. Part of cnf-pkg: `ex install du`.
+How much room folders and files take. Part of cnf-pkg: `cnf install du`.
 
     du              a size for every folder below
     du -sh DIR      one total, like 4.2M
@@ -11,7 +11,7 @@ The size is the length of the files (not disk blocks); links are not followed. L
 
 ## Install
 ```
-ex install du
+cnf install du
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s du     # with curl
 ```
 

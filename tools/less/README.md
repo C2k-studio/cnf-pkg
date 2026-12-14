@@ -28,7 +28,7 @@ Without a terminal (the output goes to a file or a pipe) `less` only copies the 
 
 ## Install
 ```
-ex install less
+cnf install less
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s less     # with curl 
 ```
 Both check the SHA-256 of the file before anything is installed. Update later with the same command.

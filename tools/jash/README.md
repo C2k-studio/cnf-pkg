@@ -22,10 +22,10 @@ A program reads its settings with `jash get SECTION.KEY`; a script can too: `col
 
 ## Install
 ```
-ex install jash
+cnf install jash
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s jash     # with curl
 ```
-In jsh: `ex install jash`.
+In jsh: `cnf install jash`.
 
 ## A short lesson
 1. Set something: `jash set jsh.color_mark sky`, then look: `jash list`.

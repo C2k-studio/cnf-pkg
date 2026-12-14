@@ -1,7 +1,7 @@
 # cnf-pkg packages (was cnf-pkg)
 
 Packages for [Jaric](https://github.com/C2k-studio/Jcmp): programs that Jex does not (yet) replace — git, clang, python, ssh, java, rust ...
-`ex install NAME` (or `ex pkg install NAME`) reads `index.json`, installs what the package needs first, downloads each `.tar.gz`, checks its sha256 and unpacks it into the folder that holds `usr/` (the prefix of Jaric: the packages are built for it, so libraries are found without tricks). `ex pkg list | search | update | remove NAME` do the rest; the files of a package are listed in `usr/var/lib/jcpkg/NAME.list`. A name that is a tool of cnf-pkg is installed as the tool.
+`cnf install NAME` (or `cnf pkg install NAME`) reads `index.json`, installs what the package needs first, downloads each `.tar.gz`, checks its sha256 and unpacks it into the folder that holds `usr/` (the prefix of Jaric: the packages are built for it, so libraries are found without tricks). `cnf pkg list | search | update | remove NAME` do the rest; the files of a package are listed in `usr/var/lib/jcpkg/NAME.list`. A name that is a tool of cnf-pkg is installed as the tool.
 
 In the index now: git, python (the real CPython 3.14), dropbear, and what they need. `recipes/pack.py` makes the archives, `recipes/merge.py` puts the fragments into `index.json`.
 
@@ -9,12 +9,12 @@ In the index now: git, python (the real CPython 3.14), dropbear, and what they n
 * Architectures: `aarch64` first, `arm` later.
 * Big packages (clang, java, rust) are downloaded only when asked for; `jc` shows the size first.
 
-## rust (in the index: `ex install rust`)
+## rust (in the index: `cnf install rust`)
 `recipes/rust.sh` packs the official Rust builds for aarch64 musl (rustc 1.100.1, cargo, rustdoc, the standard library) with the musl loader of
 Alpine Linux, under any prefix. Tried on an Android 10 phone: compile and run, `cargo` with crates from crates.io (build scripts and a proc
-macro), `cargo search` without a proxy, `rustc --test`, installed by `ex pkg install` from a local list. Programs it makes are static.
+macro), `cargo search` without a proxy, `rustc --test`, installed by `cnf pkg install` from a local list. Programs it makes are static.
 The files are in the release `pkg-rust` (`rust-1.100.1-aarch64.tar.gz`, 250 MB, 740 MB unpacked); the line for `index.json` is
-`index-rust-1.100.1.json`. Not covered: crates that need a C compiler (`ex install clang` is a way, not tried). Names are looked up with the servers of `usr/lib/rust/etc/resolv.conf`.
+`index-rust-1.100.1.json`. Not covered: crates that need a C compiler (`cnf install clang` is a way, not tried). Names are looked up with the servers of `usr/lib/rust/etc/resolv.conf`.
 
 ## Files
 * `index.json` — the list of packages (format in `SPEC.md`). Written by the build, never by hand.
