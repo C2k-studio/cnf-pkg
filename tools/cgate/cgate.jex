@@ -176,7 +176,7 @@ i64 usage_all() {
     hp("       cgate untar FILE [DIR]            open a .tar or a .tar.gz (.tgz) here or in DIR\n");
     hp("       cgate --install [DIR] | --update  install this program / replace it by the latest release\n");
     hp("       cgate --version\n");
-    hp("cgate only downloads. Tools and libraries are installed by ex:  ex install NAME   jex lib install NAME   ex update\n");
+    hp("cgate only downloads. Tools and libraries are installed by cnf:  cnf install NAME   jex lib install NAME   cnf upgrade\n");
     return 1;
 }
 
@@ -389,7 +389,7 @@ i64 cmd_run_script(String[] av, i64 at, String shell) {
 i64 cmd_install_self(String[] av, i64 at) {
     // in exshell the folder of the commands belongs to the system (a copy into it asks for root): ex is the one that writes there
     if Env::get("EXSHELL").or("") == "1" && av.len <= at {
-        err("cgate: this is exshell: ex installs it ( ex install cgate )\n");
+        err("cgate: this is cmf: cnf installs it ( cnf install cgate )\n");
         String[] ea = arr(0);
         ea.push("install"); ea.push("-y"); ea.push("cgate");
         return run_prog("cnf", ea);
@@ -483,6 +483,12 @@ i64 main() {
     if av.len < 2 { return usage(); }
     String first = av[1];
     if first == "--version" || first == "-V" { String who = Path::name(all[0]); if who != "jurl" { who = "cgate"; } jout << who << " " << cgate_version() << nl; return 0; }
+    if (first == "get" || first == "check") && av.len == 3 && (av[2] == "--help" || av[2] == "-h") {        // gh: COMMAND --help is the page of the command
+        String[] hv = arr(4);
+        hv.push("cgate"); hv.push("help"); hv.push(first + "");
+        av = hv;
+        first = "help";
+    }
     if first == "--help" || first == "help" && av.len == 2 { g_hout = 1; usage(); return 0; }
     if first == "--help-all" || first == "help" && av.len == 3 && av[2] == "all" { g_hout = 1; usage_all(); return 0; }
     if first == "help" && av.len == 3 && av[2] == "get" { g_hout = 1; hp("USAGE   cgate get URL... [-j N] [-P DIR] [-q]\n\nFetches several files at once, N at a time (4 if not said), each in its own process. On a screen: a line for each file (name, bar, percent, size, speed, time left) and one for the whole. Each file has the name in its address; URL1|URL2 is a mirror (the first that works).\nEXAMPLES   cgate get a.zip b.zip c.zip -P files      cgate get -j 8 -q LINK LINK\n"); return 0; }

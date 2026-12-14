@@ -50,6 +50,7 @@ t "get: two files at once, each under its own name" 'rm -rf gm; $J get -q -P gm 
 t "get: one bad address: the others come, the exit code says it" 'rm -rf gm2; ! $J get -q -P gm2 http://127.0.0.1:$PORT/nothing_here.xyz http://127.0.0.1:$PORT/page.txt 2>/dev/null && [ "$(cat gm2/page.txt)" = "hello cgate" ]'
 t "check: the code and the size of each, exit 1 for a bad one" 'o=$($J check http://127.0.0.1:$PORT/page.txt http://127.0.0.1:$PORT/nothing_here.xyz 2>/dev/null); r=$?; [ $r = 1 ] && echo "$o" | grep -q " 200 " && echo "$o" | grep -q "404"'
 t "check: all good gives exit 0" '$J check http://127.0.0.1:$PORT/page.txt http://127.0.0.1:$PORT/twice.j >/dev/null 2>&1'
+t "get: COMMAND --help is its page, not curl" '$J get --help | head -1 | grep -q "^USAGE   cgate get"'
 t "get: help page" '$J help get | grep -q "^USAGE"'
 t "download: -o with several addresses is refused" '! $J -q -o x http://127.0.0.1:$PORT/page.txt http://127.0.0.1:$PORT/twice.j 2>/dev/null'
 t "download: -r tries a mirror list again and ends with an error when nothing works" '! $J -q -r 2 http://127.0.0.1:$PORT/no1.zz 2>/dev/null'
