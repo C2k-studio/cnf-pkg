@@ -64,6 +64,18 @@ void wrong_option(String tool, String word, String words) {
 
 
 
+// the same for a word that stands where a command should be
+void wrong_command(String tool, String word, String words) {
+    jerr << tool << ": unknown command \"" << word << "\"\n\n  " << tool << " " << word << "\n  ";
+    for i = 0 < tool.len; i++ { jerr << " "; }
+    jerr << " ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    String near = nearest_word(word + "", words + "");
+    if near.len > 0 { jerr << "\ndid you mean:  " << tool << " " << near << "\n"; }
+    jerr << "\ncommands: " << words << "\nsee: " << tool << " help\n";
+}
+
 String version() { return "0.4.0"; }
 
 String commands_text() { return "list watch info kill help"; }
@@ -137,6 +149,9 @@ String read_small(String path) {
     for k in 0..n { out.push(b[k]); }
     return out;
 }
+
+// the time for the measure of the cpu, in hundredths of a second (the clock of the program: /proc/uptime may not be readable)
+i64 clock_cs() { return Time::now_ms() / 10; }
 
 // the seconds the phone has run, in hundredths
 i64 uptime_cs() {
@@ -246,7 +261,7 @@ Procs scan() {
         p.user.push(user_of(uid));
         String cl2 = read_small("/proc/" + pid + "/cmdline");
         String ar = "";
-        for k in 0..cl2.len { if cl2[k] == 0 { ar.push(' '); } else { ar.push(cl2[k]); } }
+        for k in 0..cl2.len { if cl2[k] < 32 { ar.push(' '); } else { ar.push(cl2[k]); } }                // a letter below a space (a new line in a long argument) would break the row
         ar = ar.trim();
         if ar.len == 0 { ar = "[" + st.slice(op + 1, cl) + "]"; }
         p.args.push(ar);
@@ -696,10 +711,10 @@ i64 cmd_info(String[] pids) {
 i64 cmd_list(Opt o, bool watch) {
     while true {
         Procs before = scan();
-        i64 t0 = uptime_cs();
+        i64 t0 = clock_cs();
         sleep_ms(300);
         Procs now = scan();
-        i64[] cpu = cpu_of(now, before, uptime_cs() - t0);
+        i64[] cpu = cpu_of(now, before, clock_cs() - t0);
         String[] pre = arr(64);
         i64[] ord = arrange(now, cpu, o, pre);
         if o.json { print_json(now, cpu, o, ord); }
@@ -714,7 +729,7 @@ i64 cmd_list(Opt o, bool watch) {
 // the screen of its own
 i64 cmd_live(Opt o) {
     Procs before = scan();
-    i64 t0 = uptime_cs();
+    i64 t0 = clock_cs();
     sleep_ms(300);
     Term::raw_on();
     jout << "\x1b[?1049h\x1b[?25l";
@@ -726,14 +741,14 @@ i64 cmd_live(Opt o) {
     bool paused = false;
     i64 off = 0;
     Procs now = scan();
-    i64[] cpu = cpu_of(now, before, uptime_cs() - t0);
-    t0 = uptime_cs();
+    i64[] cpu = cpu_of(now, before, clock_cs() - t0);
+    t0 = clock_cs();
     bool fresh = false;
     while true {
         if fresh && !paused {
             before = now;
             now = scan();
-            i64 t1 = uptime_cs();
+            i64 t1 = clock_cs();
             cpu = cpu_of(now, before, t1 - t0);
             t0 = t1;
         }
@@ -866,7 +881,7 @@ i64 main() {
         else if x == "-y" || x == "--yes" { o.yes = true; }
         else if (cmd == "info" || cmd == "kill") && x.len > 0 && x[0] >= '0' && x[0] <= '9' { rest.push(x); }
         else {
-            if cmd.len == 0 && !x.starts_with("-") { wrong_option("top", x + "", commands_text()); return 2; }
+            if cmd.len == 0 && !x.starts_with("-") { wrong_command("top", x + "", commands_text()); return 2; }
             wrong_option("top", x + "", all_flags); return 2;
         }
         i += 1;

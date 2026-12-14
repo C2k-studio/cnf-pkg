@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 (2026-12-14, not released yet)
+**A redesign (docs/design/48-top-commands.md, designed with the owner).**
+* **Added: commands** `top list`, `top watch`, `top info PID`, `top kill PID...`, `top help [COMMAND]`; flags with long words: `-s/--sort` (cpu mem pid time name threads) `-r` `-f/--filter` `-u/--user` `-n/--count` `-i/--interval` `-b/--busy` `-t/--tree` (depth first) `--bfs` `-l/--links` `-w/--wide` `--json` `-q` `-y`; `top --words` (design 46).
+* **Changed: readable names** (the program first, wrappers show what they start, a long name loses its middle), a layout for a narrow screen, a head of two aligned lines.
+* **Fixed: the cpu was 0.0 for every program in the first list** (the span was read from /proc/uptime, which is not readable on this Android: a span of 0); the clock of the program is used now. A new line in a long argument no longer breaks a row.
+* **Changed:** `top -n 1` is `top list`, `top -d N` is `top -i N` (the old forms work and name the new one for three releases). New keys: `T` `B` `l` `b` `w` `i` `n` `h` and space.
+
 ## 0.3.0 (2026-12-13)
 * **Changed:** the list has the columns of the Android `top` (PID USER PR NI VIRT RES SHR S %CPU %MEM TIME+ ARGS) under a summary (Tasks, Mem, Swap, CPU); sizes are short words (632K, 2.9M, 1.6G); the new screen keeps the arrows, sort keys, find and end.
 
