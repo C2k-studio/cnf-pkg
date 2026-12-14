@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.18.1 (2026-12-14, not released yet)
+* **Changed:** `cnf install` says `installed NAME VERSION` and no longer says where (the owner: only that it is installed).
+
 ## 0.18.0 (2026-12-14)
 * **Changed: `ex` is now `cnf`** (the folder is tools/cnf; the messages, the help pages and the documents say cnf; the log of what was done is `.cnf-history` now). The old name `ex` keeps working for three releases: the same program is released as `ex` too; started under that name it says so and puts a copy named `cnf` beside itself (`ex update` brings it, `cnf update` updates both).
 

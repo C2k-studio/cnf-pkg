@@ -133,7 +133,7 @@ i64 cmd_install(String name) {
     }
     String target = dir + "/" + name + ".j";
     switch Fs::rename(tmp, target) {
-        Result::Ok(x): { jout << "installed " << shown_name(name) << " " << e[1] << " in " << target << nl; install_deps(target, dir); return 0; }
+        Result::Ok(x): { jout << "installed " << shown_name(name) << " " << e[1] << nl; install_deps(target, dir); return 0; }
         Result::Err(er): { err("cnf: cannot install: " + er.message + "\n"); return 1; }
     }
     return 1;
@@ -700,7 +700,7 @@ i64 cmd_tool(String[] av, i64 at) {
         if before.len > 0 { how = "upgrade"; }
         history_add(dir, how, name, ver, before);
         Fs::write_text(dir + "/." + name + ".version", ver);
-        jout << "installed " << shown_name(name) << " " << ver << " in " << dir << nl;
+        jout << "installed " << shown_name(name) << " " << ver << nl;
         if name == "jexcmp" {
             jexcmp_done = true;
             drop_old_compiler(dir);

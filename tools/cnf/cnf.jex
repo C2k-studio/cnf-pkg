@@ -18,7 +18,7 @@
 #import "cpk"
 #import "exapi"
 
-String ex_version() { return "0.18.0"; }
+String ex_version() { return "0.18.1"; }
 
 i64 fail(String msg) {
     jerr << "cnf: " << msg << "\n";
@@ -188,7 +188,7 @@ i64 do_install(String path, bool yes) {
     Sys::chmod((dir + "/" + entry).c(), MODE_DIR);
     Fs::write_text(dir + "/manifest.toml", m);
     set_granted(id, asked);
-    jout << "installed " << id << " (" << written << " files) in " << dir << "\n";
+    jout << "installed " << id << " (" << written << " files)\n";
     return 0;
 }
 
