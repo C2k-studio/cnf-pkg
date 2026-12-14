@@ -1,5 +1,8 @@
 # ex changelog
 
+## Unreleased
+* **Added:** `ex cpk pack | list | verify | extract`: the package file `.cpk` of Chemora OS (design 45: one file, a table of files with the SHA-256 of each, a check sum at the end, no script inside; a path with `..` is refused). The format is version 1, not compressed. `ex install` does not read `.cpk` yet.
+
 ## 0.17.0 (2026-12-14)
 * **Added:** `ex history` (what ex did: install, upgrade, unstall of tools, in `.ex-history` next to ex) and `ex history undo` (an install is unstalled, an unstall is installed again; an upgrade is told, not undone yet).
 * **Added:** `ex clean all` (the leftovers: stopped downloads, cached lists; asks first), `ex autoremove` (markers of tools that are gone), `ex verify [NAME]` (SHA-256 of the installed tools against the sums of their release), `ex repo` (where the files come from). Help pages, word list, tests.

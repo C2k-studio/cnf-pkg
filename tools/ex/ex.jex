@@ -15,6 +15,7 @@
 #import "manage"
 #import "history"
 #import "cnfcmd"
+#import "cpk"
 #import "exapi"
 
 String ex_version() { return "0.17.0"; }
@@ -844,7 +845,7 @@ i64 cmd_app(String[] a) {
 
 // ex words: every word that may stand after `ex`, one on a line (the shell asks for them, so that its guesses are never behind)
 // the words of ex, parted by spaces (`ex words` gives them one on a line; a word near a wrong one is guessed from them)
-String ex_words_text() { return "install update upgrade checkup history clean autoremove verify repo unstall uninstall remove list tools search info pkg pack doctor setting settings set app restart run perm help words awake font theme size anim volume keys_bar storage mascot sparkle toast notify copy paste vibrate torch battery open share send pick apk apps launch call tab popup exit api"; }
+String ex_words_text() { return "install update upgrade checkup history clean autoremove verify repo cpk unstall uninstall remove list tools search info pkg pack doctor setting settings set app restart run perm help words awake font theme size anim volume keys_bar storage mascot sparkle toast notify copy paste vibrate torch battery open share send pick apk apps launch call tab popup exit api"; }
 
 i64 cmd_words() {
     String all = ex_words_text();
@@ -860,6 +861,7 @@ bool help_page(String c) {
     if c == "clean" { jout << "USAGE   ex clean all [-y]\n\nRemoves the leftovers of ex: downloads that stopped, the cached lists. It lists them and asks first.\nEXAMPLES   ex clean all\n"; return true; }
     if c == "autoremove" { jout << "USAGE   ex autoremove [-y]\n\nRemoves the version markers of tools that are not there any more. It lists them and asks first.\nEXAMPLES   ex autoremove\n"; return true; }
     if c == "verify" { jout << "USAGE   ex verify [NAME]\n\nChecks the SHA-256 of the installed tools against the sums of their release. Exit 1 when one differs.\nEXAMPLES   ex verify      ex verify jbox\n"; return true; }
+    if c == "cpk" { jout << "USAGE   ex cpk pack DIR MANIFEST OUT.cpk\n        ex cpk list FILE.cpk\n        ex cpk verify FILE.cpk\n        ex cpk extract FILE.cpk DEST\n\nThe package file of Chemora OS (design 45): one file, a table of files with the SHA-256 of each, a check sum at the end, no script inside. A path with .. is refused.\nEXAMPLES   ex cpk pack top/ manifest.txt top.cpk      ex cpk verify top.cpk\n"; return true; }
     if c == "repo" { jout << "USAGE   ex repo\n\nWhere ex gets its lists, files and releases from, and the variables that change the places.\nEXAMPLES   ex repo\n"; return true; }
     if c == "checkup" { jout << "USAGE   ex checkup [NAME]\n\nOnly looks: tells what has a newer version (tools, packages, the app). Changes nothing; ex upgrade takes the new versions.\nEXAMPLES   ex checkup      ex checkup jsh\n"; return true; }
     if c == "update" { jout << "USAGE   ex update [NAME]\n\nUpdates every tool that is installed, or only NAME, to the latest release.\nEXAMPLES   ex update      ex update jsh\n"; return true; }
@@ -961,6 +963,22 @@ i64 main() {
     if a[1] == "pack" { return cmd_pack(a); }
     if a[1] == "pkg" { return cmd_pkg(a); }                    // the packages of cnf-pkg (git, clang, python ...)
     if a[1] == "info" && a.len >= 3 { return do_info(a[2]); }
+    if a[1] == "cpk" {
+        if a.len >= 4 && a[2] == "list" { return cpk_list(a[3]); }
+        if a.len >= 4 && a[2] == "verify" { return cpk_verify(a[3]); }
+        if a.len >= 5 && a[2] == "extract" { return cpk_extract(a[3], a[4]); }
+        if a.len >= 6 && a[2] == "pack" {
+            String mtext = "";
+            bool mok = false;
+            mtext = read_bin(a[4], @mok);
+            if !mok { err("cpk: cannot read the manifest " + a[4] + "\n"); return 1; }
+            if !cpk_pack(a[3], mtext, a[5]) { return 1; }
+            jout << "packed " << a[5] << nl;
+            return 0;
+        }
+        err("USAGE   ex cpk pack DIR MANIFEST OUT.cpk | list FILE | verify FILE | extract FILE DEST\n");
+        return 2;
+    }
     if a[1] == "repo" { return cmd_repo(); }
     if a[1] == "clean" || a[1] == "autoremove" || a[1] == "verify" {
         if a[1] == "clean" && !(a.len > 2 && a[2] == "all") { err("ex: clean all: removes the leftovers (ex clean all)\n"); return 2; }
