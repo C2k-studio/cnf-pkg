@@ -1,15 +1,15 @@
 #import <stdlib>
 #import <files>
 using stdlib;
-// exlink 0.3.0 -- the apps of the phone from the terminal of the Jaric app.   (license: MPL-2.0)
-//   exlink -viw URL             opens a link / file / address in the app that the phone picks (a chooser when many)
-//   exlink -snd TEXT...        shares a text (the chooser of the phone)
-//   exlink -sh FILE          shares a file
-//   exlink -pk [image]        the picker of the phone (prints nothing; the chosen file is in ~/tmp/cam-picked.bin)
-//   exlink -cll NUMBER         opens the dialer with the number
-//   exlink -ap NAME            starts an app by its name or package
-//   exlink -aps               lists the apps that can be started (name, package)
-//   exlink -ntf TITLE [TEXT...]  shows a notification
+// cnflink 0.3.0 -- the apps of the phone from the terminal of the Jaric app.   (license: MPL-2.0)
+//   cnflink -viw URL             opens a link / file / address in the app that the phone picks (a chooser when many)
+//   cnflink -snd TEXT...        shares a text (the chooser of the phone)
+//   cnflink -sh FILE          shares a file
+//   cnflink -pk [image]        the picker of the phone (prints nothing; the chosen file is in ~/tmp/cam-picked.bin)
+//   cnflink -cll NUMBER         opens the dialer with the number
+//   cnflink -ap NAME            starts an app by its name or package
+//   cnflink -aps               lists the apps that can be started (name, package)
+//   cnflink -ntf TITLE [TEXT...]  shows a notification
 // It talks to the app with  ESC ] 7777 ; intent ; ... BEL  and  ESC ] 7777 ; notify ; ... BEL.
 
 
@@ -116,50 +116,50 @@ String nearest_word(String w, String words) {
     return best;
 }
 
-String exlink_commands() { return "view send share install pick call app apps notify help"; }
+String cnflink_commands() { return "view send share install pick call app apps notify help"; }
 
-// the page of one command (exlink help COMMAND, exlink COMMAND --help); the old flags (-viw -snd -sh -ins -pk -cll -ap -aps -ntf) work as before
+// the page of one command (cnflink help COMMAND, cnflink COMMAND --help); the old flags (-viw -snd -sh -ins -pk -cll -ap -aps -ntf) work as before
 bool help_page(String c) {
     if c == "" {
-        jout << "exlink: ask the app (exshell) to do something on the phone\n\nUSAGE   exlink COMMAND [ARGS]\n\nCOMMANDS\n  view URL|FILE     open it       send TEXT      share the text\n  share FILE        share a file  install FILE.apk  install an app\n  pick [image|file] choose a file call NUMBER     start a call\n  app NAME          open an app   apps           list the apps\n  notify TITLE [TEXT]  a notification\n\nThe short flags still work: -viw -snd -sh -ins -pk -cll -ap -aps -ntf.\nLearn more:  exlink help COMMAND\n";
+        jout << "cnflink: ask the app (exshell) to do something on the phone\n\nUSAGE   cnflink COMMAND [ARGS]\n\nCOMMANDS\n  view URL|FILE     open it       send TEXT      share the text\n  share FILE        share a file  install FILE.apk  install an app\n  pick [image|file] choose a file call NUMBER     start a call\n  app NAME          open an app   apps           list the apps\n  notify TITLE [TEXT]  a notification\n\nThe short flags still work: -viw -snd -sh -ins -pk -cll -ap -aps -ntf.\nLearn more:  cnflink help COMMAND\n";
         return true;
     }
-    if c == "view" { jout << "USAGE   exlink view URL|FILE   (-viw)\n\nOpens an address or a file in the app that shows it.\nEXAMPLES   exlink view https://example.org      exlink view photo.jpg\n"; return true; }
-    if c == "send" { jout << "USAGE   exlink send TEXT   (-snd)\n\nSends the text to the share menu.\nEXAMPLES   exlink send hello\n"; return true; }
-    if c == "share" { jout << "USAGE   exlink share FILE   (-sh)\n\nShares a file with another app.\nEXAMPLES   exlink share notes.txt\n"; return true; }
-    if c == "install" { jout << "USAGE   exlink install FILE.apk   (-ins)\n\nStarts the installation of an app file.\nEXAMPLES   exlink install app.apk\n"; return true; }
-    if c == "pick" { jout << "USAGE   exlink pick [image|file]   (-pk)\n\nLets you choose a file and prints its path.\nEXAMPLES   exlink pick      exlink pick file\n"; return true; }
-    if c == "call" { jout << "USAGE   exlink call NUMBER   (-cll)\n\nStarts a phone call.\nEXAMPLES   exlink call 191\n"; return true; }
-    if c == "app" { jout << "USAGE   exlink app NAME   (-ap)\n\nOpens an app by its name.\nEXAMPLES   exlink app camera\n"; return true; }
-    if c == "apps" { jout << "USAGE   exlink apps   (-aps)\n\nLists the apps that are installed.\nEXAMPLES   exlink apps\n"; return true; }
-    if c == "notify" { jout << "USAGE   exlink notify TITLE [TEXT]   (-ntf)\n\nShows a notification.\nEXAMPLES   exlink notify Done \"the build is ready\"\n"; return true; }
+    if c == "view" { jout << "USAGE   cnflink view URL|FILE   (-viw)\n\nOpens an address or a file in the app that shows it.\nEXAMPLES   cnflink view https://example.org      cnflink view photo.jpg\n"; return true; }
+    if c == "send" { jout << "USAGE   cnflink send TEXT   (-snd)\n\nSends the text to the share menu.\nEXAMPLES   cnflink send hello\n"; return true; }
+    if c == "share" { jout << "USAGE   cnflink share FILE   (-sh)\n\nShares a file with another app.\nEXAMPLES   cnflink share notes.txt\n"; return true; }
+    if c == "install" { jout << "USAGE   cnflink install FILE.apk   (-ins)\n\nStarts the installation of an app file.\nEXAMPLES   cnflink install app.apk\n"; return true; }
+    if c == "pick" { jout << "USAGE   cnflink pick [image|file]   (-pk)\n\nLets you choose a file and prints its path.\nEXAMPLES   cnflink pick      cnflink pick file\n"; return true; }
+    if c == "call" { jout << "USAGE   cnflink call NUMBER   (-cll)\n\nStarts a phone call.\nEXAMPLES   cnflink call 191\n"; return true; }
+    if c == "app" { jout << "USAGE   cnflink app NAME   (-ap)\n\nOpens an app by its name.\nEXAMPLES   cnflink app camera\n"; return true; }
+    if c == "apps" { jout << "USAGE   cnflink apps   (-aps)\n\nLists the apps that are installed.\nEXAMPLES   cnflink apps\n"; return true; }
+    if c == "notify" { jout << "USAGE   cnflink notify TITLE [TEXT]   (-ntf)\n\nShows a notification.\nEXAMPLES   cnflink notify Done \"the build is ready\"\n"; return true; }
     return false;
 }
 
 i64 usage() {
-    jerr << "usage: exlink COMMAND [ARGS]   (exlink help; the commands: " << exlink_commands() << ")\n";
+    jerr << "usage: cnflink COMMAND [ARGS]   (cnflink help; the commands: " << cnflink_commands() << ")\n";
     return 2;
 }
 
 i64 wrong_word(String word) {
-    jerr << "exlink: unknown command \"" << word << "\"\n\n  exlink " << word << "\n         ";
+    jerr << "cnflink: unknown command \"" << word << "\"\n\n  cnflink " << word << "\n         ";
     for i = 0 < word.len; i++ { jerr << "^"; }
     jerr << "\n";
-    String near = nearest_word(word + "", exlink_commands() + "");
-    if near.len > 0 { jerr << "\ndid you mean:  exlink " << near << "\n"; }
-    jerr << "\ncommands: " << exlink_commands() << "\nsee: exlink help\n";
+    String near = nearest_word(word + "", cnflink_commands() + "");
+    if near.len > 0 { jerr << "\ndid you mean:  cnflink " << near << "\n"; }
+    jerr << "\ncommands: " << cnflink_commands() << "\nsee: cnflink help\n";
     return 2;
 }
 
 i64 main() {
     String[] a = Env::args();
-    if a.len > 1 && (a[1] == "--version") { jout << "exlink 0.3.1\n"; return 0; }
-    if a.len < 2 { jerr << "exlink: needs a command\n\n"; help_page(""); return 2; }
+    if a.len > 1 && (a[1] == "--version") { jout << "cnflink 0.4.0\n"; return 0; }
+    if a.len < 2 { jerr << "cnflink: needs a command\n\n"; help_page(""); return 2; }
     if a[1] == "--help" || a[1] == "-h" { help_page(""); return 0; }
     if a[1] == "help" {
         if a.len == 2 { help_page(""); return 0; }
         if help_page(a[2] + "") { return 0; }
-        jerr << "exlink: no help page \"" << a[2] << "\"\npages: " << exlink_commands() << "\nsee: exlink help\n";
+        jerr << "cnflink: no help page \"" << a[2] << "\"\npages: " << cnflink_commands() << "\nsee: cnflink help\n";
         return 2;
     }
     if a.len >= 3 && (a[2] == "--help" || a[2] == "-h") {
@@ -192,7 +192,7 @@ i64 main() {
         if local.len > 0 {                                             // a file here: the app gets its real path
             if verb == "view" { jout << "\e]7777;open;" << local << "\a"; return 0; }
             msg = "intent;" + verb + ";" + local;
-        } else if verb == "share" || verb == "install" { jerr << "exlink: there is no such file: " << shown << "\n"; return 1; }
+        } else if verb == "share" || verb == "install" { jerr << "cnflink: there is no such file: " << shown << "\n"; return 1; }
     }
     if msg.len > 0 { }
     else if verb == "view" || verb == "share" || verb == "call" || verb == "app" {
@@ -209,8 +209,8 @@ i64 main() {
         msg = "intent;apps";
     } else { return wrong_word(verb + ""); }
     String r = ask(msg);
-    if r.len == 0 { jerr << "exlink: the app did not answer (is this the terminal of the exshell app?)\n"; return 1; }
-    if r.starts_with("intent-error;") { jerr << "exlink: " << r.slice(13, r.len) << "\n"; return 1; }
+    if r.len == 0 { jerr << "cnflink: the app did not answer (is this the terminal of the exshell app?)\n"; return 1; }
+    if r.starts_with("intent-error;") { jerr << "cnflink: " << r.slice(13, r.len) << "\n"; return 1; }
     if r.starts_with("intent-apps;") {
         Result<String, Error> dec = Base64::decode(r.slice(12, r.len));
         if dec.is_ok() { String text = dec.take(); jout << text; }

@@ -1,11 +1,14 @@
 # Changelog
 
+## 0.4.0 (2026-12-14, not released yet)
+* **Changed: exlink is now cnflink** (the name of the tools of the package side; `ex` became `cnf`). The program, the help pages, the README and the tests say cnflink. The old name exlink stays as a forwarding entry for three releases after the release.
+
 ## 0.3.1 (2026-12-13)
-* **Added: help like `gh`**: `exlink help`, `exlink help COMMAND` and `exlink COMMAND --help` (the old flags -viw -snd ... give the same page); a wrong command is marked and the word that was meant is named, exit 2.
+* **Added: help like `gh`**: `cnflink help`, `cnflink help COMMAND` and `cnflink COMMAND --help` (the old flags -viw -snd ... give the same page); a wrong command is marked and the word that was meant is named, exit 2.
 * **Changed:** the message when the app does not answer no longer speaks of Jaric.
 
 ## 0.3.0 (2026-12-06)
-* **Changed: the tool is called `exlink` now** (it links the terminal to the apps of the phone). The commands are the same; the old name `jearlink` stays as an alias for one release. The name `chardrop` is a new tool (sharing files between devices), not this one.
+* **Changed: the tool is called `cnflink` now** (it links the terminal to the apps of the phone). The commands are the same; the old name `jearlink` stays as an alias for one release. The name `chardrop` is a new tool (sharing files between devices), not this one.
 
 ## 0.2.1
 * **Changed:** the keyboard key by key (raw mode) is `Term::raw_on` / `raw_keys` / `raw_full` / `raw_off` of the library, not a copy of the termios code.
