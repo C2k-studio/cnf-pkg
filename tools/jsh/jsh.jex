@@ -3997,7 +3997,7 @@ void cover() {
     jout << room << "A terminal and toolbox" << e << "[0m\n";
     jout << room << "for your phone, made in Jex" << e << "[0m\n";
     jout << room << e << "[2mby C2k-studio" << e << "[0m\n";
-    jout << room << e << "[2mgithub.com/C2k-studio/exshell" << e << "[0m\n\n";
+    jout << room << e << "[2mgithub.com/C2k-studio/CMF-repo" << e << "[0m\n\n";
     jout << e << "[2m  shell jsh " << jsh_version() << e << "[0m\n\n";
     jout << e << "[1m  Start here" << e << "[0m\n";
     jout << "  " << e << "[96mex install X" << e << "[0m   get a tool\n";

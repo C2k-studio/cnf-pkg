@@ -190,4 +190,4 @@ mujic lyrics "My Song" -q "artist title"          lyrics with times, kept next t
 For a recorded voice (WAV files): `cnf install denoise mixsf`. `denoise take.wav -o clean.wav` cuts the rumble of wind (`--wind 150`), the mains hum (`--hum 50`) and steady hiss (`--reduce 12`). `mixsf -o show.wav clean.wav song.wav -v 1,0.3 --duck --fade-out 3` mixes the voice over a song that gets quieter while you speak. `mixsf --info FILE` tells the rate and the length.
 
 ## 8. The app exshell
-The screen, the keys bar, settings and keeping programs running: the [guide of exshell](https://github.com/C2k-studio/exshell/blob/exshell/docs/GUIDE.md).
+The screen, the keys bar, settings and keeping programs running: the [guide of exshell](https://github.com/C2k-studio/CMF-repo/blob/exshell/docs/GUIDE.md).

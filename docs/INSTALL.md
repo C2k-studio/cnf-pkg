@@ -3,7 +3,7 @@
 For Android phones with an ARM64 processor. [ภาษาไทย](th/INSTALL.md)
 
 ## 1. The app exshell
-1. Open [the releases of exshell](https://github.com/C2k-studio/exshell/releases), take the newest, download `exshell.apk`.
+1. Open [the releases of exshell](https://github.com/C2k-studio/CMF-repo/releases), take the newest, download `exshell.apk`.
 2. Open the file. Android asks to allow installing from this source: allow it.
 3. Open exshell. You are in the shell (`f:/>` is your home folder).
 

@@ -3,7 +3,7 @@
 สำหรับมือถือ Android ที่ใช้ชิป ARM64 · [English](../INSTALL.md)
 
 ## 1. แอป exshell
-1. เปิด [หน้า release ของ exshell](https://github.com/C2k-studio/exshell/releases) เลือกรุ่นล่าสุด แล้วดาวน์โหลด `exshell.apk`
+1. เปิด [หน้า release ของ exshell](https://github.com/C2k-studio/CMF-repo/releases) เลือกรุ่นล่าสุด แล้วดาวน์โหลด `exshell.apk`
 2. เปิดไฟล์ ถ้า Android ถามเรื่องติดตั้งจากแหล่งนี้ ให้กดอนุญาต
 3. เปิด exshell จะอยู่ในเชลล์ (`f:/>` คือโฟลเดอร์บ้าน)
 

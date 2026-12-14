@@ -1,7 +1,7 @@
 version 0.1.166.173
 code 1797245721
 sha256 4c2e131400e2b9d9e2fffbcc77f99b6efa21fcedb5658369da0a2114c840ef5a
-url https://github.com/C2k-studio/exshell/releases/download/app-v0.1.166.173/exshell.apk
-patch 1797237593 fbcfa4a25ff9d4f622e13e52c23f81e9cb7e4aeaeaf705c51ec34cb2c2881fe9 https://github.com/C2k-studio/exshell/releases/download/app-v0.1.166.173/from-1797237593.patch
-patch 1797232544 c5732afb2dc57bcf8b270e5f09841af80d24900076f2f4084be07d45977740c5 https://github.com/C2k-studio/exshell/releases/download/app-v0.1.166.173/from-1797232544.patch
-patch 1797228376 d91aca18c1c01ee295177807f9df2ad448bff8f392260ae7f9058296537ae45f https://github.com/C2k-studio/exshell/releases/download/app-v0.1.166.173/from-1797228376.patch
+url https://github.com/C2k-studio/CMF-repo/releases/download/app-v0.1.166.173/exshell.apk
+patch 1797237593 fbcfa4a25ff9d4f622e13e52c23f81e9cb7e4aeaeaf705c51ec34cb2c2881fe9 https://github.com/C2k-studio/CMF-repo/releases/download/app-v0.1.166.173/from-1797237593.patch
+patch 1797232544 c5732afb2dc57bcf8b270e5f09841af80d24900076f2f4084be07d45977740c5 https://github.com/C2k-studio/CMF-repo/releases/download/app-v0.1.166.173/from-1797232544.patch
+patch 1797228376 d91aca18c1c01ee295177807f9df2ad448bff8f392260ae7f9058296537ae45f https://github.com/C2k-studio/CMF-repo/releases/download/app-v0.1.166.173/from-1797228376.patch
