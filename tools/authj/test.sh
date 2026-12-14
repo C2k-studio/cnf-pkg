@@ -118,7 +118,7 @@ rc=0; out=$(AUTHJ_PASS=other-pass "$A" sync 2>&1) || rc=$?; [ $rc = 1 ] && echo 
 # sync off forgets the setup
 export AUTHJ_DIR="$SY/b"; "$A" sync off > /dev/null && [ ! -e "$SY/b/sync.cfg" ] || fail "sync off"
 rc=0; "$A" sync >/dev/null 2>&1 || rc=$?; [ $rc = 1 ] || fail "sync without a setup ($rc)"
-# ---- export and import (the other way: the file goes where you like: ex share FILE)
+# ---- export and import (the other way: the file goes where you like: cnf share FILE)
 export AUTHJ_DIR="$SY/e1"; "$A" add keep $SECRET > /dev/null
 rc=0; "$A" export "$SY/x.vault" >/dev/null 2>&1 || rc=$?; [ $rc = 1 ] || fail "an unlocked vault must not be exported ($rc)"
 "$A" passwd > /dev/null; "$A" export "$SY/x.vault" > /dev/null || fail "export"

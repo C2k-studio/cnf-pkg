@@ -887,7 +887,7 @@ i64 main() {
         if a.len < 3 { jerr << "airn: airn download URL   (the words of jurl)\n"; return 2; }
         String[] rest = arr(a.len);
         for i in 2..a.len { rest.push(a[i] + ""); }
-        return hand_over("jurl", rest, "ex install jurl");
+        return hand_over("jurl", rest, "cnf install jurl");
     }
     // a file or a folder (or a port): show it, as  airn learn.html 127.0.0.1 8080  does
     if Fs::exists(cmd) || Dir::exists(cmd) || sv_whole_of(cmd) >= 0 { return cmd_serve(a, 1); }

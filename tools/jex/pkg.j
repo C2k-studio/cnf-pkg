@@ -90,7 +90,7 @@ i64 pkg_install(String index, String name, i64 depth) {
     if pkg_installed(name) { return 0; }
     if depth > 20 { err("ex: the dependencies of " + name + " go too deep\n"); return 1; }
     String line = pkg_entry(index, name);
-    if line.len == 0 { err("ex: no package named " + name + " (ex pkg search)\n"); return 1; }
+    if line.len == 0 { err("ex: no package named " + name + " (cnf pkg search)\n"); return 1; }
     String[] f = line.split("|");
     String[] deps = f[3].split(",");
     for i in 0..deps.len {
@@ -225,7 +225,7 @@ i64 pkg_search(String index, String word) {
                 jout << "ex: no package of Jcmp-pkg matches '" << word << "'";
                 String near = near_names(word, all);
                 if near.len > 0 { jout << "; did you mean: " << near; }
-                jout << "\n(the tools of cnf-pkg are listed by  ex tools ; your own program is not in an index: it has to be published first)\n";
+                jout << "\n(the tools of cnf-pkg are listed by  cnf tools ; your own program is not in an index: it has to be published first)\n";
             }
         }
         Result::Err(e): { err("ex: the package index is not valid JSON\n"); return 1; }
@@ -262,11 +262,11 @@ i64 pkg_update(String index, bool dry, bool quiet) {
     return rc;
 }
 
-// ex pkg install NAME... | remove NAME... | list | search [WORD]
+// cnf pkg install NAME... | remove NAME... | list | search [WORD]
 i64 cmd_pkg(String[] a) {
-    if a.len < 3 { err("usage: ex pkg install NAME | remove NAME | update [-n] | list | search [WORD]\n"); return 1; }
+    if a.len < 3 { err("usage: cnf pkg install NAME | remove NAME | update [-n] | list | search [WORD]\n"); return 1; }
     String sub = a[2] + "";
-    // ex update asks quietly: with no package installed there is nothing to update, so the index is not even fetched
+    // cnf update asks quietly: with no package installed there is nothing to update, so the index is not even fetched
     String statedir = pkg_state();
     bool quiet_ask = sub == "update" && a[a.len - 1] == "--quiet";
     if quiet_ask && !Dir::exists(statedir) { return 0; }
@@ -274,7 +274,7 @@ i64 cmd_pkg(String[] a) {
         i64 lrc = pkg_list();
         String lindex = pkg_fetch_index();
         if lindex.len == 0 { return 1; }
-        jout << "\navailable (ex pkg install NAME):\n";
+        jout << "\navailable (cnf pkg install NAME):\n";
         pkg_search(lindex, "");
         return lrc;
     }
@@ -293,10 +293,10 @@ i64 cmd_pkg(String[] a) {
         if sub == "update" && a.len >= 4 && a[3] == "--quiet" { return pkg_update(index, false, true); }
         if sub == "update" && a.len >= 5 && a[3] == "-n" && a[4] == "--quiet" { return pkg_update(index, true, true); }
         if sub == "update" { return pkg_update(index, a.len >= 4 && a[3] == "-n", false); }
-        if a.len < 4 { err("usage: ex pkg install NAME\n"); return 1; }
+        if a.len < 4 { err("usage: cnf pkg install NAME\n"); return 1; }
         for i in 3..a.len { if pkg_install(index, a[i] + "", 0) != 0 { return 1; } }
         return 0;
     }
-    err("usage: ex pkg install NAME | remove NAME | update [-n] | list | search [WORD]\n");
+    err("usage: cnf pkg install NAME | remove NAME | update [-n] | list | search [WORD]\n");
     return 1;
 }

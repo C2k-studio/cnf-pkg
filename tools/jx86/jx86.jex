@@ -1409,7 +1409,7 @@ i64 load_elf(String path, String[] args, i64 first_arg) {
 }
 
 void usage_text() {
-    jout << "NOTE: jx86 has moved to simucli (ex install simucli): simucli run | stats | trace | info PROG, the same x86-64 core and the tests.\n\n";
+    jout << "NOTE: jx86 has moved to simucli (cnf install simucli): simucli run | stats | trace | info PROG, the same x86-64 core and the tests.\n\n";
     jout << "jx86 " << jx86_version() << ": run a program of a\n";
     jout << "simulated CPU and count what it does\n\n";
     jout << "Start here:\n";

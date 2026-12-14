@@ -61,6 +61,6 @@ i64 main() {
     Result<i64, Error> r = Proc::run("tarj", out);
     i64 code = 127;
     if r.is_ok() { code = r.take(); }
-    if code == 127 { jerr << "tar: tarj is not here. get it:  ex install tarj\n"; }
+    if code == 127 { jerr << "tar: tarj is not here. get it:  cnf install tarj\n"; }
     return code;
 }

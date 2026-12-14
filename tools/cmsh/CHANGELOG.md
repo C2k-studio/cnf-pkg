@@ -1,6 +1,8 @@
 # Changelog
 
 ## 0.1.4 (2026-12-14)
+* **Changed: the Tab key** (owner: with two names offered, one could not be taken). **Tab takes the best guess at once** (the grey text; when the guess is the first name of the alphabet, the name you typed most comes first). **A second Tab opens a menu** of the other names on the row of the line, the lit one is in the line: Tab, Right and Down go to the next, Left and Up to the one before, **Enter takes the lit one** (it does not run the line), **Esc gives back the line you typed**, any other key goes on typing. What is typed most is counted in the last 3000 lines of the history.
+* **Fixed: drive paths have a guess** (`cp 0:/Down` -> `0:/Download/`, `cd h:/pro`, `:/x`): the folder of the drive is listed, what you typed stays as it is, and the hint `(not found)` no longer appears for a drive path that is there.
 * **Added: the guess of a folder.** `cd` to a name that is not there says which folder was meant (`did you mean Documents?`) and offers `cd Documents` at the next prompt (Tab takes it): a typo, a half-typed name, the wrong case, and each part of a path by itself. The same scoring as cnf (two letters swapped is one change, a key next to the right one is half, a name that starts like the word comes first).
 * **Changed:** the package tool is `cnf` everywhere (the list of its words for Tab, `cnf restart`, the alias `upgrade`); the command `ex` is gone.
 

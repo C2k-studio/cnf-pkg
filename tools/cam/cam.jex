@@ -201,7 +201,7 @@ i64 interactive(bool front) {
                     String eo = er.take().trim() + "";
                     if eo.len > 300 { eo = eo.slice(0, 300) + ""; }
                     send("toast;" + eo.replace("\n", " | "));
-                } else { send("toast;exai is not installed (ex install exai)"); }
+                } else { send("toast;exai is not installed (cnf install exai)"); }
             }
         }
         else if m.starts_with("camera-shot") {
@@ -250,7 +250,7 @@ i64 interactive(bool front) {
         margs.push("open");
         margs.push(mipo_url + "");
         Result<i64, Error> mr = Proc::run("mipo", margs);
-        if mr.is_err() { jerr << "cam: mipo is not installed (ex install mipo)\n"; return 1; }
+        if mr.is_err() { jerr << "cam: mipo is not installed (cnf install mipo)\n"; return 1; }
         return mr.take();
     }
     if add_text.len > 0 {
@@ -258,7 +258,7 @@ i64 interactive(bool front) {
         aargs.push("add-uri");
         aargs.push(add_text + "");
         Result<i64, Error> pr = Proc::run("authj", aargs);
-        if pr.is_err() { jerr << "cam: authj is not installed (ex install authj)\n"; return 1; }
+        if pr.is_err() { jerr << "cam: authj is not installed (cnf install authj)\n"; return 1; }
         return pr.take();
     }
     if out_text.len > 0 { jout << out_text << "\n"; }

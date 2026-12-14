@@ -69,7 +69,7 @@ struct Ex {
     // the answer is one letter (0 done, 1 not done) and a text.
     static ExResult request(String[] words) {
         String path = Env::get("EXSHELL_API").or("");
-        if path.len == 0 { return ex_result(false, "this is not exshell (or the app is too old: ex app update)"); }
+        if path.len == 0 { return ex_result(false, "this is not exshell (or the app is too old: cnf app update)"); }
         char addr[112];
         for i in 0..112 { addr[i] = 0; }
         if path.len > 106 { return ex_result(false, "the path of the app is too long"); }
@@ -163,7 +163,7 @@ struct Ex {
         if found.len == 0 {
             ExResult m = ex_result(false, "there is no tool " + tool);
             m.missing = true;
-            m.hint = "ex install " + tool;
+            m.hint = "cnf install " + tool;
             return m;
         }
         String[] a = arr(4);

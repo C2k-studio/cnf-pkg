@@ -390,7 +390,7 @@ String var_guess(String line) {
     return "";
 }
 
-// the command that the last message proposed ("ex install jene", "jcmp"): it waits in grey at the next prompt, Tab takes it
+// the command that the last message proposed ("cnf install jene", "jcmp"): it waits in grey at the next prompt, Tab takes it
 String g_next;
 
 // a program (jsh itself for a command that is not found, ex, ...) writes the command it proposes into the file $JSH_HINT_FILE
@@ -458,7 +458,7 @@ bool command_known(String w) {
 }
 
 // the words that come after a command (its subcommands): a right one is left plain (white), a wrong one is red and a guess is shown in grey
-// the words after `ex`: the program itself gives them (`ex words`, asked once in a shell), so the guesses are never behind it; the list
+// the words after `ex`: the program itself gives them (`cnf words`, asked once in a shell), so the guesses are never behind it; the list
 // here serves when ex is not there or is older
 bool g_ex_asked;
 String g_ex_words;                   // set only when g_ex_asked
@@ -1398,7 +1398,7 @@ i64 drive_command(String[] a) {
         jout << "removed the drive " << name << "\n";
         return 0;
     }
-    jerr << "usage: drive | drive new NAME PATH | drive remove NAME   (ex install drive: more)\n";
+    jerr << "usage: drive | drive new NAME PATH | drive remove NAME   (cnf install drive: more)\n";
     return 2;
 }
 
@@ -1738,7 +1738,7 @@ void exec_shebang(String file, i64^ av, i64^ envp) {
     }
     String pkg = prog + "";
     if prog == "node" { pkg = "nodejs"; } else if prog == "python3" { pkg = "python"; }
-    g_start_fail = "it needs " + prog + ", which cannot be started here (ex install " + pkg + ")";
+    g_start_fail = "it needs " + prog + ", which cannot be started here (cnf install " + pkg + ")";
     g_start_failed = true;
 }
 
@@ -1788,7 +1788,7 @@ i64 edit_distance(String a, String b) {
     return prev[m];
 }
 
-// the names of the packages of cnf-pkg: the list that `ex` keeps in its folder of programs (.tools.look: made by ex tools / ex search),
+// the names of the packages of cnf-pkg: the list that `ex` keeps in its folder of programs (.tools.look: made by cnf tools / cnf search),
 // else the list that was true when this shell was made. A name that is not here is not offered for installing.
 String tool_names() {
     String dir = "";
@@ -1820,11 +1820,11 @@ String tool_names() {
 String typo_hint(String name) {
     if name.len < 2 || name.len > 30 { return ""; }
     if name == "jexcmp" || name == "jexc" || name == "jcmp" {
-        return "  (the compiler is not installed: ex install jexcmp)";
+        return "  (the compiler is not installed: cnf install jexcmp)";
     }
     String tools = tool_names();
     String[] tl = tools.split(" ");
-    for i in 0..tl.len { if tl[i] == name { return "  (not installed: ex install " + tl[i] + ")"; } }
+    for i in 0..tl.len { if tl[i] == name { return "  (not installed: cnf install " + tl[i] + ")"; } }
     i64 limit = 1;
     if name.len >= 5 { limit = 2; }
     i64 best = 100;
@@ -1844,14 +1844,14 @@ String typo_hint(String name) {
     if pick_tool {
         bool here = false;
         for i in 0..names.len { if names[i] == pick { here = true; } }
-        if !here { return "  (did you mean " + pick + "? ex install " + pick + ")"; }
+        if !here { return "  (did you mean " + pick + "? cnf install " + pick + ")"; }
     }
     return "  (did you mean " + pick + "?)";
 }
 
-// the command inside a hint: "... ex install X)" -> ex install X;  "(did you mean Y?)" -> Y with the same words;  "run it as ./Y" -> ./Y ...
+// the command inside a hint: "... cnf install X)" -> cnf install X;  "(did you mean Y?)" -> Y with the same words;  "run it as ./Y" -> ./Y ...
 String command_of_hint(String hint, String[] argv) {
-    i64 at = hint.find("ex install ");
+    i64 at = hint.find("cnf install ");
     if at >= 0 {
         String c = "";
         for i in at..hint.len { if hint[i] == ')' || hint[i] == ':' { break; } c.push(hint[i]); }
@@ -1944,9 +1944,9 @@ i64 spawn(String[] argv, i64 in_fd, i64 out_fd, i64 out_flags_append, String in_
             Sys::exit(126);
         }
         String hint = "";
-        if is_jbox_name(argv[0]) { hint = "  (ex install jbox)"; }
-        if argv[0] == "jcmp" { hint = "  (ex install jexcmp)"; }
-        if argv[0] == "makej" || argv[0] == "fcode" || argv[0] == "coderin" || argv[0] == "jurl" { hint = "  (ex install " + argv[0] + ")"; }
+        if is_jbox_name(argv[0]) { hint = "  (cnf install jbox)"; }
+        if argv[0] == "jcmp" { hint = "  (cnf install jexcmp)"; }
+        if argv[0] == "makej" || argv[0] == "fcode" || argv[0] == "coderin" || argv[0] == "jurl" { hint = "  (cnf install " + argv[0] + ")"; }
         if hint.len == 0 && file_mode_of(argv[0]) >= 0 { hint = "  (there is a file with this name in this folder: run it as ./" + argv[0] + ")"; }
         if hint.len == 0 { hint = typo_hint(argv[0]); }
         jerr << "jsh: " << argv[0] << ": command not found" << hint << "\n";
@@ -2517,9 +2517,9 @@ void reap_jobs(bool tell) {
     }
 }
 
-// ex restart: a new shell in place of this one (the same tab, folder and exported names), so that what was installed or updated is used at once
+// cnf restart: a new shell in place of this one (the same tab, folder and exported names), so that what was installed or updated is used at once
 void restart_shell() {
-    if Sys::isatty(0) != 0 || Sys::isatty(1) != 0 { jerr << "ex restart: only at the prompt\n"; return; }
+    if Sys::isatty(0) != 0 || Sys::isatty(1) != 0 { jerr << "cnf restart: only at the prompt\n"; return; }
     String self = "";
     self.append((char^)Sys::arg(0));
     if self.find("/") < 0 {                                      // started by its name only: ask the system which file runs
@@ -2539,7 +2539,7 @@ void restart_shell() {
     set_icrnl(true);
     Sys::execve(self.c(), av, envp);                             // comes back only when it failed
     Mem::free(envp);
-    jerr << "ex restart: cannot start " << self << "\n";
+    jerr << "cnf restart: cannot start " << self << "\n";
 }
 
 bool builtin(String[] a) {
@@ -2741,7 +2741,7 @@ bool builtin(String[] a) {
         } else { jerr << "dir: cannot read " << where << "\n"; bcode = 1; }
         return true;
     }
-    if name == "install" || name == "update" || name == "unstall" {     // moved to jc: say so (ex install NAME, ex update, ex unstall NAME)
+    if name == "install" || name == "update" || name == "unstall" {     // moved to jc: say so (cnf install NAME, cnf update, cnf unstall NAME)
         String tail = " NAME";
         if name == "update" { tail = " [-n]"; }
         jerr << name << ": use  ex " << name << tail << "\n";
@@ -3037,7 +3037,7 @@ bool builtin(String[] a) {
     if name == "drive" {
         bool tool = have_program("drive");
         if !tool { bcode = drive_command(a); return true; }
-    }     // with the tool drive installed (ex install drive) it does the work
+    }     // with the tool drive installed (cnf install drive) it does the work
     if name == "start" {                                         // start PROGRAM [args]: a new session (tab) of the Jaric app runs it
         bcode = 0;
         if a.len < 2 { jout << "start PROGRAM [arguments]   run a program in a new tab of the Jaric app (other terminals: nothing happens)\n"; return true; }
@@ -3078,7 +3078,7 @@ bool builtin(String[] a) {
             sa.push("jstore");
             if a.len == 2 { sa.push("list"); }
             for i in 2..a.len { sa.push(a[i]); }
-            if !have_program("jstore") { jout << "the store is not installed:  ex install jstore\n"; }
+            if !have_program("jstore") { jout << "the store is not installed:  cnf install jstore\n"; }
             else { run_words(sa); bcode = last_status; }
         } else if a.len >= 2 && a[1] == "keepalive" {
             jout << "keep the sessions after you swipe the app away (like Termux):\n";
@@ -3093,7 +3093,7 @@ bool builtin(String[] a) {
             String[] xa = arr(2);
             xa.push("xr");
             for i in 2..a.len { xa.push(a[i]); }
-            if !have_program("xr") { jout << "the assistant is not installed:  ex install xtorch   then  xtorch install MODEL.jw  (or makej init -ai make a model)\n"; }
+            if !have_program("xr") { jout << "the assistant is not installed:  cnf install xtorch   then  xtorch install MODEL.jw  (or makej init -ai make a model)\n"; }
             else { run_words(xa); bcode = last_status; }
         } else if a.len >= 2 && a[1] == "sessions" {
             jout << "jaric sessions: the tabs are at the top (+ new, # tile, x close); jsh start PROGRAM opens a program in a new tab\n";
@@ -3143,13 +3143,13 @@ bool builtin(String[] a) {
         jout << "Keys:\n";
         jout << "  Tab      take grey text\n  Up/Down  history\n  Ctrl-J   another line\n  Ctrl-C   cancel\n  Ctrl-D   leave\n\n";
         jout << "Tools:\n";
-        jout << "  ex install NAME\n  ex list\n  ex update [-n]\n  ex unstall NAME\n\n";
+        jout << "  cnf install NAME\n  cnf list\n  cnf update [-n]\n  cnf unstall NAME\n\n";
         jout << "Drives (paths):\n";
         jout << "  f:/  home       :/x   ~/x\n  u:/  the phone (u:/Download)\n  r:/  the root /\n  drive new NAME PATH\n\n";
         jout << "Examples:\n";
         jout << "  ls | grep txt     find names\n  cd u:/Download    go to the phone\n  x=5; echo $x      a variable\n  for f in *.txt; do cat $f; done\n  jsh script.jsh    run a script\n  history           what you typed\n\n";
         jout << "The app:\n";
-        jout << "  ex set theme NAME | ex set size N\n";
+        jout << "  cnf set theme NAME | cnf set size N\n";
         bcode = 0;
         return true;
     }
@@ -3980,12 +3980,12 @@ void cover() {
     tips.push("jearlink -ntf Done \"ready\" shows a notification; chain it: makej && jearlink -ntf ok");
     tips.push("man NAME shows the manual of a tool; man alone lists them.");
     tips.push("mujic plays your songs; /scan finds the songs of the phone.");
-    tips.push("ex install NAME gets a tool; ex list shows what is installed.");
+    tips.push("cnf install NAME gets a tool; cnf list shows what is installed.");
     tips.push("cmd1 && cmd2 runs the second only when the first worked; cmd1 || cmd2 when it failed.");
     tips.push("A script is a text file: put #jsh on its first line and run it by its name.");
     tips.push("In braces after a dollar: name%.txt cuts the end of a variable, name:-x gives x when it is empty.");
     tips.push("jurl URL downloads a file with a progress bar.");
-    tips.push("ex doctor says what is in place and what to do.");
+    tips.push("cnf doctor says what is in place and what to do.");
     tips.push("jgit clone URL gets a repository; authj keeps your two-step codes.");
     tips.push("!! is not needed: the up arrow brings back the last line, and Tab completes it.");
     tips.push("help shows all the commands of the shell; type a name wrongly and jsh guesses.");
@@ -4080,7 +4080,7 @@ i64 main() {
     if wants_help {
         jout << "jsh: a small shell.   jsh [FILE [arguments]]   run a script;   jsh   the prompt (type  help  inside)\n";
         jout << "Examples:  jsh script.jsh a b     run a script with $1 $2     jsh -c 'ls | wc -l'     one line\n";
-        jout << "  ex install NAME ...    install tools      jsh --version      settings: jaric setting; colours in ~/.jshrc (JSH_COLOR_*)\n";
+        jout << "  cnf install NAME ...    install tools      jsh --version      settings: jaric setting; colours in ~/.jshrc (JSH_COLOR_*)\n";
         return 0;
     }
     if cmdline.len > 1 {                                      // jsh -c "commands"   or   jsh script

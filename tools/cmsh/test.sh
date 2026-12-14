@@ -37,5 +37,10 @@ check "cd: a typo in a folder" "$(cd "$G" && HOME="$G" "$S" -c 'cd Documets' 2>&
 check "cd: a half-typed folder" "$(cd "$G" && HOME="$G" "$S" -c 'cd proj' 2>&1 | head -1)" "cmsh: cd: proj: no such folder  (did you mean projects?)"
 check "cd: the case and each part of a path" "$(cd "$G" && HOME="$G" "$S" -c 'cd documents/pictures' 2>&1 | head -1)" "cmsh: cd: documents/pictures: no such folder  (did you mean Documents/Pictures?)"
 check "cd: nothing near says nothing more" "$(cd "$G" && HOME="$G" "$S" -c 'cd zzz' 2>&1 | head -1)" "cmsh: cd: zzz: no such folder"
+# Tab in a pty: the best guess, the menu (second Tab), Enter, Esc, drive paths, what is typed most (tab_test.py needs python3)
+if command -v python3 >/dev/null 2>&1; then
+    python3 tab_test.py "$S" > "$T/tab.txt" 2>&1 && R=0 || R=$?
+    [ "$R" = 0 ] && { echo "PASS  Tab: the guess, the menu, the drive paths"; P=$((P+1)); } || { echo "FAIL  Tab: $(cat "$T/tab.txt" | head -3)"; F=$((F+1)); }
+fi
 echo "passed $P, failed $F"
 [ "$F" = 0 ]

@@ -258,7 +258,7 @@ echo "shell test (step 18): ok"
 T19=$(mktemp -d)
 R19=$(cd "$T19" && "$SH" -c 'ech hi; jfile2; zzzzzzzz; cam' 2>&1) || true
 case "$R19" in *"ech: command not found  (did you mean echo?)"*) ;; *) echo "shell test (step 19): did you mean: $R19"; exit 1 ;; esac
-case "$R19" in *"cam: command not found  (not installed: ex install cam)"*) ;; *) echo "shell test (step 19): a tool that is not installed: $R19"; exit 1 ;; esac
+case "$R19" in *"cam: command not found  (not installed: cnf install cam)"*) ;; *) echo "shell test (step 19): a tool that is not installed: $R19"; exit 1 ;; esac
 case "$R19" in *"zzzzzzzz: command not found"*"did you mean"*) echo "shell test (step 19): no guess for nonsense: $R19"; exit 1 ;; esac
 rm -rf "$T19"
 echo "shell test (step 19): ok"
@@ -344,7 +344,7 @@ R23=$(cd "$T23" && PATH="$T23/bin:/system/bin" "$ROOT/_out/jsh" -c "viaenv a b" 
 R23=$(cd "$T23" && PATH="$T23/bin:/system/bin" "$ROOT/_out/jsh" -c "$T23/bin/viaenv c d" 2>&1); [ "$R23" = "script c d" ] || { echo "shell test (step 23b): env script by path: $R23"; exit 1; }
 printf '#!/usr/bin/env nosuchinterp\n' > "$T23/bin/needsit"; chmod +x "$T23/bin/needsit"; ln -s "$T23/gone/file.js" "$T23/bin/dangling"; printf 'echo hi\n' > "$T23/bin/noexec"
 R23=$(cd "$T23" && PATH="$T23/bin:/system/bin" "$ROOT/_out/jsh" -c "needsit" 2>&1 || echo "exit $?")
-case "$R23" in *"it needs nosuchinterp"*"ex install nosuchinterp"*"exit 126"*) ;; *) echo "shell test (step 23b): a missing interpreter: $R23"; exit 1 ;; esac
+case "$R23" in *"it needs nosuchinterp"*"cnf install nosuchinterp"*"exit 126"*) ;; *) echo "shell test (step 23b): a missing interpreter: $R23"; exit 1 ;; esac
 R23=$(cd "$T23" && PATH="$T23/bin:/system/bin" "$ROOT/_out/jsh" -c "dangling" 2>&1 || echo "exit $?")
 case "$R23" in *"is a link to a file that is not there"*"exit 126"*) ;; *) echo "shell test (step 23b): a broken link: $R23"; exit 1 ;; esac
 R23=$(cd "$T23" && PATH="$T23/bin:/system/bin" "$ROOT/_out/jsh" -c "noexec" 2>&1 || echo "exit $?")
@@ -490,11 +490,11 @@ os.write(fd, b'exit\r'); pump()
 PY
 rm -rf "$T25"
 echo "shell test (step 25): ok"
-# step 26: ex restart runs the shell file again (a new one after an update), in the same folder with the exported names
+# step 26: cnf restart runs the shell file again (a new one after an update), in the same folder with the exported names
 T26=$(mktemp -d); mkdir -p "$T26/work" "$T26/bin"; cp "$ROOT/_out/jsh" "$T26/jsh"
 # the `ex` of the PATH may be another program (the editor of Vim is called ex): this step uses the tool of this repository
 cp "$ROOT/../cnf/_out/cnf" "$T26/bin/ex" 2>/dev/null || { echo "shell test (step 26): build the tool ex first (sh ../cnf/build.sh)"; exit 1; }
-HOME="$T26" python3 - <<'PY' || { echo "shell test (step 26): ex restart"; exit 1; }
+HOME="$T26" python3 - <<'PY' || { echo "shell test (step 26): cnf restart"; exit 1; }
 import os, pty, select, time
 home = os.environ['HOME']
 def session(path, argv0):
@@ -515,7 +515,7 @@ def pump(fd, t=0.8):
 for argv0 in (home + '/jsh', 'jsh'):
     out = b''; pid, fd = session(home + '/jsh', argv0); pump(fd, 1.2)
     os.write(fd, b'export KEPT=yes\r'); pump(fd); os.write(fd, b'alias gone="echo no"\r'); pump(fd); os.write(fd, b'cd work\r'); pump(fd)
-    out = b''; os.write(fd, b'ex restart\r'); pump(fd, 1.8)
+    out = b''; os.write(fd, b'cnf restart\r'); pump(fd, 1.8)
     assert b'starting the shell again' in out, out[-500:]
     os.write(fd, b'echo k=$KEPT > r.txt; gone > g.txt\r'); pump(fd)
     assert open(home + '/work/r.txt').read() == 'k=yes\n', 'the folder and the exported name stay'
@@ -524,7 +524,7 @@ for argv0 in (home + '/jsh', 'jsh'):
 # the file was replaced (an update): the new one runs
 out = b''; pid, fd = session(home + '/jsh', 'jsh'); pump(fd, 1.2)
 open(home + '/new', 'w').write('#!%s\necho NEW-SHELL-RUNS\nsleep 1\n' % ('/system/bin/sh' if os.path.exists('/system/bin/sh') else '/bin/sh')); os.chmod(home + '/new', 0o755); os.rename(home + '/new', home + '/jsh')
-os.write(fd, b'ex restart\r'); pump(fd, 1.8)
+os.write(fd, b'cnf restart\r'); pump(fd, 1.8)
 assert b'NEW-SHELL-RUNS' in out, out[-500:]
 PY
 rm -rf "$T26"
@@ -605,8 +605,8 @@ H=$(mktemp -d); mkdir -p "$H/x/bin"; printf 'qrcode|a QR code|media\nold|(the ol
 for n in qrcode old zzzzqq; do
     got=$(PREFIX="$H/x" HOME="$H" PATH=/usr/bin:/bin "$ROOT/_out/jsh" -c "$n" 2>&1 || true)
     case "$n" in
-        qrcode) echo "$got" | grep -q "ex install qrcode" || { echo "jsh test: a package of the list is offered: $got"; exit 1; } ;;
-        *) echo "$got" | grep -q "ex install" && { echo "jsh test: $n must not be offered for installing: $got"; exit 1; } ;;
+        qrcode) echo "$got" | grep -q "cnf install qrcode" || { echo "jsh test: a package of the list is offered: $got"; exit 1; } ;;
+        *) echo "$got" | grep -q "cnf install" && { echo "jsh test: $n must not be offered for installing: $got"; exit 1; } ;;
     esac
 done
 rm -rf "$H"

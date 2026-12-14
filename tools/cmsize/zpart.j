@@ -133,7 +133,7 @@ i64 z_do_unj(String[] a) {
         if quiet { ta.push("-q"); }
         Result<i64, Error> tr = Proc::run("tarj", ta);
         if tr.is_ok() { return tr.take(); }
-        return z_fail("unj", "a tar archive is opened by tarj: ex install tarj");
+        return z_fail("unj", "a tar archive is opened by tarj: cnf install tarj");
     }
     bool rok = false;
     String z = read_bin(file, @rok);

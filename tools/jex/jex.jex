@@ -35,7 +35,7 @@ i64 usage() {
     jout << "  update         the compiler\n                 and its Library\n";
     jout << "  doctor         is it whole\n";
     jout << "  --version      the version\n\n";
-    jout << "Tools and apps: ex install NAME\n";
+    jout << "Tools and apps: cnf install NAME\n";
     return 0;
 }
 
@@ -71,7 +71,7 @@ i64 doctor() {
     i64 bad = 0;
     String[] va = arr(2);
     va.push("--version");
-    if !has_compiler() { jout << "jexcmp: not found (ex install jexcmp)" << nl; bad += 1; }
+    if !has_compiler() { jout << "jexcmp: not found (cnf install jexcmp)" << nl; bad += 1; }
     else { Proc::run("jexcmp", va); }
     String dir = lib_dir();
     if Dir::exists(dir) { jout << "libraries: " << dir << nl; } else { jout << "libraries: none yet (jex install NAME)" << nl; }
@@ -132,7 +132,7 @@ bool help_page(String c) {
     if c == "list" { jout << "USAGE   jex list\n\nThe libraries of the index; a * marks the ones that are installed.\nEXAMPLES   jex list\n"; return true; }
     if c == "installed" { jout << "USAGE   jex installed\n\nThe libraries that are here.\nEXAMPLES   jex installed\n"; return true; }
     if c == "lib" { jout << "USAGE   jex lib update | jex lib list | jex lib install NAME\n\nThe same words as the short commands, and  lib update : every library that is here is fetched again, a newer one replaces the older.\nEXAMPLES   jex lib update\n"; return true; }
-    if c == "update" { jout << "USAGE   jex update\n\nGets a newer compiler and its Library (the work is done by  ex update jexcmp ).\nEXAMPLES   jex update\n"; return true; }
+    if c == "update" { jout << "USAGE   jex update\n\nGets a newer compiler and its Library (the work is done by  cnf update jexcmp ).\nEXAMPLES   jex update\n"; return true; }
     if c == "doctor" { jout << "USAGE   jex doctor\n\nSays if the compiler and the folder of the libraries are there. Exit 0: whole, 1: something is missing.\nEXAMPLES   jex doctor\n"; return true; }
     return false;
 }

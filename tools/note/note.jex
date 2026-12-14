@@ -218,7 +218,7 @@ i64 edit(String name) {
         Result::Ok(code): { return code; }
         Result::Err(e): { }
     }
-    jerr << "note: cannot start " << ed << "   (ex install fcode, or set EDITOR)\n";
+    jerr << "note: cannot start " << ed << "   (cnf install fcode, or set EDITOR)\n";
     return 1;
 }
 

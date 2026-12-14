@@ -120,7 +120,7 @@ rc=0; "$M" serve -x >/dev/null 2>&1 || rc=$?; [ $rc = 2 ] || { echo "airn test (
 mkdir -p "$T/bin"
 printf '#!/bin/sh\necho "jurl $*"\n' > "$T/bin/jurl"; chmod +x "$T/bin/jurl"
 out=$(PATH="$T/bin:$PATH" "$M" download https://x.y/f.zip -o f.zip 2>&1) || fail "hand over: download"; [ "$out" = "jurl https://x.y/f.zip -o f.zip" ] || fail "download: $out"
-rc=0; out=$(PATH="/nonexistent:/system/bin" "$M" download x 2>&1) || rc=$?; [ $rc = 1 ] && echo "$out" | grep -q "ex install jurl" || fail "a tool that is not there says how to get it: $out"
+rc=0; out=$(PATH="/nonexistent:/system/bin" "$M" download x 2>&1) || rc=$?; [ $rc = 1 ] && echo "$out" | grep -q "cnf install jurl" || fail "a tool that is not there says how to get it: $out"
 rc=0; out=$("$M" download 2>&1) || rc=$?; [ $rc = 2 ] || fail "download without an address ($rc)"
 # ---- the log: what airn asked, one line of JSON for each request; off unless --log FILE (or AIRN_LOG) says so
 L="$T/log.jsonl"

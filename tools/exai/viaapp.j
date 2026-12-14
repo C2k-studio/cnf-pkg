@@ -26,7 +26,7 @@ String ask_app(String[] words, String answer) {
     ExResult r = Ex::request(words);
     String said = r.text + "";
     if !r.ok {
-        if said.contains("needs a word") || said.contains("unknown") || said.contains("there is no") { return "this app is too old for the NPU: ex app update"; }
+        if said.contains("needs a word") || said.contains("unknown") || said.contains("there is no") { return "this app is too old for the NPU: cnf app update"; }
         return "the app: " + said;
     }
     answer.append(said);

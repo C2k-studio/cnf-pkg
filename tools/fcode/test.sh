@@ -187,8 +187,8 @@ os.write(fd, b'\x1b'); pump(fd, 0.3); quit(pid, fd)
 out = b''
 open(D + '/c.jex', 'w').write('int main() { return 0; }\n')
 old = os.environ['PATH']; os.environ['PATH'] = '/system/bin'
-pid, fd = start(['c.jex']); pump(fd, 0.6); os.write(fd, b'\x1b[20~'); pump(fd, 4, lambda: b'ex install jex' in out)
-assert b'ex install jex' in out, ('no compiler', out[-500:])
+pid, fd = start(['c.jex']); pump(fd, 0.6); os.write(fd, b'\x1b[20~'); pump(fd, 4, lambda: b'cnf install jex' in out)
+assert b'cnf install jex' in out, ('no compiler', out[-500:])
 quit(pid, fd); os.environ['PATH'] = old
 # in the app (JARIC=1) the dark colours are used: a dark background, light letters
 out = b''

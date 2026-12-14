@@ -73,7 +73,7 @@ void help() {
     jout << "  view -t FILE           as a text, whatever it is\n";
     jout << "  view -k FILE           only say what kind of file it is\n";
     jout << "Without a terminal (a pipe) the text or the bytes are printed, nothing is opened.\n";
-    jout << "The tools are looked up in PATH:  ex install image less jvp4 mujic\n";
+    jout << "The tools are looked up in PATH:  cnf install image less jvp4 mujic\n";
     jout << "Examples:  view photo.jpg     view notes.txt     view -x program     view ~/Pictures\n";
 }
 
@@ -246,19 +246,19 @@ i64 main() {
             a2.push(path);
             bool ok = false;
             switch Proc::run("image", a2) { Result::Ok(code): { ok = code != 127; } Result::Err(x): { ok = false; } }
-            if !ok { jerr << "view: the tool image is missing (ex install image)\n"; bad = 1; }
+            if !ok { jerr << "view: the tool image is missing (cnf install image)\n"; bad = 1; }
             continue;
         }
         if kind == "video" {
             bool vok = false;
             if tty { vok = run_tool("jvp4", "play", path); }
-            if !vok { jerr << "view: a video needs a terminal and the tool jvp4 (ex install jvp4)\n"; bad = 1; }
+            if !vok { jerr << "view: a video needs a terminal and the tool jvp4 (cnf install jvp4)\n"; bad = 1; }
             continue;
         }
         if kind == "audio" {
             bool aok = false;
             if tty { aok = run_tool("mujic", "play", path); }
-            if !aok { jerr << "view: a song needs a terminal and the tool mujic (ex install mujic)\n"; bad = 1; }
+            if !aok { jerr << "view: a song needs a terminal and the tool mujic (cnf install mujic)\n"; bad = 1; }
             continue;
         }
         if kind == "binary" { show_text(hex_text(path, 1048576), tty); continue; }

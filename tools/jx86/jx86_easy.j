@@ -113,7 +113,7 @@ String build_jex(String src) {
     a.push("-o");
     a.push(out + "");
     Result<i64, Error> pr = Proc::run("jexcmp", a);
-    if pr.is_err() { jerr << "jx86: to run a .jex file the compiler is needed: ex install jexcmp\n"; return ""; }
+    if pr.is_err() { jerr << "jx86: to run a .jex file the compiler is needed: cnf install jexcmp\n"; return ""; }
     if pr.take() != 0 { return ""; }
     bool there = Fs::exists(out + "");
     if !there { return ""; }

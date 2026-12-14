@@ -262,7 +262,7 @@ int cmd_build() {
     args.push("-o");
     args.push("bin/" + name);
     Result<i64, Error> pr = Proc::run("jexcmp", args);
-    if pr.is_err() { jerr << "jene: the compiler jexcmp was not found (ex install jexcmp)\n"; return 1; }
+    if pr.is_err() { jerr << "jene: the compiler jexcmp was not found (cnf install jexcmp)\n"; return 1; }
     i64 r = pr.take();
     if r != 0 { jout << "jene: build failed\n"; return 1; }
     jout << "jene: built bin/" << name << "\n";
@@ -301,7 +301,7 @@ int main() {
         jout << "  -rc       run in the console\n";
         jout << "  -rec      reset the cache\n";
         jout << "  --version the version\n\n";
-        jout << "Needs: ex install jexcmp\n\n";
+        jout << "Needs: cnf install jexcmp\n\n";
         jout << "Examples:\n";
         jout << "  jene -c mygame\n";
         jout << "  cd mygame\n";

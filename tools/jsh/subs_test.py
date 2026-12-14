@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# subs_test.py JSH: the grey guess of the words after `ex`: from the list that ex itself gives (`ex words`), and a full list when there is no ex.
+# subs_test.py JSH: the grey guess of the words after `ex`: from the list that ex itself gives (`cnf words`), and a full list when there is no ex.
 import os, pty, re, select, sys, time, tempfile
 jsh = sys.argv[1]
 def typed(line, path, home):
@@ -28,6 +28,6 @@ check('no ex here: toast', typed('ex toa', empty, tempfile.mkdtemp()), 'st')
 open(fake + '/ex', 'w').write('#!/system/bin/sh\n[ "$1" = words ] && printf "install\\nfreshword\\nlist\\nupdate\\ntools\\ndoctor\\nsearch\\n"\n'); os.chmod(fake + '/ex', 0o755)
 check('a word that only the new ex has', typed('ex fresh', fake + ':/system/bin', tempfile.mkdtemp()), 'word')
 old = tempfile.mkdtemp()
-open(old + '/ex', 'w').write('#!/system/bin/sh\necho "ex: no command words (ex help)"\n'); os.chmod(old + '/ex', 0o755)
+open(old + '/ex', 'w').write('#!/system/bin/sh\necho "ex: no command words (cnf help)"\n'); os.chmod(old + '/ex', 0o755)
 check('an older ex without words', typed('ex pop', old + ':/system/bin', tempfile.mkdtemp()), 'up')
 print('subs test: ok')

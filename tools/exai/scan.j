@@ -58,7 +58,7 @@ i64 scan_camera(NpuNet^ net, float^ x, float^ y, String model, i64 side, double 
             return 1;
         }
     }
-    if !ready { camera_say("close"); Term::raw_off(); jerr << "exai: the app did not answer: scan needs the camera of exshell (ex app update)\n"; return 1; }
+    if !ready { camera_say("close"); Term::raw_off(); jerr << "exai: the app did not answer: scan needs the camera of exshell (cnf app update)\n"; return 1; }
     i64 most = 0;
     i64 last = -1;
     bool waiting = false;

@@ -2,7 +2,7 @@
 #import <native>
 // python: starts the CPython of the Android build (libpython3.14.so, python.org) that lies next to this program.
 //   python [arguments of python]          the same program called  yt-dlp  runs  yt-dlp.pyz  (the program of yt-dlp) with its arguments
-// The folder python-android (lib/, etc/cert.pem) comes with  ex install python .  PYTHONHOME and SSL_CERT_FILE are set here.
+// The folder python-android (lib/, etc/cert.pem) comes with  cnf install python .  PYTHONHOME and SSL_CERT_FILE are set here.
 // License: MPL-2.0 (this launcher); Python: PSF license; yt-dlp: Unlicense.
 char g_pool[16384];
 i64 g_used;
@@ -36,7 +36,7 @@ i64 main() {
     String me = (char^)@exe;
     String here = dir_of(me);
     String home = here + "/python-android";
-    if !Dir::exists(home + "/lib/python3.14") { jerr << "python: the folder " << home << " is missing  (ex install python)\n"; return 1; }
+    if !Dir::exists(home + "/lib/python3.14") { jerr << "python: the folder " << home << " is missing  (cnf install python)\n"; return 1; }
     // the libraries that the modules ssl and sqlite3 need are loaded first, by full path (the loader then finds them by name)
     Native::open(home + "/lib/libcrypto_python.so");
     Native::open(home + "/lib/libssl_python.so");

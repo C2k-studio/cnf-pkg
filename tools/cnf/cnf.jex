@@ -791,7 +791,7 @@ fn cmd_set(str[] a) {
     return 0;
 }
 
-// ------------------------------------------------------------ the app: ex toast, ex notify, ex battery ... (the library exapi)
+// ------------------------------------------------------------ the app: cnf toast, cnf notify, ex battery ... (the library exapi)
 bool is_app_word(String w) {
     return " toast notify copy paste vibrate torch battery open share send pick apk apps launch call tab popup exit api ".contains(" " + w + " ");
 }
@@ -821,7 +821,7 @@ i64 cmd_app(String[] a) {
     } else if c == "toast" || c == "send" || c == "tab" || c == "popup" {
         if a.len > 2 { w.push(rest_words(a, 2)); }
     } else if c == "copy" {
-        if a.len > 2 { w.push(rest_words(a, 2)); } else { w.push(all_input()); }        // ex copy TEXT, or what is piped in
+        if a.len > 2 { w.push(rest_words(a, 2)); } else { w.push(all_input()); }        // cnf copy TEXT, or what is piped in
     } else if c == "open" || c == "share" || c == "apk" {
         if a.len > 2 { w.push(ex_path(a[2])); }
     } else if a.len > 2 {

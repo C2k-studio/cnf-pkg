@@ -200,7 +200,7 @@ i64 forward_on(String[] av) {
     i64 code = 127;
     if r.is_ok() { code = r.take(); }
     if code == 127 {
-        err("cgate: cgate only downloads: tools are installed by ex and libraries by jex, and " + who + " is not here.\n  get it:  curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s " + who + "\n");
+        err("cgate: cgate only downloads: tools are installed by cnf and libraries by jex, and " + who + " is not here.\n  get it:  curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s " + who + "\n");
         return 2;
     }
     return code;
@@ -407,7 +407,7 @@ i64 cmd_install_self(String[] av, i64 at) {
 // cgate --update: the latest release replaces this program (checked with its SHA-256)
 i64 cmd_update_self() {
     if Env::get("EXSHELL").or("") == "1" {
-        err("cgate: this is exshell: ex updates it ( ex update cgate )\n");
+        err("cgate: this is cmf: cnf updates it ( cnf update cgate )\n");
         String[] ea = arr(0);
         ea.push("update"); ea.push("cgate");
         return run_prog("cnf", ea);

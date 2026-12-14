@@ -230,7 +230,7 @@ i64 do_edit() {
     String[] args = arr(1);
     args.push(file_path());
     Result<i64, Error> r = Proc::run(ed, args);
-    if !r.is_ok() { return fail("cannot start " + ed + "  (set EDITOR, or install fcode: ex install fcode)"); }
+    if !r.is_ok() { return fail("cannot start " + ed + "  (set EDITOR, or install fcode: cnf install fcode)"); }
     return 0;
 }
 

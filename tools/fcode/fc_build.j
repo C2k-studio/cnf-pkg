@@ -50,7 +50,7 @@ void build_run(bool run) {
     String text = "";
     if r.is_ok() { text = r.take(); }
     bool missing = text.contains("jcmp:") && text.contains("not found");
-    if missing { text = "The Jex compiler is not installed here.\nInstall it:  ex install jex"; run = false; msg = "no compiler"; }
+    if missing { text = "The Jex compiler is not installed here.\nInstall it:  cnf install jex"; run = false; msg = "no compiler"; }
     String[] ls = text_lines(text);
     parse_errors(ls);
     pane_title = "Compile Log";

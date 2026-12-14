@@ -1001,12 +1001,12 @@ i64 main() {
     String tool = "";
     String hint = "";
     bool needs_word = true;
-    if cmd == "dns" { tool = "dig"; hint = "ex install dig"; }
-    else if cmd == "tcp" { tool = "nc"; hint = "ex install nc"; }
-    else if cmd == "ssh" { tool = "ssh"; hint = "ex install dropbear"; }
-    else if cmd == "scp" { tool = "scp"; hint = "ex install dropbear"; }
-    else if cmd == "ip" { tool = "ifconfig"; hint = "ex install jbox"; needs_word = false; }
-    else if cmd == "route" { tool = "route"; hint = "ex install jbox"; needs_word = false; }
+    if cmd == "dns" { tool = "dig"; hint = "cnf install dig"; }
+    else if cmd == "tcp" { tool = "nc"; hint = "cnf install nc"; }
+    else if cmd == "ssh" { tool = "ssh"; hint = "cnf install dropbear"; }
+    else if cmd == "scp" { tool = "scp"; hint = "cnf install dropbear"; }
+    else if cmd == "ip" { tool = "ifconfig"; hint = "cnf install jbox"; needs_word = false; }
+    else if cmd == "route" { tool = "route"; hint = "cnf install jbox"; needs_word = false; }
     if tool.len > 0 {
         if needs_word && a.len < 3 { jerr << "airc: airc " << cmd << " WORDS   (the words of " << tool << ")\n"; return 2; }
         return hand_over(tool, rest, hint);

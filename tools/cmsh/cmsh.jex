@@ -156,8 +156,13 @@ String[] candidates(String line) {
     String part = word;
     if slash >= 0 { dir = word.slice(0, slash + 1); part = word.slice(slash + 1, word.len); }
     if word.len > 0 && word[0] == '~' && slash < 0 { return out; }
-    if !Dir::exists(dir) { return out; }
-    Result<String[], Error> r = Dir::list(dir);
+    String listdir = dir;
+    i64 dtk[2];
+    dtk[0] = 0;
+    String dreal = drive_expand(dir, @dtk);                          // a drive path (0:/Down, h:/pro, :/x): the folder of the drive is listed, what is typed stays as it is
+    if dreal.len > 0 { listdir = dreal + dir.slice(dtk[0], dir.len); }
+    if !Dir::exists(listdir) { return out; }
+    Result<String[], Error> r = Dir::list(listdir);
     if r.is_ok() {
         String[] names = r.take();
         for i in 0..names.len {
@@ -165,7 +170,7 @@ String[] candidates(String line) {
             if n.len > 0 && n[0] == '.' && (part.len == 0 || part[0] != '.') { continue; }
             if n.starts_with(part) && (n.len > part.len || part.len == 0) {
                 String full = n;
-                if Dir::exists(Path::join(dir, n)) { full = n + "/"; }
+                if Dir::exists(Path::join(listdir, n)) { full = n + "/"; }
                 out.push(full);
             }
         }
@@ -390,7 +395,7 @@ String var_guess(String line) {
     return "";
 }
 
-// the command that the last message proposed ("ex install jene", "jcmp"): it waits in grey at the next prompt, Tab takes it
+// the command that the last message proposed ("cnf install jene", "jcmp"): it waits in grey at the next prompt, Tab takes it
 String g_next;
 
 // a program (jsh itself for a command that is not found, ex, ...) writes the command it proposes into the file $JSH_HINT_FILE
@@ -458,7 +463,7 @@ bool command_known(String w) {
 }
 
 // the words that come after a command (its subcommands): a right one is left plain (white), a wrong one is red and a guess is shown in grey
-// the words after `ex`: the program itself gives them (`ex words`, asked once in a shell), so the guesses are never behind it; the list
+// the words after `ex`: the program itself gives them (`cnf words`, asked once in a shell), so the guesses are never behind it; the list
 // here serves when ex is not there or is older
 bool g_ex_asked;
 String g_ex_words;                   // set only when g_ex_asked
@@ -583,8 +588,19 @@ bool name_starts(String dir, String part) {
     return false;
 }
 
+// a word that is a drive path (0:/Down, h:/pro, :/x) as the real path of this machine; any other word as it is
+String real_word(String w) {
+    if w.len < 2 { return w; }
+    i64 rk[2];
+    rk[0] = 0;
+    String d = drive_expand(w, @rk);
+    if d.len == 0 { return w; }
+    return d + w.slice(rk[0], w.len);
+}
+
 // 0 plain, 1 folder, 2 not found, 3 the start of a name that is there (still typing), 4 a file that is there
-i64 path_state(String w, bool typing, bool dest, String cmd) {
+i64 path_state(String w0, bool typing, bool dest, String cmd) {
+    String w = real_word(w0);
     if w.len == 0 || w.starts_with("-") || w.starts_with("~") || w.starts_with("$") { return 0; }
     for i in 0..w.len { if w[i] == '*' || w[i] == '?' || w[i] == '[' || w[i] == '=' || w[i] == '"' || w[i] == 39 { return 0; } }
     if cmd == "mkdir" || cmd == "touch" { dest = true; }
@@ -639,7 +655,8 @@ String path_hint(String line) {
     String first = first_word_of(line);
     if !takes_paths(first) || line.len == 0 || line[line.len - 1] == ' ' { return ""; }
     String[] words = line.split(" ");
-    String w = words[words.len - 1] + "";
+    String w0 = words[words.len - 1] + "";
+    String w = real_word(w0);
     if words.len < 2 || w.len == 0 || w.starts_with("-") { return ""; }
     if Dir::exists(w) { return ""; }
     if Fs::exists(w) {
@@ -647,7 +664,7 @@ String path_hint(String line) {
         return "";
     }
     bool dest = (first == "cp" || first == "mv" || first == "ln") && words.len >= 3;
-    i64 st = path_state(w, true, dest, first);
+    i64 st = path_state(w0, true, dest, first);
     if st == 3 { return ""; }
     if st == 2 { return "  (not found)"; }
     if dest { return "  (a new name)"; }
@@ -669,6 +686,89 @@ i64 redraw_cols;             // the width of the screen at the last drawing
 i64 redraw_at;               // the columns from the start of the prompt to the cursor at the last drawing
 
 // the line with its prompt again, also when it is longer than a row: go up to the first row, print, put the cursor where the text cursor is
+// ---- the choices of Tab (owner 2026-12-14): the best guess is taken at once (what is typed most comes first); a second Tab opens a menu that Tab / the
+// arrows go round in, Enter takes the lit one (it does not run the line), Esc gives the first line back
+bool menu_on;
+String[] menu_c;                                              // the choices (the names after menu_base)
+i64 menu_i;                                                   // the lit one
+String menu_base;                                             // the line up to the part of the word that the choices replace
+String menu_orig;                                             // the line before the first Tab
+String[] tab_c;                                               // the choices of the last Tab, kept for a second Tab
+String tab_base;
+String tab_orig;
+
+// how many times a name was typed (a whole word of a line of the history, or the last part of a path); the number of the choices is small, the history is read once
+void by_use(String[] c) {
+    if c.len < 2 { return; }
+    i64[] n = arr(c.len + 1);
+    String[] bare = arr(c.len + 1);
+    for i in 0..c.len {
+        String b = c[i] + "";
+        if b.ends_with("/") { b = b.slice(0, b.len - 1); }
+        bare.push(b);
+        n.push(0);
+    }
+    i64 from = 0;
+    if history.len > 3000 { from = history.len - 3000; }
+    for h in from..history.len {
+        String[] ws = (history[h] + "").split(" ");
+        for w in 0..ws.len {
+            String wd = ws[w] + "";
+            if wd.len == 0 { continue; }
+            for i in 0..c.len {
+                String suffix = "/" + bare[i];
+                String ci = c[i] + "";
+                if wd == bare[i] || wd.ends_with(suffix) || wd.starts_with(ci) { n[i] = n[i] + 1; }
+            }
+        }
+    }
+    // the most typed first; the same count keeps the order of the names (a plain insertion sort: stable)
+    for i in 1..c.len {
+        String x = c[i] + "";
+        i64 xn = n[i];
+        i64 j = i - 1;
+        while j >= 0 && n[j] < xn { c[j + 1] = c[j]; n[j + 1] = n[j]; j -= 1; }
+        c[j + 1] = x;
+        n[j + 1] = xn;
+    }
+}
+
+// the choices for the last word of the line, the most typed first
+String[] candidates_used(String line) {
+    String[] c = candidates(line);
+    String[] byname = arr(c.len + 1);
+    for i in 0..c.len { byname.push(c[i] + ""); }
+    for i in 1..byname.len {                                       // first by name (the order of a list is not the order of a directory)
+        String x = byname[i] + "";
+        i64 j = i - 1;
+        while j >= 0 && byname[j] > x { byname[j + 1] = byname[j]; j -= 1; }
+        byname[j + 1] = x;
+    }
+    by_use(byname);
+    return byname;
+}
+
+// the letters of the last word that are already typed (after the last / of a path)
+i64 typed_part_len(String line) {
+    i64 sp = 0 - 1;
+    for i in 0..line.len { if line[i] == ' ' { sp = i; } }
+    String word = line.slice(sp + 1, line.len);
+    i64 sl = 0 - 1;
+    for i in 0..word.len { if word[i] == '/' { sl = i; } }
+    return word.len - (sl + 1);
+}
+
+// the menu as text on the row of the line: the lit one in reverse; plain = the same letters without the marks (to measure)
+String menu_text(bool plain) {
+    String t = "  ";
+    for i in 0..menu_c.len {
+        String it = menu_c[i] + "";
+        if i == menu_i && !plain { t = t + esc() + "[7m" + it + esc() + "[0m" + esc() + "[38;2;110;110;110m" + "  "; }
+        else { t = t + it + "  "; }
+    }
+    return t;
+}
+
 void redraw(String prompt, String line, i64 cursor) {
     i64 cols = Term::cols();
     if cols < 10 { cols = 80; }
@@ -694,7 +794,15 @@ void redraw(String prompt, String line, i64 cursor) {
     }
     i64 lw = cols_of(line, 0, line.len);
     i64 endw = pw + lw;
-    if cursor == line.len {
+    if menu_on && cursor == line.len {
+        String pl = menu_text(true);
+        i64 mroom = cols - 1 - (endw % cols);
+        if cols_of(pl, 0, pl.len) <= mroom {
+            jout << esc() << "[38;2;110;110;110m" << menu_text(false) << esc() << "[0m";
+            endw += cols_of(pl, 0, pl.len);
+        }
+        ghost_shown = false;
+    } else if cursor == line.len {
         String ghost = suggestion_for(line);
         i64 room = cols - 1 - (endw % cols);                       // the grey text stays on the row of the cursor: a long one would wrap and scroll the screen
         if cols_of(ghost, 0, ghost.len) > room {
@@ -930,6 +1038,13 @@ bool read_command_keys(String prompt) {
             continue;
         }
         if k == 301 { continue; }
+        if menu_on {                                                       // a menu of choices is open
+            if k == 9 || k == 259 || k == 258 { menu_i = (menu_i + 1) % menu_c.len; line = menu_base + menu_c[menu_i]; cursor = line.len; redraw(shown, line, cursor); continue; }
+            if k == 260 || k == 257 { menu_i = (menu_i + menu_c.len - 1) % menu_c.len; line = menu_base + menu_c[menu_i]; cursor = line.len; redraw(shown, line, cursor); continue; }
+            if k == 13 || k == 10 { menu_on = false; redraw(shown, line, cursor); continue; }               // Enter takes the lit one; it does not run the line
+            if k == 27 { line = menu_orig + ""; cursor = line.len; menu_on = false; redraw(shown, line, cursor); continue; }
+            menu_on = false;                                                // any other key: the menu goes, the key is read as usual
+        }
         if k < 0 { jout << "\n"; set_icrnl(true); return false; }
         if k == 13 { finish_line(); got_line = pending + line; set_icrnl(true); return true; }       // Enter: run
         if k == 10 {                                                                                   // New line: another line of the same command
@@ -1022,38 +1137,39 @@ bool read_command_keys(String prompt) {
                 cursor = line.len;
             }
         } else if k == 9 {
-            String ghost = "";
-            if cursor == line.len { ghost = suggestion_for(line); }
-            bool several = false;                                     // more than one name fits: Tab adds what they share, a second Tab lists them (the grey text waits)
-            if ghost.len > 0 && cursor == line.len && line.len > 0 && line[line.len - 1] != ' ' { String[] cc = candidates(line); several = cc.len > 1; }
-            if ghost.len > 0 && !several {
-                line = line + ghost;                                  // Tab takes the grey text
+            bool at_end = cursor == line.len && line.len > 0 && line[line.len - 1] != ' ';
+            if was_tab && at_end && tab_c.len > 1 {                           // a second Tab: the menu of the choices of the first one
+                menu_c = arr(tab_c.len + 1);
+                for i in 0..tab_c.len { menu_c.push(tab_c[i] + ""); }
+                menu_base = tab_base;
+                menu_orig = tab_orig;
+                menu_i = 0;
+                for i in 0..menu_c.len { if menu_base + menu_c[i] == line { menu_i = i; } }
+                menu_i = (menu_i + 1) % menu_c.len;
+                menu_on = true;
+                line = menu_base + menu_c[menu_i];
                 cursor = line.len;
-            } else if cursor == line.len && line.len > 0 && line[line.len - 1] != ' ' {
-                String[] c = candidates(line);
-                if c.len > 1 {                                        // several: take what they share, show them under the line
-                    i64 sp2 = 0 - 1;
-                    for i in 0..line.len { if line[i] == ' ' { sp2 = i; } }
-                    String word2 = line.slice(sp2 + 1, line.len);
-                    i64 sl2 = 0 - 1;
-                    for i in 0..word2.len { if word2[i] == '/' { sl2 = i; } }
-                    i64 shared = c[0].len;
-                    for i in 1..c.len {
-                        i64 m = 0;
-                        while m < shared && m < c[i].len && c[i][m] == c[0][m] { m += 1; }
-                        shared = m;
-                    }
-                    i64 have = word2.len - (sl2 + 1);
-                    if shared > have {
-                        line = line + c[0].slice(have, shared);
-                        cursor = line.len;
-                    } else if !was_tab {
-                        tab_before = true;                              // nothing more to add: a second Tab shows the choices
-                    } else {
-                        finish_line();
-                        for i in 0..c.len { jout << c[i] << "  "; }
-                        jout << "\n";
-                    }
+            } else if at_end {
+                String[] cu = candidates_used(line);
+                i64 have = typed_part_len(line);
+                String base = line.slice(0, line.len - have);
+                String ghost = suggestion_for(line);
+                String[] plain = candidates(line);
+                // the grey text from the alphabet (the first name of the folder) is replaced by the name typed most
+                if cu.len > 0 && plain.len > 0 && ghost.len > 0 {
+                    String p0 = plain[0] + "";
+                    String alpha_ghost = p0.slice(have, p0.len);
+                    if ghost == alpha_ghost { ghost = cu[0].slice(have, cu[0].len); }
+                }
+                if ghost.len == 0 && cu.len > 0 && have > 0 { ghost = cu[0].slice(have, cu[0].len); }
+                tab_c = arr(cu.len + 1);                                    // a copy: cu is freed with this block
+                for i in 0..cu.len { tab_c.push(cu[i] + ""); }
+                tab_base = base + "";
+                tab_orig = line + "";
+                if ghost.len > 0 {
+                    line = line + ghost;                                       // Tab takes the best guess at once
+                    cursor = line.len;
+                    if cu.len > 1 { tab_before = true; }                       // and a second Tab opens the menu
                 }
             } else {
                 line = line.slice(0, cursor) + "  " + line.slice(cursor, line.len);
@@ -1412,7 +1528,7 @@ i64 drive_command(String[] a) {
         jout << "removed the drive " << name << "\n";
         return 0;
     }
-    jerr << "usage: drive | drive new NAME PATH | drive remove NAME   (ex install drive: more)\n";
+    jerr << "usage: drive | drive new NAME PATH | drive remove NAME   (cnf install drive: more)\n";
     return 2;
 }
 
@@ -1752,7 +1868,7 @@ void exec_shebang(String file, i64^ av, i64^ envp) {
     }
     String pkg = prog + "";
     if prog == "node" { pkg = "nodejs"; } else if prog == "python3" { pkg = "python"; }
-    g_start_fail = "it needs " + prog + ", which cannot be started here (ex install " + pkg + ")";
+    g_start_fail = "it needs " + prog + ", which cannot be started here (cnf install " + pkg + ")";
     g_start_failed = true;
 }
 
@@ -1802,7 +1918,7 @@ i64 edit_distance(String a, String b) {
     return prev[m];
 }
 
-// the names of the packages of cnf-pkg: the list that `ex` keeps in its folder of programs (.tools.look: made by ex tools / ex search),
+// the names of the packages of cnf-pkg: the list that `ex` keeps in its folder of programs (.tools.look: made by cnf tools / cnf search),
 // else the list that was true when this shell was made. A name that is not here is not offered for installing.
 String tool_names() {
     String dir = "";
@@ -1826,7 +1942,7 @@ String tool_names() {
             Result::Err(e): { }
         }
     }
-    return "ex cgate jurl makej jx86 jsh fd exai rg jbox jpty fcode ascode jex jene apkj zipj tarj authj jrawser cnflink exlink cam mujic jvp4 yt-dlp jash xtorch jgit drive calc cal wget unzip tar netscan jexcmp top nc hash dig drago multi alarm xxd column split bc du simucli simu86 mipo image todo watch less at view mixsf denoise note vaken airc airn files qrcode";
+    return "cnf cgate jurl makej jx86 jsh fd exai rg jbox jpty fcode ascode jex jene apkj zipj tarj authj jrawser cnflink exlink cam mujic jvp4 yt-dlp jash xtorch jgit drive calc cal wget unzip tar netscan jexcmp top nc hash dig drago multi alarm xxd column split bc du simucli simu86 mipo image todo watch less at view mixsf denoise note vaken airc airn files qrcode";
 }
 
 // "  (did you mean git?)" for a command that is not there: a tool that is not installed (exact name: how to install it), else the nearest name
@@ -1950,11 +2066,11 @@ String guess_folder(String target) {
 String typo_hint(String name) {
     if name.len < 2 || name.len > 30 { return ""; }
     if name == "jexcmp" || name == "jexc" || name == "jcmp" {
-        return "  (the compiler is not installed: ex install jexcmp)";
+        return "  (the compiler is not installed: cnf install jexcmp)";
     }
     String tools = tool_names();
     String[] tl = tools.split(" ");
-    for i in 0..tl.len { if tl[i] == name { return "  (not installed: ex install " + tl[i] + ")"; } }
+    for i in 0..tl.len { if tl[i] == name { return "  (not installed: cnf install " + tl[i] + ")"; } }
     i64 limit = 1;
     if name.len >= 5 { limit = 2; }
     i64 best = 100;
@@ -1974,7 +2090,7 @@ String typo_hint(String name) {
     if pick_tool {
         bool here = false;
         for i in 0..names.len { if names[i] == pick { here = true; } }
-        if !here { return "  (did you mean " + pick + "? ex install " + pick + ")"; }
+        if !here { return "  (did you mean " + pick + "? cnf install " + pick + ")"; }
     }
     return "  (did you mean " + pick + "?)";
 }
@@ -1995,10 +2111,10 @@ bool tool_in_cnf_list(String name) {
     return false;
 }
 
-// the command inside a hint: "... ex install X)" -> ex install X;  "(did you mean Y?)" -> Y with the same words;  "run it as ./Y" -> ./Y ...
+// the command inside a hint: "... cnf install X)" -> cnf install X;  "(did you mean Y?)" -> Y with the same words;  "run it as ./Y" -> ./Y ...
 String command_of_hint(String hint, String[] argv) {
     i64 at = hint.find("cnf install ");
-    if at < 0 { at = hint.find("ex install "); }
+    if at < 0 { at = hint.find("cnf install "); }
     if at >= 0 {
         String c = "";
         for i in at..hint.len { if hint[i] == ')' || hint[i] == ':' { break; } c.push(hint[i]); }
@@ -2667,7 +2783,7 @@ void reap_jobs(bool tell) {
     }
 }
 
-// ex restart: a new shell in place of this one (the same tab, folder and exported names), so that what was installed or updated is used at once
+// cnf restart: a new shell in place of this one (the same tab, folder and exported names), so that what was installed or updated is used at once
 void restart_shell() {
     if Sys::isatty(0) != 0 || Sys::isatty(1) != 0 { jerr << "cnf restart: only at the prompt\n"; return; }
     String self = "";
@@ -2895,10 +3011,10 @@ bool builtin(String[] a) {
         } else { jerr << "dir: cannot read " << where << "\n"; bcode = 1; }
         return true;
     }
-    if name == "install" || name == "update" || name == "unstall" {     // moved to jc: say so (ex install NAME, ex update, ex unstall NAME)
+    if name == "install" || name == "update" || name == "unstall" {     // moved to jc: say so (cnf install NAME, cnf update, cnf unstall NAME)
         String tail = " NAME";
         if name == "update" { tail = " [-n]"; }
-        jerr << name << ": use  ex " << name << tail << "\n";
+        jerr << name << ": use  cnf " << name << tail << "\n";
         bcode = 2;
         return true;
     }
@@ -3191,7 +3307,7 @@ bool builtin(String[] a) {
     if name == "drive" {
         bool tool = have_program("drive");
         if !tool { bcode = drive_command(a); return true; }
-    }     // with the tool drive installed (ex install drive) it does the work
+    }     // with the tool drive installed (cnf install drive) it does the work
     if name == "start" {                                         // start PROGRAM [args]: a new session (tab) of the Jaric app runs it
         bcode = 0;
         if a.len < 2 { jout << "start PROGRAM [arguments]   run a program in a new tab of the Jaric app (other terminals: nothing happens)\n"; return true; }
@@ -3232,7 +3348,7 @@ bool builtin(String[] a) {
             sa.push("jstore");
             if a.len == 2 { sa.push("list"); }
             for i in 2..a.len { sa.push(a[i]); }
-            if !have_program("jstore") { jout << "the store is not installed:  ex install jstore\n"; }
+            if !have_program("jstore") { jout << "the store is not installed:  cnf install jstore\n"; }
             else { run_words(sa); bcode = last_status; }
         } else if a.len >= 2 && a[1] == "keepalive" {
             jout << "keep the sessions after you swipe the app away (like Termux):\n";
@@ -3247,7 +3363,7 @@ bool builtin(String[] a) {
             String[] xa = arr(2);
             xa.push("xr");
             for i in 2..a.len { xa.push(a[i]); }
-            if !have_program("xr") { jout << "the assistant is not installed:  ex install xtorch   then  xtorch install MODEL.jw  (or makej init -ai make a model)\n"; }
+            if !have_program("xr") { jout << "the assistant is not installed:  cnf install xtorch   then  xtorch install MODEL.jw  (or makej init -ai make a model)\n"; }
             else { run_words(xa); bcode = last_status; }
         } else if a.len >= 2 && a[1] == "sessions" {
             jout << "jaric sessions: the tabs are at the top (+ new, # tile, x close); jsh start PROGRAM opens a program in a new tab\n";
@@ -3297,13 +3413,13 @@ bool builtin(String[] a) {
         jout << "Keys:\n";
         jout << "  Tab      take grey text\n  Up/Down  history\n  Ctrl-J   another line\n  Ctrl-C   cancel\n  Ctrl-D   leave\n\n";
         jout << "Tools:\n";
-        jout << "  ex install NAME\n  ex list\n  ex update [-n]\n  ex unstall NAME\n\n";
+        jout << "  cnf install NAME\n  cnf list\n  cnf update [-n]\n  cnf unstall NAME\n\n";
         jout << "Drives (paths):\n";
         jout << "  h:/  home       :/x   ~/x\n  0:/  the phone (0:/Download)\n  r:/  the root /\n  drive new NAME PATH\n\n";
         jout << "Examples:\n";
         jout << "  ls | grep txt     find names\n  cd 0:/Download    go to the phone\n  x=5; echo $x      a variable\n  for f in *.txt; do cat $f; done\n  jsh script.jsh    run a script\n  history           what you typed\n\n";
         jout << "The app:\n";
-        jout << "  ex set theme NAME | ex set size N\n";
+        jout << "  cnf set theme NAME | cnf set size N\n";
         bcode = 0;
         return true;
     }
@@ -4219,12 +4335,14 @@ void cover() {
 
 i64 main() {
     history = arr(16);
+    tab_c = arr(4);
+    menu_c = arr(4);
     hist_cwd = arr(16);
     here_files = arr(4);
     envv = arr(32);
     alias_n = arr(8);
     alias_v = arr(8);
-    alias_n.push("upgrade");                                   // the cover says so: upgrade = ex upgrade
+    alias_n.push("upgrade");                                   // the cover says so: upgrade = cnf upgrade
     alias_v.push("cnf upgrade");
     fn_names = arr(8);
     jobs = arr(8);
@@ -4279,7 +4397,7 @@ i64 main() {
     if wants_help {
         jout << "cmsh: the shell of Chemora OS (a new shell; the language is still the one of jsh).   cmsh [FILE [arguments]]   run a script;   cmsh   the prompt (type  help  inside)\n";
         jout << "Examples:  cmsh script.cm a b     run a script with $1 $2     cmsh -c 'ls | wc -l'     one line\n";
-        jout << "  ex install NAME ...    install tools      cmsh --version      settings: jaric setting; colours in ~/.cmshrc (CMSH_COLOR_*)\n";
+        jout << "  cnf install NAME ...    install tools      cmsh --version      settings: jaric setting; colours in ~/.cmshrc (CMSH_COLOR_*)\n";
         return 0;
     }
     if cmdline.len > 1 {                                      // jsh -c "commands"   or   jsh script

@@ -495,7 +495,7 @@ i64 cmd_export(String[] a, Account[] accts) {
     Sys::mkdir(vault_dir().c(), 448);
     if Fs::write_text(a[2], seal(text_of(accts), g_pass)).is_err() { jerr << "authj: cannot write " << a[2] << "\n"; return 1; }
     Sys::chmod(a[2].c(), MODE_PRIVATE);
-    jout << "exported " << accts.len << " accounts to " << a[2] << " (locked: send it where you like, for example  ex share " << a[2] << " )\n";
+    jout << "exported " << accts.len << " accounts to " << a[2] << " (locked: send it where you like, for example  cnf share " << a[2] << " )\n";
     return 0;
 }
 
@@ -571,7 +571,7 @@ void usage() {
     jout << "  authj add-uri 'otpauth://totp/...'      authj code [NAME]      authj list      authj remove NAME\n";
     jout << "  authj now SECRET                        a code without keeping the secret\n";
     jout << "  authj passwd                            set, change or remove the passphrase (empty = no lock)\n";
-    jout << "  authj export FILE | import FILE         the locked vault to a file (send it with  ex share FILE ) and back\n";
+    jout << "  authj export FILE | import FILE         the locked vault to a file (send it with  cnf share FILE ) and back\n";
     jout << "  authj sync setup github USER/REPO       a locked copy in a PRIVATE repository of GitHub (a token is asked once)\n";
     jout << "  authj sync                              the two ways: what is there comes in, what is only here goes up;  authj sync off\n";
     jout << "the accounts are in ~/.authj/vault (AUTHJ_DIR changes the folder, AUTHJ_PASS gives the passphrase)\n";
@@ -633,7 +633,7 @@ bool help_page(String c) {
     if c == "now" { jout << "USAGE   authj now SECRET\n\nA code for a secret without keeping the secret.\nEXAMPLES   authj now JBSWY3DPEHPK3PXP\n"; return true; }
     if c == "scan" { jout << "USAGE   authj scan PICTURE\n\nReads the QR code in a PNG or JPEG picture and keeps the account.\nEXAMPLES   authj scan qr.png\n"; return true; }
     if c == "passwd" { jout << "USAGE   authj passwd\n\nSets, changes or removes the passphrase of the vault (empty = no lock).\nEXAMPLES   authj passwd\n"; return true; }
-    if c == "export" { jout << "USAGE   authj export FILE\n\nWrites the locked vault to a file (send it with  ex share FILE ). The vault must have a passphrase.\nEXAMPLES   authj export backup.vault\n"; return true; }
+    if c == "export" { jout << "USAGE   authj export FILE\n\nWrites the locked vault to a file (send it with  cnf share FILE ). The vault must have a passphrase.\nEXAMPLES   authj export backup.vault\n"; return true; }
     if c == "import" { jout << "USAGE   authj import FILE\n\nReads a locked vault file and joins its accounts to yours.\nEXAMPLES   authj import backup.vault\n"; return true; }
     if c == "sync" { jout << "USAGE   authj sync setup github USER/REPO | authj sync | authj sync off\n\nA locked copy in a PRIVATE repository of GitHub (a token is asked once); sync brings in what is there and sends what is only here.\nEXAMPLES   authj sync setup github me/vault      authj sync\n"; return true; }
     return false;

@@ -17,3 +17,6 @@ Build and test: `sh build.sh`, `sh test.sh` (`JCMP=path` chooses the compiler). 
 
 ## The guess of a folder and of a word (0.1.4)
 `cd` to a folder that is not there says which one was meant and offers it at the next prompt (Tab takes it): typos, a half-typed name, the wrong case, each part of a path. A command that is not found is guessed too (and `cnf install NAME` is offered when cnf lists the tool). The scoring is the same as in cnf; the plan to read the words of every tool (`TOOL --words`): docs/design/46-command-words.md of the compiler repository.
+
+## The Tab key (0.1.4)
+Tab takes the best guess (the grey text). A second Tab opens a menu of the other names on the same row: Tab / Right / Down go on, Left / Up go back, Enter takes the lit one (the line is not run), Esc gives back what you typed. The order is by what you typed most (the last 3000 lines of ~/.cmsh_history), then by name. Drive paths (`0:/Down`, `h:/pro`) are guessed too. Test: `tab_test.py` (a pty).
