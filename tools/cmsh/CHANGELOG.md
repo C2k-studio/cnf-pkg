@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4 (2026-12-14)
+* **Added: the guess of a folder.** `cd` to a name that is not there says which folder was meant (`did you mean Documents?`) and offers `cd Documents` at the next prompt (Tab takes it): a typo, a half-typed name, the wrong case, and each part of a path by itself. The same scoring as cnf (two letters swapped is one change, a key next to the right one is half, a name that starts like the word comes first).
+* **Changed:** the package tool is `cnf` everywhere (the list of its words for Tab, `cnf restart`, the alias `upgrade`); the command `ex` is gone.
+
 ## 0.1.3 (not released yet)
 * **Added:** a command that is not found but is in the list of tools of cnf (`.tools.look`, kept by cnf next to cmsh) gets the hint `(cnf install NAME)`, and Tab takes it. The older hints say `cnf install` too.
 

@@ -91,3 +91,8 @@ Update later with `cgate --update`. In jsh: `cnf install cgate`.
 5. A script from the net: `cgate -sh URL` or `cgate -jsh URL` shows the first lines and asks before it runs (`jaric setting`: run scripts from the net).
 
 License: the license of the repository (the file `LICENSE` at the root of cnf-pkg). Build: `J2K_PATH=path sh build.sh` (the library deflate). Test: `sh test.sh`.
+
+## Two clear modes (0.5.0)
+* `cgate get URL... [-j N] [-P DIR] [-q]`: several files at once, N at a time (4 if not said). On a screen a line for each file (name, bar, percent, size, speed, time left) and one for the whole; each file is downloaded by its own process, so one bad server does not stop the others.
+* `cgate check URL... [-j N]`: a HEAD request to each address, all at once: the code, the size and the address; exit 1 when one is not good (not 2xx). Nothing is downloaded.
+Both use the library libcgate (`#import <cgate>`, Jcmp-libs, docs/cgate.md there); the bar is drawn there, no longer in the standard library of the compiler.

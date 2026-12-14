@@ -1,11 +1,11 @@
 # ข้อความผิดพลาดและวิธีแก้
 
-อย่างแรก: `cnf update` แล้ว `ex restart` (หรือปิดแอปเปิดใหม่) หลายปัญหาแก้แล้วในรุ่นใหม่ · [English](../ERRORS.md)
+อย่างแรก: `cnf update` แล้ว `cnf restart` (หรือปิดแอปเปิดใหม่) หลายปัญหาแก้แล้วในรุ่นใหม่ · [English](../ERRORS.md)
 
 | ข้อความที่เห็น | สาเหตุ | วิธีแก้ |
 |---|---|---|
 | `jsh: ชื่อ: command not found` | ยังไม่ได้ติดตั้งเครื่องมือ | กด Tab รับคำแนะนำ หรือ `cnf install ชื่อ` |
-| `jsh: claude: command not found` | `jsh` เก่ากว่า 0.16.2 หรือ (ก่อน 0.16.3) `node` หรือตัวโปรแกรมหาย | `cnf update` แล้ว `ex restart` จากนั้นอ่านข้อความใหม่ |
+| `jsh: claude: command not found` | `jsh` เก่ากว่า 0.16.2 หรือ (ก่อน 0.16.3) `node` หรือตัวโปรแกรมหาย | `cnf update` แล้ว `cnf restart` จากนั้นอ่านข้อความใหม่ |
 | `jsh: ชื่อ: it needs node, which cannot be started here` | ยังไม่มี nodejs (หลังติดตั้งแอพใหม่) | `cnf install nodejs` |
 | `jsh: ชื่อ: ... is a link to a file that is not there` | โปรแกรมถูกลบแต่ลิงก์ยังอยู่ | ติดตั้งใหม่ (Claude Code: `npm install -g @anthropic-ai/claude-code@2.1.112`) |
 | `sh: .../usr/bin/claude: No such file or directory` (จาก `npm exec`) | `npm exec` ใช้ `sh` ของระบบ ซึ่งเปิดสคริปต์แบบนี้ไม่ได้ | พิมพ์ `claude` ตรง ๆ |
@@ -19,7 +19,7 @@
 | `permission denied` กับโปรแกรมใน `u:/` | ที่เก็บไฟล์รวมของ Android รันโปรแกรมไม่ได้ | คัดลอกไป `f:/` แล้วรันที่นั่น |
 | `this file is not a program that this phone can run` | โปรแกรมของระบบอื่น | หารุ่น ARM64 หรือรันใน `simucli` |
 | `Cannot bind netlink socket` | Android ไม่ให้ใช้ | ใช้ `ip addr` |
-| Claude Code: จอกระพริบ (แดง) และเลื่อนเร็ว ๆ ตอนเลื่อนจอหรือแป้นพิมพ์ขึ้น | โปรแกรมวาดบทสนทนาใหม่ทั้งหมด และจอแสดงภาพตอนที่ยังวาดไม่เสร็จ | `cnf app update` (0.1.111 ขึ้นไป) ใส่ `export TERM_PROGRAM=contour` ใน `~/.jshrc` แล้ว `ex restart` ถ้ายังเป็นให้พิมพ์ `/tui fullscreen` ใน Claude Code |
+| Claude Code: จอกระพริบ (แดง) และเลื่อนเร็ว ๆ ตอนเลื่อนจอหรือแป้นพิมพ์ขึ้น | โปรแกรมวาดบทสนทนาใหม่ทั้งหมด และจอแสดงภาพตอนที่ยังวาดไม่เสร็จ | `cnf app update` (0.1.111 ขึ้นไป) ใส่ `export TERM_PROGRAM=contour` ใน `~/.jshrc` แล้ว `cnf restart` ถ้ายังเป็นให้พิมพ์ `/tui fullscreen` ใน Claude Code |
 | อื่น ๆ | | `cnf doctor` แล้วแจ้งมา |
 
 ## แจ้งปัญหา

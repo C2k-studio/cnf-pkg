@@ -31,5 +31,11 @@ check "a wrong flag is an error" "$R" "2"
 # a command that is not found but is a tool of cnf: the hint says  cnf install NAME  (the list is .tools.look next to cmsh)
 N="$T/nf"; mkdir -p "$N"; cp "$S" "$N/cmsh"; printf 'mipoo|a tool|net\n' > "$N/.tools.look"
 check "a tool of cnf: the hint names cnf install" "$(HOME="$H" "$N/cmsh" -c 'mipoo' 2>&1 | head -1)" "cmsh: mipoo: command not found  (cnf install mipoo)"
+# the guess of a folder: cd to a name that is not there says which one was meant (a typo, the case, each part of a path)
+G="$T/guess"; mkdir -p "$G/Documents/Pictures" "$G/projects"
+check "cd: a typo in a folder" "$(cd "$G" && HOME="$G" "$S" -c 'cd Documets' 2>&1 | head -1)" "cmsh: cd: Documets: no such folder  (did you mean Documents?)"
+check "cd: a half-typed folder" "$(cd "$G" && HOME="$G" "$S" -c 'cd proj' 2>&1 | head -1)" "cmsh: cd: proj: no such folder  (did you mean projects?)"
+check "cd: the case and each part of a path" "$(cd "$G" && HOME="$G" "$S" -c 'cd documents/pictures' 2>&1 | head -1)" "cmsh: cd: documents/pictures: no such folder  (did you mean Documents/Pictures?)"
+check "cd: nothing near says nothing more" "$(cd "$G" && HOME="$G" "$S" -c 'cd zzz' 2>&1 | head -1)" "cmsh: cd: zzz: no such folder"
 echo "passed $P, failed $F"
 [ "$F" = 0 ]

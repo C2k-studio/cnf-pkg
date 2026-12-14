@@ -58,7 +58,7 @@ greet world
 read ANSWER                # reads a line from the keyboard
 ```
 `test` / `[ ]`: `-f -d -e -z -n`, `= !=`, `-eq -ne -lt -gt -le -ge`, `!`. Other built-ins: `cd pwd echo history export unset env type which source exit help install`.
-Type `ex` alone for the first help (as `pkg`): the few basic words and how to change a setting; `ex help` is the whole list. `cnf tools` lists the tools; `cnf install jexcmp fcode` fetches them. In exshell the app is set with `cnf setting` (the screen), `cnf setting list` (every key), `cnf setting KEY` (see one), `cnf setting KEY VALUE` (change one); `ex theme NAME` and `ex font NAME` are short ways.
+Type `ex` alone for the first help (as `pkg`): the few basic words and how to change a setting; `cnf help` is the whole list. `cnf tools` lists the tools; `cnf install jexcmp fcode` fetches them. In exshell the app is set with `cnf setting` (the screen), `cnf setting list` (every key), `cnf setting KEY` (see one), `cnf setting KEY VALUE` (change one); `cnf theme NAME` and `cnf font NAME` are short ways.
 
 ### Prompt colours
 In `~/.jshrc`:  `export JSH_COLOR_MARK=sky`  (and `JSH_COLOR_NAME`, `JSH_COLOR_PATH`, `JSH_COLOR_ERROR`). A value: white grey black red green blue sky cyan yellow orange magenta, `#ff8800` or `255,136,0`. The mark is white, red after a failed command.

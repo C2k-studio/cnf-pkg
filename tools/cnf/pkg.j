@@ -215,45 +215,109 @@ i64 pkg_list() {
     return 0;
 }
 
-// the number of single-letter changes between two names (case ignored); used to say "did you mean ..."
-i64 edit_dist(String a0, String b0) {
+// ---- the guess of a word (owner 2026-12-14: make it exact). The cost of the way from the typed word to a name, case ignored, in tenths of a change:
+//   a letter that is next to the right one on the keyboard costs 5 (a slip of the finger), two letters swapped cost 10 (one change, not two),
+//   any other change costs 10. A name that STARTS with the word wins (a half-typed word): its cost is the size of the rest, kept small.
+//   A word of 1-2 letters is only taken as the start of a name (a short word is too easy to match by chance).
+String key_rows() { return "qwertyuiop asdfghjkl zxcvbnm"; }
+
+bool keys_next(char x, char y) {
+    String rows = key_rows();
+    String[] r = rows.split(" ");
+    for i in 0..r.len {
+        for p in 0..r[i].len {
+            if r[i][p] != x { continue; }
+            if p > 0 && r[i][p - 1] == y { return true; }
+            if p + 1 < r[i].len && r[i][p + 1] == y { return true; }
+            for d in 0..2 {
+                i64 k = i + 1;
+                if d == 1 { k = i - 1; }
+                if k < 0 || k >= r.len { continue; }
+                for q in 0..r[k].len { if r[k][q] == y && (q == p || q == p - 1 || q == p + 1) { return true; } }
+            }
+        }
+    }
+    return false;
+}
+
+i64 sub_cost(char x, char y) {
+    if x == y { return 0; }
+    if keys_next(x, y) { return 5; }
+    return 10;
+}
+
+// the cost (tenths of a change) to turn a0 into b0, with swaps of two letters (Damerau) and the slips of the keyboard
+i64 edit_dist10(String a0, String b0) {
     String a = a0.lower();
     String b = b0.lower();
     i64 n = a.len;
     i64 m = b.len;
-    i64[] prev = arr(m + 1);
-    i64[] cur = arr(m + 1);
-    for j in 0..m + 1 { prev.push(j); cur.push(0); }
+    i64[] d = arr((n + 1) * (m + 1));
+    for i in 0..(n + 1) * (m + 1) { d.push(0); }
+    for i in 0..n + 1 { d[i * (m + 1)] = i * 10; }
+    for j in 0..m + 1 { d[j] = j * 10; }
     for i in 1..n + 1 {
-        cur[0] = i;
         for j in 1..m + 1 {
-            i64 cost = 1;
-            if a[i - 1] == b[j - 1] { cost = 0; }
-            i64 best = prev[j - 1] + cost;
-            if prev[j] + 1 < best { best = prev[j] + 1; }
-            if cur[j - 1] + 1 < best { best = cur[j - 1] + 1; }
-            cur[j] = best;
+            i64 best = d[(i - 1) * (m + 1) + (j - 1)] + sub_cost(a[i - 1], b[j - 1]);
+            i64 del = d[(i - 1) * (m + 1) + j] + 10;
+            if del < best { best = del; }
+            i64 ins = d[i * (m + 1) + (j - 1)] + 10;
+            if ins < best { best = ins; }
+            if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
+                i64 sw = d[(i - 2) * (m + 1) + (j - 2)] + 10;
+                if sw < best { best = sw; }
+            }
+            d[i * (m + 1) + j] = best;
         }
-        for j in 0..m + 1 { prev[j] = cur[j]; }
     }
-    return prev[m];
+    return d[n * (m + 1) + m];
 }
 
-// up to three names close to the word (one or two letters off, or one contains the other), as "a, b, c"; "" when none
+// the number of changes (whole): kept for the callers that count in changes
+i64 edit_dist(String a0, String b0) { return (edit_dist10(a0, b0) + 9) / 10; }
+
+// the score of a name for the typed word: lower is better; 1000 = not a guess
+i64 guess_cost(String word, String nm) {
+    String w = word.lower();
+    String n = nm.lower();
+    if w == n { return 0; }
+    if n.starts_with(w) && w.len >= 2 { return 2 + (n.len - w.len); }      // inst -> install: a half-typed word
+    if w.len <= 2 { return 1000; }
+    i64 c = edit_dist10(w, n);
+    i64 limit = 10;                                                         // 4 letters or less: one change
+    if w.len >= 5 { limit = 20; }
+    if w.len >= 8 { limit = 30; }
+    if c <= limit { return 100 + c; }
+    if n.len >= 4 && (n.contains(w) || w.contains(n)) && w.len >= 3 { return 300 + (n.len - w.len); }
+    return 1000;
+}
+
+// up to three names that fit the word, the best first, as "a, b, c"; "" when none. The extra list (a sort of the names used most) comes first on a tie.
 String near_names(String word, String[] names) {
-    String r = "";
-    i64 shown = 0;
-    i64 limit = 1;
-    if word.len >= 4 { limit = 2; }
+    String[] pick = arr(4);
+    i64[] cost = arr(4);
     for i in 0..names.len {
         String nm = names[i] + "";
-        if nm.len == 0 || shown >= 3 { continue; }
-        bool close = edit_dist(word, nm) <= limit || (word.len >= 3 && (nm.contains(word) || word.contains(nm)));
-        if close {
-            if shown > 0 { r = r + ", "; }
-            r = r + nm;
-            shown += 1;
-        }
+        if nm.len == 0 { continue; }
+        i64 c = guess_cost(word, nm);
+        if c >= 1000 { continue; }
+        i64 at = pick.len;
+        while at > 0 && cost[at - 1] > c { at -= 1; }
+        pick.push("");
+        cost.push(0);
+        i64 k = pick.len - 1;
+        while k > at { pick[k] = pick[k - 1]; cost[k] = cost[k - 1]; k -= 1; }
+        pick[at] = nm;
+        cost[at] = c;
+    }
+    String r = "";
+    i64 shown = 0;
+    for i in 0..pick.len {
+        if shown >= 3 { break; }
+        if shown > 0 && cost[i] - cost[0] > 20 { break; }               // a name much worse than the best is not named
+        if shown > 0 { r = r + ", "; }
+        r = r + pick[i];
+        shown += 1;
     }
     return r;
 }

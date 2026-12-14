@@ -30,7 +30,7 @@ npm install -g @anthropic-ai/claude-code@2.1.112
 (`ex` รุ่นเก่าตัดชื่อไฟล์ยาว ทำให้ npm ขึ้น `Cannot find module 'npm-bundled'`)
 
 ## ตั้งค่า
-ใส่บรรทัดเหล่านี้ใน `~/.jshrc` (`nano ~/.jshrc`) แล้วพิมพ์ `ex restart`:
+ใส่บรรทัดเหล่านี้ใน `~/.jshrc` (`nano ~/.jshrc`) แล้วพิมพ์ `cnf restart`:
 ```
 export TMPDIR=$PREFIX/tmp
 export CLAUDE_CODE_TMPDIR=$PREFIX/tmp

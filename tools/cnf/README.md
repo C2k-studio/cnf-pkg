@@ -1,6 +1,6 @@
 # cnf: the commands of the system (was `ex`)
 
-**`ex` is now `cnf`** (Core Node Fetcher, the package tool of Chemora OS; inspired by `dnf`). The old name `ex` still works for three releases: started as `ex`, the program says the new name and puts a copy named `cnf` beside itself. `ex update` brings the new program. The history of the old releases is in CHANGELOG.md under the name ex.
+**`ex` is now `cnf`** (Core Node Fetcher, the package tool of Chemora OS; inspired by `dnf`). The old name `ex` is gone (2026-12-14): there is no program called `ex` any more; `cnf` takes away an old `ex` file that it finds beside itself. The history of the old releases is in CHANGELOG.md under the name ex.
 
 One program for the tools, the apps, the packages and the settings of exshell. (It was called `jc` before.)
 
@@ -9,14 +9,15 @@ Type **`cnf`** alone, as you type `pkg`: it says the few things to know first (`
 ```
 cnf tools              what can be installed (tools and programs)
 cnf install NAME       get it (a tool, or a program such as git)
+cnf install --all      every tool that is not here yet (a flag: `all` alone is not a name)
 cnf list               what is installed
-cnf update             everything that has a newer version (ex itself too)
+cnf update             everything that has a newer version (cnf itself too)
 cnf unstall NAME       remove a tool
 cnf search WORD        find one
 cnf run FILE.jc        a program in a .jc file (asks for its permissions once)
 cnf setting            the settings of the app: the screen; cnf setting list shows every key;
                       cnf setting theme shows one; cnf setting theme black changes it
-ex awake on           keep the sessions running in the background
+cnf awake on           keep the sessions running in the background
 cnf doctor             is everything in place, and what to do
 cnf app update         the newest app (Android asks you to tap Update)
 ```
@@ -44,16 +45,16 @@ In exshell (0.1.89 or newer) these talk to the app, also from a script that runs
 
 | Command | What it does |
 |---|---|
-| `ex toast TEXT` | a short note on the screen |
-| `ex notify TITLE TEXT` | a notification |
-| `ex copy TEXT`, `cmd \| ex copy`, `ex paste` | the clipboard (Android gives it only while exshell is in front) |
-| `ex open FILE-OR-LINK`, `ex share FILE`, `ex send TEXT` | other apps of the phone |
-| `ex pick image` / `ex pick file` | choose on the phone; prints the path of a copy |
-| `ex apps`, `ex launch NAME`, `ex call NUMBER`, `ex apk FILE` | apps, the dialler, the installer |
-| `ex battery`, `ex torch on`, `ex vibrate 200` | the phone |
-| `ex tab COMMAND` | a new session that runs it |
+| `cnf toast TEXT` | a short note on the screen |
+| `cnf notify TITLE TEXT` | a notification |
+| `cnf copy TEXT`, `cmd \| cnf copy`, `cnf paste` | the clipboard (Android gives it only while exshell is in front) |
+| `cnf open FILE-OR-LINK`, `cnf share FILE`, `cnf send TEXT` | other apps of the phone |
+| `cnf pick image` / `cnf pick file` | choose on the phone; prints the path of a copy |
+| `ex apps`, `cnf launch NAME`, `cnf call NUMBER`, `ex apk FILE` | apps, the dialler, the installer |
+| `cnf battery`, `cnf torch on`, `cnf vibrate 200` | the phone |
+| `cnf tab COMMAND` | a new session that runs it |
 | `jvp4 play FILE`, `jvp4 pause`, `resume`, `stop` (the tool jvp4) | films and songs |
-| `ex awake on`, `ex exit` | keep running, close the app |
+| `cnf awake on`, `cnf exit` | keep running, close the app |
 | `cnf api` | the words the app knows |
 
 In a program: `jex install exapi`, then `#import <exapi>` and `Ex::notify("done", "it passed");` (see the library's page). A phone cannot be shut down or restarted by an app without root.
@@ -76,12 +77,12 @@ cnf update
 | `cnf search WORD` | find a tool or program | `cnf search zip` |
 | `cnf doctor` | is everything in place, and what to do | `cnf doctor` |
 | `cnf run FILE.jc` / `cnf info FILE.jc` | run or look at a program in a `.jc` file | `cnf run game.jc` |
-| `ex perm ID NAME on|off` | the permissions of an installed program | `ex perm game.x audio off` |
+| `cnf perm ID NAME on|off` | the permissions of an installed program | `cnf perm game.x audio off` |
 | `cnf pack list` / `cnf pack install NAME` | a list of tools installed together | `cnf pack list` |
 | `ex` | the first help: the basics and the settings | `ex` |
 | `cnf setting` | the screen of the settings of the app | `cnf setting` |
-| `cnf setting list` / `cnf setting KEY` / `cnf setting KEY VALUE` | every key / see one / change one (the same as `cnf set KEY VALUE`; `ex theme NAME`, `ex awake on` are shorter ways) | `cnf setting window_theme pixel-royal` |
-| `ex restart`, `cnf app update` | restart the shell; the newest app | |
+| `cnf setting list` / `cnf setting KEY` / `cnf setting KEY VALUE` | every key / see one / change one (the same as `cnf set KEY VALUE`; `cnf theme NAME`, `cnf awake on` are shorter ways) | `cnf setting window_theme pixel-royal` |
+| `cnf restart`, `cnf app update` | restart the shell; the newest app | |
 
 Libraries of the language: `jex install NAME`.
 
@@ -94,5 +95,8 @@ curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh 
 ## The future name: `cnf` (Core Node Fetcher), inspired by `dnf`
 Already in `ex` (next unreleased version): `checkup`, `history`, `history undo`, `clean all`, `autoremove`, `verify`, `repo`, and the two questions of `unstall` (remove the tool? remove its settings and data?). Still to come: `.cpk` and the name `cnf`.
 
-This tool is to become **`cnf`**, the package tool of our own operating system. Its commands (`install`, `unstall`, `checkup`, `upgrade`, `list`, `search`, `info`, `history`, `history undo`, `clean all`, `autoremove`, `verify`, `repo`, `doctor`) take their **inspiration from `dnf`** (and from `apt`): the transaction history that can be undone, `clean all`, the separate look-only step. Only the ideas are borrowed; no code of `dnf` or `apt` is used. `ex` stays as the transitional name for three releases, as `apt` does when a package changes its name. The plan: `docs/plan-locked-2026-12-13.md` of the compiler repository, round 2.
+This tool is to become **`cnf`**, the package tool of our own operating system. Its commands (`install`, `unstall`, `checkup`, `upgrade`, `list`, `search`, `info`, `history`, `history undo`, `clean all`, `autoremove`, `verify`, `repo`, `doctor`) take their **inspiration from `dnf`** (and from `apt`): the transaction history that can be undone, `clean all`, the separate look-only step. Only the ideas are borrowed; no code of `dnf` or `apt` is used. The old name `ex` is gone. The plan: `docs/plan-locked-2026-12-13.md` of the compiler repository, round 2.
 
+
+## The guess of a wrong word
+`cnf instal` says `did you mean: cnf install`. The guess counts two letters swapped as one change, a key next to the right one as half a change, puts a name that starts with the typed word first (`inst`), and allows more changes for a longer word; it names the best first and leaves out a much worse one. A test of 25 typos is in `test.sh`. The plan to let every tool export its words for the guess (`TOOL --words`) and the shape core / command / sub / flag like `gh`: `docs/design/46-command-words.md` of the compiler repository.

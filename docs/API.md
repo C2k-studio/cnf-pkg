@@ -7,21 +7,21 @@ The app listens on a socket in its own folder (the variable `EXSHELL_API`): only
 
 | Word | What it does | Example |
 |---|---|---|
-| `toast TEXT` | a short note on the screen | `ex toast "build done"` |
-| `notify TITLE TEXT` | a notification | `ex notify Backup "finished"` |
-| `copy TEXT` / `paste` | the clipboard (Android gives it only while exshell is in front) | `ex copy hello` · `ex paste` |
-| `vibrate [MS]` | the phone vibrates | `ex vibrate 300` |
-| `torch on|off` | the flash light | `ex torch on` |
-| `battery` | `87 charging` or `42 on battery` | `ex battery` |
-| `open FILE-OR-LINK` | open it with the app of the phone that knows it | `ex open photo.jpg` · `ex open https://example.org` |
-| `share FILE` / `send TEXT` | the share screen of Android | `ex share report.pdf` |
-| `pick image|file` | the person chooses; prints the path of a copy | `f=$(ex pick image)` |
+| `toast TEXT` | a short note on the screen | `cnf toast "build done"` |
+| `notify TITLE TEXT` | a notification | `cnf notify Backup "finished"` |
+| `copy TEXT` / `paste` | the clipboard (Android gives it only while exshell is in front) | `cnf copy hello` · `cnf paste` |
+| `vibrate [MS]` | the phone vibrates | `cnf vibrate 300` |
+| `torch on|off` | the flash light | `cnf torch on` |
+| `battery` | `87 charging` or `42 on battery` | `cnf battery` |
+| `open FILE-OR-LINK` | open it with the app of the phone that knows it | `cnf open photo.jpg` · `cnf open https://example.org` |
+| `share FILE` / `send TEXT` | the share screen of Android | `cnf share report.pdf` |
+| `pick image|file` | the person chooses; prints the path of a copy | `f=$(cnf pick image)` |
 | `apk FILE` | the installer of Android | `ex apk app.apk` |
-| `apps` / `launch NAME` | the apps of the phone / start one | `ex apps` · `ex launch Chrome` |
-| `call NUMBER` | opens the dialler (it does not call by itself) | `ex call 191` |
-| `tab COMMAND` | a new session that runs the command | `ex tab "ping 8.8.8.8"` |
-| `popup [COMMAND]` | a floating session | `ex popup top` |
-| `exit` | close the app | `ex exit` |
+| `apps` / `launch NAME` | the apps of the phone / start one | `ex apps` · `cnf launch Chrome` |
+| `call NUMBER` | opens the dialler (it does not call by itself) | `cnf call 191` |
+| `tab COMMAND` | a new session that runs the command | `cnf tab "ping 8.8.8.8"` |
+| `popup [COMMAND]` | a floating session | `cnf popup top` |
+| `exit` | close the app | `cnf exit` |
 | `api` | the words the app knows | `cnf api` |
 
 More words are for programs that use the library (`jex install exapi`, then `#import <exapi>`): `Ex::toast(text)`, `Ex::notify(title, text)`, `Ex::copy(text)`, `Ex::paste()`, `Ex::vibrate(ms)`, `Ex::torch(on)`, `Ex::battery()`, `Ex::open(x)`, `Ex::share(f)`, `Ex::pick(kind)`, `Ex::apps()`, `Ex::launch(name)`, `Ex::tab(cmd)`, `Ex::popup(cmd)`, `Ex::play(file)`, `Ex::pause()`, `Ex::resume()`, `Ex::stop()`, `Ex::set(key, value)`, `Ex::get(key)`, `Ex::awake(on)`, `Ex::version()`.

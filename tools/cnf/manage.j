@@ -465,11 +465,31 @@ i64 cmd_tool(String[] av, i64 at) {
     String[] wanted = arr(8);
     bool want_update = false;
     bool dry = false;
+    bool all_tools = false;                                    // cnf install --all (-a): every tool of the list that is not here yet
     for k in at..av.len {
-        if av[k] == "update" || av[k] == "all" { want_update = true; }
+        if av[k] == "update" { want_update = true; }
+        else if av[k] == "all" { err("cnf: \"all\" is not a tool: use the flag   cnf install --all   (or cnf upgrade to bring the installed ones up to date)\n"); return 2; }
+        else if av[k] == "--all" || av[k] == "-a" { all_tools = true; }
         else if av[k] == "-n" { dry = true; }
         else if av[k] == "jcmp" { jout << "cnf: the compiler is called jexcmp now" << nl; wanted.push("jexcmp"); }
         else { wanted.push(av[k]); }
+    }
+    if all_tools {
+        String[] ls2 = text.split("\n");
+        for i in 0..ls2.len {
+            if ls2[i].len == 0 || ls2[i][0] == '#' { continue; }
+            String[] p2 = ls2[i].split("|");
+            if p2.len < 2 { continue; }
+            String tn2 = p2[0] + "";
+            String d2 = p2[1] + "";
+            if d2.starts_with("Old name") || d2.starts_with("(") || d2.starts_with("Moved to") || tn2 == "cnf" { continue; }        // the old names are not installed again
+            if tool_installed_version(dir, tn2).len > 0 { continue; }
+            wanted.push(tn2);
+        }
+        if wanted.len == 0 { jout << "all the tools are installed already" << nl; return 0; }
+        jout << "installing " << stg(wanted.len) << " tools: " << list_text(wanted) << nl;
+        if !person_agrees("install them all?") { jout << "nothing was installed" << nl; return 0; }
+        g_agreed = true;
     }
     String lookfail = "";                                      // tools whose newest version could not be read: told at the very end
     if want_update {

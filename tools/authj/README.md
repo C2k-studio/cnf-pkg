@@ -17,7 +17,7 @@ authj now JBSWY3DPEHPK3PXP               a code at once, nothing is kept
 authj passwd                             set, change or remove the passphrase of the file (empty = no lock)
 authj sync setup github me/authj-vault   a locked copy in a PRIVATE repository (the token is asked once: authj keeps it locked)
 authj sync                               what is in GitHub comes in, what is only here goes up (on every device with the same passphrase)
-authj export file.vault | import file.vault   the locked vault as a file (send it with  ex share file.vault ), and back
+authj export file.vault | import file.vault   the locked vault as a file (send it with  cnf share file.vault ), and back
 options of add / now:  --digits 6..10   --period 30   --algo sha1|sha256|sha512
 ```
 * The accounts are in `~/.authj/vault` (mode 600; `AUTHJ_DIR` changes the folder). **Lock it with `authj passwd`**: then the whole file is locked with a key from the passphrase (PBKDF2-HMAC-SHA256, 50 000 rounds; HMAC-SHA256 in counter mode as the cipher; an HMAC over everything, so a wrong passphrase or a changed file is refused). The passphrase is asked without an echo, or comes from `AUTHJ_PASS` (so that a script you trust can use a locked vault; any program that can read your environment can then read it too).
@@ -37,7 +37,7 @@ sh test.sh       # needs python3
 2. Make a **private** repository on GitHub (for example `authj-vault`) and a token that can read and write its contents.
 3. `authj sync setup github YOU/authj-vault`, then `authj sync`. Only the **locked** file goes up: the names and the secrets are not in the clear; a wrong guess of the passphrase cannot be tried offline faster than 50 000 rounds each.
 4. On the new phone: `authj sync setup github YOU/authj-vault`, give the **same passphrase**, then `authj sync`: the accounts come.
-Gmail or another place: `authj export file.vault`, then `ex share file.vault` and choose Gmail or Drive; on the other phone `authj import file.vault`.
+Gmail or another place: `authj export file.vault`, then `cnf share file.vault` and choose Gmail or Drive; on the other phone `authj import file.vault`.
 **Keep the recovery codes of GitHub (and of Gmail) somewhere else too**: if the codes of GitHub are only in the vault that is in GitHub, losing the phone locks you out of both.
 
 ## Install

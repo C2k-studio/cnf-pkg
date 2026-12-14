@@ -14,3 +14,6 @@ The command shell of Chemora OS (`cmsh` = command shell, the shell of the termin
 **Not done yet:** the page `cmsh help` in the full form of `docs/CLI-STANDARD.md` 2.1 (the first page is `help/cmsh.txt`), the bugs of the list of jsh (`fg` / `bg`, `${x%.y}`, arrays, a quoted `;`), the app `cmf` starting `cmsh` instead of `jsh`.
 
 Build and test: `sh build.sh`, `sh test.sh` (`JCMP=path` chooses the compiler). Licence: Mozilla Public License 2.0, as jsh.
+
+## The guess of a folder and of a word (0.1.4)
+`cd` to a folder that is not there says which one was meant and offers it at the next prompt (Tab takes it): typos, a half-typed name, the wrong case, each part of a path. A command that is not found is guessed too (and `cnf install NAME` is offered when cnf lists the tool). The scoring is the same as in cnf; the plan to read the words of every tool (`TOOL --words`): docs/design/46-command-words.md of the compiler repository.

@@ -849,7 +849,7 @@ i64 cmd_words() {
 
 // the page of one command (cnf help COMMAND, ex COMMAND --help): USAGE, what it does, examples; false when there is no such page
 bool help_page(String c) {
-    if c == "install" { jout << "USAGE   cnf install NAME [-y]\n        cnf install FILE.jc [-y]\n\nGets a tool (or the program of a .jc file) and puts it where the shell finds it. It asks y/n first; -y does not ask.\nEXAMPLES   cnf install mipo      cnf install jexcmp -y\n"; return true; }
+    if c == "install" { jout << "USAGE   cnf install NAME [-y]\n        cnf install --all [-y]\n        cnf install FILE.jc [-y]\n\nGets a tool (or the program of a .jc file) and puts it where the shell finds it. It asks y/n first; -y does not ask. --all (-a): every tool of the list that is not here yet (not the old names).\nEXAMPLES   cnf install mipo      cnf install jexcmp -y\n"; return true; }
     if c == "history" { jout << "USAGE   cnf history\n        cnf history undo\n\nWhat cnf did (install, upgrade, unstall of tools), one line each. undo takes the last step back (an install is unstalled, an unstall is installed again; an upgrade cannot be taken back yet).\nEXAMPLES   cnf history      cnf history undo\n"; return true; }
     if c == "clean" { jout << "USAGE   cnf clean all [-y]\n\nRemoves the leftovers of cnf: downloads that stopped, the cached lists. It lists them and asks first.\nEXAMPLES   cnf clean all\n"; return true; }
     if c == "autoremove" { jout << "USAGE   cnf autoremove [-y]\n\nRemoves the version markers of tools that are not there any more. It lists them and asks first.\nEXAMPLES   cnf autoremove\n"; return true; }
@@ -1053,6 +1053,14 @@ i64 main() {
         w.push("unstall");
         for i in 2..a.len { w.push(a[i] + ""); }
         return cmd_tool(w, 1);
+    }
+    if a[1] == "install" && a.len >= 3 && (a[2] == "--all" || a[2] == "-a" || a[2] == "all") {      // every tool of the list (a flag, not a name)
+        String[] wa = arr(4);
+        wa.push("jc");
+        wa.push("--all");
+        if a[2] == "all" { wa[1] = "all"; }
+        for i in 3..a.len { wa.push(a[i] + ""); }
+        return cmd_tool(wa, 1);
     }
     if a[1] == "install" && a.len >= 3 && !is_package_name(a[2]) {
         String[] w = arr(a.len + 2);

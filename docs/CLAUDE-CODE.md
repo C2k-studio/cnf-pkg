@@ -30,7 +30,7 @@ If `nodejs` was installed before ex 0.16.2, install it again: `cnf update`, or `
 (an older `ex` wrote long file names cut short, and npm said `Cannot find module 'npm-bundled'`).
 
 ## Settings
-Put these lines in `~/.jshrc` (`nano ~/.jshrc`), then `ex restart`:
+Put these lines in `~/.jshrc` (`nano ~/.jshrc`), then `cnf restart`:
 ```
 export TMPDIR=$PREFIX/tmp
 export CLAUDE_CODE_TMPDIR=$PREFIX/tmp

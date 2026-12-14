@@ -45,4 +45,41 @@ rc=0; "$E" cpk verify "$P/top.cpk" >/dev/null 2>&1 || rc=$?
 O="$T/old"; mkdir -p "$O"; cp "$E" "$O/cnf"; printf '#!/bin/sh\n' > "$O/ex"; chmod +x "$O/ex"
 got=$("$O/cnf" repo 2>&1); case "$got" in *"old name ex is gone"*"releases:"*) ;; *) echo "cnf test: the old ex was not taken away: $got"; exit 1 ;; esac
 [ ! -e "$O/ex" ] || { echo "cnf test: ex is still there"; exit 1; }
+# the guess of a wrong word: 25 typos, the first name must be the right one in at least 24
+good=0; total=0
+while read w want; do
+    total=$((total+1))
+    got=$("$E" $w 2>&1 | grep -a "did you mean" | head -1 | sed 's/.*did you mean: *cnf //'); first=${got%%,*}
+    [ "$first" = "$want" ] && good=$((good+1))
+done <<'TYPOS'
+instal install
+isntall install
+instlal install
+inst install
+instll install
+unistall unstall
+unstal unstall
+serach search
+seach search
+seacrh search
+udpate update
+updat update
+upgade upgrade
+upgrad upgrade
+chekup checkup
+chekcup checkup
+histroy history
+hisotry history
+verfiy verify
+verfy verify
+autoremov autoremove
+doctr doctor
+docter doctor
+lst list
+tols tools
+TYPOS
+[ "$good" -ge 24 ] || { echo "cnf test: the guess of words: only $good of $total are right"; exit 1; }
+# install --all is a flag; the word all is not a tool
+rc=0; "$E" install all >/dev/null 2>&1 || rc=$?
+[ "$rc" = 2 ] || { echo "cnf test: install all must say it is a flag (exit 2, got $rc)"; exit 1; }
 echo "cnf tests: ok"
