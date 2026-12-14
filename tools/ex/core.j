@@ -439,3 +439,26 @@ String list_text(String[] names) {
     for i in 0..names.len { if i > 0 { s.append(", "); } s.append(names[i]); }
     return s;
 }
+
+// ---- the log of what ex did (history.j has the commands): one line  SECONDS ACTION NAME VERSION OLD  in .ex-history next to ex
+String history_file(String dir) { return dir + "/.ex-history"; }
+
+void history_add(String dir, String action, String name, String ver, String old) {
+    String f = history_file(dir);
+    String text = "";
+    if Fs::exists(f) { switch Fs::read_text(f) { Result::Ok(t): { text = t + ""; } Result::Err(e): { } } }
+    text.append(stg(Time::now_ms() / 1000) + " " + action + " " + name + " " + ver + " " + old + "\n");
+    Fs::write_text(f, text);
+}
+
+String[] history_lines(String dir) {
+    String[] out = arr(8);
+    String f = history_file(dir);
+    if !Fs::exists(f) { return out; }
+    switch Fs::read_text(f) {
+        Result::Ok(t): { String[] ls = t.split("\n"); for i in 0..ls.len { if ls[i].trim().len > 0 { out.push(ls[i].trim() + ""); } } }
+        Result::Err(e): { }
+    }
+    return out;
+}
+

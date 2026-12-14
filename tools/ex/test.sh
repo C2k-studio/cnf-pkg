@@ -7,7 +7,7 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 "$JCMP" ex.jex -o "$T/ex" > "$T/build.txt" 2>&1 || { cat "$T/build.txt"; echo "ex test: it does not build"; exit 1; }
 E="$T/ex"
 "$E" --version | grep -q "^ex " || { echo "ex test: --version"; exit 1; }
-for c in install update unstall search list tools pack doctor setting theme font app restart run info perm; do
+for c in clean autoremove verify repo checkup history install update unstall search list tools pack doctor setting theme font app restart run info perm; do
     "$E" help $c > "$T/h1.txt" 2>&1 || { echo "ex test: help $c does not exit 0"; exit 1; }
     "$E" $c --help > "$T/h2.txt" 2>&1 || { echo "ex test: $c --help does not exit 0"; exit 1; }
     cmp -s "$T/h1.txt" "$T/h2.txt" || { echo "ex test: help $c differs from $c --help"; exit 1; }
@@ -18,4 +18,17 @@ rc=0; got=$("$E" instal 2>&1) || rc=$?
 case "$got" in *'unknown command "instal"'*'^^^^^^'*'did you mean:  ex install'*'commands: '*) ;; *) echo "ex test: the message of a wrong command: $got"; exit 1 ;; esac
 rc=0; "$E" help nosuch >/dev/null 2>&1 || rc=$?
 [ "$rc" = 2 ] || { echo "ex test: help of a page that does not exist must exit 2"; exit 1; }
+# history: a hand-made log next to a copy of ex; undo of an install removes the tool, and the log shrinks
+H="$T/hist"; mkdir -p "$H"; cp "$E" "$H/ex"; printf '#!/bin/sh\n' > "$H/fake"; chmod +x "$H/fake"
+echo "1 install fake 1.0 " > "$H/.ex-history"
+got=$("$H/ex" history 2>&1); case "$got" in *"install fake 1.0"*) ;; *) echo "ex test: history does not list the line: $got"; exit 1 ;; esac
+got=$("$H/ex" history undo 2>&1); [ ! -e "$H/fake" ] || { echo "ex test: history undo did not remove the tool: $got"; exit 1; }
+echo "2 upgrade fake 2.0 1.0" > "$H/.ex-history"
+rc=0; "$H/ex" history undo >/dev/null 2>&1 || rc=$?
+[ "$rc" = 1 ] || { echo "ex test: history undo of an upgrade must say it cannot (exit 1, got $rc)"; exit 1; }
+# clean all and autoremove: leftovers and markers of tools that are gone
+touch "$H/.fake.new" "$H/.gone.version"
+"$H/ex" clean all -y >/dev/null 2>&1; [ ! -e "$H/.fake.new" ] || { echo "ex test: clean all left a leftover"; exit 1; }
+"$H/ex" autoremove -y >/dev/null 2>&1; [ ! -e "$H/.gone.version" ] || { echo "ex test: autoremove left a marker"; exit 1; }
+"$H/ex" repo | grep -q "releases:" || { echo "ex test: repo does not show the releases"; exit 1; }
 echo "ex tests: ok"

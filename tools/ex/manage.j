@@ -310,6 +310,7 @@ i64 tool_unstall(String[] av, i64 at, String dir) {
         for i in 0..extra.len { if Fs::exists(dir + "/" + extra[i]) { remove_tree(dir + "/" + extra[i]); } }
         remove_tree(dir + "/" + name);
         Fs::remove(dir + "/." + name + ".version");
+        history_add(dir, "unstall", name, "", "");
         jout << "removed " << name << nl;
         unstall_roots(name + "");
     }
@@ -693,6 +694,11 @@ i64 cmd_tool(String[] av, i64 at) {
             } else { rc = 1; }
             Fs::remove(sums + ".keep");
         }
+        String before = "";                                             // the marker is written below, so it still holds the old version here (none: a new install)
+        if Fs::exists(dir + "/." + name + ".version") { switch Fs::read_text(dir + "/." + name + ".version") { Result::Ok(t): { before = t.trim() + ""; } Result::Err(e): { } } }
+        String how = "install";
+        if before.len > 0 { how = "upgrade"; }
+        history_add(dir, how, name, ver, before);
         Fs::write_text(dir + "/." + name + ".version", ver);
         jout << "installed " << shown_name(name) << " " << ver << " in " << dir << nl;
         if name == "jexcmp" {

@@ -13,6 +13,8 @@
 #import "core"
 #import "pkg"
 #import "manage"
+#import "history"
+#import "cnfcmd"
 #import "exapi"
 
 String ex_version() { return "0.16.14"; }
@@ -842,7 +844,7 @@ i64 cmd_app(String[] a) {
 
 // ex words: every word that may stand after `ex`, one on a line (the shell asks for them, so that its guesses are never behind)
 // the words of ex, parted by spaces (`ex words` gives them one on a line; a word near a wrong one is guessed from them)
-String ex_words_text() { return "install update upgrade checkup unstall uninstall remove list tools search info pkg pack doctor setting settings set app restart run perm help words awake font theme size anim volume keys_bar storage mascot sparkle toast notify copy paste vibrate torch battery open share send pick apk apps launch call tab popup exit api"; }
+String ex_words_text() { return "install update upgrade checkup history clean autoremove verify repo unstall uninstall remove list tools search info pkg pack doctor setting settings set app restart run perm help words awake font theme size anim volume keys_bar storage mascot sparkle toast notify copy paste vibrate torch battery open share send pick apk apps launch call tab popup exit api"; }
 
 i64 cmd_words() {
     String all = ex_words_text();
@@ -854,6 +856,11 @@ i64 cmd_words() {
 // the page of one command (ex help COMMAND, ex COMMAND --help): USAGE, what it does, examples; false when there is no such page
 bool help_page(String c) {
     if c == "install" { jout << "USAGE   ex install NAME [-y]\n        ex install FILE.jc [-y]\n\nGets a tool (or the program of a .jc file) and puts it where the shell finds it. It asks y/n first; -y does not ask.\nEXAMPLES   ex install mipo      ex install jexcmp -y\n"; return true; }
+    if c == "history" { jout << "USAGE   ex history\n        ex history undo\n\nWhat ex did (install, upgrade, unstall of tools), one line each. undo takes the last step back (an install is unstalled, an unstall is installed again; an upgrade cannot be taken back yet).\nEXAMPLES   ex history      ex history undo\n"; return true; }
+    if c == "clean" { jout << "USAGE   ex clean all [-y]\n\nRemoves the leftovers of ex: downloads that stopped, the cached lists. It lists them and asks first.\nEXAMPLES   ex clean all\n"; return true; }
+    if c == "autoremove" { jout << "USAGE   ex autoremove [-y]\n\nRemoves the version markers of tools that are not there any more. It lists them and asks first.\nEXAMPLES   ex autoremove\n"; return true; }
+    if c == "verify" { jout << "USAGE   ex verify [NAME]\n\nChecks the SHA-256 of the installed tools against the sums of their release. Exit 1 when one differs.\nEXAMPLES   ex verify      ex verify jbox\n"; return true; }
+    if c == "repo" { jout << "USAGE   ex repo\n\nWhere ex gets its lists, files and releases from, and the variables that change the places.\nEXAMPLES   ex repo\n"; return true; }
     if c == "checkup" { jout << "USAGE   ex checkup [NAME]\n\nOnly looks: tells what has a newer version (tools, packages, the app). Changes nothing; ex upgrade takes the new versions.\nEXAMPLES   ex checkup      ex checkup jsh\n"; return true; }
     if c == "update" { jout << "USAGE   ex update [NAME]\n\nUpdates every tool that is installed, or only NAME, to the latest release.\nEXAMPLES   ex update      ex update jsh\n"; return true; }
     if c == "unstall" || c == "uninstall" || c == "remove" { jout << "USAGE   ex unstall NAME\n\nRemoves a tool (it asks y/n first).\nEXAMPLES   ex unstall mipo\n"; return true; }
@@ -954,6 +961,23 @@ i64 main() {
     if a[1] == "pack" { return cmd_pack(a); }
     if a[1] == "pkg" { return cmd_pkg(a); }                    // the packages of cnf-pkg (git, clang, python ...)
     if a[1] == "info" && a.len >= 3 { return do_info(a[2]); }
+    if a[1] == "repo" { return cmd_repo(); }
+    if a[1] == "clean" || a[1] == "autoremove" || a[1] == "verify" {
+        if a[1] == "clean" && !(a.len > 2 && a[2] == "all") { err("ex: clean all: removes the leftovers (ex clean all)\n"); return 2; }
+        for i in 0..a.len { if i > 1 && (a[i] == "-y" || a[i] == "--yes") { g_yes = true; } }
+        if a[1] == "clean" { return cmd_clean(a, ex_dir()); }
+        if a[1] == "autoremove" { return cmd_autoremove(ex_dir()); }
+        return cmd_verify(a, ex_dir());
+    }
+    if a[1] == "history" {
+        String me2 = self_path();
+        String hd = default_bin_dir();
+        i64 sl = 0 - 1;
+        for i in 0..me2.len { if me2[i] == '/' { sl = i; } }
+        if sl > 0 { hd = me2.slice(0, sl); }
+        if a.len > 2 && a[2] == "undo" { g_yes = true; }
+        return cmd_history(a, hd);
+    }
     if a[1] == "checkup" { a[1] = "upgrade"; a.push("-n"); }       // look only: what is new
     if a[1] == "update" || a[1] == "upgrade" {                 // jsh and every installed tool with a newer version, the packages, then the app
         bool dry = false;
