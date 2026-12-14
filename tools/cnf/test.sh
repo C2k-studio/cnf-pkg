@@ -86,4 +86,6 @@ rc=0; "$E" install all >/dev/null 2>&1 || rc=$?
 "$E" --words | grep -q "^cmd   install" || { echo "cnf test: --words has no install"; exit 1; }
 "$E" --words | grep -q "^flag  install --all" || { echo "cnf test: --words has no --all"; exit 1; }
 "$E" setting list 2>&1 | grep -q "cmf set KEY VALUE" || { echo "cnf test: setting does not name cmf"; exit 1; }
+"$E" restart 2>&1 | grep -q "cmsh 0.1.4 or newer" || { echo "cnf test: restart names cmsh"; exit 1; }
+if "$E" restart 2>&1 | grep -q "jsh"; then echo "cnf test: restart still names jsh"; exit 1; fi
 echo "cnf tests: ok"

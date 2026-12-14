@@ -658,7 +658,7 @@ i64 doctor() {
     check_line("cnf", ex_version());
     String vtext = tool_versions_text(dir);
     if vtext.len == 0 { check_line("network", "no: nothing can be fetched"); todo += 1; } else { check_line("network", "ok"); }
-    String[] names = "jsh jbox jex jexcmp jurl fcode".split(" ");
+    String[] names = "cmsh jbox jex jexcmp cgate fcode".split(" ");
     for i in 0..names.len {
         String nm = names[i] + "";
         String have = tool_installed_version(dir, nm);
@@ -675,7 +675,7 @@ i64 doctor() {
         String[] w = (tl[i] + "").trim().split(" ");
         if w.len < 2 { continue; }
         String tn = w[0] + "";
-        if tn == "jsh" || tn == "jbox" || tn == "jex" || tn == "jexcmp" || tn == "jcmp" || tn == "jurl" || tn == "fcode" || tn == "ex" || tn == "cnf" { continue; }
+        if tn == "jsh" || tn == "cmsh" || tn == "jbox" || tn == "jex" || tn == "jexcmp" || tn == "jcmp" || tn == "jurl" || tn == "cgate" || tn == "fcode" || tn == "ex" || tn == "cnf" { continue; }
         String hv = tool_installed_version(dir, tn);
         if hv.len == 0 || hv == "unknown" { continue; }
         if tool_ver_newer(w[1] + "", hv) { check_line(tn, hv + " -> " + w[1] + "  (cnf update)"); outdated += 1; todo += 1; }
@@ -980,7 +980,7 @@ i64 main() {
         return (i64)setting("mascot", "on");
     }
     if is_app_word(a[1]) { return cmd_app(a); }
-    if a[1] == "restart" { err("cnf restart works at the prompt of the shell (jsh 0.15.7 or newer: cnf update jsh)\n"); return 1; }          // jsh does it itself
+    if a[1] == "restart" { err("cnf restart works at the prompt of the shell cmsh (cmsh 0.1.4 or newer: cnf upgrade cmsh)\n"); return 1; }          // cmsh does it itself
     if a[1] == "app" {
         bool dry = a.len < 3 || a[2] != "update";
         for i in 2..a.len { if a[i] == "-n" { dry = true; } }
