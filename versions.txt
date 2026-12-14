@@ -35,7 +35,7 @@ jgit 0.5.4
 jpty 0.1.5
 jrawser 0.1.0
 jsh 0.16.13
-cmsh 0.0.1
+cmsh 0.1.0
 jurl 0.3.6
 jvp4 0.3.1
 jx86 0.7.3
