@@ -13,7 +13,7 @@ cam 0.4.2
 cgate 0.4.0
 cmsh 0.1.3
 cmsize 0.1.0
-cnf 0.18.0
+cnf 0.19.0
 cnflink 0.4.0
 column 0.1.1
 denoise 0.1.1
@@ -22,7 +22,6 @@ discli 0.2.0
 drago 0.3.1
 drive 0.4.2
 du 0.1.2
-ex 0.18.0
 exai 0.4.3
 exlink 0.3.1
 fcode 0.9.11

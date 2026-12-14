@@ -41,9 +41,8 @@ printf 'X' | dd of="$P/top.cpk" bs=1 seek=40 conv=notrunc 2>/dev/null
 rc=0; "$E" cpk verify "$P/top.cpk" >/dev/null 2>&1 || rc=$?
 [ "$rc" = 1 ] || { echo "cnf test: a damaged .cpk must be refused (exit 1, got $rc)"; exit 1; }
 "$E" diroot | grep -q "^r:/" || { echo "cnf test: diroot does not show the root"; exit 1; }
-# the old name: started as ex it works the same, says the new name, and puts a copy named cnf beside it
-O="$T/old"; mkdir -p "$O"; cp "$E" "$O/ex"
-"$O/ex" --version | grep -q "^ex " || { echo "cnf test: ex --version"; exit 1; }
-got=$("$O/ex" repo 2>&1); case "$got" in *"now called cnf"*"releases:"*) ;; *) echo "cnf test: the old name gives no notice / does not work: $got"; exit 1 ;; esac
-[ -x "$O/cnf" ] || { echo "cnf test: ex did not put a copy named cnf beside it"; exit 1; }
+# the old name is gone: a file ex beside cnf is taken away at the first run, with a line that says so
+O="$T/old"; mkdir -p "$O"; cp "$E" "$O/cnf"; printf '#!/bin/sh\n' > "$O/ex"; chmod +x "$O/ex"
+got=$("$O/cnf" repo 2>&1); case "$got" in *"old name ex is gone"*"releases:"*) ;; *) echo "cnf test: the old ex was not taken away: $got"; exit 1 ;; esac
+[ ! -e "$O/ex" ] || { echo "cnf test: ex is still there"; exit 1; }
 echo "cnf tests: ok"

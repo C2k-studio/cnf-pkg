@@ -468,7 +468,7 @@ String ex_word_list() {
     g_ex_words = "install update upgrade unstall uninstall remove list tools search info pkg pack doctor setting settings set app restart run perm help words awake font theme size anim volume keys_bar storage mascot sparkle toast notify copy paste vibrate torch battery open share send pick apk apps launch call play pause resume stop tab popup exit api";
     String[] a = arr(2);
     a.push("words");
-    Result<String, Error> r = Proc::output("ex", a);
+    Result<String, Error> r = Proc::output("cnf", a);
     if r.is_ok() {
         String[] l = r.take().split("\n");
         String got = "";
@@ -488,7 +488,7 @@ String ex_word_list() {
 
 String[] subs_for(String w) {
     String[] r = arr(64);
-    if w == "ex" {
+    if w == "cnf" {
         String[] l = ex_word_list().split(" ");
         for i in 0..l.len { r.push(l[i] + ""); }
     } else if w == "jaric" {
@@ -2553,7 +2553,7 @@ void reap_jobs(bool tell) {
 
 // ex restart: a new shell in place of this one (the same tab, folder and exported names), so that what was installed or updated is used at once
 void restart_shell() {
-    if Sys::isatty(0) != 0 || Sys::isatty(1) != 0 { jerr << "ex restart: only at the prompt\n"; return; }
+    if Sys::isatty(0) != 0 || Sys::isatty(1) != 0 { jerr << "cnf restart: only at the prompt\n"; return; }
     String self = "";
     self.append((char^)Sys::arg(0));
     if self.find("/") < 0 {                                      // started by its name only: ask the system which file runs
@@ -2573,7 +2573,7 @@ void restart_shell() {
     set_icrnl(true);
     Sys::execve(self.c(), av, envp);                             // comes back only when it failed
     Mem::free(envp);
-    jerr << "ex restart: cannot start " << self << "\n";
+    jerr << "cnf restart: cannot start " << self << "\n";
 }
 
 bool builtin(String[] a) {
@@ -2596,7 +2596,7 @@ bool builtin(String[] a) {
             return true;
         }
     }
-    if name == "ex" && a.len == 2 && a[1] == "restart" { restart_shell(); bcode = 1; return true; }
+    if name == "cnf" && a.len == 2 && a[1] == "restart" { restart_shell(); bcode = 1; return true; }
     if name == "exit" {
         running = 0;
         bcode = last_status;
@@ -4105,7 +4105,7 @@ i64 main() {
     alias_n = arr(8);
     alias_v = arr(8);
     alias_n.push("upgrade");                                   // the cover says so: upgrade = ex upgrade
-    alias_v.push("ex upgrade");
+    alias_v.push("cnf upgrade");
     fn_names = arr(8);
     jobs = arr(8);
     job_pg = arr(8);

@@ -172,8 +172,8 @@ i64 main() {
         w.push("update");
         w.push("jexcmp");
         if !has_compiler() { w[0] = "install"; }
-        Result<i64, Error> u = Proc::run("ex", w);
-        if u.is_err() { jerr << "jex: the command ex is not here; install the compiler with the install script of github.com/C2k-studio/cnf-pkg\n"; return 1; }
+        Result<i64, Error> u = Proc::run("cnf", w);
+        if u.is_err() { jerr << "jex: the command cnf is not here; install the compiler with the install script of github.com/C2k-studio/cnf-pkg\n"; return 1; }
         return u.take();
     }
     if a[1] == "doctor" { return doctor(); }

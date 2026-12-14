@@ -253,7 +253,7 @@ String tool_installed_version(String dir, String name) {
     switch Proc::output(dir + "/" + name, va) {
         Result::Ok(t): {
             String[] w = t.trim().split(" ");
-            if w.len >= 2 && (w[0] == name || (name == "jc" && (w[0] == "ex" || w[0] == "cnf"))) { return w[1] + ""; }
+            if w.len >= 2 && (w[0] == name || (name == "jc" && w[0] == "cnf")) { return w[1] + ""; }
         }
         Result::Err(e): { }
     }
@@ -296,7 +296,7 @@ i64 tool_unstall(String[] av, i64 at, String dir) {
     i64 rc = 0;
     for k in at..av.len {
         String name = av[k];
-        if name == "cnf" || name == "ex" { err("cnf: " + name + " stays: cnf uses it (delete the file by hand if you want to)\n"); rc = 1; continue; }
+        if name == "cnf" { err("cnf: " + name + " stays: cnf uses it (delete the file by hand if you want to)\n"); rc = 1; continue; }
         if name == "jsh" { err("cnf: jsh is the shell: it stays (cnf update brings it up to date)\n"); rc = 1; continue; }
         if !Fs::exists(dir + "/" + name) {
             if pkg_installed(name + "") { if pkg_remove(name + "") != 0 { rc = 1; } continue; }          // a package: the same words remove it

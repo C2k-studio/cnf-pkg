@@ -194,7 +194,7 @@ i64 cmd_installed() {
 // where the files of cnf-pkg are: the repository (raw) and the releases; JCMPTOOLS_RAW and JCMPTOOLS_DL name others (a mirror, the tests)
 // the tool that was called jc is called ex (the registry keeps the old name so that old copies can update themselves)
 String shown_name(String n) {
-    if n == "jc" { return "ex"; }
+    if n == "jc" { return "cnf"; }
     return n;
 }
 

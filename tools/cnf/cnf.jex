@@ -18,7 +18,7 @@
 #import "cpk"
 #import "exapi"
 
-String ex_version() { return "0.18.1"; }
+String ex_version() { return "0.19.0"; }
 
 i64 fail(String msg) {
     jerr << "cnf: " << msg << "\n";
@@ -302,27 +302,20 @@ bool is_package_name(String what) {                        // FILE.jc or a path:
 
 // `cnf` alone, as `pkg` does it: the few things to know first, one line each (the whole list is `cnf help`)
 i64 intro() {
-    jout << "cnf: tools and settings\n\n";
+    jout << "cnf: tools and packages\n\n";
     jout << "The basics:\n";
     jout << "  search WORD  find a tool\n";
     jout << "  install NAME get it\n";
     jout << "  list         what is here\n";
-    jout << "  update       bring all up\n";
+    jout << "  checkup      what is new\n";
+    jout << "  upgrade      bring all up\n";
     jout << "               to date\n";
     jout << "  unstall NAME take it away\n";
     jout << "  tools        all of them,\n";
     jout << "               by group\n";
+    jout << "  history      what was done\n";
+    jout << "               (history undo)\n";
     jout << "  doctor       is all well?\n\n";
-    jout << "The settings of the app:\n";
-    jout << "  setting      the screen\n";
-    jout << "  setting list all the keys\n";
-    jout << "  setting file   where the file is\n";
-    jout << "  setting reload read the file again\n";
-    jout << "  setting check  what is wrong in it\n";
-    jout << "  setting KEY  see one\n";
-    jout << "  setting KEY VALUE\n";
-    jout << "               change one\n";
-    jout << "  (theme, font, window_theme,\n   size, anim, keys_bar ...)\n\n";
     jout << "More:  cnf help (every word)\n";
     jout << "Try:   cnf search net\n";
     return 0;
@@ -893,34 +886,19 @@ i64 wrong_command(String word, String near) {
     return 2;
 }
 
-// the name this program was started under: "cnf", or "ex" (the old name, kept for three releases like apt does)
-String my_name() {
-    String me = self_path();
-    i64 slash = 0 - 1;
-    for i in 0..me.len { if me[i] == '/' { slash = i; } }
-    if slash >= 0 { return me.slice(slash + 1, me.len); }
-    return "cnf";
-}
-
-// started as `ex`: the first time a copy named cnf is put beside it, and one line says the new name
-void old_name_notice(String name) {
+// the old name ex is gone (the owner, 2026-12-14): a file named ex beside cnf is the old copy of this program; it is taken away once, with its mark
+void remove_old_name() {
     String dir = ex_dir();
-    if !Fs::exists(dir + "/cnf") {
-        bool ok = false;
-        String me = read_bin(self_path(), @ok);
-        String copy = dir + "/cnf";
-        bool wrote = false;
-        if ok { wrote = Fs::write_bytes(copy, me).is_ok(); }
-        if wrote { Sys::chmod(copy.c(), MODE_DIR); err("ex is now called cnf: a copy named cnf is beside it now; use  cnf  from now on (ex still works for a while)\n"); return; }
-    }
-    if Sys::isatty(2) == 0 { err("ex is the old name of cnf (it works the same); use  cnf\n"); }
+    if !Fs::exists(dir + "/ex") { return; }
+    Fs::remove(dir + "/ex");
+    Fs::remove(dir + "/.ex.version");
+    err("cnf: the old name ex is gone: cnf does it all now\n");
 }
 
 i64 main() {
     String[] a = Env::args();
-    String who = my_name();
-    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << who << " " << ex_version() << "\n"; return 0; }
-    if who == "ex" && a.len > 1 { old_name_notice(who); }
+    remove_old_name();
+    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "cnf " << ex_version() << "\n"; return 0; }
     if a.len < 2 { return intro(); }                                                 // `cnf` alone: the basics (the settings are `cnf setting`)
     if a[1] == "help" && a.len >= 3 {
         if help_page(a[2] + "") { return 0; }

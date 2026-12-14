@@ -1,6 +1,9 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
-## 0.18.1 (2026-12-14, not released yet)
+## 0.19.0 (2026-12-14, not released yet)
+* **Changed: the old name `ex` is gone** (the owner: use cnf fully). cnf no longer makes or keeps a copy named ex; a file named ex beside cnf is taken away at the first run (with its mark), with one line. `ex` is not released any more (no ex entry in tools.txt). The app does not ship it, the other tools call `cnf`.
+
+## 0.18.1 (2026-12-14)
 * **Changed:** `cnf install` says `installed NAME VERSION` and no longer says where (the owner: only that it is installed).
 
 ## 0.18.0 (2026-12-14)
