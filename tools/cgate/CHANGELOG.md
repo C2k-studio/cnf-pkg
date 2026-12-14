@@ -1,11 +1,14 @@
-# Changelog
+# Changelog (the tool was called jurl until 0.3.x)
+
+## 0.4.0 (2026-12-14)
+* **Changed: jurl is now cgate** (c = Chemora, gate = the way in and out of the machine to the network; the library will be libcgate). The messages, the help pages and the README say cgate. Started under the old name jurl the program works the same and says `jurl X.Y.Z` for --version; the old name is released as its own entry for three releases.
 
 ## 0.3.6 (2026-12-13)
-* **Added: `jurl help`** (and `jurl help all`): the help page goes to the standard output and exits 0 (`--help` too); a page that does not exist exits 2.
-* **Added: a wrong word says what is wrong** (docs/CLI-STANDARD.md): `jurl untr x` marks the word, says `did you mean:  jurl untar`, lists the commands and exits 2; a wrong flag says `unknown flag` and lists the flags.
+* **Added: `cgate help`** (and `cgate help all`): the help page goes to the standard output and exits 0 (`--help` too); a page that does not exist exits 2.
+* **Added: a wrong word says what is wrong** (docs/CLI-STANDARD.md): `cgate untr x` marks the word, says `did you mean:  cgate untar`, lists the commands and exits 2; a wrong flag says `unknown flag` and lists the flags.
 
 ## 0.3.5
-* **Fixed:** in exshell `jurl --install` and `jurl --update` ask `ex` (`ex install -y jurl`, `ex update jurl`) instead of copying into the folder of the system, which asks for root there.
+* **Fixed:** in exshell `cgate --install` and `cgate --update` ask `ex` (`ex install -y cgate`, `ex update cgate`) instead of copying into the folder of the system, which asks for root there.
 
 ## 0.3.4
 * **Changed:** system calls are made by name (`Sys::tty_get`, `Sys::read_at` ...) instead of by number.
@@ -15,29 +18,29 @@
 * **Changed:** the addresses of the repository are `C2k-studio` now (the organisation was renamed); the old ones still lead to the same place.
 
 ## 0.3.2
-* **Fixed:** `jurl untar` wrote files with long names (PAX) under cut names.
+* **Fixed:** `cgate untar` wrote files with long names (PAX) under cut names.
 
 ## 0.3.1
 * **Added:** none.
 * **Fixed:** unpacking an archive no longer writes through a link that is already there.
 
 ## 0.3.0
-* **Added:** a command written for curl works with `jurl` in its place: bundled flags (`-fsSL`, `-LO`, `-sSLo FILE`), long names (`--silent`, `--output` ...), any order; flags that change nothing here (`--compressed`, `--max-time`) are taken. With `-f`, `-S` or `-L` and no `-o` / `-O` the answer goes to the output, as in curl.
-* **Added:** a short help with examples; everything is in `jurl --help-all`.
-* **Fixed:** `jurl -o FILE URL` (the file name first) showed the help; `-I` with a bundle was refused.
+* **Added:** a command written for curl works with `cgate` in its place: bundled flags (`-fsSL`, `-LO`, `-sSLo FILE`), long names (`--silent`, `--output` ...), any order; flags that change nothing here (`--compressed`, `--max-time`) are taken. With `-f`, `-S` or `-L` and no `-o` / `-O` the answer goes to the output, as in curl.
+* **Added:** a short help with examples; everything is in `cgate --help-all`.
+* **Fixed:** `cgate -o FILE URL` (the file name first) showed the help; `-I` with a bundle was refused.
 
 ## 0.2.0
-* **Added:** at a terminal, after a download jurl says the name and the size of the file it saved.
-* **Fixed:** `jurl tool ...` and `jurl -li ...` go to `ex` and `jex` (they went to `jc`, which is gone).
+* **Added:** at a terminal, after a download cgate says the name and the size of the file it saved.
+* **Fixed:** `cgate tool ...` and `cgate -li ...` go to `ex` and `jex` (they went to `jc`, which is gone).
 
 ## 0.1.2
-* **Fixed:** a link to a page of github.com (`.../blob/REF/PATH`) gave the web page (HTML), so `jurl URL | sh` said "syntax error"; jurl now takes the file from raw.githubusercontent.com and says so.
+* **Fixed:** a link to a page of github.com (`.../blob/REF/PATH`) gave the web page (HTML), so `cgate URL | sh` said "syntax error"; cgate now takes the file from raw.githubusercontent.com and says so.
 
 ## 0.1.1
-* **Fixed:** every message, the help and the self-update say `jurl` (they said `jget`).
+* **Fixed:** every message, the help and the self-update say `cgate` (they said `jget`).
 
 ## 0.1.0
-* **Added:** `jurl`, the download tool (it was `jget`): `jurl URL`, `-o -O -P -X -H -d -I -i -L`, https, a progress bar.
+* **Added:** `cgate`, the download tool (it was `jget`): `cgate URL`, `-o -O -P -X -H -d -I -i -L`, https, a progress bar.
 
 ## 1.2.0
 * **Added:** more ways to download. Several addresses at once (`jget URL URL ...`, each saved under its own name and the exit code says when one failed), `-P DIR` (into a folder, made when missing), `-l LIST` (the addresses are in a file, one a line, `#` is a comment), `-r N` (try a failed download again up to N times; `URL1|URL2` is a mirror list, tried in order). Tests for each.

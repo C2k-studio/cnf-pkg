@@ -98,16 +98,16 @@ More (jbox 0.6.0): `rev` (lines backwards), `paste a b`, `fold -w 40`, `printf '
 `fcode FILE` (a new name makes a new file). Save: **Ctrl-S**. Quit: **Ctrl-Q** (twice when there are unsaved changes). Command bar: **Ctrl-E**.
 All keys, settings and extensions: [fcode](../tools/fcode/README.md).
 
-## 4. jurl: download
+## 4. cgate: download
 ```
-jurl https://example.com/f.tar.gz        # saved as f.tar.gz  (a progress bar shows)
-jurl URL -o name.ext                      # another name   (-o - : to the screen)
-jurl -sh URL arg1                         # download a script and run it
+cgate https://example.com/f.tar.gz        # saved as f.tar.gz  (a progress bar shows)
+cgate URL -o name.ext                      # another name   (-o - : to the screen)
+cgate -sh URL arg1                         # download a script and run it
 cnf tools                            # the tools of cnf-pkg
 cnf install fcode jsh jbox                  # install tools (checked with SHA-256)
 jex list                                 # libraries of the Jex language
 jex install NAME / remove NAME
-jurl --update                             # replace jurl by the latest release
+cgate --update                             # replace cgate by the latest release
 ```
 In exshell no `curl` is needed.
 

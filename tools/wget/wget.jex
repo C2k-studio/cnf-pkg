@@ -1,40 +1,44 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// wget 0.1.0: the common wget words, forwarded to jurl (which does the real work of downloading).
+// wget 0.1.0: the common wget words, forwarded to cgate (which does the real work of downloading).
 #import <stdlib>
 using stdlib;
 
-String version() { return "0.1.0"; }
+String version() { return "0.1.1"; }
 
 void help() {
-    jout << "wget: download a file (forwards to jurl)\n\n";
+    jout << "wget: download a file (forwards to cgate)\n\n";
     jout << "  wget URL              save as the name in the URL\n";
     jout << "  wget -O FILE URL      save as FILE (- : standard out)\n";
     jout << "  wget -q URL           no progress\n";
     jout << "  wget -P DIR URL       save into DIR\n";
-    jout << "  (no resume, no recursive download: use jurl --help-all for more)\n";
+    jout << "  (no resume, no recursive download: use cgate --help-all for more)\n";
 }
 
 i64 main() {
     String[] a = Env::args();
     if a.len < 2 || a[1] == "--help" || a[1] == "-h" { help(); return 0; }
-    if a[1] == "--version" || a[1] == "-V" { jout << "wget " << version() << " (forwards to jurl)\n"; return 0; }
+    if a[1] == "--version" || a[1] == "-V" { jout << "wget " << version() << " (forwards to cgate)\n"; return 0; }
     String[] out = arr(8);
     i64 i = 1;
     while i < a.len {
         String x = a[i] + "";
-        if x == "-O" && i + 1 < a.len { out.push("-o"); i += 1; out.push(a[i] + ""); }                 // wget -O FILE : jurl -o FILE (jurl's own -O takes no name, saves by the remote one)
+        if x == "-O" && i + 1 < a.len { out.push("-o"); i += 1; out.push(a[i] + ""); }                 // wget -O FILE : cgate -o FILE (cgate's own -O takes no name, saves by the remote one)
         else if x == "-P" && i + 1 < a.len { out.push("-P"); i += 1; out.push(a[i] + ""); }
         else if x == "-o" && i + 1 < a.len { out.push("-o"); i += 1; out.push(a[i] + ""); }
         else if x == "-q" { out.push("-q"); }
-        else if x == "-c" || x == "--no-check-certificate" || x == "--tries=3" { }                 // no effect here: jurl always checks TLS, has no resume
-        else if x.starts_with("--") { }                                                             // an option jurl does not know: dropped, not an error
+        else if x == "-c" || x == "--no-check-certificate" || x == "--tries=3" { }                 // no effect here: cgate always checks TLS, has no resume
+        else if x.starts_with("--") { }                                                             // an option cgate does not know: dropped, not an error
         else { out.push(x + ""); }
         i += 1;
     }
-    Result<i64, Error> r = Proc::run("jurl", out);
+    Result<i64, Error> r = Proc::run("cgate", out);
     i64 code = 127;
     if r.is_ok() { code = r.take(); }
-    if code == 127 { jerr << "wget: jurl is not here. get it:  ex install jurl\n"; }
+    if code == 127 {                                                 // the old name of cgate (three releases)
+        Result<i64, Error> r2 = Proc::run("jurl", out);
+        if r2.is_ok() { code = r2.take(); }
+    }
+    if code == 127 { jerr << "wget: cgate is not here. get it:  cnf install cgate\n"; }
     return code;
 }

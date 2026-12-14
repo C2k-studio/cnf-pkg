@@ -35,7 +35,7 @@ The app exshell can be asked for things of the phone (notes, notifications, wind
 | [denoise](tools/denoise/README.md) | take wind, hum and hiss out of a recording (MPL-2.0) |
 | [note](tools/note/README.md) | short notes, one text file each (MPL-2.0) |
 | [cal](tools/cal/README.md) | a calendar for the terminal (MPL-2.0) |
-| [wget](tools/wget/README.md) | download a file, the common words (forwards to jurl) (MPL-2.0) |
+| [wget](tools/wget/README.md) | download a file, the common words (forwards to cgate) (MPL-2.0) |
 | [jbox](tools/jbox/README.md) | about 60 small commands in one program: `dir cat grep sort sed find tree rev paste printf base64 sha256sum ...` (MPL-2.0) |
 | [fcode](tools/fcode/README.md) | a text editor for the terminal with Jex colours, extensions and the compiler's errors (MPL-2.0) |
 | [mujic](tools/mujic/README.md) | a music player with a typing box and a `/` menu: your songs, free songs to fetch, `/find`, `/import`, `/mv` (sort into folders), synced lyrics, `mujic -session` (own tab) |
@@ -49,7 +49,7 @@ The app exshell can be asked for things of the phone (notes, notifications, wind
 | [cam](tools/cam/README.md) | `cam photo` and `cam scan`: the camera of the phone in the terminal of the Jaric app (photos, QR codes) (MPL-2.0) |
 | [ex](tools/ex/README.md) | the commands of the system: install and update tools, apps and packages, the settings of the app (MPL-2.0) |
 | [jgit](tools/jgit/README.md) | git in Jex: `jgit init / add / commit / status / log / diff / branch / switch`; the format of the repository is the one of git, both read each other (packs are read; no network yet) (MPL-2.0) |
-| [jurl](tools/jurl/README.md) | download from the web (like curl): `jurl LINK` saves the file and says its name; `-o -O -X -H -d -I -L`, https (MPL-2.0) |
+| [cgate](tools/cgate/README.md) | download from the web (like curl): `cgate LINK` saves the file and says its name; `-o -O -X -H -d -I -L`, https (MPL-2.0) |
 | [jash](tools/jash/README.md) | the settings of your programs in one file `~/.jash` and the command `jash list / get / set / unset / edit / import / reset` (MPL-2.0) |
 | [drive](tools/drive/README.md) | new drives: `drive new NAME [PATH]`, `drive remove NAME`, the list of `f:/ 0:/ r:/` and yours (`~/.cmsh_drives`; `~/.jsh_drives` is still read) |
 | [calc](tools/calc/README.md) | a calculator: sums, hex / binary / octal, `xor and or`, shifts, functions, variables (`calc "0xff xor 0x0f"`) |

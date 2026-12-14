@@ -1,7 +1,7 @@
 # the language and what builds with it
 jcmp
 makej
-jurl
+cgate
 tarj
 zipj
 jgit

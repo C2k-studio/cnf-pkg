@@ -1,28 +1,28 @@
-// jurl (was jurl) -- download files from the web, and libraries for the J2K language
+// cgate (was jurl) -- download files from the web, and libraries for the J2K language
 //
-//   jurl URL                      save the file at URL in the current folder (the name is the last part of the address);
-//                                 when the output goes to a pipe or a file (jurl URL | sh) the data goes there instead
-//   jurl -O URL                   save the file with the name in the address, even when the output goes to a pipe
-//   jurl URL -o FILE              save it as FILE   (-o - writes it to the screen)
-//   jurl URL URL ...              several files, each under its own name;  -P DIR  into the folder DIR;  -l LIST  the addresses are in the file LIST
-//   jurl -r N URL                 try again up to N times when a download fails
-//   jurl -h URL ...               the same (-h = http: the address follows)
+//   cgate URL                      save the file at URL in the current folder (the name is the last part of the address);
+//                                 when the output goes to a pipe or a file (cgate URL | sh) the data goes there instead
+//   cgate -O URL                   save the file with the name in the address, even when the output goes to a pipe
+//   cgate URL -o FILE              save it as FILE   (-o - writes it to the screen)
+//   cgate URL URL ...              several files, each under its own name;  -P DIR  into the folder DIR;  -l LIST  the addresses are in the file LIST
+//   cgate -r N URL                 try again up to N times when a download fails
+//   cgate -h URL ...               the same (-h = http: the address follows)
 //   (a downloaded script or program is made executable by itself, unless it already is; -x does it for any file)
-//   jurl -X POST -H "Name: v" -d DATA URL   a request like curl (request.j): the answer goes to the screen; -I -i -u -A -f -L --no-location -o -O
-//   jurl -m URL ...               songs from links go to the music folder (~/music, or $MUJIC_DIR): mujic plays them
-//   jurl -sh URL [args]           download a shell script and run it at once (what  curl URL | sh  does), then delete it
-//   jurl -jsh URL [args]          the same, run by jsh (the shell of Jaric)
-//   jurl --install [DIR]          copy this program into DIR (default: $PREFIX/bin on Termux, else ~/.local/bin)
-//   jurl --update                 replace this program by the latest release
-//   jurl -q ...                   no progress bar
-//   jurl -li list                 the libraries of the index (a * marks the installed ones)
-//   jurl -li install NAME         download a library, check its SHA-256 against the index, put it in the library folder
-//   jurl -li unstall NAME         delete an installed library (remove and uninstall work too)
-//   jurl -li installed            the libraries in the library folder
-//   jurl --version | --help
+//   cgate -X POST -H "Name: v" -d DATA URL   a request like curl (request.j): the answer goes to the screen; -I -i -u -A -f -L --no-location -o -O
+//   cgate -m URL ...               songs from links go to the music folder (~/music, or $MUJIC_DIR): mujic plays them
+//   cgate -sh URL [args]           download a shell script and run it at once (what  curl URL | sh  does), then delete it
+//   cgate -jsh URL [args]          the same, run by jsh (the shell of Jaric)
+//   cgate --install [DIR]          copy this program into DIR (default: $PREFIX/bin on Termux, else ~/.local/bin)
+//   cgate --update                 replace this program by the latest release
+//   cgate -q ...                   no progress bar
+//   cgate -li list                 the libraries of the index (a * marks the installed ones)
+//   cgate -li install NAME         download a library, check its SHA-256 against the index, put it in the library folder
+//   cgate -li unstall NAME         delete an installed library (remove and uninstall work too)
+//   cgate -li installed            the libraries in the library folder
+//   cgate --version | --help
 //
 // A progress bar (percent, size, speed) is drawn on the screen when the error output is a terminal.
-// http:// and https:// addresses are fetched by jurl itself (it looks the name up with DNS, speaks TLS 1.3 with the check of the
+// http:// and https:// addresses are fetched by cgate itself (it looks the name up with DNS, speaks TLS 1.3 with the check of the
 // certificate, and HTTP/1.1: redirects, chunked answers; big files are written to disk as they arrive). A server that cannot talk
 // TLS 1.3 with ChaCha20, and the other kinds of address (file://, ftp://), are fetched by curl, or by wget when there is no curl.
 // The trusted roots are those of the system (or the file named in J2K_CA). A certificate that is refused is never retried with curl.
@@ -38,7 +38,7 @@ using stdlib;
 #import "core"
 #import "request"
 
-String jurl_version() { return "0.3.6"; }
+String cgate_version() { return "0.4.0"; }
 
 // the folder for songs: $MUJIC_DIR, else ~/music
 String music_folder() {
@@ -59,7 +59,7 @@ bool has_audio_ext(String n) {
     return l.ends_with(".mp3") || l.ends_with(".ogg") || l.ends_with(".m4a") || l.ends_with(".flac") || l.ends_with(".wav") || l.ends_with(".opus") || l.ends_with(".aac");
 }
 
-// jurl -m URL ...: songs from links go to the music folder (the name from the link; .mp3 is added when it has no sound extension)
+// cgate -m URL ...: songs from links go to the music folder (the name from the link; .mp3 is added when it has no sound extension)
 i64 cmd_music(String[] av, i64 at) {
     if av.len <= at { return usage(); }
     String dir = music_folder();
@@ -75,7 +75,7 @@ i64 cmd_music(String[] av, i64 at) {
     return rc;
 }
 
-i64 g_hout;                       // 1: the help goes to the standard output (jurl help, jurl --help); 0: to the standard error (a wrong use)
+i64 g_hout;                       // 1: the help goes to the standard output (cgate help, cgate --help); 0: to the standard error (a wrong use)
 void hp(String s) { if g_hout == 1 { jout << s; } else { err(s); } }
 
 // ---- a wrong word (docs/CLI-STANDARD.md): what is wrong, where, which word was meant, what exists
@@ -123,58 +123,58 @@ String nearest_word(String w, String words) {
     return best;
 }
 
-String jurl_flags() { return "-o -O -P -l --list -r -q -s -x -f -L -S -v -I -i -d -X -H -u -A -w -m -sh -jsh --version -V --help --help-all --install --update"; }
-String jurl_commands() { return "untar tool help -sh -jsh -m --install --update --version --help --help-all"; }
+String cgate_flags() { return "-o -O -P -l --list -r -q -s -x -f -L -S -v -I -i -d -X -H -u -A -w -m -sh -jsh --version -V --help --help-all --install --update"; }
+String cgate_commands() { return "untar tool help -sh -jsh -m --install --update --version --help --help-all"; }
 
 i64 wrong_word(String what, String word, String words) {
-    err("jurl: unknown " + what + " \"" + word + "\"\n\n  jurl " + word + "\n       ");
+    err("cgate: unknown " + what + " \"" + word + "\"\n\n  cgate " + word + "\n       ");
     String marks = "";
     for i = 0 < word.len; i++ { marks = marks + "^"; }
     err(marks + "\n");
     String near = nearest_word(word + "", words + "");
-    if near.len > 0 { err("\ndid you mean:  jurl " + near + "\n"); }
+    if near.len > 0 { err("\ndid you mean:  cgate " + near + "\n"); }
     String label = "flags"; if what != "flag" { label = "commands"; }
-    err("\n" + label + ": " + words + "\nsee: jurl help\n");
+    err("\n" + label + ": " + words + "\nsee: cgate help\n");
     return 2;
 }
 
 // the short help: what a person types most, and how a command written for curl is typed here
 i64 usage() {
-    hp("jurl: get things from the web\n\n");
-    hp("  jurl LINK          save the file\n");
-    hp("  jurl LINK -o NAME  save it as NAME\n");
-    hp("  jurl LINK -o -     show it\n");
-    hp("  jurl LINK | sh     send it on\n");
-    hp("  jurl -sh LINK      run a script\n");
-    hp("  jurl -x LINK       save, can be run\n\n");
-    hp("A command written for curl? Type\njurl in place of curl:\n");
-    hp("  jurl -fsSL LINK | sh\n");
-    hp("  jurl -LO LINK\n");
-    hp("  jurl -I LINK       the head only\n");
-    hp("  jurl -d a=1 LINK   send data\n\n");
-    hp("All of it: jurl --help-all\n");
+    hp("cgate: get things from the web\n\n");
+    hp("  cgate LINK          save the file\n");
+    hp("  cgate LINK -o NAME  save it as NAME\n");
+    hp("  cgate LINK -o -     show it\n");
+    hp("  cgate LINK | sh     send it on\n");
+    hp("  cgate -sh LINK      run a script\n");
+    hp("  cgate -x LINK       save, can be run\n\n");
+    hp("A command written for curl? Type\ncgate in place of curl:\n");
+    hp("  cgate -fsSL LINK | sh\n");
+    hp("  cgate -LO LINK\n");
+    hp("  cgate -I LINK       the head only\n");
+    hp("  cgate -d a=1 LINK   send data\n\n");
+    hp("All of it: cgate --help-all\n");
     return 2;
 }
 
 i64 usage_all() {
-    hp("usage: jurl URL [-o FILE]               download a file (to a pipe or a file when the output goes there: jurl URL | sh)\n");
-    hp("       jurl -O URL                      save it with the name in the address (even in a pipe)\n");
-    hp("       jurl URL URL ...                 several files, each under its own name;  -P DIR: into the folder DIR;  -l LIST: the addresses are in the file LIST\n");
-    hp("       jurl -r N URL                    try again up to N times when a download fails   (URL1|URL2: a mirror, tried in order)\n");
-    hp("       jurl -x URL                      and make the file executable\n");
-    hp("       jurl -m URL ...                  songs from links go to ~/music (or $MUJIC_DIR)\n");
-    hp("       jurl -sh URL [args]              download a script and run it at once\n");
-    hp("       jurl -jsh URL [args]             the same with jsh (a script of Jaric, first line [#jsh])\n");
-    hp("       jurl -q URL                      without the progress bar (-s too)\n");
-    hp("       jurl -X POST -H \"A: b\" -d DATA URL   a request like curl: -X -H -d (@file) -I -i -u user:pw -A agent -f -w \"%{{http_code}}\" -o FILE\n");
-    hp("       jurl untar FILE [DIR]            open a .tar or a .tar.gz (.tgz) here or in DIR\n");
-    hp("       jurl --install [DIR] | --update  install this program / replace it by the latest release\n");
-    hp("       jurl --version\n");
-    hp("jurl only downloads. Tools and libraries are installed by ex:  ex install NAME   jex lib install NAME   ex update\n");
+    hp("usage: cgate URL [-o FILE]               download a file (to a pipe or a file when the output goes there: cgate URL | sh)\n");
+    hp("       cgate -O URL                      save it with the name in the address (even in a pipe)\n");
+    hp("       cgate URL URL ...                 several files, each under its own name;  -P DIR: into the folder DIR;  -l LIST: the addresses are in the file LIST\n");
+    hp("       cgate -r N URL                    try again up to N times when a download fails   (URL1|URL2: a mirror, tried in order)\n");
+    hp("       cgate -x URL                      and make the file executable\n");
+    hp("       cgate -m URL ...                  songs from links go to ~/music (or $MUJIC_DIR)\n");
+    hp("       cgate -sh URL [args]              download a script and run it at once\n");
+    hp("       cgate -jsh URL [args]             the same with jsh (a script of Jaric, first line [#jsh])\n");
+    hp("       cgate -q URL                      without the progress bar (-s too)\n");
+    hp("       cgate -X POST -H \"A: b\" -d DATA URL   a request like curl: -X -H -d (@file) -I -i -u user:pw -A agent -f -w \"%{{http_code}}\" -o FILE\n");
+    hp("       cgate untar FILE [DIR]            open a .tar or a .tar.gz (.tgz) here or in DIR\n");
+    hp("       cgate --install [DIR] | --update  install this program / replace it by the latest release\n");
+    hp("       cgate --version\n");
+    hp("cgate only downloads. Tools and libraries are installed by ex:  ex install NAME   jex lib install NAME   ex update\n");
     return 1;
 }
 
-// the old forms  jurl tool ...  and  jurl -li ...  are sent to ex (the tools) and jex (the libraries): jurl only downloads
+// the old forms  cgate tool ...  and  cgate -li ...  are sent to ex (the tools) and jex (the libraries): cgate only downloads
 i64 forward_on(String[] av) {
     String[] a = arr(8);
     String first = av[1];
@@ -194,7 +194,7 @@ i64 forward_on(String[] av) {
     i64 code = 127;
     if r.is_ok() { code = r.take(); }
     if code == 127 {
-        err("jurl: jurl only downloads: tools are installed by ex and libraries by jex, and " + who + " is not here.\n  get it:  curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s " + who + "\n");
+        err("cgate: cgate only downloads: tools are installed by ex and libraries by jex, and " + who + " is not here.\n  get it:  curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s " + who + "\n");
         return 2;
     }
     return code;
@@ -217,7 +217,7 @@ bool is_program(String path) {
 
 // after a download: a script or a program that is not executable becomes executable (where it can be read);
 // one that already is executable is left alone; -x does it for any file
-// a person at a terminal is told where the file went ( jurl LINK  saves it under the name in the address); a script hears nothing
+// a person at a terminal is told where the file went ( cgate LINK  saves it under the name in the address); a script hears nothing
 void tell_saved(String to) {
     if to == "-" || g_quiet == 1 || Sys::isatty(2) != 0 { return; }
     i64 st[18];
@@ -241,7 +241,7 @@ void after_download(String to) {
     i64 fresh = (mode & 4095) | ((mode & 292) >> 2);       // x where r is (0444 -> 0111)
     if g_exec == 1 { fresh = (mode & 4095) | 73 | ((mode & 292) >> 2); }
     i64 r = Sys::chmod(to.c(), fresh);
-    if r < 0 { err("jurl: cannot make " + to + " executable: " + Error::reason(r) + "\n"); }
+    if r < 0 { err("cgate: cannot make " + to + " executable: " + Error::reason(r) + "\n"); }
 }
 
 // the addresses in a list file: one a line, an empty line and a line that starts with # are skipped
@@ -256,14 +256,14 @@ String[] urls_of_file(String path, i64^ rc) {
                 if ln.len > 0 && ln[0] != '#' { out.push(ln + ""); }
             }
         }
-        Result::Err(e): { err("jurl: cannot read the list " + path + ": " + e.message + "\n"); rc[0] = 1; }
+        Result::Err(e): { err("cgate: cannot read the list " + path + ": " + e.message + "\n"); rc[0] = 1; }
     }
     return out;
 }
 
-// jurl URL [URL ...] [-o FILE] [-P DIR] [-l LIST] [-r N]  (-h before the address is allowed)
-// Where the data goes: -o FILE (one address only); else -O (the name in the address); else, when the output of jurl goes to another program or a file
-// (jurl URL | sh), to the output; else (a terminal) to a file named like the end of the address. Several addresses: each is saved under its own name.
+// cgate URL [URL ...] [-o FILE] [-P DIR] [-l LIST] [-r N]  (-h before the address is allowed)
+// Where the data goes: -o FILE (one address only); else -O (the name in the address); else, when the output of cgate goes to another program or a file
+// (cgate URL | sh), to the output; else (a terminal) to a file named like the end of the address. Several addresses: each is saved under its own name.
 //   -P DIR   the files go into the folder DIR (it is made when it is not there)
 //   -l LIST  the addresses are read from the file LIST (one a line; # starts a comment); they come after the ones on the line
 //   -r N     a download that fails is tried again, up to N more times (a mirror list  A|B  is tried in order each time)
@@ -282,7 +282,7 @@ i64 cmd_fetch(String[] av, i64 at) {
         else if av[i] == "-P" && av.len > i + 1 { dir = av[i + 1]; i += 2; }
         else if (av[i] == "-l" || av[i] == "--list") && av.len > i + 1 { list = av[i + 1]; i += 2; }
         else if av[i] == "-r" && av.len > i + 1 { retries = av[i + 1].to_int(); i += 2; }
-        else if av[i].len > 1 && av[i][0] == '-' && av[i] != "-" { return wrong_word("flag", av[i], jurl_flags()); }
+        else if av[i].len > 1 && av[i][0] == '-' && av[i] != "-" { return wrong_word("flag", av[i], cgate_flags()); }
         else { urls.push(av[i] + ""); i += 1; }
     }
     i64 rc = 0;
@@ -292,8 +292,8 @@ i64 cmd_fetch(String[] av, i64 at) {
         for k in 0..more.len { urls.push(more[k] + ""); }
     }
     if urls.len == 0 { return usage(); }
-    if to.len > 0 && urls.len > 1 { err("jurl: -o names one file; with several addresses each is saved under its own name (or use -P DIR)\n"); return 1; }
-    if dir.len > 0 && !Dir::exists(dir) { switch Dir::make_all(dir) { Result::Ok(v): { } Result::Err(e): { err("jurl: cannot make the folder " + dir + ": " + e.message + "\n"); return 1; } } }
+    if to.len > 0 && urls.len > 1 { err("cgate: -o names one file; with several addresses each is saved under its own name (or use -P DIR)\n"); return 1; }
+    if dir.len > 0 && !Dir::exists(dir) { switch Dir::make_all(dir) { Result::Ok(v): { } Result::Err(e): { err("cgate: cannot make the folder " + dir + ": " + e.message + "\n"); return 1; } } }
     i64 done = 0;
     for u in 0..urls.len {
         String dest = to;
@@ -305,18 +305,18 @@ i64 cmd_fetch(String[] av, i64 at) {
         i64 again = 0;
         while !ok && again < retries {
             again += 1;
-            err("jurl: " + urls[u] + ": again (" + stg(again) + " of " + stg(retries) + ")\n");
+            err("cgate: " + urls[u] + ": again (" + stg(again) + " of " + stg(retries) + ")\n");
             ok = download(urls[u], dest, g_quiet == 1);
         }
         if ok { after_download(dest); tell_saved(dest); done += 1; } else { rc = 1; }
     }
-    if urls.len > 1 { err("jurl: " + stg(done) + " of " + stg(urls.len) + " downloaded\n"); }
+    if urls.len > 1 { err("cgate: " + stg(done) + " of " + stg(urls.len) + " downloaded\n"); }
     return rc;
 }
 
 // The policy for scripts from the net (setting "run_net" in etc/config.local of the Jaric app; JGET_CONFIG names another file):
 //   ask (default): at a terminal the size and the first 20 lines are shown and Enter / y runs it, anything else does not;
-//                  without a terminal (a script runs jurl) nothing can be asked, so it runs as before
+//                  without a terminal (a script runs cgate) nothing can be asked, so it runs as before
 //   never: refuse      allow: run at once
 String conf_value(String key) {
     String file = "";
@@ -346,31 +346,31 @@ String conf_value(String key) {
 // true when the downloaded script may be run
 bool run_net_allowed(String tmp, String url) {
     String policy = conf_value("run_net");
-    if policy == "never" { err("jurl: running scripts from the net is switched off (jaric setting: run scripts from the net = never)\n"); return false; }
+    if policy == "never" { err("cgate: running scripts from the net is switched off (jaric setting: run scripts from the net = never)\n"); return false; }
     if policy == "allow" { return true; }
     if Sys::isatty(0) != 0 || Sys::isatty(2) != 0 { return true; }       // nobody to ask
     Result<String, Error> r = Fs::read_text(tmp);
     String text = "";
     if r.is_ok() { text = r.take(); }
     String[] ls = text.split("\n");
-    err("jurl: " + url + "  (" + stg(text.len) + " bytes) is a script. The first lines:\n");
+    err("cgate: " + url + "  (" + stg(text.len) + " bytes) is a script. The first lines:\n");
     for i in 0..ls.len { if i < 20 { err("  | " + ls[i] + "\n"); } }
     err("Run it? [y/N] ");
     String a = Input::line().trim();
     return a == "y" || a == "Y" || a == "yes";
 }
 
-// jurl -sh URL [args]: download a script, run it with sh (-jsh: with jsh, the shell of Jaric), delete it
+// cgate -sh URL [args]: download a script, run it with sh (-jsh: with jsh, the shell of Jaric), delete it
 i64 cmd_run_script(String[] av, i64 at, String shell) {
     if av.len <= at { return usage(); }
     String url = av[at];
-    String tmp = "/data/local/tmp/.jurl_script";
+    String tmp = "/data/local/tmp/.cgate_script";
     switch Env::get("TMPDIR") {
-        Option::Some(t): { tmp = t + "/.jurl_script." + stg(Sys::getpid()); }
-        Option::None: { tmp = "/tmp/.jurl_script." + stg(Sys::getpid()); }
+        Option::Some(t): { tmp = t + "/.cgate_script." + stg(Sys::getpid()); }
+        Option::None: { tmp = "/tmp/.cgate_script." + stg(Sys::getpid()); }
     }
     if !download(url, tmp, true) { return 1; }
-    if !run_net_allowed(tmp, url) { Fs::remove(tmp); err("jurl: not run\n"); return 1; }
+    if !run_net_allowed(tmp, url) { Fs::remove(tmp); err("cgate: not run\n"); return 1; }
     String[] args = arr(0);
     args.push(tmp);
     for i in at + 1..av.len { args.push(av[i]); }
@@ -379,57 +379,57 @@ i64 cmd_run_script(String[] av, i64 at, String shell) {
     return code;
 }
 
-// jurl --install [DIR]
+// cgate --install [DIR]
 i64 cmd_install_self(String[] av, i64 at) {
     // in exshell the folder of the commands belongs to the system (a copy into it asks for root): ex is the one that writes there
     if Env::get("EXSHELL").or("") == "1" && av.len <= at {
-        err("jurl: this is exshell: ex installs it ( ex install jurl )\n");
+        err("cgate: this is exshell: ex installs it ( ex install cgate )\n");
         String[] ea = arr(0);
-        ea.push("install"); ea.push("-y"); ea.push("jurl");
+        ea.push("install"); ea.push("-y"); ea.push("cgate");
         return run_prog("ex", ea);
     }
     String dir = default_bin_dir();
     if av.len > at { dir = av[at]; }
     if !make_dir(dir) { return 1; }
     String me = self_path();
-    if me.len == 0 { err("jurl: cannot find where this program is\n"); return 1; }
-    if !install_file(me, dir + "/jurl") { return 1; }
-    jout << "installed jurl in " << dir << "/jurl" << nl;
+    if me.len == 0 { err("cgate: cannot find where this program is\n"); return 1; }
+    if !install_file(me, dir + "/cgate") { return 1; }
+    jout << "installed cgate in " << dir << "/cgate" << nl;
     return 0;
 }
 
-// jurl --update: the latest release replaces this program (checked with its SHA-256)
+// cgate --update: the latest release replaces this program (checked with its SHA-256)
 i64 cmd_update_self() {
     if Env::get("EXSHELL").or("") == "1" {
-        err("jurl: this is exshell: ex updates it ( ex update jurl )\n");
+        err("cgate: this is exshell: ex updates it ( ex update cgate )\n");
         String[] ea = arr(0);
-        ea.push("update"); ea.push("jurl");
+        ea.push("update"); ea.push("cgate");
         return run_prog("ex", ea);
     }
     String me = self_path();
-    if me.len == 0 { err("jurl: cannot find where this program is\n"); return 1; }
-    // the newest version of jurl is the text of tools/jurl/LATEST in the repository of the tools (a release of another tool cannot be mistaken for it)
+    if me.len == 0 { err("cgate: cannot find where this program is\n"); return 1; }
+    // the newest version of cgate is the text of tools/cgate/LATEST in the repository of the tools (a release of another tool cannot be mistaken for it)
     String lv = me + ".latest";
-    if !download("https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/tools/jurl/LATEST", lv, true) { return 1; }
+    if !download("https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/tools/cgate/LATEST", lv, true) { return 1; }
     String ver = "";
     switch Fs::read_text(lv) {
         Result::Ok(t): { ver = t.trim(); }
         Result::Err(e): { }
     }
     Fs::remove(lv);
-    if ver.len == 0 { err("jurl: cannot read the newest version\n"); return 1; }
-    String base = "https://github.com/C2k-studio/cnf-pkg/releases/download/jurl-v" + ver;
+    if ver.len == 0 { err("cgate: cannot read the newest version\n"); return 1; }
+    String base = "https://github.com/C2k-studio/cnf-pkg/releases/download/cgate-v" + ver;
     String tmp = me + ".new";
     String sums = me + ".sums";
     if !download(base + "/SHA256SUMS", sums, true) { return 1; }
-    if !download(base + "/jurl", tmp, g_quiet == 1) { Fs::remove(sums); return 1; }
+    if !download(base + "/cgate", tmp, g_quiet == 1) { Fs::remove(sums); return 1; }
     String want = "";
     switch Fs::read_text(sums) {
         Result::Ok(t): {
             String[] lines = t.split("\n");
             for i in 0..lines.len {
                 String[] w = lines[i].trim().split(" ");
-                if w.len >= 2 && w[w.len - 1] == "jurl" { want = w[0]; }
+                if w.len >= 2 && w[w.len - 1] == "cgate" { want = w[0]; }
             }
         }
         Result::Err(e): { }
@@ -442,12 +442,12 @@ i64 cmd_update_self() {
     }
     if want.len == 0 || want != have {
         Fs::remove(tmp);
-        err("jurl: the checksum of the new program does not match, nothing was changed\n");
+        err("cgate: the checksum of the new program does not match, nothing was changed\n");
         return 1;
     }
     Sys::chmod(tmp.c(), MODE_DIR);
     if !put_in_place(tmp, me) { return 1; }
-    jout << "jurl is updated" << nl;
+    jout << "cgate is updated" << nl;
     return 0;
 }
 
@@ -465,7 +465,7 @@ i64 main() {
         if a == "-f" || a == "-S" || a == "-L" { habit = true; }
         if a == "-I" || a == "-i" || a == "-X" || a == "-H" || a == "-d" || a == "-u" || a == "-A" || a == "-w" || a == "--no-location" { asks = true; }
         if a == "-o" || a == "-O" || a == "-P" { named = true; }
-        if a == "-k" { err("jurl: -k is not taken: the certificate of a server is always checked\n"); return 2; }
+        if a == "-k" { err("cgate: -k is not taken: the certificate of a server is always checked\n"); return 2; }
     }
     for i in 0..all.len {
         if i > 0 && (all[i] == "-q" || all[i] == "-s") { g_quiet = 1; }
@@ -476,14 +476,14 @@ i64 main() {
     if habit && !asks && !named && !script { av.push("-o"); av.push("-"); }
     if av.len < 2 { return usage(); }
     String first = av[1];
-    if first == "--version" || first == "-V" { jout << "jurl " << jurl_version() << nl; return 0; }
+    if first == "--version" || first == "-V" { String who = Path::name(all[0]); if who != "jurl" { who = "cgate"; } jout << who << " " << cgate_version() << nl; return 0; }
     if first == "--help" || first == "help" && av.len == 2 { g_hout = 1; usage(); return 0; }
     if first == "--help-all" || first == "help" && av.len == 3 && av[2] == "all" { g_hout = 1; usage_all(); return 0; }
-    if first == "help" { err("jurl: no help page \"" + av[2] + "\"\npages: all\nsee: jurl help\n"); return 2; }
+    if first == "help" { err("cgate: no help page \"" + av[2] + "\"\npages: all\nsee: cgate help\n"); return 2; }
     if first == "-li" || first == "tool" { return forward_on(av); }
     if first == "-sh" { return cmd_run_script(av, 2, "sh"); }
     if first == "-jsh" { return cmd_run_script(av, 2, "jsh"); }
-    if first == "untar" {                                  // jurl untar FILE [DIR] : a .tar or a gzip-packed tar (.tar.gz, .tgz)
+    if first == "untar" {                                  // cgate untar FILE [DIR] : a .tar or a gzip-packed tar (.tar.gz, .tgz)
         if av.len < 3 { return usage(); }
         String into = ".";
         if av.len >= 4 { into = av[3]; }
@@ -496,6 +496,6 @@ i64 main() {
     if first == "--update" { return cmd_update_self(); }
     if asks { return cmd_request(av, 1); }
     if first == "-o" || first == "-h" || first == "-O" || first == "-P" || first == "-l" || first == "--list" || first == "-r" || is_address(first) { return cmd_fetch(av, 1); }
-    if first.len > 0 && first[0] == '-' { return wrong_word("flag", first, jurl_flags()); }
-    return wrong_word("command or address", first, jurl_commands());
+    if first.len > 0 && first[0] == '-' { return wrong_word("flag", first, cgate_flags()); }
+    return wrong_word("command or address", first, cgate_commands());
 }

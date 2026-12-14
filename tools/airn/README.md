@@ -9,7 +9,7 @@ airn post URL DATA                   send data (DATA, or @FILE; --json)
 airn serve [FOLDER|FILE] [HOST] [PORT]   show a folder or a file to a web browser (this device only; --lan: the others too)
 airn learn.html 127.0.0.1 8080       the same without the word serve
 airn log [-n N] | log clear          the requests that were logged (--log FILE or AIRN_LOG=FILE; -v says them on the screen)
-airn download URL                    save a file (the tool jurl)
+airn download URL                    save a file (the tool cgate)
 ```
 `serve` gives GET and HEAD only; only this device reaches it unless `--lan` or another address is given, and nothing outside the folder is given out.
 

@@ -1826,7 +1826,7 @@ String tool_names() {
             Result::Err(e): { }
         }
     }
-    return "ex jurl makej jx86 jsh fd exai rg jbox jpty fcode ascode jex jene apkj zipj tarj authj jrawser cnflink exlink cam mujic jvp4 yt-dlp jash xtorch jgit drive calc cal wget unzip tar netscan jexcmp top nc hash dig drago multi alarm xxd column split bc du simucli simu86 mipo image todo watch less at view mixsf denoise note vaken airc airn files qrcode";
+    return "ex cgate jurl makej jx86 jsh fd exai rg jbox jpty fcode ascode jex jene apkj zipj tarj authj jrawser cnflink exlink cam mujic jvp4 yt-dlp jash xtorch jgit drive calc cal wget unzip tar netscan jexcmp top nc hash dig drago multi alarm xxd column split bc du simucli simu86 mipo image todo watch less at view mixsf denoise note vaken airc airn files qrcode";
 }
 
 // "  (did you mean git?)" for a command that is not there: a tool that is not installed (exact name: how to install it), else the nearest name
@@ -1977,7 +1977,7 @@ i64 spawn(String[] argv, i64 in_fd, i64 out_fd, i64 out_flags_append, String in_
         String hint = "";
         if is_jbox_name(argv[0]) { hint = "  (cnf install jbox)"; }
         if argv[0] == "jcmp" { hint = "  (cnf install jexcmp)"; }
-        if argv[0] == "makej" || argv[0] == "fcode" || argv[0] == "coderin" || argv[0] == "jurl" { hint = "  (cnf install " + argv[0] + ")"; }
+        if argv[0] == "makej" || argv[0] == "fcode" || argv[0] == "coderin" || argv[0] == "cgate" || argv[0] == "jurl" { hint = "  (cnf install " + argv[0] + ")"; }
         String asked = argv[0] + "";
         if hint.len == 0 && tool_in_cnf_list(asked) { hint = "  (cnf install " + argv[0] + ")"; }
         if hint.len == 0 && file_mode_of(argv[0]) >= 0 { hint = "  (there is a file with this name in this folder: run it as ./" + argv[0] + ")"; }
@@ -4052,7 +4052,7 @@ void cover() {
     tips.push("cmd1 && cmd2 runs the second only when the first worked; cmd1 || cmd2 when it failed.");
     tips.push("A script is a text file: put #!cmsh on its first line and run it by its name.");
     tips.push("In braces after a dollar: name%.txt cuts the end of a variable, name:-x gives x when it is empty.");
-    tips.push("jurl URL downloads a file with a progress bar.");
+    tips.push("cgate URL downloads a file with a progress bar.");
     tips.push("cnf doctor says what is in place and what to do.");
     tips.push("jgit clone URL gets a repository; authj keeps your two-step codes.");
     tips.push("!! is not needed: the up arrow brings back the last line, and Tab completes it.");

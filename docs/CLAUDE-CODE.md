@@ -14,9 +14,9 @@ Claude Code is a program of Anthropic. It runs in exshell with the packages of `
 Claude Code reads `~/.claude/CLAUDE.md` at the start. This one explains exshell to it (origin, folders, shell, tools, purpose):
 ```
 mkdir -p ~/.claude
-jurl -o ~/.claude/CLAUDE.md https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/docs/claude/CLAUDE.md
+cgate -o ~/.claude/CLAUDE.md https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/docs/claude/CLAUDE.md
 ```
-(`cnf install jurl` if it is missing. If you already have that file, the command replaces it: keep a copy.) The text: [claude/CLAUDE.md](claude/CLAUDE.md).
+(`cnf install cgate` if it is missing. If you already have that file, the command replaces it: keep a copy.) The text: [claude/CLAUDE.md](claude/CLAUDE.md).
 
 ## Install (once)
 ```

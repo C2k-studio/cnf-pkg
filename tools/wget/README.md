@@ -1,6 +1,6 @@
 # wget: download a file (the common words)
 
-For scripts and habits that use `wget`: this forwards to [jurl](../jurl/README.md), which does the real work and checks TLS.
+For scripts and habits that use `wget`: this forwards to [cgate](../cgate/README.md), which does the real work and checks TLS.
 
 ```
 wget URL              save as the name in the URL
@@ -9,7 +9,7 @@ wget -q URL           no progress
 wget -P DIR URL       save into DIR
 ```
 
-No resume (`-c`) and no recursive download. For everything jurl can do: `jurl --help-all`.
+No resume (`-c`) and no recursive download. For everything cgate can do: `cgate --help-all`.
 
 ## Install
 ```
@@ -23,7 +23,7 @@ curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh 
 
 ## Build
 ```
-sh build.sh            # needs jurl installed to actually download; JCMP=path chooses the compiler
+sh build.sh            # needs cgate installed to actually download; JCMP=path chooses the compiler
 sh test.sh
 ```
 
