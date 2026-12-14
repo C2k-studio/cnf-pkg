@@ -131,7 +131,7 @@ t "download: file:// goes to curl" '$J -q file://$W/www/page.txt -o f.txt && [ "
 t "download: a bad address" '! $J -q nosuch://x/y 2>/dev/null; true'
 export JGET_INDEX="http://127.0.0.1:1/none http://127.0.0.1:$PORT/../index.txt file://$W/index.txt" JGET_LIB="$W/lib"
 t "libraries: list (the first index is down, the mirror is used)" '$J -li list 2>/dev/null | grep -q "twice 1.0"'
-t "exshell: --install and --update go through ex (no root)" 'T=$(mktemp -d); printf "#!/bin/sh\necho FAKE \$*\n" > $T/ex; chmod +x $T/ex; [ "$(EXSHELL=1 PATH="$T:$PATH" $J --install 2>/dev/null)" = "FAKE install -y cgate" ] && [ "$(EXSHELL=1 PATH="$T:$PATH" $J --update 2>/dev/null)" = "FAKE update cgate" ]'
+t "exshell: --install and --update go through cnf (no root)" 'T=$(mktemp -d); printf "#!/bin/sh\necho FAKE \$*\n" > $T/cnf; chmod +x $T/cnf; [ "$(EXSHELL=1 PATH="$T:$PATH" $J --install 2>/dev/null)" = "FAKE install -y cgate" ] && [ "$(EXSHELL=1 PATH="$T:$PATH" $J --update 2>/dev/null)" = "FAKE update cgate" ]'
 t "libraries: install (the first address of the file is 404, the mirror works)" '$J -q -li install twice >/dev/null 2>&1 && cmp -s "$W/lib/twice.j" "$W/www/twice.j"'
 t "libraries: list marks the installed one" '$J -li list 2>/dev/null | grep -q "^\* twice"'
 t "libraries: a wrong checksum installs nothing" '! $J -q -li install bad >/dev/null 2>&1 && [ ! -f "$W/lib/bad.j" ]'
