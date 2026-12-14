@@ -7,6 +7,7 @@ JCMP=${1:-jexcmp}
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 "$JCMP" cnf.jex -o "$T/cnf" > "$T/build.txt" 2>&1 || { cat "$T/build.txt"; echo "cnf test: it does not build"; exit 1; }
 E="$T/cnf"
+"$E" install > "$T/bare.txt" 2>&1 && { echo "cnf test: bare install must exit 2"; exit 1; }; grep -q "^USAGE" "$T/bare.txt" || { echo "cnf test: bare install shows its page"; exit 1; }
 "$E" --version | grep -q "^cnf " || { echo "cnf test: --version"; exit 1; }
 for c in diroot cpk clean autoremove verify repo checkup history install update unstall search list tools pack doctor setting theme font app restart run info perm; do
     "$E" help $c > "$T/h1.txt" 2>&1 || { echo "cnf test: help $c does not exit 0"; exit 1; }

@@ -1,6 +1,7 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
-## 0.20.0 (2026-12-14, not released yet)
+## 0.20.0 (2026-12-14)
+* **Fixed: a known command without what it needs (`cnf install`) shows its own page and exits 2** (it said "did you mean install").
 * **Added: `cnf --words`** (design 46): the commands, what their words are and the flags, one line each (`cmd`, `arg`, `flag`), for the shell and the guess.
 * **Changed: the bar of a download is drawn by the library `cgate`** (`Cgate::get`: the name of the tool, a bar, percent, size, speed, time left), because the language no longer has a bar (compiler 1.2.49.5). Without it a `cnf` built by the new compiler would download without any bar. The build needs the library (`J2K_PATH`, default `~/Jcmp-libs/libs`).
 * **Changed: the settings of the app are `cmf set KEY VALUE` now** (cmsh 0.2.0); `cnf setting` / `cnf set` still work for three releases and say so on the error output.

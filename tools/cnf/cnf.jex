@@ -1138,6 +1138,7 @@ i64 main() {
     // a word that is near a command: say it
     String wordlist = ex_words_text();
     String[] known = wordlist.split(" ");
+    for i in 0..known.len { if known[i] == a[1] { if help_page(a[1] + "") { return 2; } } }          // a known command without what it needs: its own page, not "did you mean"
     String near = near_names(a[1] + "", known);
     return wrong_command(a[1] + "", near);
 }
