@@ -1,6 +1,6 @@
 # jq: the JSON command line tool of its authors (MIT), built here from the release tarball (it carries the oniguruma library of its authors)
 # upstream: github-release jqlang/jq jq-
-NAME=jq; VER=1.8.1
+NAME=jq; VER=1.8.2
 . "$(dirname "$0")/lib.sh"
 : > "$DIST/$NAME.source"
 cd "$W"; fetch "https://github.com/jqlang/jq/releases/download/jq-$VER/jq-$VER.tar.gz" src.tgz; untgz src.tgz; cd jq-$VER

@@ -189,12 +189,12 @@
  },
  {
   "name": "jq",
-  "version": "1.8.1",
+  "version": "1.8.2",
   "arch": "aarch64",
-  "url": "https://github.com/C2k-studio/cnf-pkg/releases/download/pkg-jq/jq-1.8.1-aarch64.tar.gz",
-  "sha256": "9f1501913ee824b27ed1819d96bbb87f352665d83d9d33427ab992703fe35041",
-  "size": 947937,
-  "unpacked": 2799167,
+  "url": "https://github.com/C2k-studio/cnf-pkg/releases/download/pkg-jq/jq-1.8.2-aarch64.tar.gz",
+  "sha256": "6818b9f424f9bcf4bd06cadf58b2e7bf52b12a2723a8238016a517512ce03fa0",
+  "size": 962974,
+  "unpacked": 2836967,
   "depends": [],
   "bin": [
    "bin/jq"
