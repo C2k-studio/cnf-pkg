@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 (2026-12-14)
+* **Changed:** the cover shows only the logo, the facts of the machine and one line: `upgrade` and `help`, then the tip (the list of Start here is gone).
+* **Added:** the alias `upgrade` (= `ex upgrade`).
+
 ## 0.1.0 (2026-12-14)
 * **Changed: the files and the names of jsh become the names of cmsh.** `~/.cmshrc`, `~/.cmsh_history`, `~/.cmsh_drives`, `~/.cmsh_quiet`, the colours `CMSH_COLOR_*`, the temporary files `.cmsh_here_*` / `.cmsh_hint.*`, `CMSH_HINT_FILE` (beside `JSH_HINT_FILE`). The old files and names are read while the new ones do not exist (three releases). The prompt says `h:` for home; the texts of the help and the tips say `cmsh`, `h:/`, `0:/`, `#!cmsh`.
 * **Added:** 5 tests (the new and the old files, the colours, the prompt).

@@ -17,7 +17,7 @@ discli 0.2.0
 drago 0.3.1
 drive 0.4.2
 du 0.1.2
-ex 0.16.14
+ex 0.17.0
 exai 0.4.3
 exlink 0.3.1
 fcode 0.9.11
@@ -35,7 +35,7 @@ jgit 0.5.4
 jpty 0.1.5
 jrawser 0.1.0
 jsh 0.16.13
-cmsh 0.1.0
+cmsh 0.1.1
 jurl 0.3.6
 jvp4 0.3.1
 jx86 0.7.3
