@@ -1,5 +1,8 @@
 # Changelog (the tool was called jurl until 0.3.x)
 
+## 0.5.0 (2026-12-14, not released yet)
+* **Added: two clear modes** `cgate get URL... [-j N] [-P DIR] [-q]` (several files at once, N at a time, a bar for each file: name, bar, percent, size, speed, time left, and a line for the whole) and `cgate check URL... [-j N]` (a HEAD request to each, all at once: code, size, address; exit 1 when one is not good). They use the library libcgate (`#import <cgate>`: the build needs it, `jex lib install cgate`). The old forms stay as they were.
+
 ## 0.4.0 (2026-12-14)
 * **Changed: jurl is now cgate** (c = Chemora, gate = the way in and out of the machine to the network; the library will be libcgate). The messages, the help pages and the README say cgate. Started under the old name jurl the program works the same and says `jurl X.Y.Z` for --version; the old name is released as its own entry for three releases.
 

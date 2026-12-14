@@ -33,12 +33,13 @@
 //   JGET_LIB    the library folder - default: ~/.j2k/Library, where `#import <name>` looks for libraries
 // A library is one J2K source file NAME.j. Nothing from a library is run when it is installed.
 #import <stdlib>
+#import <cgate>
 #import <deflate>
 using stdlib;
 #import "core"
 #import "request"
 
-String cgate_version() { return "0.4.0"; }
+String cgate_version() { return "0.5.0"; }
 
 // the folder for songs: $MUJIC_DIR, else ~/music
 String music_folder() {
@@ -124,7 +125,7 @@ String nearest_word(String w, String words) {
 }
 
 String cgate_flags() { return "-o -O -P -l --list -r -q -s -x -f -L -S -v -I -i -d -X -H -u -A -w -m -sh -jsh --version -V --help --help-all --install --update"; }
-String cgate_commands() { return "untar tool help -sh -jsh -m --install --update --version --help --help-all"; }
+String cgate_commands() { return "get check untar tool help -sh -jsh -m --install --update --version --help --help-all"; }
 
 i64 wrong_word(String what, String word, String words) {
     err("cgate: unknown " + what + " \"" + word + "\"\n\n  cgate " + word + "\n       ");
@@ -147,6 +148,9 @@ i64 usage() {
     hp("  cgate LINK | sh     send it on\n");
     hp("  cgate -sh LINK      run a script\n");
     hp("  cgate -x LINK       save, can be run\n\n");
+    hp("Modes:\n");
+    hp("  cgate get LINK...   many at once\n");
+    hp("  cgate check LINK... are they there?\n\n");
     hp("A command written for curl? Type\ncgate in place of curl:\n");
     hp("  cgate -fsSL LINK | sh\n");
     hp("  cgate -LO LINK\n");
@@ -167,6 +171,8 @@ i64 usage_all() {
     hp("       cgate -jsh URL [args]             the same with jsh (a script of Jaric, first line [#jsh])\n");
     hp("       cgate -q URL                      without the progress bar (-s too)\n");
     hp("       cgate -X POST -H \"A: b\" -d DATA URL   a request like curl: -X -H -d (@file) -I -i -u user:pw -A agent -f -w \"%{{http_code}}\" -o FILE\n");
+    hp("       cgate get URL URL ... [-j N] [-P DIR] [-q]   several at once (N at a time, 4 if not said), a bar for each file and for the whole\n");
+    hp("       cgate check URL URL ... [-j N]   ask each address with a HEAD request, all at once: the code and the size (exit 1 when one is not good)\n");
     hp("       cgate untar FILE [DIR]            open a .tar or a .tar.gz (.tgz) here or in DIR\n");
     hp("       cgate --install [DIR] | --update  install this program / replace it by the latest release\n");
     hp("       cgate --version\n");
@@ -479,10 +485,36 @@ i64 main() {
     if first == "--version" || first == "-V" { String who = Path::name(all[0]); if who != "jurl" { who = "cgate"; } jout << who << " " << cgate_version() << nl; return 0; }
     if first == "--help" || first == "help" && av.len == 2 { g_hout = 1; usage(); return 0; }
     if first == "--help-all" || first == "help" && av.len == 3 && av[2] == "all" { g_hout = 1; usage_all(); return 0; }
-    if first == "help" { err("cgate: no help page \"" + av[2] + "\"\npages: all\nsee: cgate help\n"); return 2; }
+    if first == "help" && av.len == 3 && av[2] == "get" { g_hout = 1; hp("USAGE   cgate get URL... [-j N] [-P DIR] [-q]\n\nFetches several files at once, N at a time (4 if not said), each in its own process. On a screen: a line for each file (name, bar, percent, size, speed, time left) and one for the whole. Each file has the name in its address; URL1|URL2 is a mirror (the first that works).\nEXAMPLES   cgate get a.zip b.zip c.zip -P files      cgate get -j 8 -q LINK LINK\n"); return 0; }
+    if first == "help" && av.len == 3 && av[2] == "check" { g_hout = 1; hp("USAGE   cgate check URL... [-j N]\n\nAsks each address with a HEAD request, all at once, and writes the code, the size and the address. Nothing is downloaded. Exit 1 when one is not good (not 2xx).\nEXAMPLES   cgate check LINK LINK LINK      cgate check -j 16 LINK...\n"); return 0; }
+    if first == "help" { err("cgate: no help page \"" + av[2] + "\"\npages: all get check\nsee: cgate help\n"); return 2; }
     if first == "-li" || first == "tool" { return forward_on(av); }
     if first == "-sh" { return cmd_run_script(av, 2, "sh"); }
     if first == "-jsh" { return cmd_run_script(av, 2, "jsh"); }
+    if first == "get" || first == "check" {                 // the two clear modes: several addresses at once (libcgate)
+        i64 jobs = 4;
+        bool quiet = false;
+        String dir = "";
+        String[] addrs = arr(8);
+        for i in 2..av.len {
+            String a = av[i] + "";
+            if a == "-q" { quiet = true; }
+            else if a == "-j" && i + 1 < av.len { jobs = av[i + 1].to_int(); }
+            else if a == "-P" && i + 1 < av.len { dir = av[i + 1] + ""; }
+            else if i > 2 && (av[i - 1] == "-j" || av[i - 1] == "-P") { }
+            else { addrs.push(a); }
+        }
+        if addrs.len == 0 { err("cgate: " + first + " needs one or more addresses   (cgate help " + first + ")\n"); return 2; }
+        if first == "check" { if Cgate::check_many(addrs, jobs, quiet) > 0 { return 1; } return 0; }
+        String[] tos = arr(addrs.len + 1);
+        for i in 0..addrs.len {
+            String nm = url_decode(name_of(addrs[i]));
+            if dir.len > 0 { Dir::make_all(dir); nm = dir + "/" + nm; }
+            tos.push(nm);
+        }
+        if Cgate::get_many(addrs, tos, jobs, quiet) > 0 { return 1; }
+        return 0;
+    }
     if first == "untar" {                                  // cgate untar FILE [DIR] : a .tar or a gzip-packed tar (.tar.gz, .tgz)
         if av.len < 3 { return usage(); }
         String into = ".";
