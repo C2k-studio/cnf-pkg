@@ -1,0 +1,25 @@
+cmsh: the shell of Chemora OS
+
+USAGE
+  cmsh [FILE [ARGUMENTS]]      run a script (or open the prompt)
+  cmsh -c "COMMANDS"           run one line
+
+CORE COMMANDS
+  cd DRIVE:/path     go to a folder (h: home, 0: phone, r: root)
+  drive              list the drives; drive new NAME PATH; drive remove NAME
+  help               what the commands do (inside the prompt)
+
+FLAGS
+  -c LINE            run the commands of LINE
+  -h, --help         this page
+  -V, --version      the version
+
+EXAMPLES
+  $ cmsh install.cm
+  $ cmsh -c 'ls h:/ | wc -l'
+  $ cmsh -V
+
+LEARN MORE
+  A script begins with  #!cmsh  and ends in  .cm  (a script of jsh still runs).
+  The language is still the one of jsh; the new one comes later.
+  docs/design/44-chemora-filesystem.md and 45-cpk.md in the Jcmp repository.

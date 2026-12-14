@@ -1,0 +1,4151 @@
+#allow syscall
+// jsh: the shell of Jaric (a working name). Step 1 to 4 of docs/os-structure.md section 10: a prompt, line editing and history,
+// built-ins (cd pwd exit help history echo), programs with arguments, `$?`, pipes ( | ), redirection ( > >> < ), background ( & ).
+// It runs on the host today (Termux) and inside jemu / Jaric OS later: it uses only Sys:: calls and the library.
+#import <stdlib>
+using Input;
+
+String jsh_version() { return "0.0.1"; }
+String[] history;
+String g_kill_text;                                             // what Ctrl-K / Ctrl-U / Ctrl-W cut last (Ctrl-Y puts it back)
+i64 last_status;
+i64 running;
+i64 root_on;                                                  // 1 after login root (see the root section)
+String[] envv;                                                // the environment of the shell: "NAME=value" (children get a copy)
+String[] alias_n;
+String[] alias_v;
+i64 loop_ctl;                                                 // 1: break, 2: continue (until the loop takes it)
+i64 interrupted;                                              // Ctrl-C came while a script ran
+i64[] jobs;                                                   // the process numbers (the last command of each) of the jobs: started with & or stopped with Ctrl-Z
+i64[] job_pg;                                                 // the process group of each job (0: no job control, the old way)
+i64[] job_stop;                                               // 1: the job is stopped (Ctrl-Z), 0: it runs
+String[] job_text;                                            // the command of each job, for `jobs`
+bool g_jc;                                                    // job control: the shell owns the terminal and gives it to the job in front (only at the prompt, only when the terminal allows it)
+i64 g_shell_pg;                                               // the process group of the shell
+i64 g_next_pg;                                                // the group of the pipeline that is being started (0: the first command makes it)
+bool g_stopped;                                               // the last wait ended because the job was stopped
+i64 g_wait_raw;                                               // the raw state of the last command of that wait
+i64 returning;                                                // 1 while a function returns
+String[] fn_names;
+String[] fn_bodies;                                           // the tokens of the body joined by the character 1
+
+// ---------------------------------------------------------------- the line editor
+// raw terminal keys: read.key() gives letters as they are, arrows 257 up 258 down 259 right 260 left, 261 Home, 262 End, 263 Delete
+String esc() {
+    String e = "";
+    e.push((char)27);
+    return e;
+}
+
+// UTF-8: a byte 10xxxxxx continues a character; the cursor moves by characters, and the screen by columns
+bool is_cont(String s, i64 i) { return i >= 0 && i < s.len && (s[i] & 192) == 128; }
+i64 prev_char(String s, i64 at) {
+    if at <= 0 { return 0; }
+    at -= 1;
+    while at > 0 && is_cont(s, at) { at -= 1; }
+    return at;
+}
+i64 next_char(String s, i64 at) {
+    if at >= s.len { return s.len; }
+    at += 1;
+    while at < s.len && is_cont(s, at) { at += 1; }
+    return at;
+}
+i64 cols_of(String s, i64 a, i64 b) {
+    i64 n = 0;
+    i64 i = a;
+    while i < b {
+        i64 c = s[i] & 255;
+        i64 len = 1;
+        i64 cp = c;
+        if c >= 240 { len = 4; } else if c >= 224 { len = 3; } else if c >= 192 { len = 2; }
+        if len == 2 && i + 1 < s.len { cp = ((c & 31) << 6) | (s[i + 1] & 63); }
+        if len == 3 && i + 2 < s.len { cp = ((c & 15) << 12) | ((s[i + 1] & 63) << 6) | (s[i + 2] & 63); }
+        if len == 4 && i + 3 < s.len { cp = ((c & 7) << 18) | ((s[i + 1] & 63) << 12) | ((s[i + 2] & 63) << 6) | (s[i + 3] & 63); }
+        i64 w = 1;
+        if cp == 3633 || (cp >= 3636 && cp <= 3642) || (cp >= 3655 && cp <= 3662) { w = 0; }            // the marks of Thai that sit on a letter
+        else if (cp >= 4352 && cp <= 4447) || (cp >= 11904 && cp <= 42191) || (cp >= 44032 && cp <= 55203) || (cp >= 65280 && cp <= 65376) || cp >= 127744 { w = 2; }
+        n += w;
+        i += len;
+    }
+    return n;
+}
+
+// the width on the screen of a text that holds escapes (colours, the message of the app): they take no place
+i64 visible_width(String s) {
+    i64 n = 0;
+    i64 i = 0;
+    while i < s.len {
+        i64 c = s[i] & 255;
+        if c == 27 {
+            if i + 1 < s.len && s[i + 1] == '[' {
+                i += 2;
+                while i < s.len && ((s[i] & 255) < 64 || (s[i] & 255) > 126) { i += 1; }
+                i += 1;
+            } else if i + 1 < s.len && s[i + 1] == ']' {
+                i += 2;
+                while i < s.len && s[i] != 7 { i += 1; }
+                i += 1;
+            } else { i += 2; }
+            continue;
+        }
+        i64 len = 1;
+        if c >= 240 { len = 4; } else if c >= 224 { len = 3; } else if c >= 192 { len = 2; }
+        n += cols_of(s, i, i + len);
+        i += len;
+    }
+    return n;
+}
+
+// ---------------------------------------------------------------- the ghost text and completion
+i64 here_n;
+String[] here_files;
+String[] cmd_cache;
+bool cmd_cached;
+
+void add_unique(String[] list, String name) {
+    for i in 0..list.len { if list[i] == name { return; } }
+    list.push(name);
+}
+
+// the names of the commands: built-ins, jbox and the programs of the PATH (listed once)
+String[] command_names() {
+    if cmd_cached { return cmd_cache; }
+    cmd_cache = arr(64);
+    String fixed_text = "exit cd pwd echo history help install jaric-setup-folder export unset env alias unalias type which source dir tree cat head tail wc mkdir rmdir rm touch cp mv grep sort uniq tee seq basename dirname sleep clear true false";
+    String[] fixed = fixed_text.split(" ");
+    for q in 0..fixed.len { cmd_cache.push(fixed[q]); }
+    String path = getv("PATH");
+    i64 start = 0;
+    for k in 0..path.len + 1 {
+        if k == path.len || path[k] == ':' {
+            String dir = path.slice(start, k);
+            start = k + 1;
+            if dir.len == 0 || !Dir::exists(dir) { continue; }
+            Result<String[], Error> r = Dir::list(dir);
+            if r.is_ok() {
+                String[] names = r.take();
+                for i in 0..names.len { add_unique(cmd_cache, names[i]); }
+            }
+        }
+    }
+    for i in 0..alias_n.len { add_unique(cmd_cache, alias_n[i]); }
+    cmd_cache.sort();
+    cmd_cached = true;
+    return cmd_cache;
+}
+
+// what could the last word of the line become: commands (first word) or files
+String[] candidates(String line) {
+    String[] out = arr(8);
+    i64 sp = 0 - 1;
+    for i in 0..line.len { if line[i] == ' ' { sp = i; } }
+    String word = line.slice(sp + 1, line.len);
+    bool first = true;
+    for i in 0..sp + 1 { if line[i] != ' ' { first = false; } }
+    bool bare = true;
+    for i in 0..word.len { if word[i] == '/' { bare = false; } }
+    if first && bare {
+        String[] all = command_names();
+        for i in 0..all.len { if all[i].starts_with(word) && all[i].len > word.len { out.push(all[i]); } }
+        return out;
+    }
+    i64 slash = 0 - 1;
+    for i in 0..word.len { if word[i] == '/' { slash = i; } }
+    String dir = ".";
+    String part = word;
+    if slash >= 0 { dir = word.slice(0, slash + 1); part = word.slice(slash + 1, word.len); }
+    if word.len > 0 && word[0] == '~' && slash < 0 { return out; }
+    if !Dir::exists(dir) { return out; }
+    Result<String[], Error> r = Dir::list(dir);
+    if r.is_ok() {
+        String[] names = r.take();
+        for i in 0..names.len {
+            String n = names[i];
+            if n.len > 0 && n[0] == '.' && (part.len == 0 || part[0] != '.') { continue; }
+            if n.starts_with(part) && (n.len > part.len || part.len == 0) {
+                String full = n;
+                if Dir::exists(Path::join(dir, n)) { full = n + "/"; }
+                out.push(full);
+            }
+        }
+    }
+    return out;
+}
+
+// the history as a tree of letters (a trie): a node keeps its first child, its next brother and the newest history line that goes through it,
+// so the grey text is found by walking the typed letters once (no scan of the whole history on every key)
+i64[] t_ch;
+i64[] t_kid;
+i64[] t_sib;
+i64[] t_new;
+bool t_ready;
+i64 t_done;                                                   // how many history lines are in the tree
+
+i64 trie_child(i64 node, i64 c) {
+    i64 k = t_kid[node];
+    while k > 0 {
+        if t_ch[k] == c { return k; }
+        k = t_sib[k];
+    }
+    return 0 - 1;
+}
+
+void trie_sync() {                                            // puts the history lines that are not in the tree yet
+    if !t_ready {
+        t_ready = true;
+        t_ch = arr(256); t_kid = arr(256); t_sib = arr(256); t_new = arr(256);
+        t_ch.push(0); t_kid.push(0); t_sib.push(0); t_new.push(0 - 1);       // node 0: the root
+    }
+    while t_done < history.len {
+        String h = history[t_done];
+        i64 node = 0;
+        for q in 0..h.len {
+            i64 c = h[q];
+            i64 k = trie_child(node, c);
+            if k < 0 {
+                k = t_ch.len;
+                t_ch.push(c); t_kid.push(0); t_sib.push(t_kid[node]); t_new.push(0 - 1);
+                t_kid[node] = k;
+            }
+            t_new[k] = t_done;
+            node = k;
+        }
+        t_done += 1;
+    }
+}
+
+// ---- the grey text, better: it follows what was typed before (this session and the sessions before: ~/.jsh_history keeps the command and the folder it was typed in).
+// 1. a line of the history that continues what is typed: the best one counts the times it was typed, the same folder and the newer one;
+// 2. a tree of WORDS made from the history (git -> commit -> -m ...): the word that most often follows the words typed, also after && ; | (each part is its own command);
+// 3. the first command or file name that fits; $NAME completes the names of variables.
+String[] hist_cwd;                                            // the folder of each line of the history ("" when it is not known)
+i64[] w_cnt;                                                  // the tree of words: how many times the word came after these words
+i64[] w_kid;
+i64[] w_sib;
+i64[] w_last;
+String[] w_word;
+bool w_ready;
+i64 w_done;
+
+i64 wtree_child(i64 node, String word) {
+    i64 k = w_kid[node];
+    while k > 0 {
+        if w_word[k] == word { return k; }
+        k = w_sib[k];
+    }
+    return 0 - 1;
+}
+
+// the parts of a line that are commands of their own: split at && || ; | and &
+String[] segments_of(String line) {
+    String[] out = arr(4);
+    String cur = "";
+    i64 i = 0;
+    bool sq = false;
+    bool dq = false;
+    while i < line.len {
+        char c = line[i];
+        if c == '\'' && !dq { sq = !sq; }
+        if c == '"' && !sq { dq = !dq; }
+        if !sq && !dq && (c == ';' || c == '|' || c == '&') {
+            String t = cur.trim();
+            if t.len > 0 { out.push(t); }
+            cur = "";
+            while i + 1 < line.len && (line[i + 1] == '|' || line[i + 1] == '&') { i += 1; }
+        } else { cur.push(c); }
+        i += 1;
+    }
+    String t2 = cur.trim();
+    if t2.len > 0 { out.push(t2); }
+    return out;
+}
+
+String[] split_words(String seg) {
+    String[] out = arr(8);
+    String[] p = seg.split(" ");
+    for i in 0..p.len { if p[i].len > 0 { out.push(p[i]); } }
+    return out;
+}
+
+void wtree_sync() {
+    if !w_ready {
+        w_ready = true;
+        w_cnt = arr(64); w_kid = arr(64); w_sib = arr(64); w_last = arr(64); w_word = arr(64);
+        w_cnt.push(0); w_kid.push(0); w_sib.push(0); w_last.push(0); w_word.push("");       // node 0: the start of a command
+    }
+    while w_done < history.len {
+        String[] segs = segments_of(history[w_done]);
+        for si in 0..segs.len {
+            String[] ws = split_words(segs[si]);
+            i64 node = 0;
+            i64 depth = ws.len;
+            if depth > 8 { depth = 8; }
+            for q in 0..depth {
+                i64 k = wtree_child(node, ws[q]);
+                if k < 0 {
+                    k = w_word.len;
+                    w_cnt.push(0); w_kid.push(0); w_sib.push(w_kid[node]); w_last.push(0); w_word.push(ws[q] + "");
+                    w_kid[node] = k;
+                }
+                w_cnt[k] += 1;
+                w_last[k] = w_done;
+                node = k;
+            }
+        }
+        w_done += 1;
+    }
+}
+
+// the end of the word that follows the words of the last command of the line, from the tree; "" when nothing fits well
+String word_guess(String line) {
+    String[] segs = segments_of(line);
+    if segs.len == 0 { return ""; }
+    // the last command: is the cursor after a separator (the line ends with && or |)?
+    String tail = line.trim();
+    bool ends_sep = tail.ends_with("&&") || tail.ends_with("||") || tail.ends_with(";") || tail.ends_with("|") || tail.ends_with("&");
+    if ends_sep { return ""; }
+    String seg = segs[segs.len - 1];
+    bool fresh = line.ends_with(" ");
+    String[] ws = split_words(seg);
+    String partial = "";
+    i64 complete = ws.len;
+    if !fresh && ws.len > 0 { partial = ws[ws.len - 1]; complete = ws.len - 1; }
+    wtree_sync();
+    i64 node = 0;
+    for q in 0..complete {
+        node = wtree_child(node, ws[q]);
+        if node < 0 { return ""; }
+    }
+    i64 best = 0 - 1;
+    i64 total = 0;
+    i64 k = w_kid[node];
+    while k > 0 {
+        total += w_cnt[k];
+        if w_word[k].starts_with(partial) && (w_word[k].len > partial.len || partial.len == 0) {
+            if best < 0 || w_cnt[k] > w_cnt[best] || (w_cnt[k] == w_cnt[best] && w_last[k] > w_last[best]) { best = k; }
+        }
+        k = w_sib[k];
+    }
+    if best < 0 { return ""; }
+    if partial.len == 0 {                                          // a new word: only a word that is clearly the usual one
+        if w_cnt[best] < 2 || w_cnt[best] * 2 < total { return ""; }
+    }
+    return w_word[best].slice(partial.len, w_word[best].len);
+}
+
+// the best line of the history that continues the typed line: counts, the folder, the newer one
+String history_guess(String line) {
+    i64 n = history.len;
+    if n == 0 { return ""; }
+    char cw[512];
+    String here = "";
+    if Sys::getcwd(@cw, 512) > 0 { here = (char^)@cw; }
+    String[] cand = arr(8);
+    i64[] cnt = arr(8);
+    i64[] newest = arr(8);
+    bool[] samedir = arr(8);
+    i64 lowest = n - 1500;
+    if lowest < 0 { lowest = 0; }
+    i64 i = n - 1;
+    while i >= lowest {
+        String h = history[i];
+        if h.len > line.len && h.starts_with(line) {
+            i64 at = 0 - 1;
+            for j in 0..cand.len { if cand[j] == h { at = j; } }
+            if at < 0 {
+                if cand.len < 48 { cand.push(h); cnt.push(0); newest.push(i); samedir.push(false); at = cand.len - 1; }
+            }
+            if at >= 0 {
+                cnt[at] += 1;
+                if i < hist_cwd.len && hist_cwd[i] == here { samedir[at] = true; }
+            }
+        }
+        i -= 1;
+    }
+    if cand.len == 0 { return ""; }
+    i64 best = 0;
+    i64 best_score = 0 - 1;
+    for j in 0..cand.len {
+        i64 score = cnt[j] * 10 + newest[j] * 9 / n;
+        if samedir[j] { score += 20; }
+        if score > best_score { best_score = score; best = j; }
+    }
+    return cand[best].slice(line.len, cand[best].len);
+}
+
+// the names of the variables for $NAM
+String var_guess(String line) {
+    i64 d = 0 - 1;
+    for k in 0..line.len { if line[k] == '$' { d = k; } }
+    if d < 0 { return ""; }
+    String part = line.slice(d + 1, line.len);
+    for k in 0..part.len { char c = part[k]; if !((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '_' || (c >= '0' && c <= '9')) { return ""; } }
+    if part.len == 0 { return ""; }
+    for k in 0..envv.len {
+        String e = envv[k];
+        i64 eq = e.find("=");
+        if eq > part.len && e.starts_with(part) { return e.slice(part.len, eq); }
+    }
+    return "";
+}
+
+// the command that the last message proposed ("ex install jene", "jcmp"): it waits in grey at the next prompt, Tab takes it
+String g_next;
+
+// a program (jsh itself for a command that is not found, ex, ...) writes the command it proposes into the file $JSH_HINT_FILE
+void offer_command(String c) {
+    String f = getv("JSH_HINT_FILE");
+    if f.len > 0 && c.len > 0 { Fs::write_text(f, c + "\n"); }
+}
+
+void take_offer() {
+    g_next = "";
+    String f = getv("JSH_HINT_FILE");
+    if f.len == 0 || !Fs::exists(f) { return; }
+    Result<String, Error> r = Fs::read_text(f);
+    if r.is_ok() {
+        String all = r.take();
+        String[] ls = all.split("\n");
+        if ls.len > 0 { g_next = ls[0].trim(); }
+        for i in 0..g_next.len { if g_next[i] >= 0 && g_next[i] < 32 { g_next = ""; break; } }       // never a control letter
+        if g_next.len > 200 { g_next = ""; }
+    }
+    Fs::remove(f);
+}
+
+String suggestion_for(String line) {
+    if g_next.len > line.len && g_next.starts_with(line) { return g_next.slice(line.len, g_next.len); }
+    if line.len == 0 { return ""; }
+    String sg = sub_guess(line);
+    if sg.len > 0 { return sg; }
+    String ph = path_hint(line);
+    if ph.len > 0 { return ph; }
+    String v = var_guess(line);
+    if v.len > 0 { return v; }
+    String h = history_guess(line);
+    if h.len > 0 { return h; }
+    String w = word_guess(line);
+    if w.len > 0 { return w; }
+    String[] c = candidates(line);
+    if c.len == 0 { return ""; }
+    i64 sp = 0 - 1;
+    for k in 0..line.len { if line[k] == ' ' { sp = k; } }
+    String word = line.slice(sp + 1, line.len);
+    i64 slash = 0 - 1;
+    for k in 0..word.len { if word[k] == '/' { slash = k; } }
+    String part = word.slice(slash + 1, word.len);
+    if part.len == 0 { return ""; }                                   // nothing typed in this word yet: no guess
+    return c[0].slice(part.len, c[0].len);
+}
+
+// colours while typing: the first word is green when it is a command (a built-in, an alias, a program), red when it is not (once it is followed by a space)
+String known_word;
+bool known_ok;
+bool known_ready;
+bool command_known(String w) {
+    if known_ready && w == known_word { return known_ok; }
+    bool ok = w.len == 0 || is_builtin_name(w) || is_jbox_name(w) || find_alias(w) >= 0 || have_program(w);
+    if !ok {
+        for k in 0..w.len { if w[k] == '=' || w[k] == '$' || w[k] == '(' || w[k] == '{' || w[k] == '[' || w[k] == '"' || w[k] == 39 { ok = true; } }
+        if w.starts_with("./") || w.starts_with("/") || w.starts_with("~") || w.starts_with("../") { ok = Fs::exists(w) || w.starts_with("~"); }
+        if w == "if" || w == "for" || w == "while" || w == "case" || w == "function" || w == "then" || w == "do" || w == "done" || w == "fi" || w == "else" || w == "elif" || w == "esac" { ok = true; }
+    }
+    known_word = w + "";
+    known_ok = ok;
+    known_ready = true;
+    return ok;
+}
+
+// the words that come after a command (its subcommands): a right one is left plain (white), a wrong one is red and a guess is shown in grey
+// the words after `ex`: the program itself gives them (`ex words`, asked once in a shell), so the guesses are never behind it; the list
+// here serves when ex is not there or is older
+bool g_ex_asked;
+String g_ex_words;                   // set only when g_ex_asked
+String ex_word_list() {
+    if g_ex_asked { return g_ex_words + ""; }
+    g_ex_asked = true;
+    g_ex_words = "install update upgrade unstall uninstall remove list tools search info pkg pack doctor setting settings set app restart run perm help words awake font theme size anim volume keys_bar storage mascot sparkle toast notify copy paste vibrate torch battery open share send pick apk apps launch call play pause resume stop tab popup exit api";
+    String[] a = arr(2);
+    a.push("words");
+    Result<String, Error> r = Proc::output("ex", a);
+    if r.is_ok() {
+        String[] l = r.take().split("\n");
+        String got = "";
+        bool good = true;
+        i64 n = 0;
+        for i in 0..l.len {
+            if l[i].len == 0 { continue; }
+            if l[i].contains(" ") { good = false; }
+            if n > 0 { got.append(" "); }
+            got.append(l[i] + "");
+            n += 1;
+        }
+        if good && n >= 5 { g_ex_words = got + ""; }
+    }
+    return g_ex_words + "";
+}
+
+String[] subs_for(String w) {
+    String[] r = arr(64);
+    if w == "ex" {
+        String[] l = ex_word_list().split(" ");
+        for i in 0..l.len { r.push(l[i] + ""); }
+    } else if w == "jaric" {
+        String[] l = "theme font core setting settings".split(" ");
+        for i in 0..l.len { r.push(l[i] + ""); }
+    }
+    return r;
+}
+
+// the second word of a line: its start and end (-1 when there is none)
+i64 second_start;
+i64 second_end;
+void find_second(String line) {
+    second_start = 0 - 1;
+    second_end = 0 - 1;
+    i64 i = 0;
+    while i < line.len && line[i] == ' ' { i += 1; }
+    while i < line.len && line[i] != ' ' { i += 1; }
+    while i < line.len && line[i] == ' ' { i += 1; }
+    if i >= line.len { return; }
+    second_start = i;
+    while i < line.len && line[i] != ' ' { i += 1; }
+    second_end = i;
+}
+
+String first_word_of(String line) {
+    i64 i = 0;
+    while i < line.len && line[i] == ' ' { i += 1; }
+    i64 st = i;
+    while i < line.len && line[i] != ' ' { i += 1; }
+    return line.slice(st, i);
+}
+
+// 0 plain (right, or being typed), 1 wrong
+i64 sub_state(String line) {
+    find_second(line);
+    if second_start < 0 { return 0; }
+    String[] subs = subs_for(first_word_of(line));
+    if subs.len == 0 { return 0; }
+    String w = line.slice(second_start, second_end);
+    if w.starts_with("-") { return 0; }
+    bool typing = second_end == line.len;                          // the word is not finished: a start of a right word is fine
+    for i in 0..subs.len {
+        if subs[i] == w { return 0; }
+        if typing && subs[i].starts_with(w) { return 0; }
+    }
+    return 1;
+}
+
+// the grey guess after the cursor: the rest of a subcommand that is being typed, or "(did you mean ...?)" for a wrong one
+String sub_guess(String line) {
+    find_second(line);
+    if second_start < 0 { return ""; }
+    String[] subs = subs_for(first_word_of(line));
+    if subs.len == 0 { return ""; }
+    String w = line.slice(second_start, second_end);
+    if w.starts_with("-") || second_end != line.len { return ""; }
+    for i in 0..subs.len { if subs[i].len > w.len && subs[i].starts_with(w) { return subs[i].slice(w.len, subs[i].len); } }
+    if sub_state(line) == 1 {
+        String pick = "";
+        i64 best = 4;
+        for i in 0..subs.len {
+            i64 d = edit_distance(w, subs[i]);
+            if d < best { best = d; pick = subs[i] + ""; }
+        }
+        if pick.len > 0 { return "  (did you mean " + pick + "?)"; }
+    }
+    return "";
+}
+
+// commands whose words are paths: a path that is a folder is blue, a file is plain, one that is not there is red (a new name as the last word of cp / mv / ln is fine)
+bool takes_paths(String c) {
+    String names = " cd ls dir cat head tail less wc rm cp mv ln chmod stat du tree diff cmp hex fcode coderin touch mkdir rmdir ";
+    return names.contains(" " + c + " ");
+}
+
+// does a name in the folder start with part? The names of the last folder are kept while a line is typed (a folder with many files was read again
+// for every key: slow when a long line is pasted); read_command forgets them
+String ls_dir;
+String[] ls_names;
+bool ls_ready;
+
+bool name_starts(String dir, String part) {
+    if !ls_ready || ls_dir != dir {
+        Result<String[], Error> r = Dir::list(dir);
+        if r.is_err() { return false; }
+        ls_names = r.take();
+        ls_dir = dir + "";
+        ls_ready = true;
+    }
+    for i in 0..ls_names.len { if ls_names[i].starts_with(part) { return true; } }
+    return false;
+}
+
+// 0 plain, 1 folder, 2 not found, 3 the start of a name that is there (still typing), 4 a file that is there
+i64 path_state(String w, bool typing, bool dest, String cmd) {
+    if w.len == 0 || w.starts_with("-") || w.starts_with("~") || w.starts_with("$") { return 0; }
+    for i in 0..w.len { if w[i] == '*' || w[i] == '?' || w[i] == '[' || w[i] == '=' || w[i] == '"' || w[i] == 39 { return 0; } }
+    if cmd == "mkdir" || cmd == "touch" { dest = true; }
+    if Dir::exists(w) { return 1; }
+    if cmd == "cd" { if Fs::exists(w) { return 2; } }
+    else if Fs::exists(w) { return 4; }
+    i64 slash = 0 - 1;
+    for i in 0..w.len { if w[i] == '/' { slash = i; } }
+    String dir = ".";
+    String part = w;
+    if slash >= 0 { dir = w.slice(0, slash + 1); part = w.slice(slash + 1, w.len); }
+    if !Dir::exists(dir) { return 2; }
+    if dest && !typing { return 0; }                                // a new name in a folder that is there
+    if typing {
+        if name_starts(dir, part) { return 3; }
+        if dest { return 0; }
+    }
+    return 2;
+}
+
+// the words after the first one, coloured by what they are
+String colour_tail_from(String line, i64 from) {
+    String t = colour_tail(line, from);
+    return t;
+}
+
+String colour_tail(String line, i64 from) {
+    String first = first_word_of(line);
+    if !takes_paths(first) { return line.slice(from, line.len); }
+    for i in 0..line.len { if line[i] == '"' || line[i] == 39 || line[i] == '|' || line[i] == '>' || line[i] == '<' || line[i] == ';' || line[i] == '&' { return line.slice(from, line.len); } }
+    String[] words = line.slice(from, line.len).split(" ");
+    i64 lastw = 0 - 1;
+    for i in 0..words.len { if words[i].len > 0 { lastw = i; } }
+    bool typing = line.len > 0 && line[line.len - 1] != ' ';
+    String out = "";
+    for i in 0..words.len {
+        if i > 0 { out = out + " "; }
+        String w = words[i] + "";
+        if w.len == 0 { continue; }
+        bool dest = (first == "cp" || first == "mv" || first == "ln") && i == lastw && lastw > 0;
+        i64 st = path_state(w, typing && i == lastw, dest, first);
+        if st == 1 { out = out + esc() + "[1;38;2;100;165;255m" + w + esc() + "[0m"; }
+        else if st == 4 { out = out + esc() + "[1;38;2;150;235;150m" + w + esc() + "[0m"; }
+        else if st == 2 { out = out + esc() + "[1;38;2;255;130;130m" + w + esc() + "[0m"; }
+        else { out = out + w; }
+    }
+    return out;
+}
+
+// a grey line of words after the cursor that says what the last word is: the place where it leads
+String path_hint(String line) {
+    String first = first_word_of(line);
+    if !takes_paths(first) || line.len == 0 || line[line.len - 1] == ' ' { return ""; }
+    String[] words = line.split(" ");
+    String w = words[words.len - 1] + "";
+    if words.len < 2 || w.len == 0 || w.starts_with("-") { return ""; }
+    if Dir::exists(w) { return ""; }
+    if Fs::exists(w) {
+        if first == "cd" { return "  (a file, not a folder)"; }
+        return "";
+    }
+    bool dest = (first == "cp" || first == "mv" || first == "ln") && words.len >= 3;
+    i64 st = path_state(w, true, dest, first);
+    if st == 3 { return ""; }
+    if st == 2 { return "  (not found)"; }
+    if dest { return "  (a new name)"; }
+    return "";
+}
+
+// the colour of the first word (the rule of the app): a tool, a built-in, an alias or a program is green; if it is none of them, what is it? a folder
+// is blue; if nothing is found it is red. Bold and bright, so that it stands out.
+String word_colour(String w) {
+    if command_known(w) { return "[1;38;2;120;230;130m"; }
+    if w.len > 0 && Dir::exists(w) { return "[1;38;2;100;165;255m"; }
+    return "[1;38;2;255;85;85m";
+}
+
+i64 redraw_row;              // the row of the cursor, counted from the first row of the typed line (a long line wraps over several rows)
+i64 redraw_end;
+bool ghost_shown;                           // the last redraw left grey ghost text to the right of the cursor (Enter must erase it)              // the row where the printed text ends
+i64 redraw_cols;             // the width of the screen at the last drawing
+i64 redraw_at;               // the columns from the start of the prompt to the cursor at the last drawing
+
+// the line with its prompt again, also when it is longer than a row: go up to the first row, print, put the cursor where the text cursor is
+void redraw(String prompt, String line, i64 cursor) {
+    i64 cols = Term::cols();
+    if cols < 10 { cols = 80; }
+    i64 pw = visible_width(prompt);
+    // a screen of a new width lays the line out again (the cursor stays on its letter): the rows up to the first one are counted anew
+    if redraw_cols > 0 && cols != redraw_cols && redraw_at > 0 { redraw_row = redraw_at / cols; }
+    if redraw_row > 0 { jout << esc() << "[" << redraw_row << "A"; }
+    i64 ws = 0;
+    while ws < line.len && line[ws] == ' ' { ws += 1; }
+    i64 we = ws;
+    while we < line.len && line[we] != ' ' { we += 1; }
+    jout << "\r";
+    if we < line.len && we > ws && Sys::isatty(1) == 0 {
+        String code = word_colour(line.slice(ws, we));
+        jout << prompt << line.slice(0, ws) << esc() << code << line.slice(ws, we) << esc() << "[0m";
+        if sub_state(line) == 1 && second_start > 0 {                          // a wrong word after a command: red
+            jout << line.slice(we, second_start) << esc() << "[1;38;2;255;85;85m" << line.slice(second_start, second_end) << esc() << "[0m" << line.slice(second_end, line.len);
+        } else {
+            if second_start < 0 || sub_state(line) == 0 { jout << line.slice(we, we + 0) << colour_tail_from(line, we); } else { jout << line.slice(we, line.len); }
+        }
+    } else {
+        jout << prompt << line;
+    }
+    i64 lw = cols_of(line, 0, line.len);
+    i64 endw = pw + lw;
+    if cursor == line.len {
+        String ghost = suggestion_for(line);
+        i64 room = cols - 1 - (endw % cols);                       // the grey text stays on the row of the cursor: a long one would wrap and scroll the screen
+        if cols_of(ghost, 0, ghost.len) > room {
+            i64 cut = 0;
+            while cut < ghost.len && cols_of(ghost, 0, cut + 1) <= room { cut += 1; }
+            while cut > 0 && cut < ghost.len && ghost[cut] >= 128 && ghost[cut] < 192 { cut -= 1; }     // not in the middle of a letter
+            ghost = ghost.slice(0, cut);
+        }
+        ghost_shown = ghost.len > 0;
+        if ghost.len > 0 {
+            // the grey suggestion is marked for the app (OSC 7777 ghost): it is drawn but not copied with the text of the screen
+            jout << esc() << "]7777;ghost;1" << (char)7 << esc() << "[38;2;110;110;110m" << ghost << esc() << "[0m" << esc() << "]7777;ghost;0" << (char)7;
+            endw += cols_of(ghost, 0, ghost.len);
+        }
+    }
+    // after the last place of a full row the cursor waits there: make it go to the next row, and only then erase (erasing first would take the last
+    // letter and leave the cursor on the full row, so that the next drawing would begin a row too high and erase the line above)
+    if endw > 0 && endw % cols == 0 { jout << " \r"; }
+    jout << esc() << "[J";
+    i64 endrow = endw / cols;
+    i64 tw = pw + cols_of(line, 0, cursor);
+    i64 tr = tw / cols;
+    i64 tc = tw % cols;
+    if endrow > tr { jout << esc() << "[" << endrow - tr << "A"; }
+    jout << "\r";
+    if tc > 0 { jout << esc() << "[" << tc << "C"; }
+    redraw_row = tr;
+    redraw_end = endrow;
+    redraw_cols = cols;
+    redraw_at = tw;
+}
+
+// Enter: the cursor goes to the end of the text, then to the next line
+void finish_line() {
+    if ghost_shown { jout << esc() << "[K"; ghost_shown = false; }          // the grey suggestion must not stay on the screen after Enter (it looked like text that was typed)
+    if redraw_end > redraw_row { jout << esc() << "[" << redraw_end - redraw_row << "B"; }
+    redraw_row = 0;
+    redraw_end = 0;
+    redraw_at = 0;
+    jout << "\n";
+}
+
+// returns false at the end of the input (Ctrl-D on an empty line)
+String got_line;                                              // the line that read_command read
+// Enter (13) and the key New line (10, Ctrl-J) must be told apart: while a line is read the terminal does not turn 13 into 10
+void set_icrnl(bool on) {
+    if Sys::isatty(0) != 0 { return; }
+    char t[64];
+    Sys::tty_get(0, @t);                   // TCGETS
+    // while a line is read the terminal stays raw (no echo, no lines of its own): bytes that arrive between two keys are not written twice
+    if on { t[1] = t[1] | 1; t[12] = t[12] | 11; } else { t[1] = t[1] & 254; t[12] = t[12] & 244; t[23] = 1; t[22] = 0; }       // iflag ICRNL (0x100); lflag ISIG (1): while a line is read Ctrl-C is a key
+    Sys::tty_set(0, @t);                   // TCSETS
+}
+
+i64 read_byte() { char b[2]; i64 n = Sys::read(0, @b, 1); if n <= 0 { return -1; } return b[0] & 255; }
+
+// one key of the line editor (the terminal is raw already): a letter's byte; 257 up 258 down 259 right 260 left 261 Home 262 End 263 Delete
+// 264 PageUp 265 PageDown 266 Insert 270..273 F1..F4; 280 one word left (Alt-B, Ctrl-Left) 281 one word right (Alt-F, Ctrl-Right) 282 cut the word after the cursor (Alt-D)
+// 283 cut the word before the cursor (Alt-Backspace); 300 a paste begins; -1 the end of the input
+i64 line_key() {
+    i64 k = read_byte();
+    if k != 27 || !Input::ready(40) { return k; }
+    i64 a = read_byte();
+    if a == ']' {                                           // a message of the app (ESC ] ... BEL or ESC \\): not typed by anyone, so it is dropped
+        i64 got = 0;
+        i64 prev = 0;
+        while got < 8192 && Input::ready(200) {
+            i64 b = read_byte();
+            got += 1;
+            if b < 0 || b == 7 || (prev == 27 && b == '\\') { break; }
+            prev = b;
+        }
+        return 27;
+    }
+    if a == 'b' { return 280; }
+    if a == 'f' { return 281; }
+    if a == 'd' { return 282; }
+    if a == 127 { return 283; }
+    if (a != '[' && a != 'O') || !Input::ready(40) { return 27; }
+    i64 c = read_byte();
+    if a == 'O' {
+        if c >= 80 && c <= 83 { return 270 + c - 80; }
+        if c == 'H' { return 261; }
+        if c == 'F' { return 262; }
+        return 27;
+    }
+    i64 num = 0;
+    i64 first = -1;
+    while c >= 0 && ((c >= '0' && c <= '9') || c == ';') {
+        if c == ';' { if first < 0 { first = num; } num = 0; }
+        else if num < 10000 { num = num * 10 + (c - '0'); }
+        if !Input::ready(40) { break; }
+        c = read_byte();
+    }
+    if (c == 'C' || c == 'D') && (num == 5 || num == 3) { if c == 'C' { return 281; } return 280; }       // Ctrl or Alt with an arrow: by words
+    if c == 'A' { return 257; }
+    if c == 'B' { return 258; }
+    if c == 'C' { return 259; }
+    if c == 'D' { return 260; }
+    if c == 'H' { return 261; }
+    if c == 'F' { return 262; }
+    if c == '~' {
+        if first >= 0 { num = first; }
+        if num == 200 { return 300; }
+        if num == 1 || num == 7 { return 261; }
+        if num == 2 { return 266; }
+        if num == 3 { return 263; }
+        if num == 4 || num == 8 { return 262; }
+        if num == 5 { return 264; }
+        if num == 6 { return 265; }
+    }
+    return 27;
+}
+
+// the start of the word before the cursor / the end of the word after it (spaces are skipped first)
+i64 word_start(String s, i64 at) {
+    i64 w = at;
+    while w > 0 && s[w - 1] == ' ' { w -= 1; }
+    while w > 0 && s[w - 1] != ' ' { w -= 1; }
+    return w;
+}
+i64 word_end(String s, i64 at) {
+    i64 w = at;
+    while w < s.len && s[w] == ' ' { w += 1; }
+    while w < s.len && s[w] != ' ' { w += 1; }
+    return w;
+}
+
+// Ctrl-R: look back in the history for a line that holds the letters typed so far (again Ctrl-R: the next older one). Enter or any other key
+// takes the line (Enter also runs it); Esc or Ctrl-G leaves with the line as it was. Gives the line found, or "" when nothing was taken.
+String reverse_search(String start) {
+    String query = "";
+    i64 from = history.len;
+    String found = "";
+    while true {
+        String label = "(search)`" + query + "': ";
+        redraw(label, found, found.len);
+        i64 k = line_key();
+        if k == 18 {
+            i64 h = from - 1;
+            while h >= 0 && (query.len == 0 || !history[h].contains(query)) { h -= 1; }
+            if h >= 0 { found = history[h] + ""; from = h; }
+        } else if k == 127 || k == 8 {
+            if query.len > 0 { query = query.slice(0, query.len - 1); }
+            i64 h = history.len - 1;
+            found = "";
+            while h >= 0 && query.len > 0 && !history[h].contains(query) { h -= 1; }
+            if h >= 0 && query.len > 0 { found = history[h] + ""; from = h; }
+        } else if k == 27 || k == 7 || k == 3 {
+            return start;
+        } else if k >= 32 && k < 257 {
+            query.push((char)k);
+            i64 h = from;
+            if h >= history.len { h = history.len - 1; }
+            while h >= 0 && !history[h].contains(query) { h -= 1; }
+            if h >= 0 { found = history[h] + ""; from = h; }
+        } else {
+            if found.len == 0 { return start; }
+            if k == 13 || k == 10 { return found + "\n"; }                    // the end mark: Enter was pressed, run it
+            return found;
+        }
+    }
+    return start;
+}
+
+// what a paste holds, up to its end mark: the ends of lines as one new line, no other control letters, no new lines at the end
+String read_paste() {
+    String raw = "";
+    while raw.len < 200000 {
+        i64 b = read_byte();
+        if b < 0 { break; }
+        raw.push((char)b);
+        if b == '~' && raw.ends_with("\x1b[201~") { raw = raw.slice(0, raw.len - 6); break; }
+    }
+    String out = "";
+    for i in 0..raw.len {
+        i64 c = raw[i] & 255;
+        if c == 13 { if i + 1 < raw.len && raw[i + 1] == 10 { continue; } out.push((char)10); }
+        else if c == 9 { out.push(' '); }
+        else if c == 10 || c >= 32 { out.push(raw[i]); }
+    }
+    while out.len > 0 && out[out.len - 1] == 10 { out = out.slice(0, out.len - 1); }
+    return out;
+}
+
+// a line from the person; false at the end of the input. A paste is marked by the terminal, so that it is put in the line and waits for Enter.
+bool read_command(String prompt) {
+    if Sys::isatty(0) == 0 { jout << esc() << "[?2004h"; }
+    bool r = read_command_keys(prompt);
+    if Sys::isatty(0) == 0 { jout << esc() << "[?2004l"; }
+    return r;
+}
+
+bool read_command_keys(String prompt) {
+    String line = "";
+    String pending = "";                                         // the lines before this one (the key New line)
+    String shown = prompt;
+    i64 cursor = 0;
+    i64 hist = history.len;
+    set_icrnl(false);
+    redraw_row = 0;
+    redraw_end = 0;
+    ls_ready = false;
+    jout << prompt;
+    if g_next.len > 0 { redraw(shown, line, cursor); }
+    bool tab_before = false;                                     // the key before was Tab that could add nothing: a second Tab shows the choices
+    while true {
+        i64 k = line_key();
+        bool was_tab = tab_before;
+        tab_before = false;
+        if k == 300 {                                      // a paste: all of it goes into the line; nothing runs before Enter
+            String pasted = read_paste();
+            String[] pieces = pasted.split("\n");
+            for i in 0..pieces.len {
+                if i == 0 {
+                    String head = line.slice(0, cursor);
+                    String tail = line.slice(cursor, line.len);
+                    line = head + pieces[0] + tail;
+                    cursor += pieces[0].len;
+                } else {
+                    String head = line.slice(0, cursor);
+                    String tail = line.slice(cursor, line.len);
+                    redraw(shown, head, head.len);
+                    pending = pending + head + "\n";
+                    finish_line();
+                    shown = ".. " + prompt_mark();
+                    jout << shown;
+                    line = pieces[i] + tail;
+                    cursor = pieces[i].len;
+                }
+            }
+            redraw(shown, line, cursor);
+            continue;
+        }
+        if k == 301 { continue; }
+        if k < 0 { jout << "\n"; set_icrnl(true); return false; }
+        if k == 13 { finish_line(); got_line = pending + line; set_icrnl(true); return true; }       // Enter: run
+        if k == 10 {                                                                                   // New line: another line of the same command
+            pending = pending + line + "\n";
+            line = "";
+            cursor = 0;
+            shown = ".. " + prompt_mark();
+            finish_line();
+            jout << shown;
+            continue;
+        }
+        if k == 4 {
+            if line.len == 0 && pending.len == 0 { finish_line(); set_icrnl(true); return false; }
+            continue;
+        }
+        if k == 3 { finish_line(); jout << "^C\n"; got_line = ""; set_icrnl(true); return true; }
+        if k == 127 || k == 8 {
+            if cursor > 0 {
+                i64 pc = prev_char(line, cursor);
+                line = line.slice(0, pc) + line.slice(cursor, line.len);
+                cursor = pc;
+            }
+        } else if k == 263 {
+            if cursor < line.len { line = line.slice(0, cursor) + line.slice(next_char(line, cursor), line.len); }
+        } else if k == 260 {
+            if cursor > 0 { cursor = prev_char(line, cursor); }
+        } else if k == 259 {
+            if cursor < line.len { cursor = next_char(line, cursor); }
+        } else if k == 261 || k == 1 {
+            cursor = 0;
+        } else if k == 262 || k == 5 {
+            cursor = line.len;
+        } else if k == 21 {
+            if line.len > 0 { g_kill_text = line + ""; }
+            line = "";
+            cursor = 0;
+        } else if k == 11 {                                           // Ctrl-K: from the cursor to the end of the line
+            if cursor < line.len { g_kill_text = line.slice(cursor, line.len) + ""; }
+            line = line.slice(0, cursor);
+        } else if k == 23 || k == 283 {                               // Ctrl-W / Alt-Backspace: the word before the cursor (and the spaces between)
+            i64 wc = word_start(line, cursor);
+            if wc < cursor { g_kill_text = line.slice(wc, cursor) + ""; }
+            line = line.slice(0, wc) + line.slice(cursor, line.len);
+            cursor = wc;
+        } else if k == 282 {                                          // Alt-D: the word after the cursor
+            i64 we2 = word_end(line, cursor);
+            if we2 > cursor { g_kill_text = line.slice(cursor, we2) + ""; }
+            line = line.slice(0, cursor) + line.slice(we2, line.len);
+        } else if k == 280 {
+            cursor = word_start(line, cursor);
+        } else if k == 281 {
+            cursor = word_end(line, cursor);
+        } else if k == 2 {                                            // Ctrl-B / Ctrl-F: one letter left / right
+            if cursor > 0 { cursor = prev_char(line, cursor); }
+        } else if k == 6 {
+            if cursor < line.len { cursor = next_char(line, cursor); }
+        } else if k == 25 {                                           // Ctrl-Y: what was cut last
+            line = line.slice(0, cursor) + g_kill_text + line.slice(cursor, line.len);
+            cursor += g_kill_text.len;
+        } else if k == 20 {                                           // Ctrl-T: the two letters at the cursor change places
+            if line.len >= 2 {
+                i64 at2 = cursor;
+                if at2 >= line.len { at2 = prev_char(line, line.len); }
+                i64 b1 = prev_char(line, at2);
+                if at2 > 0 && b1 < at2 {
+                    i64 e2 = next_char(line, at2);
+                    line = line.slice(0, b1) + line.slice(at2, e2) + line.slice(b1, at2) + line.slice(e2, line.len);
+                    cursor = e2;
+                }
+            }
+        } else if k == 12 {                                           // Ctrl-L: clear the screen, the line stays
+            jout << esc() << "[2J" << esc() << "[H";
+            redraw_row = 0; redraw_end = 0; redraw_at = 0;
+        } else if k == 18 {                                           // Ctrl-R: search the history
+            String got = reverse_search(line);
+            if got.ends_with("\n") {
+                line = got.slice(0, got.len - 1) + "";
+                cursor = line.len;
+                redraw(shown, line, cursor);
+                finish_line(); got_line = pending + line; set_icrnl(true); return true;
+            }
+            line = got + "";
+            cursor = line.len;
+        } else if k == 16 || k == 257 {
+            if hist > 0 { hist -= 1; line = history[hist]; cursor = line.len; }
+        } else if k == 14 || k == 258 {
+            if hist < history.len {
+                hist += 1;
+                if hist == history.len { line = ""; } else { line = history[hist]; }
+                cursor = line.len;
+            }
+        } else if k == 9 {
+            String ghost = "";
+            if cursor == line.len { ghost = suggestion_for(line); }
+            bool several = false;                                     // more than one name fits: Tab adds what they share, a second Tab lists them (the grey text waits)
+            if ghost.len > 0 && cursor == line.len && line.len > 0 && line[line.len - 1] != ' ' { String[] cc = candidates(line); several = cc.len > 1; }
+            if ghost.len > 0 && !several {
+                line = line + ghost;                                  // Tab takes the grey text
+                cursor = line.len;
+            } else if cursor == line.len && line.len > 0 && line[line.len - 1] != ' ' {
+                String[] c = candidates(line);
+                if c.len > 1 {                                        // several: take what they share, show them under the line
+                    i64 sp2 = 0 - 1;
+                    for i in 0..line.len { if line[i] == ' ' { sp2 = i; } }
+                    String word2 = line.slice(sp2 + 1, line.len);
+                    i64 sl2 = 0 - 1;
+                    for i in 0..word2.len { if word2[i] == '/' { sl2 = i; } }
+                    i64 shared = c[0].len;
+                    for i in 1..c.len {
+                        i64 m = 0;
+                        while m < shared && m < c[i].len && c[i][m] == c[0][m] { m += 1; }
+                        shared = m;
+                    }
+                    i64 have = word2.len - (sl2 + 1);
+                    if shared > have {
+                        line = line + c[0].slice(have, shared);
+                        cursor = line.len;
+                    } else if !was_tab {
+                        tab_before = true;                              // nothing more to add: a second Tab shows the choices
+                    } else {
+                        finish_line();
+                        for i in 0..c.len { jout << c[i] << "  "; }
+                        jout << "\n";
+                    }
+                }
+            } else {
+                line = line.slice(0, cursor) + "  " + line.slice(cursor, line.len);
+                cursor += 2;
+            }
+        } else if k >= 32 && k < 257 {
+            String ch = "";
+            ch.push((char)k);
+            line = line.slice(0, cursor) + ch + line.slice(cursor, line.len);
+            cursor += 1;
+        }
+        redraw(shown, line, cursor);
+    }
+    return false;
+}
+
+// ---------------------------------------------------------------- reading the words of a line
+// single and double quotes group words; a backslash escapes the next character; the characters of | < > >> & are words of their own
+// a letter of a quoted word is put in the word; the letters that mean something to the shell get the mark \x02 in front of them: the later steps (the expansion of $ ~,
+// the patterns * ?, the words | > ; & that are operators) skip them. all = true marks also $ and `.
+void push_lit(String cur, char c, bool all) {
+    bool special = c == '*' || c == '?' || c == '~' || c == '[' || c == ']' || c == '<' || c == '>' || c == '|' || c == '&' || c == ';' || c == 2 || c == '\\' || c == '\'' || c == '"';
+    if all && (c == '$' || c == '`' || c == '(' || c == ')' || c == '#' || c == '!' || c == '{' || c == '}' || c == '=') { special = true; }
+    if special { cur.push((char)2); }
+    cur.push(c);
+}
+
+String[] words_of(String line) {
+    String[] w = arr(8);
+    String cur = "";
+    bool have = false;
+    i64 i = 0;
+    while i < line.len {
+        char c = line[i];
+        if c == '\'' {
+            have = true;
+            i += 1;
+            while i < line.len && line[i] != '\'' { push_lit(cur, line[i], true); i += 1; }       // single quotes: everything is as written
+        } else if c == '"' {
+            have = true;
+            i += 1;
+            while i < line.len && line[i] != '"' {
+                if line[i] == '\\' && i + 1 < line.len {
+                    char nx = line[i + 1];
+                    if nx == '$' || nx == '`' || nx == '"' || nx == '\\' { i += 1; push_lit(cur, line[i], true); }      // in double quotes a backslash only makes these plain
+                    else { cur.push('\\'); }
+                } else if line[i] == '$' && i + 1 < line.len && line[i + 1] == '(' {      // "$( ... )": the command inside is left as it is (it is run later)
+                    i64 depth = 0;
+                    while i < line.len {
+                        char d = line[i];
+                        cur.push(d);
+                        if d == '(' { depth += 1; }
+                        if d == ')' { depth -= 1; if depth == 0 { break; } }
+                        i += 1;
+                    }
+                } else { push_lit(cur, line[i], false); }                          // $ stays (it is expanded), the other special letters are plain
+                i += 1;
+            }
+        } else if c == '\\' && i + 1 < line.len {
+            have = true;
+            i += 1;
+            push_lit(cur, line[i], true);
+        } else if c == '$' && i + 1 < line.len && line[i + 1] == '(' {
+            have = true;                                            // $( ... ) with its spaces is one word (it is run later, by expand)
+            i64 depth = 0;
+            while i < line.len {
+                char d = line[i];
+                cur.push(d);
+                if d == '(' { depth += 1; }
+                if d == ')' { depth -= 1; if depth == 0 { break; } }
+                i += 1;
+            }
+        } else if c == '#' && !have {
+            i = line.len;                                           // a comment: the rest of the line is ignored
+        } else if c == ' ' || c == '\t' {
+            if have { w.push(cur); cur = ""; have = false; }
+        } else if (c == '2' || c == '1') && !have && i + 1 < line.len && line[i + 1] == '>' {
+            String op = "";                                         // 2> 2>> 2>&1 1>&2 (a number right in front of >)
+            op.push(c);
+            op.push('>');
+            i += 1;
+            if i + 1 < line.len && line[i + 1] == '>' { op.push('>'); i += 1; }
+            else if i + 2 < line.len && line[i + 1] == '&' && (line[i + 2] == '1' || line[i + 2] == '2') { op.push('&'); op.push(line[i + 2]); i += 2; }
+            w.push(op);
+        } else if c == '|' || c == '<' || c == '&' || c == '>' || c == ';' {
+            if have { w.push(cur); cur = ""; have = false; }
+            String op = "";
+            op.push(c);
+            if c == '>' && i + 1 < line.len && line[i + 1] == '>' { op.push('>'); i += 1; }
+            else if c == '>' && i + 2 < line.len && line[i + 1] == '&' && (line[i + 2] == '1' || line[i + 2] == '2') { op.push('&'); op.push(line[i + 2]); i += 2; }
+            else if c == '&' && i + 1 < line.len && line[i + 1] == '>' { op.push('>'); i += 1; if i + 1 < line.len && line[i + 1] == '>' { op.push('>'); i += 1; } }
+            else if c == '<' && i + 2 < line.len && line[i + 1] == '<' && line[i + 2] == '<' { op.push('<'); op.push('<'); i += 2; }
+            else if (c == '|' || c == '&') && i + 1 < line.len && line[i + 1] == c { op.push(c); i += 1; }
+            w.push(op);
+        } else {
+            have = true;
+            cur.push(c);
+        }
+        i += 1;
+    }
+    if have { w.push(cur); }
+    return w;
+}
+
+// Ctrl-C while the shell runs a script: a flag (the program in front gets the signal itself and ends)
+void on_sigint(i64 sig) {
+    interrupted = 1;
+}
+
+// ---------------------------------------------------------------- the environment, aliases
+i64 findv(String name) {
+    String key = name + "=";
+    for i in 0..envv.len { if envv[i].starts_with(key) { return i; } }
+    return 0 - 1;
+}
+String getv(String name) {
+    i64 k = findv(name);
+    if k < 0 && name == "PPID" { return stg(Sys::parent_id()); }          // getppid: the program that started this shell
+    if k < 0 { return ""; }
+    return envv[k].slice(name.len + 1, envv[k].len);
+}
+void setv(String name, String val) {
+    i64 k = findv(name);
+    String e = name + "=" + val;
+    if k >= 0 { envv[k] = e; } else { envv.push(e); }
+}
+void unsetv(String name) {
+    i64 k = findv(name);
+    if k < 0 { return; }
+    String[] r = arr(envv.len + 1);
+    for i in 0..envv.len { if i != k { r.push(envv[i]); } }
+    envv = r;
+}
+i64 find_alias(String name) {
+    for i in 0..alias_n.len { if alias_n[i] == name { return i; } }
+    return 0 - 1;
+}
+
+// * and ? in a file name: does the pattern p match the name s
+bool wild(String p, i64 pi, String s, i64 si) {
+    while pi < p.len {
+        if p[pi] == '*' {
+            for k in si..s.len + 1 { if wild(p, pi + 1, s, k) { return true; } }
+            return false;
+        }
+        if si >= s.len { return false; }
+        if p[pi] != '?' && p[pi] != s[si] { return false; }
+        pi += 1;
+        si += 1;
+    }
+    return si == s.len;
+}
+
+// a word with * or ? becomes the names that match (sorted); no match: the word stays as it is
+void glob_into(String[] w, String word) {
+    i64 slash = 0 - 1;
+    for i in 0..word.len { if word[i] == '/' { slash = i; } }
+    String dir = ".";
+    String pat = word;
+    String prefix = "";
+    if slash >= 0 { dir = word.slice(0, slash + 1); pat = word.slice(slash + 1, word.len); prefix = dir; }
+    i64 before = w.len;
+    if Dir::exists(dir) {
+        String[] names = arr(4);
+        Result<String[], Error> r = Dir::list(dir);
+        if r.is_ok() { names = r.take(); }
+        for i in 0..names.len {
+            String n = names[i];
+            if n.len > 0 && n[0] == '.' && pat[0] != '.' { continue; }
+            if wild(pat, 0, n, 0) { w.push(prefix + n); }
+        }
+    }
+    if w.len == before { w.push(word); }
+}
+
+// $? and $NAME in a word
+// ---- The drives (the owner's design, 2026-10-23; docs/os-userland-ideas.md). A path can start with a drive: f:/jaric, 0:/Download.
+//      The drive f is home (the basic path); a path that starts with  :/  (no letter) is the same as ~/ : home.  The drive 0 is the phone storage,
+//      r is the root / of the system. More drives: "drive new NAME PATH" (kept in ~/.jsh_drives).
+//      The prompt says where you are:  ex f:/>  at home,  ex f:/jaric>  in ~/jaric,  ex 0:/Download>  in the storage.
+String[] dr_name;
+String[] dr_path;
+i64 dr_ready;
+
+// the real path of a folder (the links resolved): go in, ask where we are, come back. On Android /data/data is a link to /data/user/0, and
+// getcwd gives the second form while HOME says the first: the roots of the drives must be in the form that getcwd gives.
+String real_dir(String path) {
+    if path == "/" || !Dir::exists(path) { return path; }
+    char old[512];
+    if Sys::getcwd(@old, 512) <= 0 { return path; }
+    if Sys::chdir(path.c()) < 0 { return path; }
+    char now[512];
+    String r = path;
+    if Sys::getcwd(@now, 512) > 0 { r = (char^)@now; }
+    Sys::chdir((char^)@old);
+    return r;
+}
+
+void drive_add(String n, String p) {
+    String real = real_dir(p);
+    for i in 0..dr_name.len { if dr_name[i] == n { dr_path[i] = real + ""; return; } }
+    dr_name.push(n + "");
+    dr_path.push(real + "");
+}
+
+void drives_load() {
+    if dr_ready == 1 { return; }
+    dr_ready = 1;
+    dr_name = arr(8);
+    dr_path = arr(8);
+    drive_add("h", getv("HOME"));                  // h: is home (design 44); f: is the old name of it, kept for 3 releases
+    drive_add("f", getv("HOME"));
+    if Dir::exists("/storage/emulated/0") { drive_add("u", "/storage/emulated/0"); drive_add("0", "/storage/emulated/0"); }      // u: the files of the user (photos, Download, Documents ...); 0: is the old name of it
+    else if Dir::exists("/sdcard") { drive_add("u", "/sdcard"); drive_add("0", "/sdcard"); }
+    String file = getv("HOME") + "/.jsh_drives";
+    if Fs::exists(file) {
+        Result<String, Error> r = Fs::read_text(file);
+        if r.is_ok() {
+            String[] ls = r.take().split("\n");
+            for i in 0..ls.len {
+                String ln = ls[i].trim();
+                if ln.len == 0 || ln[0] == '#' { continue; }
+                i64 sp = ln.find(" ");
+                if sp <= 0 { continue; }
+                drive_add(ln.slice(0, sp).trim(), ln.slice(sp + 1, ln.len).trim());
+            }
+        }
+    }
+    drive_add("r", "/");
+}
+
+// the real folder of a drive, "" when there is no such drive
+String drive_path(String name) {
+    drives_load();
+    for i in 0..dr_name.len { if dr_name[i] == name { return dr_path[i]; } }
+    return "";
+}
+
+bool drive_name_ok(String n) {
+    if n.len == 0 || n.len > 12 { return false; }
+    for i in 0..n.len {
+        char c = n[i];
+        bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
+        if !ok { return false; }
+    }
+    return true;
+}
+
+// a real path as  X:/rest  (the drive with the longest folder that holds it)
+String drive_form(String real) {
+    if root_on == 1 {                                         // as root the top folder of the app is  :/
+        String top = top_dir();
+        String under = top + "/";
+        if real == top { return ":/"; }
+        if real.starts_with(under) { return ":" + real.slice(top.len, real.len); }
+    }
+    drives_load();
+    i64 best = 0 - 1;
+    i64 bestlen = 0 - 1;
+    for i in 0..dr_name.len {
+        String root = dr_path[i];
+        bool inside = false;
+        String under = root + "/";
+        if root == "/" { inside = true; }
+        else if real == root { inside = true; }
+        else if real.starts_with(under) { inside = true; }
+        if inside && root.len > bestlen { best = i; bestlen = root.len; }
+    }
+    if best < 0 { return real; }
+    String rest = real.slice(dr_path[best].len, real.len);
+    if dr_path[best] == "/" { rest = real; }
+    if rest.len == 0 { rest = "/"; }
+    // a long path is cut:  f:/../parent/name
+    String[] parts = rest.split("/");
+    if parts.len > 4 { rest = "/../" + parts[parts.len - 2] + "/" + parts[parts.len - 1]; }
+    return dr_name[best] + ":" + rest;
+}
+
+// the folder of the drive that holds a real path (the longest one), "" when there is none
+String drive_root_of(String real) {
+    drives_load();
+    i64 best = 0 - 1;
+    i64 bestlen = 0 - 1;
+    for i in 0..dr_name.len {
+        String root = dr_path[i];
+        bool inside = false;
+        if root == "/" { inside = true; }
+        else if real == root { inside = true; }
+        else if real.starts_with(root + "/") { inside = true; }
+        if inside && root.len > bestlen { best = i; bestlen = root.len; }
+    }
+    if best < 0 { return ""; }
+    return dr_path[best];
+}
+
+void drive_list() {
+    drives_load();
+    jout << ":/   home (the same as ~/ and f:/)\n";
+    for i in 0..dr_name.len { jout << dr_name[i] << ":/  " << dr_path[i] << "\n"; }
+}
+
+// drive            the list;   drive new NAME PATH   make a drive of a folder;   drive remove NAME
+i64 drive_command(String[] a) {
+    drives_load();
+    if a.len == 1 { drive_list(); return 0; }
+    String file = getv("HOME") + "/.jsh_drives";
+    if a[1] == "new" && a.len >= 4 {
+        String name = a[2];
+        String path = a[3];
+        if !drive_name_ok(name) { jerr << "drive: the name is letters, digits and _ (up to 12)\n"; return 1; }
+        if name == "f" || name == "r" || name == "0" || name == "u" || name == "h" || name == "s" || name == "c" || name == "t" || name == "l" || name == "p" || name == "d" || name == "n" || name == "v" || (name.len > 0 && name[0] >= '0' && name[0] <= '9') { jerr << "drive: " << name << " is a drive of the system and cannot be changed\n"; return 1; }
+        if !path.starts_with("/") { jerr << "drive: the folder must be a full path (it starts with /)\n"; return 1; }
+        if !Dir::exists(path) { jerr << "drive: " << path << " is not a folder\n"; return 1; }
+        String text = "";
+        if Fs::exists(file) { Result<String, Error> r = Fs::read_text(file); if r.is_ok() { text = r.take(); } }
+        String out = "";
+        String[] ls = text.split("\n");
+        String key = name + " ";
+        for i in 0..ls.len {
+            String ln = ls[i].trim();
+            bool mine = ln.starts_with(key);
+            if ln.len > 0 && !mine { out = out + ln + "\n"; }
+        }
+        out = out + name + " " + path + "\n";
+        Fs::write_text(file, out);
+        drive_add(name, path);
+        jout << name << ":/ is " << path << "\n";
+        return 0;
+    }
+    if a[1] == "remove" && a.len >= 3 {
+        String name = a[2];
+        if !Fs::exists(file) { jerr << "drive: no drive " << name << " was made\n"; return 1; }
+        Result<String, Error> r = Fs::read_text(file);
+        String text = "";
+        if r.is_ok() { text = r.take(); }
+        String out = "";
+        bool found = false;
+        String[] ls = text.split("\n");
+        for i in 0..ls.len { String ln = ls[i].trim(); if ln.starts_with(name + " ") { found = true; } else if ln.len > 0 { out = out + ln + "\n"; } }
+        if !found { jerr << "drive: no drive " << name << " was made\n"; return 1; }
+        Fs::write_text(file, out);
+        dr_ready = 0;
+        jout << "removed the drive " << name << "\n";
+        return 0;
+    }
+    jerr << "usage: drive | drive new NAME PATH | drive remove NAME   (ex install drive: more)\n";
+    return 2;
+}
+
+// the whole path with its drive, not cut: f:/jaric/src
+String drive_form_full(String real) {
+    drives_load();
+    i64 best = 0 - 1;
+    i64 bestlen = 0 - 1;
+    for i in 0..dr_name.len {
+        String root = dr_path[i];
+        String under = root + "/";
+        bool inside = false;
+        if root == "/" { inside = true; }
+        else if real == root { inside = true; }
+        else if real.starts_with(under) { inside = true; }
+        if inside && root.len > bestlen { best = i; bestlen = root.len; }
+    }
+    if best < 0 { return real; }
+    String rest = real.slice(dr_path[best].len, real.len);
+    if dr_path[best] == "/" { rest = real; }
+    if rest.len == 0 { rest = "/"; }
+    return dr_name[best] + ":" + rest;
+}
+
+// the distance of two words (the number of letters to change, add or take away)
+i64 word_distance(String x, String y) {
+    i64 n = x.len;
+    i64 m = y.len;
+    if n > 20 || m > 20 { return 99; }
+    i64[] prev = arr(m + 2);
+    i64[] cur = arr(m + 2);
+    for j in 0..m + 1 { prev.push(j); cur.push(0); }
+    for i in 1..n + 1 {
+        cur[0] = i;
+        for j in 1..m + 1 {
+            i64 cost = 1;
+            if x[i - 1] == y[j - 1] { cost = 0; }
+            i64 best = prev[j - 1] + cost;
+            if prev[j] + 1 < best { best = prev[j] + 1; }
+            if cur[j - 1] + 1 < best { best = cur[j - 1] + 1; }
+            cur[j] = best;
+        }
+        for j in 0..m + 1 { prev[j] = cur[j]; }
+    }
+    return prev[m];
+}
+
+// ---------------------------------------------------------------- the top folder of the app (usr, home ...): :/ is home; there is no root (owner 2026-11-30)
+
+String top_dir() { return Path::parent(getv("HOME")); }
+
+String read_secret(String ask) {                              // a line without echo
+    jout << ask;
+    char t[64];
+    bool tty = Sys::isatty(0) == 0;
+    if tty {
+        Sys::tty_get(0, @t);
+        t[12] = t[12] & 247;                                  // lflag ECHO (8) off
+        Sys::tty_set(0, @t);
+    }
+    String pw = Input::line().trim();
+    if tty {
+        t[12] = t[12] | 8;
+        Sys::tty_set(0, @t);
+        jout << "\n";
+    }
+    return pw;
+}
+
+void root_set(i64 on) {
+    root_on = on;
+    if on == 1 { setv("JC_ROOT", "1"); } else { unsetv("JC_ROOT"); }
+}
+
+// the start of a word: X:/... or :/... (the drive), expanded; "" when the word does not begin with a drive. n = the length of the part that was taken
+String drive_expand(String w, i64^ taken) {
+    taken[0] = 0;
+    String base = getv("HOME");
+    if root_on == 1 { base = top_dir(); }                                // as root  :/  is the top folder of the app
+    if w.len >= 2 && w[0] == ':' && w[1] == '/' { taken[0] = 2; return base + "/"; }
+    if w == ":" { taken[0] = 1; return base; }
+    i64 k = 0;
+    while k < w.len && k < 13 && w[k] != ':' { k += 1; }
+    if k == 0 || k >= w.len || w[k] != ':' { return ""; }
+    if k + 1 < w.len && w[k + 1] != '/' { return ""; }
+    String name = w.slice(0, k);
+    String root = "";
+    if drive_name_ok(name) { root = drive_path(name); }
+    if root.len == 0 {                                          // not a drive: a folder called Name (here, then at the root of the system) is entered as Name:/
+        bool plain = name.len > 0;
+        for c in 0..name.len { if name[c] == '/' || name[c] == '*' || name[c] == '?' || name[c] == '$' { plain = false; } }
+        if !plain { return ""; }
+        String atroot = "/" + name;
+        if Dir::exists(name) { char fb[512]; for q in 0..512 { fb[q] = 0; } Sys::getcwd(@fb, 512); String cw = (char^)@fb; root = cw + "/" + name; }
+        else if Dir::exists(atroot) { root = atroot; }
+        else { return ""; }
+    }
+    taken[0] = k + 1;
+    if k + 1 < w.len { taken[0] = k + 2; }                      // the slash after the colon is taken too
+    if root == "/" { return "/"; }
+    return root + "/";
+}
+
+// ${...}: the value of a variable with a change: ${x:-d} ${x:=d} ${x:+d} ${#x} ${x:off:len} ${x#p} ${x##p} ${x%p} ${x%%p} ${x/p/r} ${x//p/r}
+String param_exp(String body) {
+    if body.len > 1 && body[0] == '#' { return stg(getv(body.slice(1, body.len)).len); }
+    i64 k = 0;
+    String name = "";
+    while k < body.len && ((body[k] >= 'A' && body[k] <= 'Z') || (body[k] >= 'a' && body[k] <= 'z') || body[k] == '_' || (body[k] >= '0' && body[k] <= '9')) { name.push(body[k]); k += 1; }
+    String v = getv(name);
+    if k >= body.len { return v; }
+    String rest = body.slice(k, body.len);
+    if rest.starts_with(":-") { if v.len == 0 { return expand(rest.slice(2, rest.len)); } return v; }
+    if rest.starts_with(":=") { if v.len == 0 { v = expand(rest.slice(2, rest.len)); setv(name, v); } return v; }
+    if rest.starts_with(":+") { if v.len > 0 { return expand(rest.slice(2, rest.len)); } return ""; }
+    if rest[0] == ':' {                                                    // ${x:offset:length}
+        String spec = rest.slice(1, rest.len);
+        i64 colon = 0 - 1;
+        for c in 0..spec.len { if spec[c] == ':' && colon < 0 { colon = c; } }
+        i64 off = arith(expand(spec));
+        i64 cnt = v.len;
+        if colon >= 0 { off = arith(expand(spec.slice(0, colon))); cnt = arith(expand(spec.slice(colon + 1, spec.len))); }
+        if off < 0 { off = v.len + off; if off < 0 { off = 0; } }
+        if off > v.len { off = v.len; }
+        i64 e = off + cnt;
+        if e > v.len { e = v.len; }
+        if e < off { e = off; }
+        return v.slice(off, e);
+    }
+    if rest[0] == '#' || rest[0] == '%' {
+        bool longest = rest.len > 1 && rest[1] == rest[0];
+        String pat = expand(rest.slice(1, rest.len));
+        if longest { pat = expand(rest.slice(2, rest.len)); }
+        if rest[0] == '#' {
+            i64 a = 0;
+            i64 best = 0 - 1;
+            while a <= v.len {
+                if wild(pat, 0, v.slice(0, a), 0) { best = a; if !longest { break; } }
+                a += 1;
+            }
+            if best < 0 { return v; }
+            return v.slice(best, v.len);
+        }
+        i64 b = v.len;
+        i64 best2 = 0 - 1;
+        while b >= 0 {
+            if wild(pat, 0, v.slice(b, v.len), 0) { best2 = b; if !longest { break; } }
+            b -= 1;
+        }
+        if best2 < 0 { return v; }
+        return v.slice(0, best2);
+    }
+    if rest[0] == '/' {                                                    // ${x/pattern/new}, ${x//pattern/new}
+        bool all = rest.len > 1 && rest[1] == '/';
+        String spec2 = rest.slice(1, rest.len);
+        if all { spec2 = rest.slice(2, rest.len); }
+        i64 sl = 0 - 1;
+        for c in 0..spec2.len { if spec2[c] == '/' && sl < 0 { sl = c; } }
+        String pat2 = spec2;
+        String rep = "";
+        if sl >= 0 { pat2 = spec2.slice(0, sl); rep = expand(spec2.slice(sl + 1, spec2.len)); }
+        pat2 = expand(pat2);
+        String out = "";
+        i64 p = 0;
+        while p < v.len {
+            i64 hit = 0 - 1;
+            i64 q = v.len;
+            while q > p {                                                  // the longest piece from p that fits
+                if wild(pat2, 0, v.slice(p, q), 0) { hit = q; break; }
+                q -= 1;
+            }
+            if hit > p && pat2.len > 0 {
+                out += rep;
+                p = hit;
+                if !all { out += v.slice(p, v.len); return out; }
+            } else { out.push(v[p]); p += 1; }
+        }
+        return out;
+    }
+    return v;
+}
+
+i64 rand_state;
+
+String expand(String w) {
+    String r = "";
+    i64 i = 0;
+    if w.len > 0 && w[0] == '~' && (w.len == 1 || w[1] == '/') { r = getv("HOME"); i = 1; }
+    i64 dtaken = 0;
+    String dpart = drive_expand(w, @dtaken);
+    if dtaken > 0 {
+        r = dpart;
+        if dtaken >= w.len && r.len > 1 && r.ends_with("/") { r = r.slice(0, r.len - 1); }   // f:  alone is the folder, f:/ too
+        i = dtaken;
+    }
+    while i < w.len {
+        if w[i] == 2 && i + 1 < w.len { r.push(w[i + 1]); i += 2; continue; }            // a marked letter (it was quoted) is just itself
+        if w[i] == '$' && i + 1 < w.len {
+            if w[i + 1] == '(' && i + 2 < w.len && w[i + 2] == '(' {  // $(( expression ))
+                i64 depth = 0;
+                i64 j = i + 1;
+                while j < w.len {
+                    if w[j] == '(' { depth += 1; }
+                    if w[j] == ')' { depth -= 1; if depth == 0 { break; } }
+                    j += 1;
+                }
+                r = r + stg(arith(w.slice(i + 3, j - 1)));
+                i = j + 1;
+                continue;
+            }
+            if w[i + 1] == '(' {                                     // command substitution: the output of the command
+                i64 depth = 0;
+                i64 j = i + 1;
+                while j < w.len {
+                    if w[j] == '(' { depth += 1; }
+                    if w[j] == ')' { depth -= 1; if depth == 0 { break; } }
+                    j += 1;
+                }
+                r = r + capture(w.slice(i + 2, j));
+                i = j + 1;
+                continue;
+            }
+            if w[i + 1] == '{' {                                     // ${name...}
+                i64 jb = i + 2;
+                while jb < w.len && w[jb] != '}' { jb += 1; }
+                if jb < w.len {
+                    r = r + param_exp(w.slice(i + 2, jb));
+                    i = jb + 1;
+                    continue;
+                }
+            }
+            if w[i + 1] == '?' { r = r + stg(last_status); i += 2; continue; }
+            if w[i + 1] == '$' { r = r + stg(Sys::getpid()); i += 2; continue; }                         // $$: this shell
+            if w[i + 1] == '!' { if jobs.len > 0 { r = r + stg(jobs[jobs.len - 1]); } i += 2; continue; }   // $!: the last background job
+            if w.slice(i + 1, w.len).starts_with("RANDOM") && (i + 7 >= w.len || !((w[i + 7] >= 'A' && w[i + 7] <= 'Z') || (w[i + 7] >= 'a' && w[i + 7] <= 'z') || w[i + 7] == '_' || (w[i + 7] >= '0' && w[i + 7] <= '9'))) {
+                if rand_state == 0 { rand_state = Time::now_ms() & 2147483647; }
+                rand_state = (rand_state * 1103515245 + 12345) & 2147483647;
+                r = r + stg((rand_state >> 8) % 32768);
+                i += 7;
+                continue;
+            }
+            if w[i + 1] == '#' { r = r + getv("#"); i += 2; continue; }               // $#: the number of arguments
+            i64 j = i + 1;
+            String name = "";
+            while j < w.len && ((w[j] >= 'A' && w[j] <= 'Z') || (w[j] >= 'a' && w[j] <= 'z') || w[j] == '_' || (w[j] >= '0' && w[j] <= '9')) { name.push(w[j]); j += 1; }
+            if name.len > 0 {
+                r = r + getv(name);
+                i = j;
+                continue;
+            }
+        }
+        r.push(w[i]);
+        i += 1;
+    }
+    return r;
+}
+
+// ---------------------------------------------------------------- starting programs
+i64^ build_argv(String[] a, i64 n) {
+    i64^ av = (i64^)Mem::alloc(8 * (n + 1));
+    for i in 0..n { av[i] = (i64)a[i].c(); }
+    av[n] = 0;
+    return av;
+}
+
+// tries name in every folder of the PATH (it returns only when none worked)
+// The programs of the packages (clang, git, python ...) look for their libraries, helpers and certificates in a folder that was fixed when they
+// were built, for another app: a program that lives under $PREFIX is started with variables that name the places under $PREFIX (a variable that
+// is already set is left as it is; the programs of the system are left as they are)
+String[] env_added;                        // the texts of the added variables stay here until the program is started
+i64^ envp_for(String full, i64^ envp) {
+    String pre = getv("PREFIX");
+    if pre.len == 0 { return envp; }
+    String under = pre + "/";
+    if !full.starts_with(under) { return envp; }
+    String[] names = "LD_LIBRARY_PATH GIT_EXEC_PATH GIT_TEMPLATE_DIR SSL_CERT_FILE GIT_SSL_CAINFO CURL_CA_BUNDLE TERMINFO".split(" ");
+    String[] places = "/lib /libexec/git-core /share/git-core/templates /etc/tls/cert.pem /etc/tls/cert.pem /etc/tls/cert.pem /share/terminfo".split(" ");
+    env_added = arr(8);
+    for k in 0..names.len {
+        if findv(names[k]) >= 0 { continue; }
+        String place = pre + places[k];
+        if k > 0 && file_mode_of(place) < 0 { continue; }          // only what is there (the libraries are named in any case)
+        env_added.push(names[k] + "=" + place);
+    }
+    if findv("GODEBUG") < 0 { env_added.push("GODEBUG=netdns=cgo"); }          // a program in Go (gh) asks Android for addresses, not a file that is not there
+    i64 n = 0;
+    while envp[n] != 0 { n += 1; }
+    i64^ more = (i64^)Mem::alloc(8 * (n + env_added.len + 1));
+    for i in 0..n { more[i] = envp[i]; }
+    for i in 0..env_added.len { more[n + i] = (i64)env_added[i].c(); }
+    more[n + env_added.len] = 0;
+    return more;
+}
+
+// A script whose interpreter is not where its first line says (#!/usr/bin/env node, #!/bin/bash): the system answers "no such file" (this
+// phone has no /usr/bin). The interpreter is looked for in PATH instead. Comes back when that cannot be done.
+String g_start_fail;                 // why a command that IS in PATH could not be started (set only when g_start_failed)
+bool g_start_failed;
+
+void exec_shebang(String file, i64^ av, i64^ envp) {
+    i64 fd = Sys::open_read(file.c());
+    if fd < 0 { return; }
+    char head[300];
+    i64 n = Sys::read(fd, @head, 255);
+    Sys::close(fd);
+    if n < 3 || head[0] != '#' || head[1] != '!' { return; }
+    String line = "";
+    for i in 2..n { if head[i] == 10 || head[i] == 13 { break; } line.push(head[i]); }
+    String[] parts = line.split(" ");
+    String[] w = arr(8);
+    for i in 0..parts.len { if parts[i].len > 0 { w.push(parts[i] + ""); } }
+    if w.len == 0 { return; }
+    String prog = Path::name(w[0] + "");
+    i64 at = 1;
+    if prog == "env" {                                     // #!/usr/bin/env NAME  (the words that begin with - belong to env)
+        while at < w.len && w[at].starts_with("-") { at += 1; }
+        if at >= w.len { return; }
+        prog = w[at] + "";
+        at += 1;
+    }
+    String path = getv("PATH");
+    i64 start = 0;
+    for i in 0..path.len + 1 {
+        if i == path.len || path[i] == ':' {
+            String found = path.slice(start, i) + "/" + prog;
+            start = i + 1;
+            if file_mode_of(found + "") < 0 { continue; }
+            String[] na = arr(16);
+            na.push(found + "");
+            for k in at..w.len { na.push(w[k] + ""); }
+            na.push(file + "");
+            i64 q = 1;
+            while av[q] != 0 { String one = ""; one.append((char^)av[q]); na.push(one + ""); q += 1; }
+            i64^ nav = build_argv(na, na.len);
+            Sys::execve(found.c(), nav, envp_for(found, envp));
+        }
+    }
+    String pkg = prog + "";
+    if prog == "node" { pkg = "nodejs"; } else if prog == "python3" { pkg = "python"; }
+    g_start_fail = "it needs " + prog + ", which cannot be started here (ex install " + pkg + ")";
+    g_start_failed = true;
+}
+
+void exec_path(String name, i64^ av, i64^ envp) {
+    String path = getv("PATH");
+    if path.len == 0 { path = "/bin:/usr/bin"; }
+    i64 start = 0;
+    for i in 0..path.len + 1 {
+        if i == path.len || path[i] == ':' {
+            String full = path.slice(start, i) + "/" + name;
+            i64 er = Sys::execve(full.c(), av, envp_for(full, envp));
+            if er == 0 - 2 {
+                if file_mode_of(full + "") >= 0 { exec_shebang(full + "", av, envp); }
+                else {
+                    char to[16];
+                    i64 ln = Sys::readlink(full.c(), @to, 15);
+                    if ln > 0 { g_start_fail = full + " is a link to a file that is not there: install that program again"; g_start_failed = true; }
+                }
+            } else if er == 0 - 13 {
+                if file_mode_of(full + "") >= 0 { g_start_fail = exec_failed_text(full + "", er); g_start_failed = true; }
+            }
+            start = i + 1;
+        }
+    }
+}
+
+// the number of changes (a letter put in, taken away or changed) from a to b
+i64 edit_distance(String a, String b) {
+    i64 n = a.len; i64 m = b.len;
+    if n == 0 { return m; }
+    if m == 0 { return n; }
+    i64[] prev = arr(m + 1);
+    i64[] cur = arr(m + 1);
+    for j in 0..(m + 1) { prev.push(j); cur.push(0); }
+    for i in 1..(n + 1) {
+        cur[0] = i;
+        for j in 1..(m + 1) {
+            i64 cost = 1;
+            if a[i - 1] == b[j - 1] { cost = 0; }
+            i64 best = prev[j - 1] + cost;
+            if prev[j] + 1 < best { best = prev[j] + 1; }
+            if cur[j - 1] + 1 < best { best = cur[j - 1] + 1; }
+            cur[j] = best;
+        }
+        for j in 0..(m + 1) { prev[j] = cur[j]; }
+    }
+    return prev[m];
+}
+
+// the names of the packages of ex-pkg: the list that `ex` keeps in its folder of programs (.tools.look: made by ex tools / ex search),
+// else the list that was true when this shell was made. A name that is not here is not offered for installing.
+String tool_names() {
+    String dir = "";
+    String prefix = getv("PREFIX");
+    if prefix.len > 0 { dir = prefix + "/bin"; } else if getv("HOME").len > 0 { dir = getv("HOME") + "/.local/bin"; }
+    if dir.len > 0 {
+        switch Fs::read_text(dir + "/.tools.look") {
+            Result::Ok(t): {
+                String out = "";
+                String[] ls = t.split("\n");
+                for i in 0..ls.len {
+                    String line = ls[i] + "";
+                    if line.len == 0 || line[0] == '#' { continue; }
+                    String[] f = line.split("|");
+                    if f.len >= 2 && f[1].starts_with("(the old name") { continue; }
+                    if out.len > 0 { out = out + " "; }
+                    out = out + f[0];
+                }
+                if out.len > 0 { return out; }
+            }
+            Result::Err(e): { }
+        }
+    }
+    return "ex jurl makej jx86 jsh fd exai rg jbox jpty fcode ascode jex jene apkj zipj tarj authj jrawser exlink cam mujic jvp4 yt-dlp jash xtorch jgit drive calc cal wget unzip tar netscan jexcmp top nc hash dig drago multi alarm xxd column split bc du simucli simu86 mipo image todo watch less at view mixsf denoise note vaken airc airn files qrcode";
+}
+
+// "  (did you mean git?)" for a command that is not there: a tool that is not installed (exact name: how to install it), else the nearest name
+// of the commands or of the tools (one change for a short name, two for a long one)
+String typo_hint(String name) {
+    if name.len < 2 || name.len > 30 { return ""; }
+    if name == "jexcmp" || name == "jexc" || name == "jcmp" {
+        return "  (the compiler is not installed: ex install jexcmp)";
+    }
+    String tools = tool_names();
+    String[] tl = tools.split(" ");
+    for i in 0..tl.len { if tl[i] == name { return "  (not installed: ex install " + tl[i] + ")"; } }
+    i64 limit = 1;
+    if name.len >= 5 { limit = 2; }
+    i64 best = 100;
+    String pick = "";
+    bool pick_tool = false;
+    String[] names = command_names();
+    for i in 0..names.len {
+        if names[i].len < 3 && name.len > 3 { continue; }
+        i64 d = edit_distance(name, names[i]);
+        if d < best && d <= limit { best = d; pick = names[i] + ""; pick_tool = false; }
+    }
+    for i in 0..tl.len {
+        i64 d = edit_distance(name, tl[i]);
+        if d <= best && d <= limit && d > 0 { best = d; pick = tl[i] + ""; pick_tool = true; }
+    }
+    if pick.len == 0 { return ""; }
+    if pick_tool {
+        bool here = false;
+        for i in 0..names.len { if names[i] == pick { here = true; } }
+        if !here { return "  (did you mean " + pick + "? ex install " + pick + ")"; }
+    }
+    return "  (did you mean " + pick + "?)";
+}
+
+// the command inside a hint: "... ex install X)" -> ex install X;  "(did you mean Y?)" -> Y with the same words;  "run it as ./Y" -> ./Y ...
+String command_of_hint(String hint, String[] argv) {
+    i64 at = hint.find("ex install ");
+    if at >= 0 {
+        String c = "";
+        for i in at..hint.len { if hint[i] == ')' || hint[i] == ':' { break; } c.push(hint[i]); }
+        return c;
+    }
+    String word = "";
+    i64 m = hint.find("did you mean ");
+    if m >= 0 {
+        for i in m + 13..hint.len { if hint[i] == '?' || hint[i] == ' ' { break; } word.push(hint[i]); }
+    } else if hint.find("run it as ./") >= 0 { word = "./" + argv[0]; }
+    if word.len == 0 { return ""; }
+    for i in 1..argv.len { word = word + " " + argv[i]; }
+    return word;
+}
+
+// one program: fork, set the files, exec (the PATH is searched)
+i64 spawn(String[] argv, i64 in_fd, i64 out_fd, i64 out_flags_append, String in_file, String out_file, String err_file, i64 err_mode) {          // err_mode: 0 as is, 1 file, 2 file (append), 3 stderr to where stdout goes, 4 stdout to where stderr goes
+    i64^ av = build_argv(argv, argv.len);
+    i64 ne = envv.len;
+    i64^ envp = (i64^)Mem::alloc(8 * (ne + 1));
+    for i in 0..ne { envp[i] = (i64)envv[i].c(); }
+    envp[ne] = 0;
+    i64 pid = Sys::fork();
+    if pid == 0 {
+        char act[32];
+        for q in 0..32 { act[q] = 0; }
+        Sys::on_signal(2, @act, null);               // SIGINT back to the default for the program
+        if g_jc {
+            syscall(154, 0, g_next_pg, 0, 0, 0, 0);       // setpgid: its own group (the first command of a pipeline makes it, the others join it)
+            Sys::on_signal(20, @act, null);              // Ctrl-Z, and the terminal signals: the default again (the shell ignores them)
+            Sys::on_signal(21, @act, null);
+            Sys::on_signal(22, @act, null);
+        }
+        if in_fd >= 0 { Sys::dup2(in_fd, 0); }
+        if out_fd >= 0 { Sys::dup2(out_fd, 1); }
+        if in_file.len > 0 {
+            i64 f = Sys::open_read(in_file.c());
+            if f < 0 { jerr << "cmsh: cannot read " << in_file << "\n"; Sys::exit(1); }
+            Sys::dup2(f, 0);
+        }
+        if out_file.len > 0 {
+            i64 g = 0;
+            if out_flags_append == 1 { g = Sys::open_append(out_file.c()); } else { g = Sys::open_write(out_file.c()); }
+            if g < 0 { jerr << "cmsh: cannot write " << out_file << "\n"; Sys::exit(1); }
+            Sys::dup2(g, 1);
+        }
+        if err_mode == 1 || err_mode == 2 {
+            i64 h = 0;
+            if err_mode == 2 { h = Sys::open_append(err_file.c()); } else { h = Sys::open_write(err_file.c()); }
+            if h < 0 { jerr << "cmsh: cannot write " << err_file << "\n"; Sys::exit(1); }
+            Sys::dup2(h, 2);
+        } else if err_mode == 3 { Sys::dup2(1, 2); }
+        else if err_mode == 4 { Sys::dup2(2, 1); }
+        bool slash = false;
+        for i in 0..argv[0].len { if argv[0][i] == '/' { slash = true; } }
+        if slash {
+            i64 er = Sys::execve(argv[0].c(), av, envp_for(argv[0], envp));           // comes back only when it failed
+            if er == 0 - 2 && file_mode_of(argv[0]) >= 0 { exec_shebang(argv[0] + "", av, envp); }
+            jerr << "cmsh: " << argv[0] << ": " << exec_failed_text(argv[0], er) << "\n";
+            if file_mode_of(argv[0]) < 0 { Sys::exit(127); }          // not there: 127; there but cannot be started: 126
+            Sys::exit(126);
+        } else {
+            exec_path(argv[0], av, envp);
+            if argv[0] == "jexcmp" || argv[0] == "jexc" || argv[0] == "jcmp" {      // the compiler has names (the same program): the one that is there runs
+                String[] cnames = "jexcmp jexc jcmp".split(" ");
+                for ci in 0..cnames.len {
+                    if cnames[ci] == argv[0] { continue; }
+                    String[] oargv = arr(argv.len + 1);
+                    oargv.push(cnames[ci] + "");
+                    for i in 1..argv.len { oargv.push(argv[i] + ""); }
+                    i64^ oav = build_argv(oargv, oargv.len);
+                    exec_path(cnames[ci] + "", oav, envp);
+                }
+            }
+            // not in the PATH: the small commands of Jaric (jbox NAME args), from the PATH or from the folder of jsh (only the names that jbox knows:
+            // for another name jbox would give the error itself and jsh could not add a hint)
+            if is_jbox_name(argv[0]) {
+                String[] jargv = arr(argv.len + 1);
+                jargv.push("jbox");
+                for i in 0..argv.len { jargv.push(argv[i]); }
+                i64^ jav = build_argv(jargv, jargv.len);
+                exec_path("jbox", jav, envp);
+                String self = "";
+                self.append((char^)Sys::arg(0));
+                Sys::execve(Path::join(Path::parent(self), "jbox").c(), jav, envp);
+            }
+        }
+        if g_start_failed {                             // it is there but cannot be started: say why, not "command not found"
+            jerr << "cmsh: " << argv[0] << ": " << g_start_fail << "\n";
+            Sys::exit(126);
+        }
+        String hint = "";
+        if is_jbox_name(argv[0]) { hint = "  (ex install jbox)"; }
+        if argv[0] == "jcmp" { hint = "  (ex install jexcmp)"; }
+        if argv[0] == "makej" || argv[0] == "fcode" || argv[0] == "coderin" || argv[0] == "jurl" { hint = "  (ex install " + argv[0] + ")"; }
+        if hint.len == 0 && file_mode_of(argv[0]) >= 0 { hint = "  (there is a file with this name in this folder: run it as ./" + argv[0] + ")"; }
+        if hint.len == 0 { hint = typo_hint(argv[0]); }
+        jerr << "cmsh: " << argv[0] << ": command not found" << hint << "\n";
+        offer_command(command_of_hint(hint, argv));
+        Sys::exit(127);
+    }
+    Mem::free(av);
+    Mem::free(envp);
+    return pid;
+}
+
+// a program that a signal ended says nothing by itself: say it (not for Ctrl-C, and not for a pipe that was closed)
+void say_signal(i64 raw) {
+    i64 s = raw & 127;
+    if s == 0 || s == 127 || s == 2 || s == 13 { return; }
+    String what = "";
+    if s == 4 { what = " (illegal instruction)"; }
+    else if s == 6 { what = " (abort)"; }
+    else if s == 7 { what = " (bus error)"; }
+    else if s == 8 { what = " (arithmetic)"; }
+    else if s == 9 { what = " (killed)"; }
+    else if s == 11 { what = " (segmentation fault)"; }
+    else if s == 15 { what = " (terminated)"; }
+    else if s == 31 { what = " (a system call that is not allowed)"; }
+    jerr << "cmsh: the program was stopped by signal " << s << what << "\n";
+}
+
+i64 status_of(i64 raw) {
+    if (raw & 127) == 0 { return (raw >> 8) & 255; }
+    return 128 + (raw & 127);
+}
+
+// ---------------------------------------------------------------- jaric setting: one screen for the look of the app and the prompt
+// The settings are plain files (change them by hand too): $PREFIX/etc/config.local (theme, font, topbar, animation ...), $PREFIX/etc/theme.toml
+// (background, text, accent ... as #RRGGBB) and ~/.jshrc (JSH_COLOR_* of the prompt). The app reads them again when this screen is left.
+String cfg_dir() {
+    String p = getv("PREFIX");
+    if p.len == 0 { p = "."; }
+    return p + "/etc";
+}
+
+// the value of  key = value  in a file ("" when none); quotes are taken away
+String kv_get(String file, String key, bool export_form) {
+    if !Fs::exists(file) { return ""; }
+    Result<String, Error> r = Fs::read_text(file);
+    if !r.is_ok() { return ""; }
+    String[] lines = r.take().split("\n");
+    String want = key;
+    for i in 0..lines.len {
+        String ln = lines[i].trim();
+        if export_form {
+            if !ln.starts_with("export " + key + "=") { continue; }
+            return ln.slice(8 + key.len, ln.len).replace("\"", "");
+        }
+        i64 eq = ln.find("=");
+        if eq <= 0 || ln[0] == '#' { continue; }
+        if ln.slice(0, eq).trim() == want { return ln.slice(eq + 1, ln.len).trim().replace("\"", ""); }
+    }
+    return "";
+}
+
+// sets (value.len > 0) or removes (value "") the line of a key; the other lines stay
+void kv_set(String file, String key, String value, bool export_form) {
+    String text = "";
+    if Fs::exists(file) {
+        Result<String, Error> r = Fs::read_text(file);
+        if r.is_ok() { text = r.take(); }
+    }
+    String[] lines = text.split("\n");
+    String out = "";
+    bool done = false;
+    String newline = key + " = " + value;
+    if export_form { newline = "export " + key + "=" + value; }
+    for i in 0..lines.len {
+        String ln = lines[i].trim();
+        bool mine = false;
+        if export_form { mine = ln.starts_with("export " + key + "="); }
+        else {
+            i64 eq = ln.find("=");
+            if eq > 0 && ln[0] != '#' {
+                String k0 = ln.slice(0, eq).trim();
+                if k0 == key { mine = true; }
+            }
+        }
+        if mine {
+            if value.len > 0 && !done { out = out + newline + "\n"; done = true; }
+        } else if !(i == lines.len - 1 && ln.len == 0) {
+            out = out + lines[i] + "\n";
+        }
+    }
+    if value.len > 0 && !done { out = out + newline + "\n"; }
+    String dir = Path::parent(file);
+    if dir.len > 0 && !Dir::exists(dir) { Dir::make_all(dir); }
+    Fs::write_text(file, out);
+}
+
+String rgb_to_hex(String rgb) {
+    String[] p = rgb.split(";");
+    String hex = "0123456789abcdef";
+    String r = "#";
+    for i in 0..3 {
+        i64 v = 0;
+        if i < p.len { v = p[i].to_int() & 255; }
+        r.push(hex[v >> 4]);
+        r.push(hex[v & 15]);
+    }
+    return r;
+}
+
+String swatch(String spec, String fallback_rgb) {
+    String rgb = colour_rgb(spec, fallback_rgb);
+    return esc() + "[48;2;" + rgb + "m    " + esc() + "[0m";
+}
+
+String setting_label(i64 i) {
+    String[] t = arr(32);
+    t.push("theme"); t.push("font size"); t.push("background"); t.push("text colour"); t.push("accent colour");
+    t.push("top bar (tabs)"); t.push("animation"); t.push("animation ms");
+    t.push("prompt: jc"); t.push("prompt: path"); t.push("prompt: mark >"); t.push("prompt: mark after an error");
+    t.push("reset everything");
+    t.push("cursor shape"); t.push("screen rotation"); t.push("full screen"); t.push("keep the screen lit");
+    t.push("volume keys = Ctrl / Esc");
+    t.push("scrollback lines (later)"); t.push("bell (later)"); t.push("key vibration (later)");
+    t.push("start command (later)"); t.push("run scripts from the net");
+    t.push("xr learns from the shell"); t.push("xr runs in the background"); t.push("wake lock (CPU awake)");
+    return t[i];
+}
+
+String setting_cfg() { return cfg_dir() + "/config.local"; }
+String setting_theme() { return cfg_dir() + "/theme.toml"; }
+
+// the value as shown
+String setting_value(i64 i) {
+    if i == 0 { String v = kv_get(setting_cfg(), "theme", false); if v.len == 0 { v = "black"; } return v; }
+    if i == 1 { String v = kv_get(setting_cfg(), "font", false); if v.len == 0 { v = "11"; } return v; }
+    if i == 2 { String v = kv_get(setting_theme(), "background", false); if v.len == 0 { v = "(theme)"; } return v; }
+    if i == 3 { String v = kv_get(setting_theme(), "text", false); if v.len == 0 { v = "(theme)"; } return v; }
+    if i == 4 { String v = kv_get(setting_theme(), "accent", false); if v.len == 0 { v = "(theme)"; } return v; }
+    if i == 5 { String v = kv_get(setting_cfg(), "topbar", false); if v.len == 0 { v = "hidden"; } return v; }
+    if i == 6 { String v = kv_get(setting_cfg(), "animation", false); if v.len == 0 { v = "on"; } return v; }
+    if i == 7 { String v = kv_get(setting_cfg(), "animation_ms", false); if v.len == 0 { v = "220"; } return v; }
+    if i == 13 { String v = kv_get(setting_cfg(), "cursor", false); if v.len == 0 { v = "block"; } return v; }
+    if i == 14 { String v = kv_get(setting_cfg(), "rotation", false); if v.len == 0 { v = "auto"; } return v; }
+    if i == 15 { String v = kv_get(setting_cfg(), "fullscreen", false); if v.len == 0 { v = "off"; } return v; }
+    if i == 16 { String v = kv_get(setting_cfg(), "keepawake", false); if v.len == 0 { v = "off"; } return v; }
+    if i == 17 { String v = kv_get(setting_cfg(), "volkeys", false); if v.len == 0 { v = "off"; } return v; }
+    if i == 18 { String v = kv_get(setting_cfg(), "scrollback", false); if v.len == 0 { v = "3000"; } return v; }
+    if i == 19 { String v = kv_get(setting_cfg(), "bell", false); if v.len == 0 { v = "on"; } return v; }
+    if i == 20 { String v = kv_get(setting_cfg(), "vibrate", false); if v.len == 0 { v = "off"; } return v; }
+    if i == 21 { String v = kv_get(setting_cfg(), "startup", false); if v.len == 0 { v = "(none)"; } return v; }
+    if i == 22 { String v = kv_get(setting_cfg(), "run_net", false); if v.len == 0 { v = "ask"; } return v; }
+    if i == 23 { String v = kv_get(setting_cfg(), "xr_learn", false); if v.len == 0 { v = "off"; } return v; }
+    if i == 24 { String v = kv_get(setting_cfg(), "xr_autostart", false); if v.len == 0 { v = "off"; } return v; }
+    if i == 25 { String v = kv_get(setting_cfg(), "wakelock", false); if v.len == 0 { v = "off"; } return v; }
+    String home_rc = getv("HOME") + "/.jshrc";
+    String key = "JSH_COLOR_NAME";
+    if i == 9 { key = "JSH_COLOR_PATH"; } else if i == 10 { key = "JSH_COLOR_MARK"; } else if i == 11 { key = "JSH_COLOR_ERROR"; }
+    if i >= 8 && i <= 11 {
+        String v = kv_get(home_rc, key, true);
+        if v.len == 0 { v = "(default)"; }
+        return v;
+    }
+    return "";
+}
+
+String[] colour_names() {
+    String[] c = arr(16);
+    c.push("white"); c.push("grey"); c.push("black"); c.push("red"); c.push("green"); c.push("blue"); c.push("sky");
+    c.push("cyan"); c.push("yellow"); c.push("orange"); c.push("magenta");
+    return c;
+}
+
+// the new value of an item: dir = +1 / -1 (the arrows) or 0 (Enter: type it); "" removes the setting
+void setting_change(i64 i, i64 dir) {
+    String cfg = setting_cfg();
+    String th = setting_theme();
+    String home_rc = getv("HOME") + "/.jshrc";
+    String cur = setting_value(i);
+    if i == 0 {
+        String[] n = arr(8);
+        n.push("black"); n.push("soft"); n.push("amber"); n.push("green"); n.push("ice"); n.push("devc"); n.push("devc-dark"); n.push("temple");
+        i64 at = 0;
+        for k in 0..n.len { if n[k] == cur { at = k; } }
+        if dir == 0 { jout << "\ntheme (black soft amber green ice devc devc-dark temple): "; String t = Input::line().trim(); if t.len > 0 { kv_set(cfg, "theme", t, false); } return; }
+        kv_set(cfg, "theme", n[(at + dir + n.len) % n.len], false);
+        return;
+    }
+    if i == 1 {
+        i64 f = cur.to_int();
+        if dir == 0 { jout << "\nfont size (6 .. 40): "; f = Input::line().trim().to_int(); } else { f += dir; }
+        if f < 6 { f = 6; }
+        if f > 40 { f = 40; }
+        kv_set(cfg, "font", stg(f), false);
+        return;
+    }
+    if i >= 13 {                                           // the newer items: a list of choices (the arrows), a number, or text (Enter)
+        String key = "cursor";
+        String[] ch = arr(4);
+        if i == 13 { ch.push("block"); ch.push("bar"); ch.push("underline"); }
+        else if i == 14 { key = "rotation"; ch.push("auto"); ch.push("portrait"); ch.push("landscape"); }
+        else if i == 15 { key = "fullscreen"; ch.push("off"); ch.push("on"); }
+        else if i == 16 { key = "keepawake"; ch.push("off"); ch.push("on"); }
+        else if i == 17 { key = "volkeys"; ch.push("off"); ch.push("on"); }
+        else if i == 19 { key = "bell"; ch.push("on"); ch.push("off"); }
+        else if i == 20 { key = "vibrate"; ch.push("off"); ch.push("on"); }
+        else if i == 22 { key = "run_net"; ch.push("ask"); ch.push("never"); ch.push("allow"); }
+        else if i == 23 { key = "xr_learn"; ch.push("off"); ch.push("on"); }
+        else if i == 24 { key = "xr_autostart"; ch.push("off"); ch.push("on"); }
+        else if i == 25 { key = "wakelock"; ch.push("off"); ch.push("on"); }
+        else if i == 18 {
+            key = "scrollback";
+            i64 n = cur.to_int();
+            if dir == 0 { jout << "\nlines of history (100 .. 100000): "; n = Input::line().trim().to_int(); } else { n += dir * 500; }
+            if n < 100 { n = 100; }
+            if n > 100000 { n = 100000; }
+            kv_set(cfg, key, stg(n), false);
+            return;
+        } else if i == 21 {
+            key = "startup";
+            jout << "\ncommand to run when the app starts (empty = none): ";
+            String c = Input::line().trim();
+            kv_set(cfg, key, c, false);
+            return;
+        }
+        i64 at = 0;
+        for k in 0..ch.len { if ch[k] == cur { at = k; } }
+        i64 step = dir;
+        if step == 0 { step = 1; }
+        i64 nx = (at + step + ch.len) % ch.len;
+        kv_set(cfg, key, ch[nx], false);
+        if i == 17 { jout << esc() << "]7777;volkeys;" << ch[nx] << (char)7; }          // the app keeps this one in its own preferences
+        return;
+    }
+    if i == 5 { if cur == "shown" { kv_set(cfg, "topbar", "hidden", false); } else { kv_set(cfg, "topbar", "shown", false); } return; }
+    if i == 6 { if cur == "on" { kv_set(cfg, "animation", "off", false); } else { kv_set(cfg, "animation", "on", false); } return; }
+    if i == 7 {
+        i64 ms = cur.to_int();
+        if dir == 0 { jout << "\nanimation time in ms (0 = none): "; ms = Input::line().trim().to_int(); } else { ms += dir * 40; }
+        if ms < 0 { ms = 0; }
+        if ms > 2000 { ms = 2000; }
+        kv_set(cfg, "animation_ms", stg(ms), false);
+        return;
+    }
+    if i == 12 {
+        jout << "\nreset the theme, the font, the colours and the prompt colours? [y/n] ";
+        String a = Input::line().trim();
+        if a == "y" || a == "Y" {
+            if Fs::exists(cfg) { Fs::remove(cfg); }
+            if Fs::exists(th) { Fs::remove(th); }
+            kv_set(home_rc, "JSH_COLOR_NAME", "", true); kv_set(home_rc, "JSH_COLOR_PATH", "", true);
+            kv_set(home_rc, "JSH_COLOR_MARK", "", true); kv_set(home_rc, "JSH_COLOR_ERROR", "", true);
+            setv("JSH_COLOR_NAME", ""); setv("JSH_COLOR_PATH", ""); setv("JSH_COLOR_MARK", ""); setv("JSH_COLOR_ERROR", "");
+        }
+        return;
+    }
+    // the colours: a name from the list, "(theme)" / "(default)" (nothing set), or typed (#rrggbb, r,g,b, a name)
+    String[] names = colour_names();
+    String chosen = cur;
+    if dir == 0 {
+        jout << "\ncolour (a name: white grey black red green blue sky cyan yellow orange magenta, #rrggbb, r,g,b; empty = the default): ";
+        chosen = Input::line().trim();
+    } else {
+        i64 at = -1;
+        for k in 0..names.len { if names[k] == cur { at = k; } }
+        if cur == "(theme)" || cur == "(default)" { at = -1; if dir > 0 { chosen = names[0]; } else { chosen = names[names.len - 1]; } }
+        else if at >= 0 {
+            i64 nx = at + dir;
+            if nx < 0 || nx >= names.len { chosen = ""; } else { chosen = names[nx]; }
+        }
+    }
+    if i >= 2 && i <= 4 {                                                  // the colours of the app: theme.toml wants #RRGGBB
+        String key = "background";
+        if i == 3 { key = "text"; } else if i == 4 { key = "accent"; }
+        if chosen.len == 0 || chosen == "(theme)" { kv_set(th, key, "", false); }
+        else { kv_set(th, key, "\"" + rgb_to_hex(colour_rgb(chosen, "0;0;0")) + "\"", false); }
+        return;
+    }
+    String key = "JSH_COLOR_NAME";
+    if i == 9 { key = "JSH_COLOR_PATH"; } else if i == 10 { key = "JSH_COLOR_MARK"; } else if i == 11 { key = "JSH_COLOR_ERROR"; }
+    if chosen == "(default)" { chosen = ""; }
+    kv_set(home_rc, key, chosen, true);
+    setv(key, chosen);                                                      // the next prompt uses it
+}
+
+// the order and the sections of the screen: item numbers; a negative number is the title of a section
+i64[] setting_order() {
+    i64[] o = arr(40);
+    o.push(0 - 1); o.push(0); o.push(1); o.push(2); o.push(3); o.push(4); o.push(5); o.push(6); o.push(7);
+    o.push(0 - 2); o.push(8); o.push(9); o.push(10); o.push(11);
+    o.push(0 - 3); o.push(17);
+    o.push(0 - 4); o.push(25); o.push(18); o.push(19); o.push(20); o.push(21); o.push(22);
+    o.push(0 - 5); o.push(13);
+    o.push(0 - 6); o.push(14); o.push(15); o.push(16);
+    o.push(0 - 8); o.push(24); o.push(23);
+    o.push(0 - 7); o.push(12);
+    return o;
+}
+
+String section_title(i64 n) {
+    if n == 1 { return "look"; }
+    if n == 2 { return "prompt"; }
+    if n == 3 { return "keyboard and keys"; }
+    if n == 4 { return "terminal and security"; }
+    if n == 5 { return "font and cursor"; }
+    if n == 6 { return "screen"; }
+    if n == 8 { return "assistant xaiorin (xr)"; }
+    return "other";
+}
+
+// the items that can be chosen (the titles are skipped)
+i64[] setting_items() {
+    i64[] o = setting_order();
+    i64[] r = arr(40);
+    for k in 0..o.len { if o[k] >= 0 { r.push(o[k]); } }
+    return r;
+}
+
+void setting_draw(i64 sel) {
+    String e = esc();
+    i64 rows = Term::rows();
+    i64 cols = Term::cols();
+    if rows < 8 { rows = 24; }
+    if cols < 30 { cols = 80; }
+    // every line of the screen as a text; the line of the chosen item is remembered, so the window can follow it
+    String[] lines = arr(48);
+    i64 sel_line = 0;
+    i64[] o = setting_order();
+    i64[] items = setting_items();
+    for k in 0..o.len {
+        if o[k] < 0 { lines.push(e + "[36m" + section_title(0 - o[k]) + e + "[0m"); continue; }
+        i64 i = o[k];
+        String val = setting_value(i);
+        if val.len > cols - 44 && cols > 46 { val = val.slice(0, cols - 44); }          // a long value must not wrap either
+        String line = "  " + setting_label(i);
+        while line.len < 40 { line = line + " "; }
+        line = line + val;
+        String sw = "";
+        if i >= 2 && i <= 4 && val != "(theme)" { sw = " " + swatch(val, "0;0;0"); }
+        if i >= 8 && i <= 11 && val != "(default)" { sw = " " + swatch(val, "255;255;255"); }
+        if i == items[sel] { sel_line = lines.len; lines.push(e + "[7m> " + line.slice(2, line.len) + e + "[0m" + sw); }
+        else { lines.push(line + sw); }
+    }
+    // the window: row 1 is the title, the last row is the help, the lines in between scroll so that the chosen one is seen
+    i64 room = rows - 2;
+    i64 top = 0;
+    if lines.len > room {
+        top = sel_line - room / 2;
+        if top < 0 { top = 0; }
+        if top > lines.len - room { top = lines.len - room; }
+    }
+    // no line may be longer than the screen is wide: a line that wraps on the last row scrolls the whole screen up, and every redraw leaves a copy of the title behind
+    String tail = "(" + cfg_dir() + "/config.local; jash import)";
+    i64 tailRoom = cols - 1 - 15;
+    if tailRoom < 0 { tailRoom = 0; }
+    if tail.len > tailRoom { tail = tail.slice(0, tailRoom); }
+    String out = e + "[H" + e + "[1mjaric setting" + e + "[0m  " + e + "[2m" + tail + e + "[0m" + e + "[K";
+    for r in 0..room {
+        i64 li = top + r;
+        out = out + e + "[" + stg(r + 2) + ";1H";
+        if li < lines.len { out = out + lines[li]; }
+        out = out + e + "[K";
+    }
+    String help = "up/down choose  left/right change  Enter type  q leave";
+    if top > 0 { help = help + "  (more above)"; }
+    if top + room < lines.len { help = help + "  (more below)"; }
+    if help.len > cols - 1 { help = help.slice(0, cols - 1); }
+    out = out + e + "[" + stg(rows) + ";1H" + e + "[2m" + help + e + "[0m" + e + "[K";
+    jout << out;
+}
+
+void setting_screen() {
+    if Sys::isatty(0) != 0 { jout << "jaric setting needs a terminal\n"; return; }
+    i64 sel = 0;
+    bool run = true;
+    i64[] its = setting_items();
+    jout << esc() << "[2J";
+    while run {
+        setting_draw(sel);
+        i64 k = Input::key();
+        if k == 'q' || k == 'Q' || k == 27 || k < 0 { run = false; }
+        else if k == 257 { if sel > 0 { sel -= 1; } }
+        else if k == 258 { if sel < its.len - 1 { sel += 1; } }
+        else if k == 259 { setting_change(its[sel], 1); }
+        else if k == 260 { setting_change(its[sel], 0 - 1); }
+        else if k == 13 || k == 10 { setting_change(its[sel], 0); }
+    }
+    jout << esc() << "[2J" << esc() << "[H";
+    jout << esc() << "]7777;reload" << (char)7;                             // the app reads config.local and theme.toml again
+}
+
+// ---------------------------------------------------------------- built-ins
+i64 bcode;                                                    // the exit code of a built-in
+// is there a program of this name in the PATH (or is it a file named like that in the folder of jsh)
+bool have_program(String name) {
+    String path = getv("PATH");
+    i64 start = 0;
+    for k in 0..path.len + 1 {
+        if k == path.len || path[k] == ':' {
+            String cand = path.slice(start, k) + "/" + name;
+            if k > start && Fs::exists(cand) { return true; }
+            start = k + 1;
+        }
+    }
+    return false;
+}
+
+bool is_builtin_name(String n) {
+    return n == "set" || n == "shift" || n == "local" || n == "trap" || n == "command" || n == "exit" || n == "cd" || n == "pwd" || n == "echo" || n == "history" || n == "help" || n == "export" || n == "unset"
+        || n == "env" || n == "jaric" || n == "drive" || n == "start" || n == "install" || n == "update" || n == "unstall" || n == "break" || n == "continue" || n == "read" || n == "jobs" || n == "disown" || n == "wait" || n == "kill" || n == "fg" || n == "bg" || n == "test" || n == "[" || n == "[[" || n == "return" || n == "jaric-core" || n == "jaric-setup-folder" || n == "alias" || n == "unalias" || n == "type" || n == "which" || n == "source" || n == ".";
+}
+bool is_jbox_name(String n) {
+    String names = " time watch ip ifconfig df ps hex dir tree find date du stat xargs sed less man ln chmod cut tr diff cat head tail wc nl tac rev yes uname hostname whoami realpath base64 sha256sum cmp paste fold printf uptime free nproc mkdir rmdir rm touch cp mv grep sort uniq tee seq basename dirname sleep clear env kill true false uuidgen jq patch md5sum file id mktemp readlink shuf comm printenv timeout pgrep pkill ";
+    String key = " " + n + " ";
+    return names.contains(key);
+}
+// the mode bits of a file (-1 when it is not there); 0x8000 = a regular file, 0x49 = the three execute bits
+i64 file_mode_of(String path) {
+    char sb[128];
+    for q in 0..128 { sb[q] = 0; }
+    if Sys::stat(path.c(), @sb) < 0 { return -1; }
+    return (sb[16] & 255) | ((sb[17] & 255) << 8) | ((sb[18] & 255) << 16);
+}
+// why a program with a path could not be started (execve gave the negative error er): one clear line instead of "command not found"
+String exec_failed_text(String path, i64 er) {
+    i64 mode = file_mode_of(path);
+    if mode < 0 { return "no such file"; }
+    if er == 0 - 13 || er == 0 - 1 {
+        if (mode & 73) == 0 { return "the file is not executable: chmod +x " + path; }
+        return "permission denied: a program cannot run from this place (shared storage like u:/ does not allow it). Copy it to f:/ and run it there";
+    }
+    if er == 0 - 8 { return "this file is not a program that this phone can run (wrong format or built for another system)"; }
+    if er == 0 - 2 { return "the file is there, but the system could not load it (its loader is missing: built for another system?)"; }
+    if er == 0 - 26 { return "the file is being written by another program (text file busy)"; }
+    return "cannot run it (error " + stg(0 - er) + ")";
+}
+
+// a jsh script: the name ends in .jsh, or the first line is [#jsh], #jsh or #!jsh
+bool looks_like_jsh(String path) {
+    if path.ends_with(".cm") || path.ends_with(".jsh") { return true; }       // .cm is the ending of a cmsh script; .jsh still runs (transitional)
+    Result<String, Error> r = Fs::read_text(path);
+    if r.is_err() { return false; }
+    String text = r.take();
+    i64 nl = text.find("\n");
+    String first = text;
+    if nl >= 0 { first = text.slice(0, nl); }
+    first = first.trim();
+    if first == "#!cmsh" || first == "#cmsh" || first == "[#jsh]" || first == "#jsh" || first == "#!jsh" { return true; }
+    // a shell script of the usual kind (#!/bin/sh, #!/usr/bin/env bash, a name ending in .sh): the phone has no /bin/sh, so jsh runs it
+    if path.ends_with(".sh") { return true; }
+    if first.starts_with("#!") {
+        String[] w = first.slice(2, first.len).trim().split(" ");
+        String prog = w[w.len - 1] + "";
+        String w0 = Path::name(w[0] + "");
+        if w0 != "env" { prog = w[0] + ""; }
+        String b = Path::name(prog);
+        return b == "sh" || b == "bash" || b == "dash" || b == "ash" || b == "zsh";
+    }
+    return false;
+}
+
+// ---- job control: the job in front owns the terminal (its own process group), Ctrl-Z stops it, fg / bg / jobs / wait / disown / kill %N
+void jc_give_tty(i64 pg) {
+    if !g_jc { return; }
+    i64 v[1];
+    v[0] = pg;
+    Sys::ioctl(0, 21520, @v);                                   // TIOCSPGRP: the terminal belongs to the group pg now
+}
+
+void job_add(i64 pid, i64 pg, bool stopped, String text) {
+    jobs.push(pid);
+    job_pg.push(pg);
+    if stopped { job_stop.push(1); } else { job_stop.push(0); }
+    job_text.push(text + "");
+}
+
+void job_del(i64 at) {
+    i64[] a = arr(8);
+    i64[] b = arr(8);
+    i64[] c = arr(8);
+    String[] d = arr(8);
+    for i in 0..jobs.len {
+        if i == at { continue; }
+        a.push(jobs[i]); b.push(job_pg[i]); c.push(job_stop[i]); d.push(job_text[i] + "");
+    }
+    jobs = a; job_pg = b; job_stop = c; job_text = d;
+}
+
+// the place of a job in the list: %N (the Nth, 1 is the first), %% or %+ (the last), a plain pid of a job; -1 when there is none
+i64 job_idx(String spec) {
+    if spec.len > 0 && spec[0] == '%' {
+        String rest = spec.slice(1, spec.len);
+        if rest == "" || rest == "%" || rest == "+" { return jobs.len - 1; }
+        for k in 0..rest.len { if rest[k] < '0' || rest[k] > '9' { return 0 - 1; } }
+        i64 n = rest.to_int();
+        if n < 1 || n > jobs.len { return 0 - 1; }
+        return n - 1;
+    }
+    return 0 - 1;
+}
+
+// wait for the processes of a group until none is left or one is stopped (flags 2: WUNTRACED; 0: only the end); the state of the command `last` goes to g_wait_raw
+void wait_group(i64 pg, i64 last, i64 flags) {
+    g_stopped = false;
+    while true {
+        i64 st = 0;
+        i64 r = syscall(SYS_WAIT, 0 - pg, @st, flags, 0, 0, 0);
+        if r <= 0 { break; }
+        if (st & 255) == 127 { g_stopped = true; break; }
+        if r == last { g_wait_raw = st; }
+    }
+}
+
+// the pid of a job: %N (the Nth, 1 is the first), %% or %+ (the last), or a plain number; -1 when there is no such job
+i64 job_pid(String spec) {
+    if spec.len > 0 && spec[0] == '%' {
+        i64 ji = job_idx(spec);
+        if ji < 0 { return 0 - 1; }
+        return jobs[ji];
+    }
+    if spec.len == 0 || spec.len > 18 { return 0 - 1; }
+    for k in 0..spec.len { if spec[k] < '0' || spec[k] > '9' { return 0 - 1; } }          // a word that is not a number is no process (to_int would stop the shell)
+    return spec.to_int();
+}
+
+// a signal by number or name (HUP INT QUIT KILL USR1 USR2 TERM CONT STOP TSTP, with or without SIG); -1 when unknown
+i64 signal_of(String name) {
+    String n = name.upper();
+    if n.starts_with("SIG") { n = n.slice(3, n.len); }
+    if n == "HUP" { return 1; }
+    if n == "INT" { return 2; }
+    if n == "QUIT" { return 3; }
+    if n == "KILL" { return 9; }
+    if n == "USR1" { return 10; }
+    if n == "USR2" { return 12; }
+    if n == "TERM" { return 15; }
+    if n == "CONT" { return 18; }
+    if n == "STOP" { return 19; }
+    if n == "TSTP" { return 20; }
+    if n.len > 0 && n[0] >= '0' && n[0] <= '9' { return n.to_int(); }
+    return 0 - 1;
+}
+
+// the background jobs that ended are taken away and told ([1]+ Done); alive ones stay
+void reap_jobs(bool tell) {
+    i64 i = 0;
+    while i < jobs.len {
+        bool gone = false;
+        if job_pg[i] > 0 {
+            while true {
+                i64 st = 0;
+                i64 r = syscall(SYS_WAIT, 0 - job_pg[i], @st, 3, 0, 0, 0);          // WNOHANG + WUNTRACED
+                if r < 0 { gone = true; break; }                                      // no process of the group is left
+                if r == 0 { break; }
+                if (st & 255) == 127 {
+                    if job_stop[i] == 0 && tell { jout << "[" << i + 1 << "]+ Stopped  " << job_text[i] << "\n"; }
+                    job_stop[i] = 1;
+                    break;
+                }
+            }
+        } else {
+            i64 st2 = 0;
+            if Sys::try_wait(jobs[i], @st2) == jobs[i] { gone = true; }
+        }
+        if gone {
+            if tell { jout << "[" << i + 1 << "]+ Done  " << job_text[i] << "\n"; }
+            job_del(i);
+        } else { i += 1; }
+    }
+}
+
+// ex restart: a new shell in place of this one (the same tab, folder and exported names), so that what was installed or updated is used at once
+void restart_shell() {
+    if Sys::isatty(0) != 0 || Sys::isatty(1) != 0 { jerr << "ex restart: only at the prompt\n"; return; }
+    String self = "";
+    self.append((char^)Sys::arg(0));
+    if self.find("/") < 0 {                                      // started by its name only: ask the system which file runs
+        char t[512];
+        i64 n = Sys::readlink("/proc/self/exe".c(), @t, 511);
+        if n > 0 { t[n] = 0; self = ""; self.append((char^)@t); }
+        if self.ends_with(" (deleted)") { self = self.slice(0, self.len - 10) + ""; }          // the file was replaced by an update
+    }
+    String[] argv = arr(2);
+    argv.push(self + "");
+    i64^ av = build_argv(argv, argv.len);
+    i64 ne = envv.len;
+    i64^ envp = (i64^)Mem::alloc(8 * (ne + 1));
+    for i in 0..ne { envp[i] = (i64)envv[i].c(); }
+    envp[ne] = 0;
+    jout << "starting the shell again ...\n";
+    set_icrnl(true);
+    Sys::execve(self.c(), av, envp);                             // comes back only when it failed
+    Mem::free(envp);
+    jerr << "ex restart: cannot start " << self << "\n";
+}
+
+bool builtin(String[] a) {
+    String name = a[0];
+    // ./script.jsh or dir/script.jsh: run it here, when it has the execute right (chmod +x NAME)
+    bool has_slash = false;
+    for q in 0..name.len { if name[q] == '/' { has_slash = true; } }
+    if has_slash {
+        i64 fm = file_mode_of(name);
+        if fm >= 0 && (fm & 61440) == 32768 && looks_like_jsh(name) {
+            if (fm & 73) == 0 {
+                jerr << "cmsh: " << name << ": permission denied (chmod +x " << name << ")\n";
+                bcode = 126;
+                return true;
+            }
+            for i in 1..a.len { if i < 10 { setv(stg(i), a[i]); } }
+            setv("#", stg(a.len - 1));
+            setv("0", name);
+            bcode = run_file(name);
+            return true;
+        }
+    }
+    if name == "ex" && a.len == 2 && a[1] == "restart" { restart_shell(); bcode = 1; return true; }
+    if name == "exit" {
+        running = 0;
+        bcode = last_status;
+        if a.len > 1 { bcode = a[1].to_int(); }
+        return true;
+    }
+    if name == "cd" {
+        String target = "";
+        if a.len > 1 { target = a[1]; }
+        else {
+            // cd alone steps out: from inside a folder of a drive to the root of that drive (u:/Download -> u:/), and from the root of a drive to home
+            target = getv("HOME");
+            char cb0[512];
+            if Sys::getcwd(@cb0, 512) > 0 {
+                String here = (char^)@cb0;
+                String root = drive_root_of(here);
+                if root.len > 0 && root != here && root != "/" { target = root; }
+            }
+        }
+        i64 cdr = Sys::chdir(target.c());
+        if cdr < 0 {
+            String why = "cannot enter this folder";
+            String atroot = "/" + target;
+            if !target.starts_with("/") && Dir::exists(atroot) { why = "no such folder here; there is /" + target + " (cd /" + target + ")"; }
+            else if !Fs::exists(target) { why = "no such folder"; }
+            else if !Dir::exists(target) { why = "this is a file, not a folder"; }
+            jerr << "cmsh: cd: " << target << ": " << why << "\n";
+            bcode = 1;
+            if target.starts_with("/sdcard") || target.starts_with("/storage") {        // the files of the phone: the app asks to be allowed (once)
+                jout << esc() << "]7777;setup-folder" << (char)7;
+            }
+        } else {
+            bcode = 0;
+            char cwdbuf[512];
+            if Sys::getcwd(@cwdbuf, 512) > 0 { setv("PWD", (char^)@cwdbuf); }
+        }
+        return true;
+    }
+    if name == "pwd" {                                           // pwd: the drive and the path (f:/jaric); -p the real path; -d the drive; -help
+        bcode = 0;
+        bool physical = false;
+        bool drive_only = false;
+        for k in 1..a.len {
+            if a[k] == "-p" || a[k] == "-P" { physical = true; }
+            else if a[k] == "-d" { drive_only = true; }
+            else if a[k] == "-help" || a[k] == "--help" || a[k] == "-h" {
+                jout << "pwd           where you are, with the drive:  f:/jaric\n";
+                jout << "pwd -p        the real path of the system:  /data/user/0/.../home/jaric\n";
+                jout << "pwd -d        only the drive:  f      (drive lists them, drive new makes more)\n";
+                return true;
+            } else { jerr << "pwd: unknown option " << a[k] << "  (pwd -help)\n"; bcode = 2; return true; }
+        }
+        char buf[512];
+        if Sys::getcwd(@buf, 512) > 0 {
+            String real = (char^)@buf;
+            if physical { jout << real << "\n"; }
+            else {
+                String shown = drive_form_full(real);
+                if drive_only {
+                    i64 colon = shown.find(":");
+                    if colon > 0 { shown = shown.slice(0, colon); }
+                }
+                jout << shown << "\n";
+            }
+        }
+        return true;
+    }
+    if name == "echo" {
+        bool newline = true;
+        bool escapes = false;
+        i64 first = 1;
+        // the flags -n (no new line), -e (backslash letters) and -E, alone or together (-ne); anything else is a word
+        while first < a.len && a[first].len > 1 && a[first][0] == '-' {
+            bool flags = true;
+            for k in 1..a[first].len { char fc = a[first][k]; if fc != 'n' && fc != 'e' && fc != 'E' { flags = false; } }
+            if !flags { break; }
+            for k in 1..a[first].len {
+                char fc = a[first][k];
+                if fc == 'n' { newline = false; } else if fc == 'e' { escapes = true; } else { escapes = false; }
+            }
+            first += 1;
+        }
+        for i in first..a.len {
+            if i > first { jout << " "; }
+            if escapes {
+                String w = a[i];
+                i64 k = 0;
+                while k < w.len {
+                    char c = w[k];
+                    if c == '\\' && k + 1 < w.len {
+                        char d = w[k + 1];
+                        k += 2;
+                        if d == 'n' { jout << "\n"; }
+                        else if d == 't' { jout << "\t"; }
+                        else if d == 'r' { jout << "\r"; }
+                        else if d == 'e' { jout << "\e"; }
+                        else if d == 'a' { jout << "\a"; }
+                        else if d == 'b' { jout << "\b"; }
+                        else if d == '\\' { jout << "\\"; }
+                        else if d == 'c' { newline = false; i = a.len; k = w.len; }
+                        else if d == '0' {
+                            i64 v = 0; i64 cnt = 0;
+                            while k < w.len && cnt < 3 && w[k] >= '0' && w[k] <= '7' { v = v * 8 + (w[k] - '0'); k += 1; cnt += 1; }
+                            jout << (char)v;
+                        } else if d == 'x' {
+                            i64 v = 0; i64 cnt = 0;
+                            while k < w.len && cnt < 2 && ((w[k] >= '0' && w[k] <= '9') || (w[k] >= 'a' && w[k] <= 'f') || (w[k] >= 'A' && w[k] <= 'F')) {
+                                char h = w[k];
+                                i64 hv = 0;
+                                if h >= '0' && h <= '9' { hv = h - '0'; } else if h >= 'a' && h <= 'f' { hv = h - 'a' + 10; } else { hv = h - 'A' + 10; }
+                                v = v * 16 + hv; k += 1; cnt += 1;
+                            }
+                            jout << (char)v;
+                        } else { jout << "\\" << d; }
+                    } else { jout << c; k += 1; }
+                }
+            } else { jout << a[i]; }
+        }
+        if newline { jout << "\n"; }
+        bcode = 0;
+        return true;
+    }
+    if name == "history" {
+        for i in 0..history.len { jout << i + 1 << "  " << history[i] << "\n"; }
+        bcode = 0;
+        return true;
+    }
+    i64 eq0 = 0 - 1;                                          // NAME=value alone sets a variable
+    for k in 0..name.len {
+        char ch = name[k];
+        bool ident = (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || ch == '_' || (k > 0 && ch >= '0' && ch <= '9');
+        if ch == '=' && k > 0 && eq0 < 0 { eq0 = k; }
+        if !ident && eq0 < 0 { break; }
+    }
+    if eq0 > 0 && a.len == 1 {
+        setv(name.slice(0, eq0), name.slice(eq0 + 1, name.len));
+        bcode = 0;
+        return true;
+    }
+    if name == "jaric-core" {                                  // a request to the Jaric app: call its library (J2K, through JNI)
+        jout << esc() << "]7777;core" << (char)7;
+        bcode = 0;
+        return true;
+    }
+    if name == "jaric-setup-folder" {                          // a request to the Jaric app (other terminals ignore the sequence)
+        jout << esc() << "]7777;setup-folder" << (char)7;
+        bcode = 0;
+        return true;
+    }
+    bool no_clear = !have_program("clear");
+    if name == "clear" && no_clear {            // a few commands that a fresh install needs before jbox is installed
+        jout << esc() << "[3J" << esc() << "[2J" << esc() << "[H";
+        bcode = 0;
+        return true;
+    }
+    bool no_dir = !have_program("dir");
+    if name == "dir" && no_dir {                // dir [-a] [FOLDER]: the names, a folder with a / (install jbox for more: dir -l, cat, cp, mv ...)
+        bool all = false;
+        String where = ".";
+        for i in 1..a.len {
+            if a[i] == "-a" { all = true; } else { where = a[i]; }
+        }
+        bcode = 0;
+        if !Dir::exists(where) {
+            if Fs::exists(where) { jout << where << "\n"; } else { jerr << "dir: " << where << ": no such file or folder\n"; bcode = 1; }
+            return true;
+        }
+        Result<String[], Error> lr = Dir::list(where);
+        if lr.is_ok() {
+            String[] names = lr.take();
+            for i in 0..names.len {
+                String n = names[i];
+                if !all && n.len > 0 && n[0] == '.' { continue; }
+                if Dir::exists(Path::join(where, n)) { jout << n << "/\n"; } else { jout << n << "\n"; }
+            }
+        } else { jerr << "dir: cannot read " << where << "\n"; bcode = 1; }
+        return true;
+    }
+    if name == "install" || name == "update" || name == "unstall" {     // moved to jc: say so (ex install NAME, ex update, ex unstall NAME)
+        String tail = " NAME";
+        if name == "update" { tail = " [-n]"; }
+        jerr << name << ": use  ex " << name << tail << "\n";
+        bcode = 2;
+        return true;
+    }
+    if name == "test" || name == "[" {
+        bcode = test_eval(a);
+        return true;
+    }
+    if name == "[[" {                                         // [[ a == pattern ]], [[ a != pattern ]]; the rest as test
+        i64 last = a.len;
+        if last > 1 && a[last - 1] == "]]" { last -= 1; }
+        if last == 4 && (a[2] == "==" || a[2] == "!=" || a[2] == "=") {
+            bool m = wild(a[3], 0, a[1], 0);
+            bcode = 1;
+            if m == (a[2] != "!=") { bcode = 0; }
+            return true;
+        }
+        String[] ta = arr(last + 1);
+        ta.push("[");
+        for k in 1..last { if a[k] == "==" { ta.push("="); } else if a[k] == "&&" { ta.push("-a"); } else if a[k] == "||" { ta.push("-o"); } else { ta.push(a[k]); } }
+        ta.push("]");
+        bcode = test_eval(ta);
+        return true;
+    }
+    if name == "break" || name == "continue" {
+        if name == "break" { loop_ctl = 1; } else { loop_ctl = 2; }
+        bcode = 0;
+        return true;
+    }
+    if name == "read" {                                       // read NAME: a line of the input into the variable
+        String got = "";
+        char one[2];
+        i64 n = Sys::read(0, @one, 1);
+        while n > 0 && one[0] != 10 {
+            one[1] = 0;
+            got.append((char^)@one);
+            n = Sys::read(0, @one, 1);
+        }
+        i64 rv = 1;
+        while rv < a.len && a[rv].len > 1 && a[rv][0] == '-' { rv += 1; }                // read -r NAME
+        if rv < a.len { setv(a[rv], got); }
+        bcode = 0;
+        if n <= 0 && got.len == 0 { bcode = 1; }
+        return true;
+    }
+    if name == "kill" {
+        i64 sig = 15;
+        i64 first = 1;
+        if a.len > 1 && a[1].len > 1 && a[1][0] == '-' {
+            if a[1] == "-l" {
+                jout << "HUP INT QUIT KILL USR1 USR2 TERM CONT STOP TSTP\n";
+                bcode = 0;
+                return true;
+            }
+            String sn = a[1].slice(1, a[1].len);
+            if sn == "s" && a.len > 2 { sn = a[2] + ""; first = 3; } else { first = 2; }
+            sig = signal_of(sn);
+            if sig < 0 { jerr << "cmsh: kill: " << sn << ": unknown signal\n"; bcode = 1; return true; }
+        }
+        if a.len <= first { jerr << "cmsh: kill: give a process number or a job (kill %1)\n"; bcode = 2; return true; }
+        bcode = 0;
+        for i in first..a.len {
+            i64 pid = job_pid(a[i]);
+            if pid <= 0 { jerr << "cmsh: kill: " << a[i] << ": no such job or process\n"; bcode = 1; continue; }
+            i64 kj = job_idx(a[i]);
+            if kj >= 0 && job_pg[kj] > 1 {                                  // a job: the signal goes to all its commands; a stopped job is woken so that it can end
+                Sys::kill_group(job_pg[kj], sig);
+                if job_stop[kj] == 1 && sig != 18 && sig != 19 && sig != 20 { Sys::kill_group(job_pg[kj], 18); }
+                continue;
+            }
+            if Sys::kill(pid, sig) < 0 { jerr << "cmsh: kill: " << a[i] << ": cannot send the signal\n"; bcode = 1; }
+        }
+        return true;
+    }
+    if name == "fg" {
+        String spec = "%+";
+        if a.len > 1 { spec = a[1] + ""; }
+        i64 ji = job_idx(spec);
+        if ji < 0 && a.len > 1 { i64 want = job_pid(spec); for q in 0..jobs.len { if jobs[q] == want { ji = q; } } }
+        if ji < 0 { jerr << "cmsh: fg: no such job\n"; bcode = 1; return true; }
+        i64 pid = jobs[ji];
+        i64 pg = job_pg[ji];
+        jout << job_text[ji] << "\n";
+        if pg > 1 {
+            job_stop[ji] = 0;
+            jc_give_tty(pg);
+            Sys::kill_group(pg, 18);
+            g_wait_raw = 0;
+            wait_group(pg, pid, 2);
+            jc_give_tty(g_shell_pg);
+            if g_stopped {
+                job_stop[ji] = 1;
+                jout << "[" << ji + 1 << "]+ Stopped  " << job_text[ji] << "\n";
+                last_status = 148;
+                bcode = 148;
+                return true;
+            }
+            last_status = status_of(g_wait_raw);
+            say_signal(g_wait_raw);
+            if (g_wait_raw & 127) == 2 { interrupted = 1; }
+        } else {
+            Sys::kill(pid, SIG_CONT);
+            i64 st = 0;
+            Sys::wait(pid, @st);
+            last_status = status_of(st);
+        }
+        job_del(ji);
+        bcode = last_status;
+        return true;
+    }
+    if name == "bg" {
+        String spec = "%+";
+        if a.len > 1 { spec = a[1] + ""; }
+        i64 ji = job_idx(spec);
+        if ji < 0 && a.len > 1 { i64 want = job_pid(spec); for q in 0..jobs.len { if jobs[q] == want { ji = q; } } }
+        if ji < 0 { jerr << "cmsh: bg: no such job\n"; bcode = 1; return true; }
+        if job_pg[ji] > 1 { Sys::kill_group(job_pg[ji], 18); } else { Sys::kill(jobs[ji], SIG_CONT); }
+        job_stop[ji] = 0;
+        jout << "[" << ji + 1 << "]+ " << job_text[ji] << " &\n";
+        bcode = 0;
+        return true;
+    }
+    if name == "disown" {
+        String spec = "%+";
+        if a.len > 1 { spec = a[1] + ""; }
+        i64 ji = job_idx(spec);
+        if ji < 0 { jerr << "cmsh: disown: no such job\n"; bcode = 1; return true; }
+        if job_stop[ji] == 1 && job_pg[ji] > 1 { Sys::kill_group(job_pg[ji], 18); }          // not left stopped for ever
+        job_del(ji);
+        bcode = 0;
+        return true;
+    }
+    if name == "jobs" {
+        reap_jobs(true);
+        for i in 0..jobs.len {
+            String state = "Running";
+            if job_stop[i] == 1 { state = "Stopped"; }
+            jout << "[" << i + 1 << "]  " << state << "  " << job_text[i] << "  (" << jobs[i] << ")\n";
+        }
+        bcode = 0;
+        return true;
+    }
+    if name == "wait" {
+        for i in 0..jobs.len {
+            if job_stop[i] == 1 { continue; }                          // a stopped job does not end by itself
+            if job_pg[i] > 1 {
+                g_wait_raw = 0;
+                wait_group(job_pg[i], jobs[i], 0);
+                last_status = status_of(g_wait_raw);
+            } else {
+                i64 st = 0;
+                Sys::wait(jobs[i], @st);
+                last_status = status_of(st);
+            }
+        }
+        i64[] keep = arr(8);
+        String[] ktext = arr(8);
+        i64[] kpg = arr(8);
+        i64[] kst = arr(8);
+        for i in 0..jobs.len { if job_stop[i] == 1 { keep.push(jobs[i]); ktext.push(job_text[i] + ""); kpg.push(job_pg[i]); kst.push(1); } }
+        jobs = keep; job_text = ktext; job_pg = kpg; job_stop = kst;
+        bcode = last_status;
+        return true;
+    }
+    if name == "return" {
+        if a.len > 1 { last_status = a[1].to_int(); }
+        returning = 1;
+        bcode = last_status;
+        return true;
+    }
+    if name == "export" {
+        bcode = 0;
+        if a.len == 1 { for i in 0..envv.len { jout << "export " << envv[i] << "\n"; } }
+        for i in 1..a.len {
+            i64 eq = 0 - 1;
+            for k in 0..a[i].len { if a[i][k] == '=' && eq < 0 { eq = k; } }
+            if eq > 0 { setv(a[i].slice(0, eq), a[i].slice(eq + 1, a[i].len)); }
+        }
+        return true;
+    }
+    if name == "unset" {
+        for i in 1..a.len { unsetv(a[i]); }
+        bcode = 0;
+        return true;
+    }
+    if name == "env" {
+        for i in 0..envv.len { jout << envv[i] << "\n"; }
+        bcode = 0;
+        return true;
+    }
+    if name == "alias" {
+        bcode = 0;
+        if a.len == 1 { for i in 0..alias_n.len { jout << "alias " << alias_n[i] << "='" << alias_v[i] << "'\n"; } }
+        for i in 1..a.len {
+            i64 eq = 0 - 1;
+            for k in 0..a[i].len { if a[i][k] == '=' && eq < 0 { eq = k; } }
+            if eq > 0 {
+                String n = a[i].slice(0, eq);
+                String v = a[i].slice(eq + 1, a[i].len);
+                i64 at = find_alias(n);
+                if at >= 0 { alias_v[at] = v; } else { alias_n.push(n); alias_v.push(v); }
+            } else {
+                i64 at = find_alias(a[i]);
+                if at >= 0 { jout << "alias " << alias_n[at] << "='" << alias_v[at] << "'\n"; } else { bcode = 1; }
+            }
+        }
+        return true;
+    }
+    if name == "unalias" {
+        for i in 1..a.len {
+            i64 at = find_alias(a[i]);
+            if at >= 0 {
+                String[] nn = arr(alias_n.len + 1);
+                String[] vv = arr(alias_n.len + 1);
+                for k in 0..alias_n.len { if k != at { nn.push(alias_n[k]); vv.push(alias_v[k]); } }
+                alias_n = nn;
+                alias_v = vv;
+            }
+        }
+        bcode = 0;
+        return true;
+    }
+    if name == "type" || name == "which" {
+        bcode = 0;
+        for i in 1..a.len {
+            String what = a[i];
+            if find_alias(what) >= 0 { jout << what << " is an alias for " << alias_v[find_alias(what)] << "\n"; continue; }
+            if is_builtin_name(what) { jout << what << " is a jsh built-in\n"; continue; }
+            String found = "";
+            String path = getv("PATH");
+            i64 start = 0;
+            for k in 0..path.len + 1 {
+                if k == path.len || path[k] == ':' {
+                    String full = path.slice(start, k) + "/" + what;
+                    if found.len == 0 && Fs::exists(full) { found = full; }
+                    start = k + 1;
+                }
+            }
+            if found.len > 0 { jout << what << " is " << found << "\n"; }
+            else if is_jbox_name(what) { jout << what << " is a jbox command\n"; }
+            else { jerr << "cmsh: " << what << ": not found\n"; bcode = 1; }
+        }
+        return true;
+    }
+    // the small POSIX words that scripts such as install.sh need
+    if name == "set" {                                         // set -e -u -x ...: accepted and ignored; set -- a b c: the positional parameters
+        bcode = 0;
+        if a.len >= 2 && a[1] == "--" {
+            for i in 1..10 { setv(stg(i), ""); }
+            for i in 2..a.len { if i - 1 < 10 { setv(stg(i - 1), a[i]); } }
+            setv("#", stg(a.len - 2));
+        }
+        return true;
+    }
+    if name == "shift" {
+        i64 n = 1;
+        if a.len >= 2 && is_number(a[1]) { n = (i64)a[1].to_int(); }
+        i64 cnt = 0;
+        String cs = getv("#");
+        if is_number(cs) { cnt = (i64)cs.to_int(); }
+        if n > cnt { bcode = 1; return true; }
+        for i in 1..10 {
+            String nv = "";
+            if i + n < 10 { nv = getv(stg(i + n)); }
+            setv(stg(i), nv);
+        }
+        setv("#", stg(cnt - n));
+        bcode = 0;
+        return true;
+    }
+    if name == "local" {                                       // a variable of a function: here it is the same as an assignment
+        for i in 1..a.len {
+            i64 eq = a[i].find("=");
+            if eq > 0 { setv(a[i].slice(0, eq), a[i].slice(eq + 1, a[i].len)); } else { setv(a[i], ""); }
+        }
+        bcode = 0;
+        return true;
+    }
+    if name == "trap" { bcode = 0; return true; }              // signals of a script are not handled here
+    if name == "command" && a.len >= 3 && a[1] == "-v" {
+        String w = a[2];
+        if is_builtin_name(w) || is_jbox_name(w) || find_alias(w) >= 0 || have_program(w) { jout << w << "\n"; bcode = 0; } else { bcode = 1; }
+        return true;
+    }
+    if name == "source" || name == "." {
+        if a.len < 2 { jerr << "cmsh: source: a file name is needed\n"; bcode = 2; return true; }
+        bcode = run_file(a[1]);
+        return true;
+    }
+    if name == "drive" { dr_ready = 0; }                      // the list is read again (the program drive may change it)
+    if name == "drive" {
+        bool tool = have_program("drive");
+        if !tool { bcode = drive_command(a); return true; }
+    }     // with the tool drive installed (ex install drive) it does the work
+    if name == "start" {                                         // start PROGRAM [args]: a new session (tab) of the Jaric app runs it
+        bcode = 0;
+        if a.len < 2 { jout << "start PROGRAM [arguments]   run a program in a new tab of the Jaric app (other terminals: nothing happens)\n"; return true; }
+        String cmdl = a[1];
+        for i in 2..a.len { cmdl = cmdl + " " + a[i]; }
+        jout << esc() << "]7777;session;new;" << cmdl << (char)7;
+        return true;
+    }
+    if name == "jaric" {                                         // settings of the Jaric app (other terminals ignore the sequences)
+        bcode = 0;
+        if a.len >= 2 && (a[1] == "setting" || a[1] == "settings") {
+            setting_screen();
+        } else if a.len >= 2 && a[1] == "theme" {
+            if a.len == 2 { jout << "themes: black soft amber green ice devc devc-dark temple   (jaric theme NAME)\n"; }
+            else { jout << esc() << "]7777;theme;" << a[2] << (char)7; }
+        } else if a.len >= 2 && a[1] == "video" {
+            if a.len < 3 { jout << "jaric video FILE|URL   play a video over the terminal (the back key closes it);  jaric video stop\n"; }
+            else if a[2] == "stop" { jout << esc() << "]7777;video;stop" << (char)7; }
+            else {
+                String v = a[2];
+                if !v.starts_with("/") && !v.starts_with("http://") && !v.starts_with("https://") {
+                    char buf[512];
+                    if Sys::getcwd(@buf, 512) > 0 { String cwd = (char^)@buf; v = cwd + "/" + v; }
+                }
+                jout << esc() << "]7777;video;play;" << v << (char)7;
+            }
+        } else if a.len >= 2 && a[1] == "settings" {
+            jout << esc() << "]7777;settings;open" << (char)7;           // the settings in a window (in the app)
+        } else if a.len >= 2 && a[1] == "about" {
+            jout << esc() << "]7777;about" << (char)7;                // the window about Jaric and its maker (in the app)
+        } else if a.len >= 3 && a[1] == "font" {
+            jout << esc() << "]7777;font;" << a[2] << (char)7;
+        } else if a.len >= 2 && a[1] == "drives" {
+            drive_list();
+        } else if a.len >= 2 && (a[1] == "store" || a[1] == "-store") {
+            // jaric store [list | install ID | update ...]: the store of the programs of Jaric (the tool jstore)
+            String[] sa = arr(4);
+            sa.push("jstore");
+            if a.len == 2 { sa.push("list"); }
+            for i in 2..a.len { sa.push(a[i]); }
+            if !have_program("jstore") { jout << "the store is not installed:  ex install jstore\n"; }
+            else { run_words(sa); bcode = last_status; }
+        } else if a.len >= 2 && a[1] == "keepalive" {
+            jout << "keep the sessions after you swipe the app away (like Termux):\n";
+            jout << "  1. the notification of Jaric must stay (it is the service that holds the shells; do not press its Exit)\n";
+            jout << "  2. let Jaric run in the background: the system screen that opens now (battery optimisation: allow)\n";
+            jout << "  3. on Huawei (EMUI): Settings > Battery > App launch > Jaric > Manage manually > allow auto-launch, secondary launch and run in background;\n";
+            jout << "     and in the list of recent apps, lock Jaric (pull its card down, or the lock icon) so that 'clear all' leaves it\n";
+            jout << "  4. jaric setting > wake lock: the CPU stays awake while sessions run (uses more battery)\n";
+            jout << esc() << "]7777;keepalive" << (char)7;
+        } else if a.len >= 2 && a[1] == "assistant" {
+            // jaric assistant [question]: talk to the assistant xaiorin (the program xr of the tool xtorch)
+            String[] xa = arr(2);
+            xa.push("xr");
+            for i in 2..a.len { xa.push(a[i]); }
+            if !have_program("xr") { jout << "the assistant is not installed:  ex install xtorch   then  xtorch install MODEL.jw  (or makej init -ai make a model)\n"; }
+            else { run_words(xa); bcode = last_status; }
+        } else if a.len >= 2 && a[1] == "sessions" {
+            jout << "jaric sessions: the tabs are at the top (+ new, # tile, x close); jsh start PROGRAM opens a program in a new tab\n";
+        } else if a.len >= 2 && (a[1] == "-restart" || a[1] == "restart") {
+            jout << esc() << "]7777;restart" << (char)7;
+        } else if a.len >= 2 && a[1] == "core" {
+            jout << esc() << "]7777;core" << (char)7;
+        } else {
+            // an unknown word: the nearest command is offered
+            if a.len >= 2 {
+                String[] known = arr(16);
+                known.push("setting"); known.push("restart"); known.push("theme"); known.push("font"); known.push("video"); known.push("core");
+                known.push("assistant"); known.push("keepalive"); known.push("store"); known.push("drives"); known.push("sessions");
+                String best = "";
+                i64 bestd = 3;
+                for k in 0..known.len {
+                    i64 dd = word_distance(a[1].lower(), known[k]);
+                    if dd < bestd { bestd = dd; best = known[k] + ""; }
+                }
+                if best.len > 0 { jout << "jaric: no command '" << a[1] << "'. Did you mean:  jaric " << best << " ?\n\n"; }
+                else { jout << "jaric: no command '" << a[1] << "'.\n\n"; }
+            }
+            jout << "jaric setting        one screen for everything: theme, font, colours, top bar, animation, the prompt, the assistant\n";
+            jout << "jaric settings       the settings in a window: colours, font, keyboard, battery, music\n";
+            jout << "jaric about          who made Jaric (a window in the app)\n";
+            jout << "jaric theme [NAME]   the colours (black soft amber green ice devc devc-dark temple)\n";
+            jout << "jaric font SIZE      the size of the letters (8 .. 28; a pinch on the screen does it too)\n";
+            jout << "jaric video FILE|URL play a video (mp4, webm, 3gp, ...) over the terminal\n";
+            jout << "jaric assistant [question]   talk to the assistant xaiorin (xr)\n";
+            jout << "jaric store [list | install ID | update]   the store of the programs of Jaric (.jc)\n";
+            jout << "jaric drives         the drives (f: is home, 0: the phone storage ...)\n";
+            jout << "jaric sessions       how the tabs work;  start PROGRAM opens a program in a new tab\n";
+            jout << "jaric keepalive      keep the sessions after the app is swiped away (battery settings of the phone)\n";
+            jout << "jaric -restart       start the app again\n";
+            jout << "jaric core           call the library of the app (J2K through JNI)\n";
+        }
+        return true;
+    }
+    if name == "help" {
+        jout << "jsh, the shell of exshell\n\n";
+        jout << "Built-ins:\n";
+        jout << "  cd pwd echo history\n  export unset env alias\n  unalias type which source\n  install test [ ] read\n  break continue return\n  jobs wait exit\n\n";
+        jout << "Scripts:\n";
+        jout << "  if / elif / else / fi\n  while / until / for\n    ... do ... done\n  name() { ... }\n  $(command)  $((1 + 2))\n\n";
+        jout << "Lines:\n";
+        jout << "  a | b      pipe\n  a > file   write\n  a >> file  append\n  a < file   read\n  a &        background\n  a ; b      then\n  a && b     if a worked\n  a || b     if a failed\n  * ? ~      globs\n\n";
+        jout << "Keys:\n";
+        jout << "  Tab      take grey text\n  Up/Down  history\n  Ctrl-J   another line\n  Ctrl-C   cancel\n  Ctrl-D   leave\n\n";
+        jout << "Tools:\n";
+        jout << "  ex install NAME\n  ex list\n  ex update [-n]\n  ex unstall NAME\n\n";
+        jout << "Drives (paths):\n";
+        jout << "  f:/  home       :/x   ~/x\n  u:/  the phone (u:/Download)\n  r:/  the root /\n  drive new NAME PATH\n\n";
+        jout << "Examples:\n";
+        jout << "  ls | grep txt     find names\n  cd u:/Download    go to the phone\n  x=5; echo $x      a variable\n  for f in *.txt; do cat $f; done\n  jsh script.jsh    run a script\n  history           what you typed\n\n";
+        jout << "The app:\n";
+        jout << "  ex set theme NAME | ex set size N\n";
+        bcode = 0;
+        return true;
+    }
+    return false;
+}
+
+// ---------------------------------------------------------------- one line
+// ---------------------------------------------------------------- scripts: if / while / until / for, functions, $( )
+
+bool is_number(String s) {
+    if s.len == 0 { return false; }
+    for i in 0..s.len {
+        if !((s[i] >= '0' && s[i] <= '9') || (i == 0 && s[i] == '-' && s.len > 1)) { return false; }
+    }
+    return true;
+}
+
+// test and [ ]: -f -d -e -z -n, = != , -eq -ne -lt -gt -le -ge, ! in front
+i64 test_eval(String[] a) {
+    String[] t = arr(a.len);
+    for i in 1..a.len { t.push(a[i]); }
+    if a[0] == "[" {
+        if t.len > 0 && t[t.len - 1] == "]" { t.pop(); }
+    }
+    bool neg = false;
+    if t.len > 0 && t[0] == "!" {
+        neg = true;
+        String[] u = arr(t.len);
+        for i in 1..t.len { u.push(t[i]); }
+        t = u;
+    }
+    bool r = false;
+    if t.len == 1 { r = t[0].len > 0; }
+    else if t.len == 2 {
+        String o = t[0];
+        String x = t[1];
+        if o == "-f" { r = Fs::exists(x) && !Dir::exists(x); }
+        else if o == "-d" { r = Dir::exists(x); }
+        else if o == "-e" { r = Fs::exists(x) || Dir::exists(x); }
+        else if o == "-z" { r = x.len == 0; }
+        else if o == "-n" { r = x.len > 0; }
+    } else if t.len == 3 {
+        String o = t[1];
+        if o == "=" || o == "==" { r = t[0] == t[2]; }
+        else if o == "!=" { r = t[0] != t[2]; }
+        else if is_number(t[0]) && is_number(t[2]) {
+            i64 x = t[0].to_int();
+            i64 y = t[2].to_int();
+            if o == "-eq" { r = x == y; }
+            else if o == "-ne" { r = x != y; }
+            else if o == "-lt" { r = x < y; }
+            else if o == "-gt" { r = x > y; }
+            else if o == "-le" { r = x <= y; }
+            else if o == "-ge" { r = x >= y; }
+        }
+    }
+    if neg { r = !r; }
+    if r { return 0; }
+    return 1;
+}
+
+// $(( expression )): whole numbers with + - * / % ( ) and the comparisons < > <= >= == != (1 or 0); a name is the value of the variable
+i64 ar_pos;
+String ar_text;
+i64 ar_skip() {
+    while ar_pos < ar_text.len && ar_text[ar_pos] == ' ' { ar_pos += 1; }
+    return ar_pos;
+}
+i64 ar_factor() {
+    ar_skip();
+    if ar_pos >= ar_text.len { return 0; }
+    char c = ar_text[ar_pos];
+    if c == '-' { ar_pos += 1; return 0 - ar_factor(); }
+    if c == '(' {
+        ar_pos += 1;
+        i64 v = ar_cmp();
+        ar_skip();
+        if ar_pos < ar_text.len && ar_text[ar_pos] == ')' { ar_pos += 1; }
+        return v;
+    }
+    if c == '$' { ar_pos += 1; ar_skip(); c = ar_text[ar_pos]; }
+    if c >= '0' && c <= '9' {
+        i64 v = 0;
+        while ar_pos < ar_text.len && ar_text[ar_pos] >= '0' && ar_text[ar_pos] <= '9' { v = v * 10 + (ar_text[ar_pos] - '0'); ar_pos += 1; }
+        return v;
+    }
+    String name = "";
+    while ar_pos < ar_text.len && ((ar_text[ar_pos] >= 'a' && ar_text[ar_pos] <= 'z') || (ar_text[ar_pos] >= 'A' && ar_text[ar_pos] <= 'Z') || ar_text[ar_pos] == '_' || (ar_text[ar_pos] >= '0' && ar_text[ar_pos] <= '9')) { name.push(ar_text[ar_pos]); ar_pos += 1; }
+    if name.len == 0 { ar_pos += 1; return 0; }
+    String val = getv(name);
+    if is_number(val) { return val.to_int(); }
+    return 0;
+}
+i64 ar_term() {
+    i64 v = ar_factor();
+    while true {
+        ar_skip();
+        if ar_pos >= ar_text.len { return v; }
+        char c = ar_text[ar_pos];
+        if c == '*' { ar_pos += 1; v = v * ar_factor(); }
+        else if c == '/' { ar_pos += 1; i64 d = ar_factor(); if d == 0 { jerr << "cmsh: division by 0\n"; d = 1; } v = v / d; }
+        else if c == '%' { ar_pos += 1; i64 d2 = ar_factor(); if d2 == 0 { jerr << "cmsh: division by 0\n"; d2 = 1; } v = v % d2; }
+        else { return v; }
+    }
+    return v;
+}
+i64 ar_sum() {
+    i64 v = ar_term();
+    while true {
+        ar_skip();
+        if ar_pos >= ar_text.len { return v; }
+        char c = ar_text[ar_pos];
+        if c == '+' { ar_pos += 1; v = v + ar_term(); }
+        else if c == '-' { ar_pos += 1; v = v - ar_term(); }
+        else { return v; }
+    }
+    return v;
+}
+i64 ar_cmp() {
+    i64 v = ar_sum();
+    ar_skip();
+    if ar_pos >= ar_text.len { return v; }
+    char c = ar_text[ar_pos];
+    char d = 0;
+    if ar_pos + 1 < ar_text.len { d = ar_text[ar_pos + 1]; }
+    if c == '<' && d == '=' { ar_pos += 2; if v <= ar_sum() { return 1; } return 0; }
+    if c == '>' && d == '=' { ar_pos += 2; if v >= ar_sum() { return 1; } return 0; }
+    if c == '=' && d == '=' { ar_pos += 2; if v == ar_sum() { return 1; } return 0; }
+    if c == '!' && d == '=' { ar_pos += 2; if v != ar_sum() { return 1; } return 0; }
+    if c == '<' { ar_pos += 1; if v < ar_sum() { return 1; } return 0; }
+    if c == '>' { ar_pos += 1; if v > ar_sum() { return 1; } return 0; }
+    return v;
+}
+i64 arith(String text) {
+    ar_text = text;
+    ar_pos = 0;
+    return ar_cmp();
+}
+
+// the output of a command (without the new lines at its end)
+String capture(String cmd) {
+    i64 fds[1];
+    Sys::pipe(@fds);
+    i64 rd = fds[0] & 4294967295;
+    i64 wr = fds[0] >> 32;
+    i64 pid = Sys::fork();
+    if pid == 0 {
+        Sys::close(rd);
+        Sys::dup2(wr, 1);
+        Sys::close(wr);
+        run_script_text(cmd);
+        Sys::exit(last_status);
+    }
+    Sys::close(wr);
+    String out = "";
+    char b[4097];
+    i64 n = Sys::read(rd, @b, 4096);
+    while n > 0 {
+        b[n] = 0;
+        out.append((char^)@b);
+        n = Sys::read(rd, @b, 4096);
+    }
+    Sys::close(rd);
+    i64 st = 0;
+    Sys::wait(pid, @st);
+    last_status = status_of(st);
+    while out.len > 0 && out[out.len - 1] == 10 { out = out.slice(0, out.len - 1); }
+    return out;
+}
+
+// a word is a keyword (if, then, fi, do, done ...) only where a command may start: at the beginning, after ; or after another keyword
+bool cmd_pos(String[] t, i64 k) {
+    if k == 0 { return true; }
+    String p = t[k - 1];
+    return p == ";" || p == "then" || p == "do" || p == "else" || p == "elif" || p == "{" || p == "&&" || p == "||" || p == "|" || p == "!" || p == "if" || p == "while" || p == "until";
+}
+
+String[] slice_t(String[] t, i64 a, i64 b) {
+    String[] r = arr(b - a + 1);
+    for i in a..b { r.push(t[i]); }
+    return r;
+}
+
+// the closing word that goes with the opening word at i (if .. fi, while / until / for .. done, { .. }); -1 if there is none
+i64 match_end(String[] t, i64 i) {
+    String open = t[i];
+    bool loop = open == "while" || open == "until" || open == "for";
+    i64 depth = 0;
+    for k in i..t.len {
+        String w = t[k];
+        if k > i && !cmd_pos(t, k) { continue; }
+        if open == "if" && w == "if" { depth += 1; }
+        if loop && (w == "while" || w == "until" || w == "for") { depth += 1; }
+        if open == "{" && w == "{" { depth += 1; }
+        if open == "case" && w == "case" { depth += 1; }
+        if (open == "if" && w == "fi") || (loop && w == "done") || (open == "{" && w == "}") || (open == "case" && w == "esac") {
+            depth -= 1;
+            if depth == 0 { return k; }
+        }
+    }
+    return 0 - 1;
+}
+
+// the first of the words k1 / k2 at the level of the block itself (not inside an if / while / for / { } in it)
+i64 find_kw(String[] t, i64 from, String k1, String k2) {
+    i64 depth = 0;
+    for k in from..t.len {
+        String w = t[k];
+        if k > 0 && !cmd_pos(t, k) { continue; }
+        if depth == 0 && (w == k1 || (k2.len > 0 && w == k2)) { return k; }
+        if w == "if" || w == "while" || w == "until" || w == "for" || w == "{" { depth += 1; }
+        else if w == "fi" || w == "done" || w == "}" { depth -= 1; }
+    }
+    return 0 - 1;
+}
+
+i64 bad_script(String what) {
+    jerr << "cmsh: " << what << "\n";
+    last_status = 2;
+    return 2;
+}
+
+void run_if(String[] b) {
+    i64 pos = 0;
+    while returning == 0 {
+        i64 th = find_kw(b, pos, "then", "");
+        if th < 0 { bad_script("if without then"); return; }
+        run_tokens(slice_t(b, pos, th));
+        i64 ok = last_status;
+        i64 nx = find_kw(b, th + 1, "elif", "else");
+        i64 stop = nx;
+        if nx < 0 { stop = b.len; }
+        if ok == 0 { run_tokens(slice_t(b, th + 1, stop)); return; }
+        if nx < 0 { last_status = 0; return; }
+        if b[nx] == "else" { run_tokens(slice_t(b, nx + 1, b.len)); return; }
+        pos = nx + 1;
+    }
+}
+
+void run_while(String[] b, bool until) {
+    i64 d = find_kw(b, 0, "do", "");
+    if d < 0 { bad_script("while without do"); return; }
+    String[] cond = slice_t(b, 0, d);
+    String[] body = slice_t(b, d + 1, b.len);
+    i64 rounds = 0;
+    last_status = 0;
+    while running == 1 && returning == 0 && interrupted == 0 && rounds < 1000000 {
+        run_tokens(cond);
+        bool yes = last_status == 0;
+        if until { yes = !yes; }
+        if !yes { last_status = 0; return; }
+        run_tokens(body);
+        rounds += 1;
+        if loop_ctl == 1 { loop_ctl = 0; return; }
+        if loop_ctl == 2 { loop_ctl = 0; }
+        if interrupted == 1 { return; }
+    }
+}
+
+// is there a * or ? in the word that is not quoted? (a quoted letter has the mark \x02 in front of it)
+bool raw_has_glob(String e) {
+    i64 k = 0;
+    while k < e.len {
+        char c = e[k];
+        if c == 2 { k += 2; continue; }
+        if c == '*' || c == '?' { return true; }
+        k += 1;
+    }
+    return false;
+}
+
+bool has_quote(String e) {
+    for k in 0..e.len { if e[k] == 2 { return true; } }
+    return false;
+}
+
+void run_for(String[] b) {
+    i64 d = find_kw(b, 0, "do", "");
+    if d < 2 || b[1] != "in" { bad_script("for NAME in WORDS; do ... done"); return; }
+    String name = b[0];
+    String[] vals = arr(8);
+    for i in 2..d {
+        if b[i] == ";" { continue; }
+        String x = expand(b[i]);
+        bool star = raw_has_glob(b[i]);
+        if !star && !has_quote(b[i]) { for k in 0..x.len { if x[k] == '*' || x[k] == '?' { star = true; } } }       // a * that comes from $variable is a pattern too
+        if star { glob_into(vals, x); } else { vals.push(x); }
+    }
+    String[] body = slice_t(b, d + 1, b.len);
+    last_status = 0;
+    for i in 0..vals.len {
+        if running == 0 || returning == 1 { return; }
+        setv(name, vals[i]);
+        run_tokens(body);
+        if loop_ctl == 1 { loop_ctl = 0; return; }
+        if loop_ctl == 2 { loop_ctl = 0; }
+        if interrupted == 1 { return; }
+    }
+}
+
+i64 find_fn(String name) {
+    for i in 0..fn_names.len { if fn_names[i] == name { return i; } }
+    return 0 - 1;
+}
+
+void call_fn(i64 f, String[] words) {
+    String[] body = fn_bodies[f].split("\x01");
+    for i in 1..words.len {
+        if i < 10 { setv(stg(i), expand(words[i])); }
+    }
+    for i in words.len..10 { unsetv(stg(i)); }
+    setv("#", stg(words.len - 1));
+    run_tokens(body);
+    returning = 0;
+    loop_ctl = 0;
+}
+
+// the statements of a list of words (the new lines are ";"): the compound ones here, the simple ones by run_andor
+// case WORD in pattern) commands ;; ... esac: the words between "in" and "esac" are run for the first pattern that fits
+void run_case(String[] b) {
+    String subject = "";
+    if b.len > 0 { subject = expand(b[0]); }
+    i64 i = 2;                                                       // b[1] is "in"
+    while i < b.len && running == 1 && returning == 0 && loop_ctl == 0 {
+        if b[i] == ";" { i += 1; continue; }
+        String pats = "";                                            // the pattern words up to the one that ends with )
+        while i < b.len {
+            String x = b[i];
+            i += 1;
+            bool end = x.ends_with(")");
+            if end { x = x.slice(0, x.len - 1); }
+            if x.starts_with("(") { x = x.slice(1, x.len); }
+            pats += x;
+            if end { break; }
+        }
+        i64 s = i;
+        i64 depth = 0;
+        while i < b.len {                                            // the commands: up to ;; at the level of the case itself
+            String w = b[i];
+            if i > s && !cmd_pos(b, i) && w != "case" { i += 1; continue; }
+            if w == "case" || w == "if" || w == "while" || w == "until" || w == "for" { depth += 1; }
+            else if w == "esac" || w == "fi" || w == "done" { depth -= 1; }
+            else if depth == 0 && w == ";" && i + 1 < b.len && b[i + 1] == ";" { break; }
+            i += 1;
+        }
+        bool hit = false;
+        String[] alts = pats.split("|");
+        for a in 0..alts.len { String pa = expand(alts[a]); if !hit && wild(pa, 0, subject, 0) { hit = true; } }
+        if hit { run_tokens(slice_t(b, s, i)); return; }
+        i += 2;
+    }
+}
+
+i64 run_tokens(String[] t) {
+    i64 i = 0;
+    while i < t.len && running == 1 && returning == 0 && loop_ctl == 0 && interrupted == 0 {
+        String w = t[i];
+        if w == ";" { i += 1; continue; }
+        if w == "case" && i + 2 < t.len && t[i + 2] == "in" {
+            i64 e = match_end(t, i);
+            if e < 0 { return bad_script("a case that is not closed with esac"); }
+            run_case(slice_t(t, i + 1, e));
+            i = e + 1;
+        } else if w == "if" || w == "while" || w == "until" || w == "for" {
+            i64 e = match_end(t, i);
+            if e < 0 { return bad_script("a " + w + " that is not closed"); }
+            String[] inner = slice_t(t, i + 1, e);
+            if w == "if" { run_if(inner); }
+            else if w == "for" { run_for(inner); }
+            else { run_while(inner, w == "until"); }
+            i = e + 1;
+        } else if w.len > 2 && w.ends_with("()") && i + 1 < t.len && t[i + 1] == "{" {
+            i64 e = match_end(t, i + 1);
+            if e < 0 { return bad_script("a function that is not closed with }"); }
+            String name = w.slice(0, w.len - 2);
+            String joined = "";
+            for k in i + 2..e { if k > i + 2 { joined = joined + "\x01"; } joined = joined + t[k]; }
+            i64 f = find_fn(name);
+            if f >= 0 { fn_bodies[f] = joined; } else { fn_names.push(name); fn_bodies.push(joined); }
+            i = e + 1;
+        } else {
+            i64 k = i;
+            while k < t.len && t[k] != ";" && t[k] != "&" { k += 1; }
+            if k < t.len && t[k] == "&" { k += 1; }                    // a command with & ends there (it runs in the background)
+            run_andor(slice_t(t, i, k));
+            i = k;
+        }
+    }
+    return last_status;
+}
+
+// a text of one or many lines (a script, a pasted block, the line of the keyboard)
+i64 run_script_text(String text) {
+    String[] ls = text.split("\n");
+    String[] all = arr(16);
+    i64 i = 0;
+    while i < ls.len {
+        String line = ls[i];
+        i += 1;
+        i64 hd = 0 - 1;                                              // a here-document:  command <<WORD  ... lines ...  WORD
+        for k in 0..line.len {
+            if hd < 0 && k + 1 < line.len && line[k] == '<' && line[k + 1] == '<' && (k + 2 >= line.len || line[k + 2] != '<') && (k == 0 || line[k - 1] != '<') { hd = k; }
+        }
+        if hd >= 0 {
+            i64 a = hd + 2;
+            bool dash = a < line.len && line[a] == '-';
+            if dash { a += 1; }
+            while a < line.len && line[a] == ' ' { a += 1; }
+            i64 b = a;
+            while b < line.len && line[b] != ' ' && line[b] != ';' && line[b] != '|' { b += 1; }
+            String word = line.slice(a, b);
+            bool quoted = false;
+            if word.len >= 2 && (word[0] == '\'' || word[0] == '"') { quoted = true; word = word.slice(1, word.len - 1); }
+            String body = "";
+            while i < ls.len {
+                String bl = ls[i];
+                i += 1;
+                String cmp = bl;
+                if dash { cmp = bl.trim(); }
+                if cmp == word { break; }
+                if dash { bl = bl.trim(); }
+                if !quoted { bl = expand(bl); }
+                body = body + bl + "\n";
+            }
+            here_n += 1;
+            String tmp = Path::join(getv("HOME"), ".jsh_here_" + stg(here_n));
+            Fs::write_text(tmp, body);
+            here_files.push(tmp);
+            line = line.slice(0, hd) + "< " + tmp + line.slice(b, line.len);
+        }
+        String[] w = words_of(line);
+        for k in 0..w.len { all.push(w[k]); }
+        all.push(";");
+    }
+    return run_tokens(all);
+}
+
+// the words of the shell that are not words of a command: pipes, redirects, the end of a command, background
+bool is_operator_word(String x) {
+    return x == "|" || x == "<" || x == ">" || x == ">>" || x == "&" || x == ";" || x == "2>" || x == "2>>" || x == "2>&1" || x == "1>&2" || x == ">&2" || x == ">&1" || x == "1>" || x == "1>>" || x == "&>" || x == "&>>" || x == "<<<" || x == "&&" || x == "||";
+}
+
+
+// the name of a word like NAME=value (letters, digits and _ before the =, not beginning with a digit); empty when it is not one
+String assign_name_of(String w) {
+    i64 eq = w.find("=");
+    if eq <= 0 { return ""; }
+    for i in 0..eq {
+        char c = w[i];
+        bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' || (i > 0 && c >= '0' && c <= '9');
+        if !ok { return ""; }
+    }
+    return w.slice(0, eq);
+}
+
+void run_words(String[] raw0) {
+    String[] raw = raw0;
+    if raw.len == 0 { return; }
+    // NAME=value COMMAND ... : the variables hold for that command only (and are as they were afterwards)
+    i64 lead = 0;
+    bool more = true;
+    while lead < raw.len && more {
+        String lw = raw[lead] + "";
+        String ln0 = assign_name_of(lw);
+        if ln0.len > 0 { lead += 1; } else { more = false; }
+    }
+    if lead > 0 && lead < raw.len {
+        String[] vn = arr(4);
+        String[] vo = arr(4);
+        bool[] vh = arr(4);
+        for i in 0..lead {
+            String w = raw[i] + "";
+            String nm = assign_name_of(w);
+            vn.push(nm);
+            vh.push(findv(nm) >= 0);
+            vo.push(getv(nm));
+            setv(nm, w.slice(nm.len + 1, w.len));
+        }
+        String[] after = arr(raw.len);
+        for i in lead..raw.len { after.push(raw[i] + ""); }
+        run_words(after);
+        for k in 0..vn.len {
+            i64 i = vn.len - 1 - k;
+            if vh[i] { setv(vn[i] + "", vo[i] + ""); } else { unsetv(vn[i] + ""); }
+        }
+        return;
+    }
+    i64 fnx = find_fn(raw[0]);
+    if fnx >= 0 { call_fn(fnx, raw); return; }
+    i64 al = find_alias(raw[0]);
+    if al >= 0 {
+        String[] spliced = words_of(alias_v[al]);
+        for i in 1..raw.len { spliced.push(raw[i]); }
+        raw = spliced;
+        if raw.len == 0 { return; }
+    }
+    if raw[0] == "ip" || raw[0] == "ifconfig" {                 // the `ip` of the system needs a netlink socket, which an app may not open: jbox has its own
+        String[] viajbox = arr(raw.len + 1);
+        viajbox.push("jbox");
+        for i in 0..raw.len { viajbox.push(raw[i] + ""); }
+        raw = viajbox;
+    }
+    String[] w = arr(raw.len);
+    for i in 0..raw.len {
+        String e = raw[i];
+        if e == "|" || e == "<" || e == ">" || e == ">>" || e == "&" || e == "2>" || e == "2>>" || e == "2>&1" || e == "1>&2" || e == ">&2" || e == ">&1" || e == "1>" || e == "1>>" || e == "&>" || e == "&>>" || e == "<<<" { w.push(e); }
+        else {
+            String x = expand(e);
+            bool star = raw_has_glob(e);
+            if !star && !has_quote(e) { for k in 0..x.len { if x[k] == '*' || x[k] == '?' { star = true; } } }       // a * that comes from $variable is a pattern too
+            if star { glob_into(w, x); }
+            else if has_quote(e) && is_operator_word(x) { w.push("\x02" + x); }               // ">" in quotes is a word, not a redirect: the mark is taken off when the command is made
+            else { w.push(x); }
+        }
+    }
+    bool background = w[w.len - 1] == "&";
+    i64 nwords = w.len;
+    if background { nwords -= 1; }
+    // the commands between the pipes
+    i64 in_pipe = 0 - 1;
+    i64 pids[16];
+    i64 npid = 0;
+    String pipe_text = "";
+    g_next_pg = 0;
+    i64 i = 0;
+    while i < nwords {
+        String[] argv = arr(4);
+        String in_file = "";
+        String out_file = "";
+        String err_file = "";
+        i64 err_mode = 0;
+        i64 append = 0;
+        while i < nwords && w[i] != "|" {
+            if w[i] == "<" && i + 1 < nwords { in_file = w[i + 1]; i += 2; }
+            else if (w[i] == ">" || w[i] == "1>") && i + 1 < nwords { out_file = w[i + 1]; i += 2; }
+            else if (w[i] == ">>" || w[i] == "1>>") && i + 1 < nwords { out_file = w[i + 1]; append = 1; i += 2; }
+            else if w[i] == "2>" && i + 1 < nwords { err_file = w[i + 1]; err_mode = 1; i += 2; }
+            else if w[i] == "2>>" && i + 1 < nwords { err_file = w[i + 1]; err_mode = 2; i += 2; }
+            else if w[i] == "2>&1" || w[i] == ">&1" { err_mode = 3; i += 1; }
+            else if w[i] == "1>&2" || w[i] == ">&2" { err_mode = 4; i += 1; }
+            else if w[i] == "&>" && i + 1 < nwords { out_file = w[i + 1]; err_mode = 3; i += 2; }
+            else if w[i] == "&>>" && i + 1 < nwords { out_file = w[i + 1]; append = 1; err_mode = 3; i += 2; }
+            else if w[i] == "<<<" && i + 1 < nwords {                                  // a here-string: the word and a new line become the input
+                here_n += 1;
+                in_file = Path::join(getv("HOME"), ".jsh_here_" + stg(here_n));
+                Fs::write_text(in_file, w[i + 1] + "\n");
+                here_files.push(in_file);
+                i += 2;
+            }
+            else {
+                String word = w[i];
+                if word.len > 1 && word[0] == 2 { word = word.slice(1, word.len); }                 // the mark of a quoted operator word
+                argv.push(word);
+                i += 1;
+            }
+        }
+        bool more = i < nwords;
+        if more { i += 1; }
+        if argv.len == 0 { jerr << "cmsh: an empty command\n"; last_status = 2; return; }
+        i64 out_pipe_read = 0 - 1;
+        i64 out_pipe_write = 0 - 1;
+        if more {
+            i64 fds[1];
+            Sys::pipe(@fds);
+            out_pipe_read = fds[0] & 4294967295;
+            out_pipe_write = fds[0] >> 32;
+        }
+        bool redirected = out_file.len > 0 || in_file.len > 0 || err_mode != 0;
+        bool printing = argv[0] == "dir" || argv[0] == "echo" || argv[0] == "pwd" || argv[0] == "history" || argv[0] == "help" || argv[0] == "env"
+            || argv[0] == "alias" || argv[0] == "type" || argv[0] == "which";
+        if npid == 0 && !more && redirected && printing {
+            // a built-in whose output goes to a file: it runs in a process of its own with the file as its output
+            i64 cpid = Sys::fork();
+            if cpid == 0 {
+                if out_file.len > 0 {
+                    i64 g = 0;
+                    if append == 1 { g = Sys::open_append(out_file.c()); } else { g = Sys::open_write(out_file.c()); }
+                    if g < 0 { jerr << "cmsh: cannot write " << out_file << "\n"; Sys::exit(1); }
+                    Sys::dup2(g, 1);
+                }
+                if err_mode == 1 || err_mode == 2 {
+                    i64 h = 0;
+                    if err_mode == 2 { h = Sys::open_append(err_file.c()); } else { h = Sys::open_write(err_file.c()); }
+                    if h >= 0 { Sys::dup2(h, 2); }
+                } else if err_mode == 3 { Sys::dup2(1, 2); }
+                else if err_mode == 4 { Sys::dup2(2, 1); }
+                builtin(argv);
+                Sys::exit(bcode);
+            }
+            i64 rs = 0;
+            Sys::wait(cpid, @rs);
+            last_status = status_of(rs);
+            return;
+        }
+        if npid == 0 && !more && builtin(argv) {
+            last_status = bcode;
+            return;
+        }
+        i64 pid = spawn(argv, in_pipe, out_pipe_write, append, in_file, out_file, err_file, err_mode);
+        if g_jc {
+            if g_next_pg == 0 { g_next_pg = pid; }
+            syscall(154, pid, g_next_pg, 0, 0, 0, 0);    // the same call in the parent: the group exists before the shell goes on
+        }
+        if pipe_text.len > 0 { pipe_text = pipe_text + " | "; }
+        for ai in 0..argv.len { if ai > 0 { pipe_text = pipe_text + " "; } pipe_text = pipe_text + argv[ai]; }
+        if npid < 16 { pids[npid] = pid; npid += 1; }
+        if in_pipe >= 0 { Sys::close(in_pipe); }
+        if out_pipe_write >= 0 { Sys::close(out_pipe_write); }
+        in_pipe = out_pipe_read;
+    }
+    if background {
+        job_add(pids[npid - 1], g_next_pg, false, pipe_text);
+        g_next_pg = 0;
+        jout << "[" << jobs.len << "] " << pids[npid - 1] << "\n";
+        return;
+    }
+    if g_jc && npid > 0 && g_next_pg > 0 {
+        // the job in front: it owns the terminal while it runs; Ctrl-Z stops it and the shell takes the terminal back
+        i64 pg = g_next_pg;
+        g_next_pg = 0;
+        jc_give_tty(pg);
+        g_wait_raw = 0;
+        wait_group(pg, pids[npid - 1], 2);
+        jc_give_tty(g_shell_pg);
+        if g_stopped {
+            job_add(pids[npid - 1], pg, true, pipe_text);
+            jout << "[" << jobs.len << "]+ Stopped  " << pipe_text << "\n";
+            last_status = 148;
+        } else {
+            last_status = status_of(g_wait_raw);
+            say_signal(g_wait_raw);
+            if (g_wait_raw & 127) == 2 { interrupted = 1; }          // the shell did not get Ctrl-C (only the job did): a script stops its loop
+        }
+        for h in 0..here_files.len { Fs::remove(here_files[h]); }
+        here_files = arr(2);
+        return;
+    }
+    for k in 0..npid {
+        i64 raw_status = 0;
+        Sys::wait(pids[k], @raw_status);
+        if k == npid - 1 { last_status = status_of(raw_status); say_signal(raw_status); }
+    }
+    for h in 0..here_files.len { Fs::remove(here_files[h]); }
+    here_files = arr(2);
+}
+
+// the prompt shows ~ for the home folder, $PREFIX for the programs, and a deeper path as ../parent/folder (pwd gives the full path)
+String short_path(String d) {
+    if d == "/" { return d; }
+    String[] parts = d.split("/");
+    i64 n = parts.len;
+    if n <= 3 { return d; }                                       // /home, /usr/bin: as they are
+    // a long path: the folder above by its first letter, the last name whole (it is the name of the folder you are in):  /f/home
+    String a = parts[n - 2].slice(0, 1);
+    return "/" + a + "/" + parts[n - 1];
+}
+
+// where the typing starts: a private sequence after the prompt (a terminal that does not know it ignores it); the Jaric app lets a tap
+// move the cursor only inside the line that is being typed
+String prompt_mark() {
+    String m = esc();
+    m = m + "]7777;prompt";
+    m.push((char)7);
+    return m;
+}
+
+// a colour as "R;G;B" from a name (white blue sky red green yellow cyan magenta orange grey black), #rrggbb or r,g,b; the fallback when it is not understood
+String colour_rgb(String spec, String fallback) {
+    String s = spec.lower().trim();
+    if s.len == 0 { return fallback; }
+    if s == "white" { return "255;255;255"; }
+    if s == "grey" || s == "gray" { return "176;176;176"; }
+    if s == "black" { return "20;20;20"; }
+    if s == "red" { return "255;95;95"; }
+    if s == "green" { return "120;220;130"; }
+    if s == "blue" { return "90;150;255"; }
+    if s == "sky" || s == "lightblue" { return "90;190;255"; }
+    if s == "cyan" { return "80;220;220"; }
+    if s == "yellow" { return "250;220;90"; }
+    if s == "orange" { return "255;165;70"; }
+    if s == "magenta" || s == "pink" { return "240;120;220"; }
+    if s.starts_with("#") && s.len == 7 {
+        i64 v = 0;
+        for i in 1..7 {
+            i64 c = s[i] & 255;
+            i64 d = -1;
+            if c >= '0' && c <= '9' { d = c - '0'; } else if c >= 'a' && c <= 'f' { d = c - 'a' + 10; }
+            if d < 0 { return fallback; }
+            v = v * 16 + d;
+        }
+        return stg((v >> 16) & 255) + ";" + stg((v >> 8) & 255) + ";" + stg(v & 255);
+    }
+    String[] p = s.split(",");
+    if p.len == 3 { return stg(p[0].to_int() & 255) + ";" + stg(p[1].to_int() & 255) + ";" + stg(p[2].to_int() & 255); }
+    return fallback;
+}
+
+// the colours of the prompt can be set in ~/.jshrc:  export JSH_COLOR_MARK=white   (JSH_COLOR_NAME, JSH_COLOR_PATH, JSH_COLOR_MARK, JSH_COLOR_ERROR)
+String prompt_text() {
+    char buf[512];
+    String dir = "?";
+    if Sys::getcwd(@buf, 512) > 0 { dir = (char^)@buf; }
+    // the drive and the path in it:  f:/  (home),  f:/jaric,  0:/Download ; a long one is cut:  f:/../src/main
+    dir = drive_form(dir);
+    String e = esc();
+    String reset = e + "[0m";
+    String c_name = colour_rgb(getv("JSH_COLOR_NAME"), "110;170;255");
+    String c_path = colour_rgb(getv("JSH_COLOR_PATH"), "200;200;200");
+    String c_mark = colour_rgb(getv("JSH_COLOR_MARK"), "255;255;255");               // the mark is white
+    String c_err = colour_rgb(getv("JSH_COLOR_ERROR"), "255;95;95");                  // red after a failure (echo $? shows the code)
+    String mark = e + "[1;38;2;" + c_mark + "m>" + reset;
+    if last_status != 0 { mark = e + "[1;38;2;" + c_err + "m>" + reset; }
+    String who = "ex";
+    if root_on == 1 { c_name = "255;60;60"; }                   // as root the name stays ex, in red
+    return e + "[1;38;2;" + c_name + "m" + who + reset + " " + e + "[38;2;" + c_path + "m" + dir + reset + mark + " " + prompt_mark();
+}
+
+// commands joined by && and || (the words are already split)
+void run_andor(String[] all) {
+    String[] cur = arr(8);
+    i64 link = 0;                                             // how the command is joined to the one before: 0 first, 2 &&  3 ||
+    for i in 0..all.len + 1 {
+        bool end = i == all.len;
+        String t = "";
+        if !end { t = all[i]; }
+        if end || t == ";" || t == "&&" || t == "||" {
+            bool go = true;
+            if link == 2 && last_status != 0 { go = false; }
+            if link == 3 && last_status == 0 { go = false; }
+            if go && cur.len > 0 { run_words(cur); }
+            cur = arr(8);
+            if t == "&&" { link = 2; } else if t == "||" { link = 3; } else { link = 0; }
+        } else { cur.push(t); }
+    }
+}
+
+// ---- what the assistant xaiorin (xr) may learn from: when the setting "xr_learn" in config.local is on, every command that you type
+//      is written as one line  COMMAND <tab> EXIT-STATUS <tab> MESSAGE  to ~/.xtorch/events.txt (only on this phone; xr forget deletes it)
+i64 xr_learn_on;                         // 1: the setting is on
+i64 xr_learn_asked;                      // 1: the setting was read
+
+bool looks_secret(String c) {
+    String l = c.lower();
+    return l.contains("password") || l.contains("passwd") || l.contains("token") || l.contains("secret") || l.contains("authorization") || l.contains("api_key") || l.contains("apikey");
+}
+
+// ---- the history of the commands lives in ~/.jsh_history (the folder, a tab, the command); the last 3000 are read when the shell starts
+String history_file() { return getv("HOME") + "/.jsh_history"; }
+
+void history_load() {
+    hist_cwd = arr(16);
+    Result<String, Error> r = Fs::read_text(history_file());
+    if r.is_err() { return; }
+    String[] ls = r.take().split("\n");
+    i64 from = ls.len - 3000;
+    if from < 0 { from = 0; }
+    for i in from..ls.len {
+        String ln = ls[i];
+        i64 tab = ln.find("\t");
+        if tab < 0 || ln.len == tab + 1 { continue; }
+        history.push(ln.slice(tab + 1, ln.len));
+        hist_cwd.push(ln.slice(0, tab));
+    }
+}
+
+// one line added; a command with a secret in it (a password, a token) is not kept; the file is cut to its last 4000 lines now and then
+void history_save(String cwd, String cmd) {
+    if looks_secret(cmd) { return; }
+    String one = cmd.replace("\t", " ").replace("\n", " ");
+    String file = history_file();
+    Fs::append_text(file, cwd + "\t" + one + "\n");
+    if history.len % 500 == 0 {
+        Result<String, Error> r = Fs::read_text(file);
+        if r.is_ok() {
+            String[] ls = r.take().split("\n");
+            if ls.len > 4500 {
+                String keep = "";
+                for i in (ls.len - 4000)..ls.len { if ls[i].len > 0 { keep = keep + ls[i] + "\n"; } }
+                Fs::write_text(file, keep);
+            }
+        }
+    }
+}
+
+void log_event(String cmd, i64 status) {
+    if xr_learn_asked == 0 { xr_learn_asked = 1; if kv_get(setting_cfg(), "xr_learn", false) == "on" { xr_learn_on = 1; } }
+    if xr_learn_on == 0 { return; }
+    if looks_secret(cmd) { return; }
+    String dir = getv("HOME") + "/.xtorch";
+    String file = dir + "/events.txt";
+    if !Dir::exists(dir) { Dir::make_all(dir); }
+    Result<i64, Error> sz = Fs::size(file);
+    if sz.is_ok() && sz.take() > 400000 { return; }               // enough for one learning; xr learn / xr forget makes room
+    String msg = "";
+    if status == 127 { msg = "command not found"; }
+    if status == 126 { msg = "cannot run"; }
+    String one = cmd.replace("\t", " ").replace("\n", " ");
+    Fs::append_text(file, one + "\t" + stg(status) + "\t" + msg + "\n");
+}
+
+void run_line(String text) {
+    run_script_text(text);
+}
+
+// the lines of a file are run one by one (a script, .jshrc); the result is the status of the last line
+i64 run_file(String path) {
+    String text = "";
+    Result<String, Error> r = Fs::read_text(path);
+    if r.is_ok() { text = r.take(); }
+    else { jerr << "cmsh: " << path << ": cannot read it\n"; return 1; }
+    // the first line may name the shell: [#jsh] (the owner's form), #jsh or #!jsh run here; [#jash] / #jash is a settings file, not a script
+    i64 nl = text.find("\n");
+    String first = text;
+    String rest = "";
+    if nl >= 0 { first = text.slice(0, nl); rest = text.slice(nl + 1, text.len); }
+    first = first.trim();
+    if first == "[#jash]" || first == "#jash" { jerr << "cmsh: " << path << " is a settings file of jash (jash list / jash set); it is not run\n"; return 1; }
+    if first == "[#jsh]" { text = rest; }          // the bracket form is not a comment, so the line is taken away; the other forms are comments already
+    return run_script_text(text);
+}
+
+// the cover: what the first screen of Jaric shows (a tip changes every day; the file ~/.jsh_quiet makes it one line)
+void cover() {
+    String[] tips = arr(16);
+    tips.push("Tab takes the grey text after the cursor: it comes from what you typed before.");
+    tips.push("u:/ is the storage of the phone, :/ is your home; cd u:/Download goes there.");
+    tips.push("cam scans a QR code: touch the link on the card, or choose Open with.");
+    tips.push("jearlink -ntf Done \"ready\" shows a notification; chain it: makej && jearlink -ntf ok");
+    tips.push("man NAME shows the manual of a tool; man alone lists them.");
+    tips.push("mujic plays your songs; /scan finds the songs of the phone.");
+    tips.push("ex install NAME gets a tool; ex list shows what is installed.");
+    tips.push("cmd1 && cmd2 runs the second only when the first worked; cmd1 || cmd2 when it failed.");
+    tips.push("A script is a text file: put #jsh on its first line and run it by its name.");
+    tips.push("In braces after a dollar: name%.txt cuts the end of a variable, name:-x gives x when it is empty.");
+    tips.push("jurl URL downloads a file with a progress bar.");
+    tips.push("ex doctor says what is in place and what to do.");
+    tips.push("jgit clone URL gets a repository; authj keeps your two-step codes.");
+    tips.push("!! is not needed: the up arrow brings back the last line, and Tab completes it.");
+    tips.push("help shows all the commands of the shell; type a name wrongly and jsh guesses.");
+    i64 day = Time::now_ms() / 86400000;
+    String tip = tips[day % tips.len];
+    String e = esc();
+    String room = "  ";
+    jout << "\n";    jout << room << e << "[1;97mexshell" << e << "[0m\n";
+    jout << room << "A terminal and toolbox" << e << "[0m\n";
+    jout << room << "for your phone, made in Jex" << e << "[0m\n";
+    jout << room << e << "[2mby C2k-studio" << e << "[0m\n";
+    jout << room << e << "[2mgithub.com/C2k-studio/exshell" << e << "[0m\n\n";
+    jout << e << "[2m  shell cmsh " << jsh_version() << e << "[0m\n\n";
+    jout << e << "[1m  Start here" << e << "[0m\n";
+    jout << "  " << e << "[96mex install X" << e << "[0m   get a tool\n";
+    jout << "  " << e << "[96mex doctor" << e << "[0m      is all well\n";
+    jout << "  " << e << "[96mcam" << e << "[0m            camera and QR\n";
+    jout << "  " << e << "[96mmujic" << e << "[0m          music\n";
+    jout << "  " << e << "[96mfcode FILE" << e << "[0m     edit a file\n";
+    jout << "  " << e << "[96mhelp" << e << "[0m           all commands\n\n";
+    i64 cols = 40;
+    String rest = "Tip: " + tip;
+    while rest.len > 0 {                                       // the tip in rows of the width of the screen
+        i64 cut = rest.len;
+        if cut > cols - 4 {
+            cut = cols - 4;
+            while cut > 0 && rest[cut] != ' ' { cut -= 1; }
+            if cut == 0 { cut = cols - 4; }
+        }
+        jout << e << "[2m  " << rest.slice(0, cut).trim() << e << "[0m\n";
+        rest = rest.slice(cut, rest.len).trim();
+    }
+    jout << "\n";
+}
+
+i64 main() {
+    history = arr(16);
+    hist_cwd = arr(16);
+    here_files = arr(4);
+    envv = arr(32);
+    alias_n = arr(8);
+    alias_v = arr(8);
+    fn_names = arr(8);
+    jobs = arr(8);
+    job_pg = arr(8);
+    job_stop = arr(8);
+    job_text = arr(8);
+    fn_bodies = arr(8);
+    i64 nenv = 0;
+    while Sys::arg(Sys::argc() + 1 + nenv) != null {          // the environment of the shell starts as the one it was given
+        String ev = "";
+        ev.append((char^)Sys::arg(Sys::argc() + 1 + nenv));
+        envv.push(ev);
+        nenv += 1;
+    }
+    char home0[512];
+    String cwd0 = "/";
+    if Sys::getcwd(@home0, 512) > 0 { cwd0 = (char^)@home0; }
+    if findv("PATH") < 0 { setv("PATH", "/bin:/usr/bin"); }
+    if findv("HOME") < 0 { setv("HOME", cwd0); }
+    if findv("USER") < 0 { setv("USER", "exshell"); }
+    if findv("TERM") < 0 { setv("TERM", "xterm-256color"); }
+    setv("SHELL", "cmsh");
+    String tmpdir = getv("TMPDIR");
+    if tmpdir.len == 0 { tmpdir = getv("HOME"); }
+    setv("JSH_HINT_FILE", tmpdir + "/.jsh_hint." + stg(Sys::getpid()));
+    setv("PWD", cwd0);
+    String[] cmdline = Env::args();
+    if cmdline.len > 1 && (cmdline[1] == "--version" || cmdline[1] == "-V") { jout << "cmsh " << jsh_version() << "\n"; return 0; }
+    bool wants_help = cmdline.len > 1 && (cmdline[1] == "--help" || cmdline[1] == "-h");
+    if cmdline.len > 1 && cmdline[1] == "help" {
+        bool helpfile = Fs::exists("help");
+        if !helpfile { wants_help = true; }
+    }              // jsh help (a file that is called help is still run)
+    if cmdline.len > 1 && cmdline[1].len > 1 && cmdline[1][0] == '-' && cmdline[1] != "-c" && !wants_help {
+        // a wrong flag (docs/CLI-STANDARD.md): what is wrong, marked, the word that was meant, what exists
+        String flags = "-c --version -V --help -h";
+        String near = "";
+        i64 best = 3;
+        String[] fl = flags.split(" ");
+        for fi in 0..fl.len {
+            i64 c = edit_distance(cmdline[1] + "", fl[fi] + "");
+            if c < best { best = c; near = fl[fi] + ""; }
+        }
+        jerr << "cmsh: unknown flag \"" << cmdline[1] << "\"\n\n  jsh " << cmdline[1] << "\n      ";
+        for mk in 0..cmdline[1].len { jerr << "^"; }
+        jerr << "\n";
+        if near.len > 0 { jerr << "\ndid you mean:  jsh " << near << "\n"; }
+        jerr << "\nflags: " << flags << "\nsee: jsh help\n";
+        return 2;
+    }
+    if wants_help {
+        jout << "cmsh: the shell of Chemora OS (a new shell; the language is still the one of jsh).   cmsh [FILE [arguments]]   run a script;   cmsh   the prompt (type  help  inside)\n";
+        jout << "Examples:  cmsh script.cm a b     run a script with $1 $2     cmsh -c 'ls | wc -l'     one line\n";
+        jout << "  ex install NAME ...    install tools      cmsh --version      settings: jaric setting; colours in ~/.jshrc (JSH_COLOR_*)\n";
+        return 0;
+    }
+    if cmdline.len > 1 {                                      // jsh -c "commands"   or   jsh script
+        running = 1;
+        if cmdline[1] == "-c" && cmdline.len > 2 { run_line(cmdline[2]); return last_status; }
+        for i in 2..cmdline.len { if i - 1 < 10 { setv(stg(i - 1), cmdline[i]); } }     // jsh script a b : $1 = a, $2 = b, $# = 2
+        setv("#", stg(cmdline.len - 2));
+        setv("0", cmdline[1]);
+        return run_file(cmdline[1]);
+    }
+    running = 1;
+    char act[32];
+    for q in 0..32 { act[q] = 0; }
+    void(i64)^ onint = on_sigint;                                 // SIGINT: the program in front gets it and ends; the shell only notes it (a loop of a script stops)
+    i64^ actw = (i64^)@act;
+    actw[0] = (i64)onint;
+    actw[1] = 268435456;                                          // SA_RESTART
+    Sys::on_signal(2, @act, null);
+    bool tty = Sys::isatty(0) == 0;
+    if tty && Sys::isatty(1) == 0 {
+        // job control at the prompt: the shell is the leader of its group and owns the terminal; if the terminal does not allow it, everything stays as before
+        syscall(154, 0, 0, 0, 0, 0, 0);
+        g_shell_pg = syscall(155, 0, 0, 0, 0, 0, 0);                  // getpgid(0)
+        char jact[32];
+        for q in 0..32 { jact[q] = 0; }
+        i64^ jw = (i64^)@jact;
+        jw[0] = 1;                                                    // SIG_IGN: the shell is not stopped by Ctrl-Z or by the terminal signals
+        Sys::on_signal(20, @jact, null);
+        Sys::on_signal(21, @jact, null);
+        Sys::on_signal(22, @jact, null);
+        i64 jv[1];
+        jv[0] = g_shell_pg;
+        if g_shell_pg > 1 && Sys::ioctl(0, 21520, @jv) == 0 { g_jc = true; }
+    }
+    String quiet_file = getv("HOME") + "/.jsh_quiet";
+    bool quiet = Fs::exists(quiet_file);
+    if tty && !quiet { cover(); }
+    else { jout << "cmsh " << jsh_version() << " (the shell of cmf): help shows the commands\n"; }
+    String rc_file = getv("HOME") + "/.jshrc";
+    if tty && Fs::exists(rc_file) { run_file(rc_file); }      // the settings: aliases, export, ...
+    if tty { history_load(); }                                  // the commands of the sessions before (the arrows and the grey text use them)
+    while running == 1 {
+        String line = "";
+        if tty {
+            reap_jobs(true);
+            take_offer();
+            if !read_command(prompt_text()) { break; }
+            line = got_line;
+        } else {
+            line = read.line();
+            if line.len == 0 { break; }
+        }
+        String t = line.trim();
+        if t.len == 0 { continue; }
+        history.push(t);
+        char cwb[512];
+        String cwd_now = "";
+        if Sys::getcwd(@cwb, 512) > 0 { cwd_now = (char^)@cwb; }
+        hist_cwd.push(cwd_now);
+        history_save(cwd_now, t);
+        interrupted = 0;
+        run_script_text(t);
+        log_event(t, last_status);
+        interrupted = 0;
+    }
+    return last_status;
+}
