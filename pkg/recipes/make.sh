@@ -1,4 +1,5 @@
 # make: GNU make of its authors (GPL-3.0-or-later), built here
+# upstream: html-link https://ftp.gnu.org/gnu/make/ make-([0-9.]+)\.tar\.gz
 NAME=make; VER=4.4.1
 . "$(dirname "$0")/lib.sh"
 : > "$DIST/$NAME.source"

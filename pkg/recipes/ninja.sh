@@ -1,4 +1,5 @@
 # ninja: the build tool of its authors (Apache-2.0), built here with its own bootstrap script
+# upstream: github-release ninja-build/ninja v
 NAME=ninja; VER=1.13.2
 . "$(dirname "$0")/lib.sh"
 : > "$DIST/$NAME.source"

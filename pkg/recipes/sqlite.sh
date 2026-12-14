@@ -1,4 +1,5 @@
 # sqlite: the command line of SQLite (the amalgamation of the authors, public domain), built here with the library inside (no other package needed)
+# upstream: sqlite-download https://www.sqlite.org/download.html
 NAME=sqlite; VER=3.54.1; CODE=3540100
 . "$(dirname "$0")/lib.sh"
 : > "$DIST/$NAME.source"
