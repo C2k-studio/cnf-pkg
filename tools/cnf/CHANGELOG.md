@@ -3,6 +3,7 @@
 ## 0.20.0 (2026-12-14, not released yet)
 * **Added: `cnf --words`** (design 46): the commands, what their words are and the flags, one line each (`cmd`, `arg`, `flag`), for the shell and the guess.
 * **Changed: the bar of a download is drawn by the library `cgate`** (`Cgate::get`: the name of the tool, a bar, percent, size, speed, time left), because the language no longer has a bar (compiler 1.2.49.5). Without it a `cnf` built by the new compiler would download without any bar. The build needs the library (`J2K_PATH`, default `~/Jcmp-libs/libs`).
+* **Changed: the settings of the app are `cmf set KEY VALUE` now** (cmsh 0.2.0); `cnf setting` / `cnf set` still work for three releases and say so on the error output.
 * Not yet: the Fedora-style total of several packages (`[2/5]`, the whole bar, Verifying / Installing steps): the downloads of one command are still one after the other.
 
 ## 0.19.0 (2026-12-14)

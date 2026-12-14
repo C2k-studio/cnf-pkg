@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.0 (2026-12-14, not released yet)
+* **Added: `cmf`, the settings of the app** (owner: they leave cnf, so that cnf is not tied to the app): `cmf set KEY VALUE`, `cmf get KEY`, `cmf list`, `cmf settings` (the screen), `cmf file`, `cmf reload`, `cmf check`, `cmf help`. It speaks to the app the way `cnf setting` did (the words go to the app as `ESC ] 7777 ; ... BEL`). The other words of cnf that talk to the app (toast, notify, copy, paste, pick, share, open, ...) have not moved yet.
+
 ## 0.1.4 (2026-12-14)
 * **Changed: the Tab key** (owner: with two names offered, one could not be taken). **Tab takes the best guess at once** (the grey text; when the guess is the first name of the alphabet, the name you typed most comes first). **A second Tab opens a menu** of the other names on the row of the line, the lit one is in the line: Tab, Right and Down go to the next, Left and Up to the one before, **Enter takes the lit one** (it does not run the line), **Esc gives back the line you typed**, any other key goes on typing. What is typed most is counted in the last 3000 lines of the history.
 * **Fixed: drive paths have a guess** (`cp 0:/Down` -> `0:/Download/`, `cd h:/pro`, `:/x`): the folder of the drive is listed, what you typed stays as it is, and the hint `(not found)` no longer appears for a drive path that is there.

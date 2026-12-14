@@ -20,3 +20,6 @@ Build and test: `sh build.sh`, `sh test.sh` (`JCMP=path` chooses the compiler). 
 
 ## The Tab key (0.1.4)
 Tab takes the best guess (the grey text). A second Tab opens a menu of the other names on the same row: Tab / Right / Down go on, Left / Up go back, Enter takes the lit one (the line is not run), Esc gives back what you typed. The order is by what you typed most (the last 3000 lines of ~/.cmsh_history), then by name. Drive paths (`0:/Down`, `h:/pro`) are guessed too. Test: `tab_test.py` (a pty).
+
+## cmf: the settings of the app (0.2.0)
+`cmf set theme black`, `cmf get font`, `cmf list` (every key and what it can be), `cmf settings` (the screen), `cmf file`, `cmf reload`, `cmf check`. It was `cnf setting ...`; cnf keeps its words for three releases and names `cmf`. Only inside the app cmf the words do something (the app listens for them).

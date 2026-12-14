@@ -85,4 +85,5 @@ rc=0; "$E" install all >/dev/null 2>&1 || rc=$?
 [ "$rc" = 2 ] || { echo "cnf test: install all must say it is a flag (exit 2, got $rc)"; exit 1; }
 "$E" --words | grep -q "^cmd   install" || { echo "cnf test: --words has no install"; exit 1; }
 "$E" --words | grep -q "^flag  install --all" || { echo "cnf test: --words has no --all"; exit 1; }
+"$E" setting list 2>&1 | grep -q "cmf set KEY VALUE" || { echo "cnf test: setting does not name cmf"; exit 1; }
 echo "cnf tests: ok"

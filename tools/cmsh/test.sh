@@ -42,5 +42,11 @@ if command -v python3 >/dev/null 2>&1; then
     python3 tab_test.py "$S" > "$T/tab.txt" 2>&1 && R=0 || R=$?
     [ "$R" = 0 ] && { echo "PASS  Tab: the guess, the menu, the drive paths"; P=$((P+1)); } || { echo "FAIL  Tab: $(cat "$T/tab.txt" | head -3)"; F=$((F+1)); }
 fi
+# cmf: the settings of the app (the words go to the app as  ESC ] 7777 ; set;KEY;VALUE BEL)
+check "cmf set sends the setting to the app" "$(HOME="$H" "$S" -c 'cmf set theme black' | od -An -c | tr -d ' \n')" '033]7777;set;theme;black\a'
+check "cmf get asks for a key" "$(HOME="$H" "$S" -c 'cmf get font' | od -An -c | tr -d ' \n')" '033]7777;get;font\a'
+check "cmf list" "$(HOME="$H" "$S" -c 'cmf list' | od -An -c | tr -d ' \n')" '033]7777;settings;list\a'
+check "cmf with no KEY is a wrong use" "$(HOME="$H" "$S" -c 'cmf set 2>/dev/null; echo $?')" "2"
+check "cmf help says it was cnf setting" "$(HOME="$H" "$S" -c 'cmf help' | grep -c 'Was  cnf setting')" "1"
 echo "passed $P, failed $F"
 [ "$F" = 0 ]

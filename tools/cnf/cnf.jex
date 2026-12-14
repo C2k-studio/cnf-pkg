@@ -964,7 +964,9 @@ i64 main() {
         for i in 0..a.len { if i > 1 && (a[i] == "-y" || a[i] == "--yes") { g_yes = true; } else { kept.push(a[i] + ""); } }
         a = kept;
     }
-    if a[1] == "setting" || a[1] == "settings" {
+    if a[1] == "setting" || a[1] == "settings" || a[1] == "set" {
+        jerr << "cnf: the settings of the app are  cmf set KEY VALUE  now (cnf setting works for three releases)\n";
+        if a[1] == "set" { return (i64)cmd_set(a); }
         if a.len == 2 { say("settings"); return 0; }                                   // the screen of the settings
         if a[2] == "list" { say("settings;list"); Time::sleep_ms(300); return 0; }     // every key and what it can be
         if a[2] == "file" || a[2] == "reload" || a[2] == "check" { say("settings;" + a[2]); Time::sleep_ms(300); return 0; }     // the file of the settings: where it is, read it again, what is wrong in it

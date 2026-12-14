@@ -5,7 +5,7 @@
 #import <stdlib>
 using Input;
 
-String jsh_version() { return "0.1.4"; }
+String jsh_version() { return "0.2.0"; }
 String[] history;
 String g_kill_text;                                             // what Ctrl-K / Ctrl-U / Ctrl-W cut last (Ctrl-Y puts it back)
 i64 last_status;
@@ -112,7 +112,7 @@ void add_unique(String[] list, String name) {
 String[] command_names() {
     if cmd_cached { return cmd_cache; }
     cmd_cache = arr(64);
-    String fixed_text = "exit cd pwd echo history help install jaric-setup-folder export unset env alias unalias type which source dir tree cat head tail wc mkdir rmdir rm touch cp mv grep sort uniq tee seq basename dirname sleep clear true false";
+    String fixed_text = "cmf exit cd pwd echo history help install jaric-setup-folder export unset env alias unalias type which source dir tree cat head tail wc mkdir rmdir rm touch cp mv grep sort uniq tee seq basename dirname sleep clear true false";
     String[] fixed = fixed_text.split(" ");
     for q in 0..fixed.len { cmd_cache.push(fixed[q]); }
     String path = getv("PATH");
@@ -1947,6 +1947,54 @@ String tool_names() {
 
 // "  (did you mean git?)" for a command that is not there: a tool that is not installed (exact name: how to install it), else the nearest name
 // of the commands or of the tools (one change for a short name, two for a long one)
+// ---- cmf: the settings of the app (owner 2026-12-14: they leave cnf, so that cnf is not tied to the app). The app listens for  ESC ] 7777 ; words BEL
+void app_say(String words) {
+    String m = "";
+    m.push((char)27);
+    m.append("]7777;" + words);
+    m.push((char)7);
+    jout << m;
+    Sys::write(1, null, 0);
+}
+
+void cmf_help() {
+    jout << "cmf: the settings of the app\n\n";
+    jout << "  cmf set KEY VALUE   change a setting\n";
+    jout << "  cmf get KEY         see one (and what it can be)\n";
+    jout << "  cmf list            every key and what it can be\n";
+    jout << "  cmf settings        the screen of the settings\n";
+    jout << "  cmf file            where the file is\n";
+    jout << "  cmf reload          read the file again\n";
+    jout << "  cmf check           what is wrong in it\n\n";
+    jout << "Keys: theme font size anim keys_bar awake mascot ...  (cmf list)\n";
+    jout << "Was  cnf setting KEY VALUE  and  cnf theme black\n";
+}
+
+// cmf set | get | list | settings | file | reload | check ; the exit status 0, or 2 for a wrong use
+i64 cmf_command(String[] a) {
+    if a.len < 2 || a[1] == "help" || a[1] == "--help" || a[1] == "-h" { cmf_help(); return 0; }
+    String c = a[1] + "";
+    if c == "set" {
+        if a.len < 4 { jerr << "cmf: set needs a KEY and a VALUE   (cmf help)\n"; return 2; }
+        String v = a[3] + "";
+        for i in 4..a.len { v = v + " " + a[i]; }
+        app_say("set;" + a[2] + ";" + v);
+        Time::sleep_ms(300);
+        return 0;
+    }
+    if c == "get" {
+        if a.len < 3 { jerr << "cmf: get needs a KEY   (cmf help)\n"; return 2; }
+        app_say("get;" + a[2]);
+        Time::sleep_ms(300);
+        return 0;
+    }
+    if c == "list" { app_say("settings;list"); Time::sleep_ms(300); return 0; }
+    if c == "settings" { app_say("settings"); return 0; }
+    if c == "file" || c == "reload" || c == "check" { app_say("settings;" + c); Time::sleep_ms(300); return 0; }
+    jerr << "cmf: unknown command \"" << c << "\"\n\ncommands: set get list settings file reload check help\n";
+    return 2;
+}
+
 // ---- the guess of a folder (the same scoring as cnf: docs/design/46-command-words.md section 4): each part of a path is looked for by itself;
 // the first part that is not there is guessed from the names in the folder above it, case ignored; what comes after it is kept if it is there
 bool gs_next(char x, char y) {
@@ -2621,7 +2669,7 @@ bool have_program(String name) {
 
 bool is_builtin_name(String n) {
     return n == "set" || n == "shift" || n == "local" || n == "trap" || n == "command" || n == "exit" || n == "cd" || n == "pwd" || n == "echo" || n == "history" || n == "help" || n == "export" || n == "unset"
-        || n == "env" || n == "jaric" || n == "drive" || n == "start" || n == "install" || n == "update" || n == "unstall" || n == "break" || n == "continue" || n == "read" || n == "jobs" || n == "disown" || n == "wait" || n == "kill" || n == "fg" || n == "bg" || n == "test" || n == "[" || n == "[[" || n == "return" || n == "jaric-core" || n == "jaric-setup-folder" || n == "alias" || n == "unalias" || n == "type" || n == "which" || n == "source" || n == ".";
+        || n == "cmf" || n == "env" || n == "jaric" || n == "drive" || n == "start" || n == "install" || n == "update" || n == "unstall" || n == "break" || n == "continue" || n == "read" || n == "jobs" || n == "disown" || n == "wait" || n == "kill" || n == "fg" || n == "bg" || n == "test" || n == "[" || n == "[[" || n == "return" || n == "jaric-core" || n == "jaric-setup-folder" || n == "alias" || n == "unalias" || n == "type" || n == "which" || n == "source" || n == ".";
 }
 bool is_jbox_name(String n) {
     String names = " time watch ip ifconfig df ps hex dir tree find date du stat xargs sed less man ln chmod cut tr diff cat head tail wc nl tac rev yes uname hostname whoami realpath base64 sha256sum cmp paste fold printf uptime free nproc mkdir rmdir rm touch cp mv grep sort uniq tee seq basename dirname sleep clear env kill true false uuidgen jq patch md5sum file id mktemp readlink shuf comm printenv timeout pgrep pkill ";
@@ -2871,6 +2919,7 @@ bool builtin(String[] a) {
         }
         return true;
     }
+    if name == "cmf" { bcode = cmf_command(a); return true; }
     if name == "pwd" {                                           // pwd: the drive and the path (h:/jaric); -p the real path; -d the drive; -help
         bcode = 0;
         bool physical = false;
