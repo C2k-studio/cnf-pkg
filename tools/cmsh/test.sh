@@ -28,5 +28,8 @@ check "the old colour name still works" "$(HOME="$H" JSH_COLOR_MARK=red "$S" -c 
 check "the new colour name works" "$(HOME="$H" CMSH_COLOR_MARK=red "$S" -c 'echo ok' 2>&1)" "ok"
 "$S" --wrong > "$T/w.txt" 2>&1 && R=0 || R=$?
 check "a wrong flag is an error" "$R" "2"
+# a command that is not found but is a tool of cnf: the hint says  cnf install NAME  (the list is .tools.look next to cmsh)
+N="$T/nf"; mkdir -p "$N"; cp "$S" "$N/cmsh"; printf 'mipoo|a tool|net\n' > "$N/.tools.look"
+check "a tool of cnf: the hint names cnf install" "$(HOME="$H" "$N/cmsh" -c 'mipoo' 2>&1 | head -1)" "cmsh: mipoo: command not found  (cnf install mipoo)"
 echo "passed $P, failed $F"
 [ "$F" = 0 ]

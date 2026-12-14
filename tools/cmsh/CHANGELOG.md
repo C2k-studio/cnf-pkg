@@ -1,6 +1,9 @@
 # Changelog
 
-## 0.1.2 (not released yet)
+## 0.1.3 (not released yet)
+* **Added:** a command that is not found but is in the list of tools of cnf (`.tools.look`, kept by cnf next to cmsh) gets the hint `(cnf install NAME)`, and Tab takes it. The older hints say `cnf install` too.
+
+## 0.1.2 (2026-12-14)
 * **Changed:** the name at the start of the prompt is `cnf` (the manager; it was `ex`): `cnf h:/>`. The tips name `cnf` instead of `ex`.
 
 ## 0.1.1 (2026-12-14)
