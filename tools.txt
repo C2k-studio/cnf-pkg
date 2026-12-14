@@ -1,7 +1,8 @@
 # The tools of cnf-pkg: NAME|what it is
 cnf|The package tool and the commands of the system: cnf install, upgrade, checkup, search, history, verify, run, the settings of the app (was ex)|basics
 ex|Old name of cnf: the same program, kept for three releases (it puts a copy named cnf beside it)|basics
-jurl|Get things from the web: jurl LINK saves the file; commands written for curl work (-fsSL, -LO, -I, -d), https|net
+cgate|Get things from the web: cgate LINK saves the file; commands written for curl work (-fsSL, -LO, -I, -d), https|net
+jurl|Old name of cgate: the same program; kept for three releases|net
 makej|A build tool for Jex projects: the build file is a plain file (nano makej) or a Jex program|code
 jx86|Moved to simu86 (cnf install simu86): run an x86-64 or arm64 program on a simulated CPU|learn
 jsh|(now cmsh; kept for three releases) A small shell for Jex machines: line editing, ghost text, pipes, variables, aliases, scripts|basics
