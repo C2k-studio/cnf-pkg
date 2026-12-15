@@ -39,7 +39,7 @@ using stdlib;
 #import "core"
 #import "request"
 
-String cgate_version() { return "0.6.4"; }
+String cgate_version() { return "0.6.5"; }
 
 // the folder for songs: $MUJIC_DIR, else ~/music
 String music_folder() {
@@ -141,7 +141,7 @@ i64 wrong_word(String what, String word, String words) {
 
 // the short help: what a person types most, and how a command written for curl is typed here
 i64 usage() {
-    hp("cgate: get things from the web\n\n");
+    hp("cgate: get things from the web\n\nUSAGE\n");
     hp("  cgate LINK          save the file\n");
     hp("  cgate LINK -o NAME  save it as NAME\n");
     hp("  cgate LINK -o -     show it\n");

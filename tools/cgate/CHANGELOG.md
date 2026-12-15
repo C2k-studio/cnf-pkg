@@ -1,5 +1,8 @@
 # Changelog (the tool was called jurl until 0.3.x)
 
+## 0.6.5
+* The standard of the command line (docs: CLI-STANDARD): `--words` and a USAGE page.
+
 ## 0.6.4 (unreleased)
 * Added: `cgate get` draws a picture over the bars on a screen (satellite by default); `--look satellite|wave|stream|radar|none` chooses it. Nothing is drawn in a pipe or with -q.
 

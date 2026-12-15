@@ -10,7 +10,7 @@ bc 0.1.2
 cal 0.1.1
 calc 0.3.2
 cam 0.4.3
-cgate 0.6.4
+cgate 0.6.5
 cmsh 0.3.2
 cmsize 0.1.2
 cnf 0.35.1
