@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.35.2
+* The standard of the command line (docs: CLI-STANDARD): `--words` and a USAGE page.
+
 ## 0.35.1
 * Added: a quiet `radar_tick` sound once a turn of the radar while a scan picture is on the screen (in the app cmf).
 

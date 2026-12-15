@@ -533,7 +533,7 @@ i64 cmd_tool(String[] av, i64 at) {
             }
             if lat.len == 0 { continue; }
             bool newer = have.len == 0 || have == "unknown" || tool_ver_newer(lat, have);
-            if !newer { pic_dot(name + "", "g"); continue; }
+            if !newer { continue; }                                                              // up to date: no dot (no green: green is for what is new)
             String from = have;
             if from.len == 0 { from = "(not installed)"; }
             scan_say(shown_name(name) + ": " + from + " -> " + lat);
@@ -541,8 +541,12 @@ i64 cmd_tool(String[] av, i64 at) {
             wanted.push(name);
             shown += 1;
         }
+        if shown == 0 && g_scan_live {                                                          // nothing to bring: the radar turns twice (2 x 1.6 s), then the list says so
+            i64 spin_from = Time::now_ms();
+            while Time::now_ms() - spin_from < 3200 { scan_draw("nothing to upgrade", order.len, order.len); }
+        }
         if shown == 0 || dry { scan_end(); }
-        if shown == 0 { jout << "everything is up to date" << nl; if lookfail.len > 0 { jout << "fail: could not read the newest version of:\n" << lookfail; } return 0; }
+        if shown == 0 { jout << "nothing to upgrade: everything is up to date" << nl; if lookfail.len > 0 { jout << "fail: could not read the newest version of:\n" << lookfail; } return 0; }
         if dry { jout << "(cnf update installs them)" << nl; offer_command("cnf update"); return 0; }
         if !scan_ask("install " + stg(shown) + " update(s)?", shown) { jout << "nothing was changed" << nl; if lookfail.len > 0 { jout << "fail: could not read the newest version of:\n" << lookfail; } return 0; }
     } else if wanted.len > 0 {

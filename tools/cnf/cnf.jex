@@ -23,7 +23,7 @@
 #import "status"
 #import "scanup"
 
-String ex_version() { return "0.35.1"; }
+String ex_version() { return "0.35.2"; }
 
 i64 fail(String msg) {
     jerr << "cnf: " << msg << "\n";
@@ -331,7 +331,7 @@ i64 intro() {
 // the help (manage.j calls it when a command is used wrongly)
 i64 usage() {
     jout << "cnf: the commands of the system\n\n";
-    jout << "Usage: cnf COMMAND\n\n";
+    jout << "USAGE\n  cnf COMMAND\n\n";
     jout << "Tools and programs:\n";
     jout << "  tools [GROUP] what there is\n";
     jout << "  install NAME  get it\n";
