@@ -124,7 +124,9 @@ void cl_trim() {
 String api_send(String method, String url, String headers, String body, i64^ status) {
     status^ = 0;
     if cl_key.len > 0 && !url_keeps_secret(url) { jerr << "ascode: the key is only sent over https (or to this machine): " << url << "\n"; return ""; }
+    Busy::start("thinking");                                           // a spinner while the assistant answers (library busy; a terminal only)
     Result<String, Error> r = Net::http_exchange(method, url, headers, body, 0, 0);
+    Busy::done();
     if r.is_err() { jerr << "ascode: no answer from " << url << "\n(check the network, /url)\n"; return ""; }
     String reply = r.take();
     i64 sp = reply.find(" ");

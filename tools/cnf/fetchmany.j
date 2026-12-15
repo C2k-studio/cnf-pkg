@@ -35,13 +35,13 @@ void prefetch_clear(String dir) {
 }
 
 // fetches the addresses (at most 4 at a time); the ones that fail are not recorded: the install code fetches them by itself (and says what is wrong)
-void prefetch(String[] urls, String dir) {
+void prefetch(String[] urls, String[] labels, String dir) {
     if urls.len < 2 { return; }
     prefetch_clear(dir);
     String d = pre_dir(dir);
     if !make_dir(d) { return; }
     String[] tos = arr(urls.len + 1);
-    for i in 0..urls.len { tos.push(d + "/" + stg(i)); }
+    for i in 0..urls.len { tos.push(d + "/" + labels[i]); }          // the name on the bar is the name of the tool
     Cgate::label("fetching " + stg(urls.len) + " files");
     Cgate::get_many(urls, tos, 4, false);
     for i in 0..urls.len {
@@ -54,6 +54,7 @@ void prefetch_tools(String[] wanted, String listed_text, String dir) {
     if wanted.len < 2 { return; }
     if !g_versions_loaded { g_versions_text = tool_versions_text(dir); g_versions_loaded = true; }
     String[] urls = arr(wanted.len * 2 + 2);
+    String[] labels = arr(wanted.len * 2 + 2);
     for k in 0..wanted.len {
         String name = wanted[k] + "";
         if !listed_text.contains(name + "|") { continue; }
@@ -61,14 +62,16 @@ void prefetch_tools(String[] wanted, String listed_text, String dir) {
         if ver.len == 0 { continue; }
         String base = tools_dl() + "/" + name + "-v" + ver;
         urls.push(base + "/SHA256SUMS");
+        labels.push(name + ".sums");
         urls.push(base + "/" + name);
+        labels.push(name + " " + ver);
     }
-    prefetch(urls, dir);
+    prefetch(urls, labels, dir);
 }
 
 String g_pre_seen;
 // the archives of a package and of what it needs (the ones that are not here yet)
-void pkg_collect(String index, String name, String[] urls) {
+void pkg_collect(String index, String name, String[] urls, String[] labels) {
     String mark = "," + name + ",";
     if pkg_installed(name) { return; }
     if g_pre_seen.contains(mark) { return; }
@@ -78,8 +81,9 @@ void pkg_collect(String index, String name, String[] urls) {
     String[] f = line.split("|");
     if f.len < 4 { return; }
     String[] deps = f[3].split(",");
-    for i in 0..deps.len { if deps[i].len > 0 { pkg_collect(index, deps[i] + "", urls); } }
+    for i in 0..deps.len { if deps[i].len > 0 { pkg_collect(index, deps[i] + "", urls, labels); } }
     urls.push(f[1] + "");
+    labels.push(name + "");
 }
 
 // ---- the picture of an install (library anim, like cnf scanup): a radar sweeps, a green dot for each tool that is in place, a bar and the name that is next; it is drawn
@@ -169,4 +173,33 @@ void search_picture(String[] ls, String word) {
     }
     Time::sleep_ms(250);
     pic_erase();
+}
+
+// ---- the animation "scanup" while the tools are looked at (cnf update, cnf scanup): the radar, a dot for each tool (green: the newest, yellow: older), the log of what is found
+// under it. The lines that the code says (scan_say) wait in the log and are written when the picture is gone, so they stay on the screen.
+void scan_begin() { pic_start(); g_scan_log = ""; g_scan_live = pic_live(); }
+
+void scan_say(String line) {
+    if g_scan_live { g_scan_log = g_scan_log + line + "\n"; } else { jout << line << "\n"; }
+}
+
+// one frame before the tool `name` (done of total looked at)
+void scan_draw(String name, i64 done, i64 total) {
+    if !g_scan_live { return; }
+    pic_erase();
+    i64 t = Time::now_ms() - g_pic_t0;
+    String shown = g_scan_log;
+    if shown.len > 0 { shown = shown.slice(0, shown.len - 1) + ""; }
+    jout << Anim::scanup(t, 23, 11, pic_blips(), "looking at " + name, done, total, shown);
+    g_pic_lines = Anim::scanup_lines(11, shown);
+    Time::sleep_ms(30);
+}
+
+// the picture goes, the lines stay
+void scan_end() {
+    if !g_scan_live { return; }
+    pic_erase();
+    jout << g_scan_log;
+    g_scan_log = "";
+    g_scan_live = false;
 }

@@ -485,3 +485,5 @@ i64 g_pic_lines;
 i64 g_pic_t0;
 String g_pic_list;                    // the dots: name:colour;name:colour (g green, y yellow, n grey)
 String g_pic_verb;                    // "installing", "updating": said before the name that is next
+String g_scan_log;                   // the lines of a scan while the picture is on the screen (they are written when it is taken away)
+bool g_scan_live;

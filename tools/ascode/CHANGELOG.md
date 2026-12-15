@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.5 (2026-12-15)
+* **Added: a spinner "thinking" while the assistant answers** (library busy; a terminal only; nothing in a pipe).
+
 ## 0.7.4 (2026-12-15)
 * **Changed: the name exshell is cmf** (the variable for the app is CMF_API, the texts say cmf); needs the app cmf 0.1.176 or newer (package com.cmf.term).
 

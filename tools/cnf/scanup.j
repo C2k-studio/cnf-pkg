@@ -34,47 +34,26 @@ i64 cmd_scanup(String[] a) {
     Fs::remove(f);
     String vtext = tool_versions_text(dir);
     String[] names = scanup_names(list).split(" ");
-    String nocolor = env_or("NO_COLOR", "");
-    bool live = Sys::isatty(1) == 0 && nocolor == "";
     i64 total = names.len;
     String[] results = arr(total + 1);
-    String[] log = arr(8);
-    String blips = "";
-    i64 shown = 0;
-    i64 t0 = Time::now_ms();
-    i64 w = 23;
-    i64 h = 11;
+    scan_begin();                                                        // the animation scanup (library anim): the radar, the status and the log under it
     for k in 0..total {
         String name = names[k] + "";
+        scan_draw(name, k, total);
         String have = tool_installed_version(dir, name);
         if have == "unknown" { have = "?"; }
         String line = scanup_line(name, have, tool_latest(vtext, name));
         results.push(line);
+        scan_say(line);
         String bw = "n";
         if line.starts_with("ok") { bw = "g"; } else if line.starts_with("old") { bw = "y"; }
-        i64 hv = 7;
-        for ci in 0..name.len { hv = (hv * 31 + (name[ci] & 255)) % 100000; }
-        i64 ring = 3 + hv % 8;                                              // a blip for each tool: the place follows from its name, so it is the same on every run
-        i64 ang = (hv / 8) % 360;
-        i64 bdx = (ring * (Anim::sin1000(ang))) / 1000;
-        i64 bdy = 0 - (ring * 5 / 10 * (Anim::cos1000(ang))) / 1000;
-        if blips.len > 0 { blips = blips + ";"; }
-        blips = blips + stg(bdx) + " " + stg(bdy) + " " + bw;
-        if live {
-            log.push(line);
-            if shown > 0 { jout << "\x1b[" << stg(shown) << "A\x1b[J"; }      // up to the top of the picture, clear it
-            i64 t = Time::now_ms() - t0;
-            String pic = Anim::radar_color(t, 1600, w, h, blips);
-            jout << pic << "\n";
-            jout << "  " << Anim::spinner("braille", t) << " looking at " << name << "  " << Anim::bar(k + 1, total, 20) << " " << stg(k + 1) << "/" << stg(total) << "\n";
-            i64 from = log.len - 6;
-            if from < 0 { from = 0; }
-            for j in from..log.len { jout << "  " << log[j] << "\n"; }
-            shown = h + 1 + (log.len - from);
-            Time::sleep_ms(70);
-        }
+        pic_dot(name, bw);
     }
-    if live && shown > 0 { jout << "\x1b[" << stg(shown) << "A\x1b[J"; }
+    scan_draw("the end", total, total);
+    if g_scan_live { Time::sleep_ms(300); }
+    pic_erase();
+    g_scan_live = false;
+    g_scan_log = "";
     i64 ok = 0;
     i64 old = 0;
     i64 fresh = 0;
@@ -118,12 +97,13 @@ i64 cmd_prepare(String[] a) {
     if index.len == 0 { if !quiet { err("cnf: the index of the packages could not be read\n"); } return 1; }
     String[] bs = base.split("\n");
     String[] urls = arr(32);
+    String[] labels = arr(32);
     g_pre_seen = ",";
     for i in 0..bs.len {                                                // the archives of what is missing come at the same time (library cgate)
         String n0 = bs[i].trim() + "";
-        if n0.len > 0 && n0[0] != '#' { pkg_collect(index, n0, urls); }
+        if n0.len > 0 && n0[0] != '#' { pkg_collect(index, n0, urls, labels); }
     }
-    prefetch(urls, default_bin_dir());
+    prefetch(urls, labels, default_bin_dir());
     for i in 0..bs.len {
         String n = bs[i].trim() + "";
         if n.len == 0 || n[0] == '#' { continue; }
