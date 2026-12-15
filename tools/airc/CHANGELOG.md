@@ -1,6 +1,10 @@
 # airc changelog
 
-## 0.5.1 (unreleased)
+## 0.5.2 (unreleased)
+* **Fixed: `airc scan bluetooth` no longer freezes** (the scan of the app takes 4 s; a helper process asks for it and the radar and the keys go on; sounds are asked by their own process). A quiet `radar_tick` sounds once a turn of the sweep.
+* **Removed: `airc sim`** (the load test). airc is a tool of what is around you and of plain checks: scan (ports, wifi, bluetooth, lan, ping), vuln, inspect, site, dns, tcp, ip, route, ssh, scp. `scan` was never limited to a private address (only `sim` was), so it still reaches any host.
+
+## 0.5.1
 * Added: `airc scan ping HOST...` (is the host there? several hosts; up and ms, or no answer).
 
 

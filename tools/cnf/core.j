@@ -484,6 +484,7 @@ String[] history_lines(String dir) {
 // the picture of an install, an update and a search (fetchmany.j): kept here because manage.j sets them
 i64 g_pic_lines;
 i64 g_pic_t0;
+i64 g_pic_tick_at;                 // the turn of the sweep (plus 1; 0 = none yet) that last played radar_tick
 String g_pic_list;                    // the dots: name:colour;name:colour (g green, y yellow, n grey)
 String g_pic_verb;                    // "installing", "updating": said before the name that is next
 String g_scan_log;                   // the lines of a scan while the picture is on the screen (they are written when it is taken away)

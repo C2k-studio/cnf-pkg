@@ -1,5 +1,5 @@
 #!/bin/sh
-# airc: tests scan (was netscan, same behaviour), vuln (against a tiny local server) and sim (safety gate + a real local load test)
+# airc: tests scan (was netscan, same behaviour), vuln (against a tiny local server) 
 set -eu
 cd "$(dirname "$0")"; sh build.sh >/dev/null
 CLI_DIR="$PWD"
@@ -13,7 +13,6 @@ wait_mark() { n=0; while [ $n -lt 50 ] && [ ! -e "$1" ]; do n=$((n+1)); sleep 0.
 [ "$("$V" --version)" = "airc $(cat VERSION)" ] || fail "--version differs from VERSION"
 "$V" --words | head -1 | grep -q "^# airc $(cat VERSION)$" && "$V" --words | grep -q "^cmd   scan " && "$V" --words | grep -q "^flag  scan " || fail "--words (design 46)"
 "$V" --help | grep -q "airc scan" || fail "--help has no scan"
-"$V" --help | grep -q "airc sim" || fail "--help has no sim"
 "$V" --help | grep -q "airc vuln" || fail "--help has no vuln"
 
 # scan: a closed port is reported closed, the common-service name is given, and the warning always prints
@@ -42,12 +41,8 @@ echo "$out" | grep -q "65002/tcp open" || fail "a port we opened ourselves must 
 kill "$LISTENER" 2>/dev/null || true
 wait "$LISTENER" 2>/dev/null || true
 
-# sim: refuses a public address, accepts a private one, and the count is capped
-"$V" sim 93.184.216.34 80 2>&1 | grep -q "only runs against a loopback or private address" || fail "sim must refuse a public address"
-"$V" sim 10.1.2.3 80 -n 0 2>&1 | grep -q "safety cap" || fail "sim must refuse a bad count"
-"$V" sim 10.1.2.3 80 -n 99999 2>&1 | grep -q "safety cap" || fail "sim must refuse a count over the cap"
-out=$("$V" sim 127.0.0.1 65003 -n 10 --threads 5 -t 150 2>&1) || fail "sim rc: $out"
-echo "$out" | grep -q "refused: 10" || fail "sim against a closed port: $out"
+# sim was removed (owner 2026-12-15); a gone command says what the commands are
+"$V" sim 127.0.0.1 80 2>&1 | grep -q "unknown command\|not a command\|did you mean\|airc: sim" || fail "a removed command must be refused"
 
 # vuln: a tiny plain-text HTTP server of our own, with no security headers; the check must notice
 python3 -I - "$PWD" <<'PY' &
@@ -71,13 +66,11 @@ echo "$out" | grep -q "tinytest" || fail "vuln must show the Server header: $out
 out2=$("$V" vuln http://127.0.0.1:65005/ 2>&1) || true
 echo "$out2" | grep -q "cannot reach" || fail "vuln against nothing listening must say so: $out2"
 
-# -time: on scan, vuln and sim
+# -time: on scan and vuln
 out=$("$V" scan 127.0.0.1 -p 65006 -t 200 -time 2>&1) || fail "scan -time rc: $out"
 echo "$out" | grep -qE "time: [0-9]+ ms" || fail "scan -time must print a time line: $out"
 out=$("$V" scan 127.0.0.1 -p 65006 -t 200 -time --json 2>&1) || fail "scan -time --json rc: $out"
 echo "$out" | grep -q "\"ms\":" || fail "scan -time --json must add a ms field: $out"
-out=$("$V" sim 127.0.0.1 65007 -n 10 --threads 5 -t 150 -time 2>&1) || fail "sim -time rc: $out"
-echo "$out" | grep -qE "average: [0-9]+ ms per connection" || fail "sim -time must print an average: $out"
 
 python3 -I - "$PWD" <<'PY' &
 import socket, sys
@@ -96,6 +89,7 @@ out=$("$V" vuln -time http://127.0.0.1:65008/ 2>&1) || fail "vuln -time rc: $out
 echo "$out" | grep -qE "time: [0-9]+ ms" || fail "vuln -time must print a time line: $out"
 
 python3 "$CLI_DIR/test_live.py" "$PWD/_out/airc" || { echo "airc test: the live radar (wifi)"; exit 1; }
+python3 "$CLI_DIR/test_bt.py" "$PWD/_out/airc" || { echo "airc test: the live radar (bluetooth)"; exit 1; }
 sh ./test_web.sh || { echo "airc test: the web part"; exit 1; }
 
 echo "airc tests passed"

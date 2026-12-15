@@ -57,8 +57,17 @@ String live_password(String name, bool[] cancelled) {
 
 bool live_leave(i64 k) { return k == 'q' || k == 'Q' || k == 27 || k == 3 || k == 0 - 2; }
 
+// a sound that does not make the picture wait: the app answers one request at a time, and a Bluetooth scan keeps it busy for about 4 s, so the sound is asked by a short process of its own
+void live_sound(String name) {
+    i64 pid = Sys::fork();
+    if pid != 0 { return; }
+    Sfx::play(name);
+    Sys::exit(0);
+}
+
 // a frame over the last one (no clearing between frames: no blink); lines = how many lines it has
 i64 g_live_lines;
+i64 g_live_tick_at;                 // the turn of the sweep (plus 1; 0 = none yet) that last played radar_tick
 // takes the picture off the screen (before a menu or a question is written under the cursor)
 void live_erase() {
     if g_live_lines > 0 { jout << "\x1b[" << stg(g_live_lines) << "A\x1b[J"; g_live_lines = 0; }
@@ -68,6 +77,8 @@ void live_put(String text, i64 lines) {
     jout << text.replace("\n", "\x1b[K\n");
     if g_live_lines > lines { jout << "\x1b[J"; }
     g_live_lines = lines;
+    i64 turn = Time::now_ms() / 1600 + 1;
+    if turn != g_live_tick_at { g_live_tick_at = turn; if Ex::inside() { live_sound("radar_tick"); } }
 }
 
 i64 live_cols() {
@@ -140,6 +151,51 @@ String live_pad(String s, i64 n) {
     return Anim::fit(r, n);
 }
 
+
+// ---------------------------------------------------------------- Bluetooth in the background
+// A Bluetooth scan of the app takes about 4 seconds, and asking for it in the loop of the radar froze the keys and the picture (owner: "scan bt hangs").
+// So a helper process asks again and again and writes each answer to a file (the new answer replaces the old one in one step); the loop only reads the file.
+String bt_file_path() {
+    String tmp = Env::get("TMPDIR").or("/tmp");
+    return tmp + "/airc-bt-" + stg(Sys::getpid()) + ".txt";
+}
+
+// starts the helper; its process number (0 when it could not start)
+i64 bt_helper_start(String path) {
+    i64 pid = Sys::fork();
+    if pid < 0 { return 0; }
+    if pid == 0 {
+        String part = path + ".new";
+        while true {
+            String[] w = arr(1);
+            String got = signal_read(w, true);
+            if got.len > 0 || w.len == 0 {
+                Fs::write_text(part, got);
+                Sys::rename(part.c(), path.c());
+            }
+            Time::sleep_ms(600);
+        }
+    }
+    return pid;
+}
+
+// the last answer of the helper ("" when it has none yet)
+String bt_file_read(String path) {
+    Result<String, Error> r = Fs::read_text(path);
+    switch r {
+        Result::Ok(t): { return t; }
+        Result::Err(e): { return ""; }
+    }
+    return "";
+}
+
+void bt_helper_stop(i64 pid, String path) {
+    if pid > 0 { Sys::kill(pid, 9); }
+    Sys::unlink(path.c());
+    String part = path + ".new";
+    Sys::unlink(part.c());
+}
+
 i64 cmd_scan_wifi(String[] a) { return cmd_scan_signals(a, false); }
 i64 cmd_scan_bluetooth(String[] a) { return cmd_scan_signals(a, true); }
 
@@ -151,8 +207,13 @@ i64 cmd_scan_signals(String[] a, bool bt) {
     if bt { what = "Bluetooth"; noun = "devices"; }
     bool terminal = Sys::isatty(1) == 0;
     String[] why = arr(2);
-    String data = signal_read(why, bt);
-    if data.len == 0 && why.len > 0 { jerr << "airc: " << why[0] << "\n"; return 1; }
+    String data = "";
+    if bt && terminal {                                                  // Bluetooth on a screen: the radar starts at once and the helper brings the devices
+        if !Ex::inside() { jerr << "airc: the Bluetooth scan needs the app cmf (it has the Bluetooth of the phone)\n"; return 1; }
+    } else {
+        data = signal_read(why, bt);
+        if data.len == 0 && why.len > 0 { jerr << "airc: " << why[0] << "\n"; return 1; }
+    }
     if !terminal {                                                       // a pipe: one plain list and the end
         String[] ls = data.split("\n");
         for i in 0..ls.len { String[] f = ls[i].split("|"); if f.len >= 5 { jout << f[0] << "  " << f[2] << " dBm  channel " << wifi_channel(whole_of(f[3] + "", 0)) << "  " << wifi_security(f[4] + "") << "\n"; } }
@@ -160,6 +221,9 @@ i64 cmd_scan_signals(String[] a, bool bt) {
     }
     if !Term::raw_on() { jerr << "airc: no terminal to read keys from\n"; return 1; }
     jout << "\x1b[?25l";
+    String btpath = "";
+    i64 btpid = 0;
+    if bt { btpath = bt_file_path(); btpid = bt_helper_start(btpath); }
     String seen = "|";                                                   // the addresses that were seen, to say what is new
     i64 t0 = Time::now_ms();
     i64 last_read = t0;
@@ -172,7 +236,9 @@ i64 cmd_scan_signals(String[] a, bool bt) {
     String summary = "";
     while !done {
         i64 now = Time::now_ms();
-        if now - last_read > 3000 { data = signal_read(why, bt); last_read = now; }
+        if bt {
+            if now - last_read > 500 { String fresh_bt = bt_file_read(btpath); if fresh_bt.len > 0 { data = fresh_bt; } last_read = now; }
+        } else if now - last_read > 3000 { data = signal_read(why, bt); last_read = now; }
         String[] ls = data.split("\n");
         // sort by signal (strongest first)
         String[] nets = arr(ls.len + 1);
@@ -226,7 +292,7 @@ i64 cmd_scan_signals(String[] a, bool bt) {
                 else { log = log + mark + num + " " + name + " " + stg(dbm) + " dBm  ch" + stg(wifi_channel(whole_of(f[3] + "", 0))) + " " + sec + "\n"; }
             }
         }
-        if anew && now - sound_at > 1500 { sound_at = now; Sfx::play("target_acquired"); }
+        if anew && now - sound_at > 1500 { sound_at = now; live_sound("target_acquired"); }
         if log.len > 0 { log = log.slice(0, log.len - 1) + ""; }
         String keys = "q leaves";
         if !bt { keys = "j joins a network, q leaves"; }
@@ -273,6 +339,7 @@ i64 cmd_scan_signals(String[] a, bool bt) {
         summary = data;
     }
     Term::raw_off();
+    if bt { bt_helper_stop(btpid, btpath); }
     jout << "\x1b[?25h";
     g_live_lines = 0;
     Sfx::play("radar_ping");
@@ -409,7 +476,7 @@ i64 cmd_scan_lan(String[] a) {
         i64 listed = 0;
         for h in 1..255 { if alive[h] == 1 && listed < 6 { String tag = ""; if h == mo[3] { tag = "  (this machine)"; } log = log + net + stg(h) + tag + "\n"; listed += 1; } }
         if log.len > 0 { log = log.slice(0, log.len - 1) + ""; }
-        if anew && now - sound_at > 1500 { sound_at = now; Sfx::play("target_acquired"); }
+        if anew && now - sound_at > 1500 { sound_at = now; live_sound("target_acquired"); }
         String status = "LAN " + net + "x: " + stg(count) + " devices, looking at ." + stg(at) + "  (q leaves)";
         live_put(Anim::scanup_fit(now - t0, 23, 11, blips, status, at, 254, log, live_cols()), Anim::scanup_lines(11, log));
         i64 k = live_key(10);

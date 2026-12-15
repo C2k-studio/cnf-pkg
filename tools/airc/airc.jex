@@ -2,8 +2,7 @@
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // airc 0.1.0: a small kit to test the safety of a network or a web server you are allowed to test (your own, or one you have
 // written permission for). `airc scan` (which TCP ports answer, was `netscan`), `airc vuln` (plain checks: old TLS, headers
-// that are missing), `airc sim` (a safe load test: many connections or requests at once, to see if a server copes; it only
-// runs against a private or loopback address, never a public one, so it cannot become a tool against someone else's server).
+// that are missing), `airc scan wifi|bluetooth|lan|ping` (what is around you on the network).
 #import <stdlib>
 #import <net>
 #import <web>
@@ -86,7 +85,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.5.1"; }
+String version() { return "0.5.2"; }
 
 void help() {
     jout << "airc: test the safety of a network or a web server you are allowed to test\n\n";
@@ -97,14 +96,12 @@ void help() {
     jout << "    -p 22,80,8000-8100 | all | full   --top N   -t MS   --threads N\n";
     jout << "    -v   -o FILE   --json   --service / --no-service   --interface IP\n";
     jout << "  airc vuln URL                 plain checks of a web server: TLS, headers\n";
-    jout << "  airc sim HOST PORT            a safe load test (private/loopback only)\n";
-    jout << "    -n CONNECTIONS (100)   --threads N (20)   -t MS (1000)\n";
     jout << "  airc inspect URL              the way, headers, title, links of a page\n";
     jout << "  airc site URL [--strict]      check a site of yours: headers, cookies, CORS, links, robots.txt\n";
     jout << "  airc dns NAME | tcp HOST PORT | ip | route | ssh ... | scp ...   (dig, nc, ifconfig, route, ssh, scp)\n";
-    jout << "  -time    on scan, vuln or sim: print how long it took, at the end\n\n";
+    jout << "  -time    on scan or vuln: print how long it took, at the end\n\n";
     jout << "Made for learning and for testing what you own or have permission to test.\n";
-    jout << "`sim` refuses a public address. Whatever you do with this is yours alone;\n";
+    jout << "Whatever you do with this is yours alone;\n";
     jout << "the maker is not involved. No part of this cracks passwords or hides you.\n";
 }
 
@@ -129,15 +126,6 @@ i64[] octets_of(String ip) {
     return o;
 }
 
-// true only for loopback, private and link-local addresses
-bool private_addr(i64[] o) {
-    if o.len != 4 { return false; }
-    if o[0] == 127 || o[0] == 10 { return true; }
-    if o[0] == 192 && o[1] == 168 { return true; }
-    if o[0] == 172 && o[1] >= 16 && o[1] <= 31 { return true; }
-    if o[0] == 169 && o[1] == 254 { return true; }
-    return false;
-}
 
 // an address the caller wrote (numbers) or a name to look up; "" when neither works
 String resolve(String host) {
@@ -508,64 +496,6 @@ i64 cmd_vuln(String[] a) {
     }
     if warnings == 0 { jout << "  nothing of this short list was missing\n"; }
     jout << "This is a short, plain list, not a full security test.\n";
-    return 0;
-}
-
-// ---------------------------------------------------------------- sim: a safe load test, private/loopback only
-
-i64 cmd_sim(String[] a) {
-    if a.len < 2 { jerr << "airc: airc sim HOST PORT [-n COUNT] [--threads N] [-t MS] [-time]\n"; return 2; }
-    String host = a[0] + "";
-    i64 port = whole_of(a[1] + "", 0 - 1);
-    if port < 1 || port > 65535 { jerr << "airc: " << a[1] << " is not a port\n"; return 2; }
-    i64 count = 100;
-    i64 threads = 20;
-    i64 ms = 1000;
-    bool want_time = false;
-    i64 i = 2;
-    while i < a.len {
-        String x = a[i] + "";
-        if x == "-n" && i + 1 < a.len { i += 1; count = whole_of(a[i] + "", 0); }
-        else if x == "--threads" && i + 1 < a.len { i += 1; threads = whole_of(a[i] + "", 0); }
-        else if x == "-t" && i + 1 < a.len { i += 1; ms = whole_of(a[i] + "", 0); }
-        else if x == "-time" { want_time = true; }
-        else { jerr << "airc: unknown option " << x << "\n"; return 2; }
-        i += 1;
-    }
-    if count < 1 || count > 20000 { jerr << "airc: -n from 1 to 20000 (this is a safety cap, not a real attack tool)\n"; return 2; }
-    if threads < 1 || threads > 500 { jerr << "airc: --threads from 1 to 500\n"; return 2; }
-    String ip = resolve(host);
-    i64[] o = octets_of(ip);
-    if !private_addr(o) {
-        jerr << "airc: sim only runs against a loopback or private address (127.*, 10.*, 172.16-31.*, 192.168.*, 169.254.*): " << host << " is not one. This keeps it a load test of your own server, not a tool against someone else's.\n";
-        return 2;
-    }
-    jerr << "airc: WARNING: a load test against your own server. Stop it (Ctrl-C) if it is doing more than you meant.\n";
-    i64 opened = 0;
-    i64 refused = 0;
-    i64 timed_out = 0;
-    i64 started = now_ms();
-    i64 done = 0;
-    Busy::start_radar("load test of " + ip + ":" + stg(port));
-    while done < count {
-        i64 to = done + threads;
-        if to > count { to = count; }
-        i64 n = to - done;
-        i64[] ports = arr(n);
-        for k in 0..n { ports.push(port); }
-        i64[] state = arr(n);
-        for k in 0..n { state.push(2); }
-        i64[] empty_src = arr(0);
-        scan_batch(o, empty_src, ports, 0, n, ms, state);
-        for k in 0..n { if state[k] == 1 { opened += 1; } else if state[k] == 0 { refused += 1; } else { timed_out += 1; } }
-        done = to;
-    }
-    Busy::done();
-    i64 took = now_ms() - started;
-    jout << "airc sim: " << count << " connections to " << ip << ":" << port << " in " << took << " ms\n";
-    jout << "  accepted: " << opened << "   refused: " << refused << "   no answer: " << timed_out << "\n";
-    if want_time { jout << "  average: " << (took / count) << " ms per connection\n"; }
-    if timed_out > count / 2 { jout << "  more than half did not answer in time: the server may be struggling, or is rate-limiting you (both are useful to know)\n"; }
     return 0;
 }
 
@@ -1084,8 +1014,6 @@ i64 main() {
         jout << "arg   scan       HOST\n";
         jout << "cmd   vuln       plain checks of a web server: TLS, headers\n";
         jout << "arg   vuln       URL\n";
-        jout << "cmd   sim        a safe load test (private or loopback only)\n";
-        jout << "arg   sim        HOST PORT\n";
         jout << "cmd   inspect    the way, headers, title, links of a page\n";
         jout << "arg   inspect    URL\n";
         jout << "cmd   site       check a site of yours: headers, cookies, CORS, links\n";
@@ -1106,8 +1034,6 @@ i64 main() {
         jout << "flag  scan   --service    name the service of an open port\n";
         jout << "flag  scan   --no-service do not\n";
         jout << "flag  scan   --interface  the address of the interface to use\n";
-        jout << "flag  sim    -n           the number of connections\n";
-        jout << "flag  sim    --threads    how many at the same time\n";
         jout << "flag  site   --strict     the checks that are only advice fail too\n";
         jout << "flag  -time               print how long it took, at the end\n";
         return 0;
@@ -1121,7 +1047,6 @@ i64 main() {
     g_verbose = false;
     if cmd == "scan" { return cmd_scan(rest); }
     if cmd == "vuln" { return cmd_vuln(rest); }
-    if cmd == "sim" { return cmd_sim(rest); }
     if cmd == "inspect" { return cmd_inspect(a); }
     if cmd == "site" { return cmd_site(a); }
     // the other tools of the net keep their own care; airc hands over, the words go as they are
@@ -1138,6 +1063,6 @@ i64 main() {
         if needs_word && a.len < 3 { jerr << "airc: airc " << cmd << " WORDS   (the words of " << tool << ")\n"; return 2; }
         return hand_over(tool, rest, hint);
     }
-    wrong_command("airc", cmd + "", "all dns full inspect ip route scan scp sim site ssh tcp vuln help");
+    wrong_command("airc", cmd + "", "all dns full inspect ip route scan scp site ssh tcp vuln help");
     return 2;
 }
