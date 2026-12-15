@@ -36,7 +36,7 @@ i64 main() {
     i64 code = 127;
     if r.is_ok() { code = r.take(); }
     if code == 127 {                                                 // the old name of cgate (three releases)
-        Result<i64, Error> r2 = Proc::run("jurl", out);
+        Result<i64, Error> r2 = Proc::run("cgate", out);
         if r2.is_ok() { code = r2.take(); }
     }
     if code == 127 { jerr << "wget: cgate is not here. get it:  cnf install cgate\n"; }

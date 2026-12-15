@@ -1,9 +1,7 @@
 # The tools of cnf-pkg: NAME|what it is
 cnf|The package tool and the commands of the system: cnf install, upgrade, checkup, search, history, verify, run, the settings of the app (was ex)|basics
 cgate|Get things from the web: cgate LINK saves the file; commands written for curl work (-fsSL, -LO, -I, -d), https|net
-jurl|Old name of cgate: the same program; kept for three releases|net
 makej|A build tool for Jex projects: the build file is a plain file (nano makej) or a Jex program|code
-jx86|Moved to simucli (cnf install simucli): run an x86-64 or arm64 program on a simulated CPU|learn
 jsh|(now cmsh; kept for three releases) A small shell for Jex machines: line editing, ghost text, pipes, variables, aliases, scripts|basics
 cmsh|The shell of Chemora OS (a skeleton made from jsh): #!cmsh and .cm scripts, the drive h:, the cover CMF|basics
 fd|Find files and folders by name: fd report, fd -e pdf, fd -t d config|basics
@@ -19,12 +17,8 @@ apkj|Builds an Android apk of a Jex app with no Android tools (zip, binary manif
 cmsize|Compress and make archives: cmsize pack | open | list for .zip .tar .tar.gz .gz and our own .char (replaces zipj, unj, tarj, gzj)|basics
 zipj|Old name of cmsize (zip files: zipj, unj); kept for three releases|basics
 tarj|Old name of cmsize (tar and gzip: tarj, gzj); kept for three releases|basics
-imgj|(the old name of image: use image)|media
 authj|One-time codes for two-step logins (TOTP like Google Authenticator) for GitHub and other sites; a vault locked with a passphrase|security
-jrawser|(the browser of the old Jaric app only: use mipo)|net
-jearlink|(the old name of exlink: use exlink)|basics
 cnflink|Links the terminal to the apps of the phone: open links, share, install an apk (-ins), call, start apps, notifications (-viw -snd -sh -cll -ap -aps -ntf); was jearlink|basics
-exlink|Old name of cnflink; kept for three releases|basics
 cam|The camera of the phone: film, photo and QR codes in one screen, full screen or in a window (-popup)|media
 mujic|A music player for the terminal: your songs, free songs to fetch, synced lyrics (mujic)|media
 jvp4|Play films and songs in cmf (jvp4 play FILE) and read what is in an mp4 / mov file|media
@@ -38,10 +32,8 @@ cal|A calendar for the terminal: cal, cal YEAR, cal MONTH YEAR|basics
 wget|Download a file (the common words); forwards to jurl|net
 unzip|Open a .zip file (the common words); forwards to zipj|basics
 tar|Pack and open .tar files (the common words); forwards to tarj|basics
-netscan|Old name: use airc scan (the ports that answer); kept for three releases|net
 jexcmp|The Jex compiler, with its standard library (the command jex comes with it)|code
 task|The running programs with charts: task list / watch / info / kill; gauges and sparklines of the cpu and the memory; by cpu, memory, pid or time; a tree, JSON, live on a screen of its own|basics
-top|Old name of task: the same program; kept for three releases|basics
 nc|Talk over a TCP connection: connect, listen (-l), test a port (-z)|net
 hash|Checksums: md5 sha1 sha256 sha512 crc32; check a value; identify a hash|basics
 dig|Ask a name server: dig NAME [A AAAA MX NS TXT ...] [@SERVER] [+short] [-x ADDRESS]|net

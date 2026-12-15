@@ -1,6 +1,6 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// exai: writing a PNG (the writer of imgj) and drawing the boxes of the faces.
+// exai: writing a PNG (its own PNG writer) and drawing the boxes of the faces.
 
 void put_be32(String s, i64 v) {
     s.push((char)((v >> 24) & 255)); s.push((char)((v >> 16) & 255)); s.push((char)((v >> 8) & 255)); s.push((char)(v & 255));
