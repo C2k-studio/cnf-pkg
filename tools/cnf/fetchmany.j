@@ -51,9 +51,8 @@ void prefetch(String[] urls0, String[] labels0, String dir) {
     String[] tos = arr(urls.len + 1);
     for i in 0..urls.len { tos.push(d + "/" + labels[i]); }          // the name on the bar is the name of the tool
     Cgate::label("fetching " + stg(urls.len) + " files");
-    if pic_live() { Cgate::scene(true); }                              // the scene "combo": the radar over the bars (library anim + cgate)
+    Cgate::look(download_look());                                       // what moves over the bars: satellite (the default), wave, stream, radar (library anim + cgate)
     Cgate::get_many(urls, tos, 4, false);
-    Cgate::scene(false);
     for i in 0..urls.len {
         if Fs::exists(tos[i] + "") { g_pre_index = g_pre_index + urls[i] + "\t" + tos[i] + "\n"; }
     }
@@ -406,4 +405,12 @@ bool scan_ask(String question, i64 found) {
 String map_legend() {
     if pic_live() { return "\x1b[92m●\x1b[0m new   \x1b[97m●\x1b[0m normal   \x1b[91m●\x1b[0m bug or obsolete   \x1b[93m●\x1b[0m older version installed"; }
     return "new / normal / bug or obsolete / older version installed";
+}
+
+// the look of a download (owner, 2026-12-15): satellite (default), wave, stream, radar (the combo) or none (only the bars); CNF_LOOK chooses
+String download_look() {
+    if !pic_live() { return "none"; }
+    String l = env_or("CNF_LOOK", "satellite");
+    if l == "satellite" || l == "wave" || l == "stream" || l == "radar" || l == "none" { return l; }
+    return "satellite";
 }

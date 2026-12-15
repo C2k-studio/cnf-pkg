@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.34.0 (2026-12-15)
+* **Changed: a download has its own animation, not the radar** (owner): **satellite** by default (a communication satellite sends packets down a beam to a ground station, the tank fills with the percent), or **wave** (a wave with water that rises), or **stream** (blocks of data through a pipe into a tank): `CNF_LOOK=wave cnf install clang`; `CNF_LOOK=radar` is the old combo, `none` only the bars. The radar stays for the scans (search, scanup, update). The line of the total is cut to the screen. Libraries anim 0.5.0, cgate 0.5.0.
+
 ## 0.33.0 (2026-12-15)
 * **Fixed: the radar frames piled up on a phone** (the owner: `cnf search` printed the radar again and again): the status line was wider than the screen, it wrapped, the picture became one line taller than counted and every frame landed lower. Every line of every picture is cut to the width of the screen now (library anim 0.4.2, `scanup_fit`); tested on screens 36, 50 and 80 wide.
 * **Added: the map has every tool on it, in its colour** (owner): while `cnf search` and `cnf scanup` look, each tool is a dot (green: new, red: bug or obsolete, white: normal); a hit is told in the log under the radar. A key of the colours is written at the end.

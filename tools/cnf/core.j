@@ -154,6 +154,7 @@ bool download_one(String address, String to, bool quiet) {
         } else if !quiet && Sys::isatty(2) == 0 {
             // on a screen the bar is drawn by the library cgate (the language no longer has one): a child process downloads, this one draws the bar
             Cgate::label(download_label(to));
+            Cgate::look(download_look());
             if Cgate::get(address, to, false) { return true; }
             return false;
         } else {

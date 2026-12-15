@@ -1,5 +1,8 @@
 # Changelog (the tool was called jurl until 0.3.x)
 
+## 0.6.3 (2026-12-15)
+* Library cgate 0.5.0: the download can have the look satellite, wave or stream over its bars (`Cgate::look`); the tool keeps the block of four lines.
+
 ## 0.6.2 (2026-12-15)
 * **Changed: the look of a download is the block of four lines** (File / the bar / Downloaded / Speed and the time left) for one or two files; more files: a line each as before (library cgate 0.4.0).
 
