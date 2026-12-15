@@ -203,9 +203,8 @@ void search_picture(String[] ls, String word, bool as_group) {
         if word.len == 0 { hit = true; }                                          // cnf search: everything
         if as_group { String grp = ""; if p.len >= 3 { grp = p[2].lower() + ""; } hit = grp == word; }       // cnf search media: the tools of the group
         String st = tool_state(p[0] + "", p[1] + "");
-        pic_dot(p[0] + "", state_dot(st));                                         // EVERY tool is on the map, in the colour of its state (green new, red bug or obsolete, white normal)
         if hit && !g_scan_hit_sound { g_scan_hit_sound = true; if Ex::inside() { Sfx::play("target_acquired"); } }          // the first thing found: a sound (in the app)
-        if hit { scan_say("found  " + p[0] + state_tag(st)); nfound += 1; if nfound <= 14 { if names.len > 0 { names = names + ", "; } names = names + p[0]; } }
+        if hit { pic_dot(p[0] + "", state_dot(st)); scan_say("found  " + p[0] + state_tag(st)); nfound += 1; if nfound <= 14 { if names.len > 0 { names = names + ", "; } names = names + p[0]; } }
         if i % 3 == 2 || i + 1 == total { scan_draw("for " + word, i + 1, total); }
     }
     scan_draw("for " + word, total, total);
@@ -373,18 +372,45 @@ i64 key_poll(i64 ms) {
 // sweeping with the list under it and the question below; y installs, n (or Esc, Enter) does not; then the picture goes and the list and the answer stay on the screen.
 // Without a terminal, with -y, or when the scan was not drawn: the plain question.
 bool scan_ask(String question, i64 found) {
-    if !g_scan_live || g_yes || g_agreed || Sys::isatty(0) != 0 { scan_end(); return person_agrees(question); }
-    if !Term::raw_on() { scan_end(); return person_agrees(question); }
-    scan_sound("radar_ping");
     String shown = g_scan_log;
     if shown.len > 0 { shown = shown.slice(0, shown.len - 1) + ""; }
-    i64 lines = Anim::scanup_lines(11, shown) + 1;
+    bool live = g_scan_live;
+    if live { scan_sound("radar_ping"); }                                 // the scan is done
+    bool yes = satellite_ask(question, shown);
+    if live {
+        pic_erase();
+        jout << g_scan_log;                                              // the list of what was found stays on the screen
+        g_scan_log = "";
+        g_scan_live = false;
+        String ans = "n";
+        if yes { ans = "y"; }
+        jout << question << " [y/n] " << ans << "\n";
+    }
+    return yes;
+}
+
+// THE QUESTION WITH THE PAGE THAT PREPARES THE SATELLITE (owner, 2026-12-15): while the person has not answered, the satellite unfolds its panels, warms up its dish and aligns the beam
+// (Anim::satellite_ready); under it the list (`above`) and the question; y goes on (and the satellite carries the files), n / Esc / Enter does not. Without a terminal, with -y, or when the
+// screen cannot be used: the plain question. The picture is taken away when it is answered; writing the list and the answer is the job of the caller (scan_ask) or of this function.
+bool satellite_ask(String question, String above) {
+    if g_yes || g_agreed || Sys::isatty(0) != 0 || !pic_live() { return person_agrees(question); }
+    if !Term::raw_on() { return person_agrees(question); }
+    i64 t0 = Time::now_ms();
+    String[] ls = above.split("\n");
+    i64 n = ls.len;
+    if above.len == 0 { n = 0; }
+    i64 from = n - 6;
+    if from < 0 { from = 0; }
+    String list = "";
+    for i in from..n { list = list + Anim::fit("  " + ls[i], pic_cols() - 1) + "\n"; }
+    i64 lines = 7 + (n - from) + 1;
+    i64 sw = pic_cols() - 1;
+    if sw > 36 { sw = 36; }
     bool yes = false;
     bool decided = false;
     while !decided {
-        i64 t = Time::now_ms() - g_pic_t0;
-        String pic = Anim::scanup_fit(t, 23, 11, pic_blips(), "found " + stg(found) + " to bring up to date", found, found, shown, pic_cols());
-        pic = pic + Anim::fit("  " + question + " [y/n] ", pic_cols() - 1) + "\n";
+        i64 t = Time::now_ms() - t0;
+        String pic = Anim::satellite_ready(t, sw, 7, "press y to go on") + "\n" + list + Anim::fit("  " + question + " [y/n] ", pic_cols() - 1) + "\n";
         pic_put(pic, lines);
         i64 k = key_poll(70);
         if k == 'y' || k == 'Y' { yes = true; decided = true; }
@@ -392,12 +418,6 @@ bool scan_ask(String question, i64 found) {
     }
     Term::raw_off();
     pic_erase();
-    jout << g_scan_log;
-    g_scan_log = "";
-    g_scan_live = false;
-    String ans = "n";
-    if yes { ans = "y"; }
-    jout << question << " [y/n] " << ans << "\n";
     return yes;
 }
 
@@ -412,5 +432,7 @@ String download_look() {
     if !pic_live() { return "none"; }
     String l = env_or("CNF_LOOK", "satellite");
     if l == "satellite" || l == "wave" || l == "stream" || l == "radar" || l == "none" { return l; }
+    String known = Anim::scenes() + "";
+    if known.contains(l) { return l; }                                   // any scene of the library anim: rocket, orbit, fireworks, ecg, helix ...
     return "satellite";
 }

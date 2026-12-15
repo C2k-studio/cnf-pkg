@@ -43,7 +43,18 @@ i64 live_cols() {
 
 // ---------------------------------------------------------------- WiFi
 // the networks as lines  SSID|BSSID|dBm|MHz|capabilities  (from the app, or from nmcli); "" with a reason in why
-String wifi_read(String[] why) {
+String wifi_read(String[] why) { return signal_read(why, false); }
+
+String signal_read(String[] why, bool bluetooth) {
+    if bluetooth {
+        if !Ex::inside() { why.push("the Bluetooth scan needs the app cmf (it has the Bluetooth of the phone)"); return ""; }
+        ExResult br = Ex::ask1("bluetooth");
+        if !br.ok { why.push(br.text + ""); return ""; }
+        String shaped = "";
+        String[] bl = br.text.split("\n");
+        for i in 0..bl.len { String[] f = bl[i].split("|"); if f.len >= 4 { shaped = shaped + f[0] + "|" + f[1] + "|" + f[2] + "|0|" + f[3] + "\n"; } }
+        return shaped;
+    }
     if Ex::inside() {
         ExResult r = Ex::ask1("wifi");
         if !r.ok { why.push(r.text + ""); return ""; }
@@ -94,10 +105,17 @@ String live_pad(String s, i64 n) {
     return Anim::fit(r, n);
 }
 
-i64 cmd_scan_wifi(String[] a) {
+i64 cmd_scan_wifi(String[] a) { return cmd_scan_signals(a, false); }
+i64 cmd_scan_bluetooth(String[] a) { return cmd_scan_signals(a, true); }
+
+// the radar of the signals around: WiFi networks or Bluetooth devices (until q)
+i64 cmd_scan_signals(String[] a, bool bt) {
+    String what = "WiFi";
+    String noun = "networks";
+    if bt { what = "Bluetooth"; noun = "devices"; }
     bool terminal = Sys::isatty(1) == 0;
     String[] why = arr(2);
-    String data = wifi_read(why);
+    String data = signal_read(why, bt);
     if data.len == 0 && why.len > 0 { jerr << "airc: " << why[0] << "\n"; return 1; }
     if !terminal {                                                       // a pipe: one plain list and the end
         String[] ls = data.split("\n");
@@ -117,7 +135,7 @@ i64 cmd_scan_wifi(String[] a) {
     String summary = "";
     while !done {
         i64 now = Time::now_ms();
-        if now - last_read > 3000 { data = wifi_read(why); last_read = now; }
+        if now - last_read > 3000 { data = signal_read(why, bt); last_read = now; }
         String[] ls = data.split("\n");
         // sort by signal (strongest first): a plain selection of the six best
         String[] nets = arr(ls.len + 1);
@@ -144,9 +162,12 @@ i64 cmd_scan_wifi(String[] a) {
             bool fresh = !seen.contains(key);
             if fresh { seen = seen + f[1] + "|"; total_seen += 1; newest = newest + f[1] + "|"; anew = true; }
             String sec = wifi_security(f[4] + "");
+            if bt { sec = f[4] + ""; }
             i64 dbm = 0 - whole_of((f[2] + "").replace("-", ""), 80);
             String cw = "w";
             if sec == "open" { cw = "r"; } else if dbm < 0 - 80 { cw = "y"; }
+            String devname = f[0] + "";
+            if bt && devname == "(no name)" { cw = "r"; }                    // a device that gives no name
             if newest.contains(key) && now - t0 < 0 { cw = "g"; }
             if fresh { cw = "g"; }
             i64 ring = 2 + (0 - dbm - 30) / 7;
@@ -160,13 +181,14 @@ i64 cmd_scan_wifi(String[] a) {
             blips = blips + stg(dx) + " " + stg(dy) + " " + cw;
             if shown < 6 {
                 String name = live_pad(f[0] + "", 14);
-                log = log + name + " " + stg(dbm) + " dBm  ch" + stg(wifi_channel(whole_of(f[3] + "", 0))) + " " + sec + "\n";
+                if bt { log = log + name + " " + stg(dbm) + " dBm  " + sec + "\n"; }
+                else { log = log + name + " " + stg(dbm) + " dBm  ch" + stg(wifi_channel(whole_of(f[3] + "", 0))) + " " + sec + "\n"; }
                 shown += 1;
             }
         }
         if anew && now - sound_at > 1500 { sound_at = now; Sfx::play("target_acquired"); }
         if log.len > 0 { log = log.slice(0, log.len - 1) + ""; }
-        String status = "WiFi: " + stg(nets.len) + " networks, " + stg(total_seen) + " seen   (q leaves)";
+        String status = what + ": " + stg(nets.len) + " " + noun + ", " + stg(total_seen) + " seen   (q leaves)";
         String pic = Anim::scanup_fit(now - t0, 23, 11, blips, status, 0, 0, log, live_cols());
         live_put(pic, Anim::scanup_lines(11, log));
         i64 k = live_key(120);
@@ -180,8 +202,14 @@ i64 cmd_scan_wifi(String[] a) {
     jout << "\n";
     String[] fl = summary.split("\n");
     i64 n = 0;
-    for i in 0..fl.len { String[] f = fl[i].split("|"); if f.len >= 5 { n += 1; jout << live_pad(f[0] + "", 20) << " " << f[2] << " dBm  channel " << wifi_channel(whole_of(f[3] + "", 0)) << "  " << wifi_security(f[4] + "") << "  " << f[1] << "\n"; } }
-    jout << stg(n) << " networks (the last look)\n";
+    for i in 0..fl.len {
+        String[] f = fl[i].split("|");
+        if f.len < 5 { continue; }
+        n += 1;
+        if bt { jout << live_pad(f[0] + "", 20) << " " << f[2] << " dBm  " << f[4] << "  " << f[1] << "\n"; }
+        else { jout << live_pad(f[0] + "", 20) << " " << f[2] << " dBm  channel " << wifi_channel(whole_of(f[3] + "", 0)) << "  " << wifi_security(f[4] + "") << "  " << f[1] << "\n"; }
+    }
+    jout << stg(n) << " " << noun << " (the last look)\n";
     return 0;
 }
 

@@ -85,13 +85,14 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.4.0"; }
+String version() { return "0.4.1"; }
 
 void help() {
     jout << "airc: test the safety of a network or a web server you are allowed to test\n\n";
     jout << "  airc scan HOST                the TCP ports that answer (was netscan)\n";
     jout << "  airc scan wifi                the WiFi networks and hotspots around: a radar that looks until q (the app cmf scans)\n";
     jout << "  airc scan lan                 the devices of this network: a radar that looks until q\n";
+    jout << "  airc scan bluetooth           the Bluetooth devices around (and the paired ones): a radar until q (the app cmf scans)\n";
     jout << "    -p 22,80,8000-8100 | all | full   --top N   -t MS   --threads N\n";
     jout << "    -v   -o FILE   --json   --service / --no-service   --interface IP\n";
     jout << "  airc vuln URL                 plain checks of a web server: TLS, headers\n";
@@ -326,6 +327,7 @@ i64 cmd_scan(String[] a) {
     }
     if host.len == 0 { help(); return 2; }
     if host == "wifi" { return cmd_scan_wifi(a); }                         // the radar of the WiFi networks around (until a key is pressed)
+    if host == "bluetooth" || host == "bt" { return cmd_scan_bluetooth(a); }       // the radar of the Bluetooth devices around
     if host == "lan" { return cmd_scan_lan(a); }                           // the radar of the devices of this network
     String ip = resolve(host);
     if ip.len == 0 { jerr << "airc: " << host << " is not an address and was not found\n"; return 2; }
@@ -1017,7 +1019,7 @@ i64 main() {
     String[] a = Env::args();
     if a.len >= 2 && a[1] == "--words" {                       // design 46: the words of the tool, one on a line (cmd, arg, flag) for the guess, the help and the shell
         jout << "# airc " << version() << "\n";
-        jout << "cmd   scan       the TCP ports that answer; scan wifi: the networks around; scan lan: the devices of this network\n";
+        jout << "cmd   scan       the TCP ports that answer; scan wifi: the networks around; scan bluetooth: the devices around; scan lan: the devices of this network\n";
         jout << "arg   scan       HOST\n";
         jout << "cmd   vuln       plain checks of a web server: TLS, headers\n";
         jout << "arg   vuln       URL\n";

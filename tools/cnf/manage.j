@@ -597,7 +597,11 @@ i64 cmd_tool(String[] av, i64 at) {
             if desc.len == 0 { desc = "a package of cnf-pkg"; }
             jout << "found: " << wanted[k] << " - " << desc << nl;
         }
-        if !person_agrees("install " + list_text(wanted) + "?") { jout << "nothing was installed" << nl; return pre_fail; }
+        String ask_above = "";
+        for ai in 0..wanted.len { ask_above = ask_above + "found: " + wanted[ai] + "\n"; }
+        if ask_above.len > 0 { ask_above = ask_above.slice(0, ask_above.len - 1) + ""; }
+        bool go_on = satellite_ask("install " + list_text(wanted) + "?", ask_above);
+        if !go_on { jout << "nothing was installed" << nl; return pre_fail; }
     }
     bool agreed_before = g_agreed;
     g_agreed = true;

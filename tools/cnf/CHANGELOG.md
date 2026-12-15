@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.35.0 (2026-12-15)
+* **Changed: the question of an install or an update has the page that prepares the satellite** (the panels unfold, the dish turns, the beam is laid, then READY: press y; the list stays under it); the radar of `cnf search` has a dot only for what was found (one result = one dot); any scene of the library anim can be the look of a download (`CNF_LOOK=rocket`). Libraries anim 0.7.1, cgate 0.5.1.
+
 ## 0.34.2 (2026-12-15)
 * **Removed: the sound at the start of a scan** (`radar_sweep`): the owner said it sounds like music played backwards. The end of a scan keeps its `radar_ping`.
 
