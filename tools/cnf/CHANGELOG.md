@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.25.0 (2026-12-15)
+* **Added: the scene "combo" in the install of an update**: the radar of the library anim sweeps over the download bars, a dot for each tool (grey waiting, yellow coming, green done); the order is now **radar** (looks at the tools, lists the older ones) -> the question -> **combo** (the radar over the **bars**) -> `installed X`. The four names of the animations (radar, bars, spin, combo) are in `docs/anim.md` of Jcmp-libs. Library cgate 0.3.0, anim 0.3.1.
+
 ## 0.24.0 (2026-12-15)
 * **Changed: `cnf update` looks first, then asks, then installs**, like `cnf scanup`: the animation named **scanup** (library anim 0.3.0) looks at the tools one by one (a radar, a dot for each: green the newest, yellow older, the status and the log under it); when it ends the older ones stay listed (`nc: 0.1.2 -> 0.1.3`), then `install N update(s)? [y/n]`, then the files come together with their bars. `cnf scanup` uses the same picture.
 * **Fixed: the download bars** (library cgate 0.2.2): the name on a bar is the name of the tool (it was a number), and a line fits a narrow screen (it wrapped on a phone and broke the redraw).

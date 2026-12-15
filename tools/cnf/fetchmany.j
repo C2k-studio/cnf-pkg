@@ -43,7 +43,9 @@ void prefetch(String[] urls, String[] labels, String dir) {
     String[] tos = arr(urls.len + 1);
     for i in 0..urls.len { tos.push(d + "/" + labels[i]); }          // the name on the bar is the name of the tool
     Cgate::label("fetching " + stg(urls.len) + " files");
+    if pic_live() { Cgate::scene(true); }                              // the scene "combo": the radar over the bars (library anim + cgate)
     Cgate::get_many(urls, tos, 4, false);
+    Cgate::scene(false);
     for i in 0..urls.len {
         if Fs::exists(tos[i] + "") { g_pre_index = g_pre_index + urls[i] + "\t" + tos[i] + "\n"; }
     }
