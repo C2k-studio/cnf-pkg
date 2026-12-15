@@ -2,6 +2,7 @@
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // dig 0.1.0: ask a name server about a name: A, AAAA, MX, NS, TXT, CNAME, SOA, PTR. For learning how the names of the internet work.
 #import <stdlib>
+#import <busy>
 #import <net>
 using stdlib;
 
@@ -64,7 +65,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.2"; }
+String version() { return "0.1.3"; }
 
 void help() {
     jout << "dig: ask a name server about a name\n\n";
@@ -279,7 +280,9 @@ i64 main() {
     if server.len == 0 { server = Net::dns_server(); }
     if octets_of(server).len != 4 { jerr << "dig: no name server found (use @8.8.8.8)\n"; return 1; }
     String query = build_query(name, qtype, 4242);
+    Busy::start("asking " + server + " for " + name);                 // a spinner while the server answers (library busy; a terminal only)
     String r = ask(server, port, query, secs);
+    Busy::done();
     if r.len < 12 { jerr << "dig: no answer from " << server << "\n"; return 1; }
     i64 rcode = (r[3] & 255) & 15;
     i64 qd = u16at(r, 4);
