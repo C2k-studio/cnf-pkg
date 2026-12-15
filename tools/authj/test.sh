@@ -4,6 +4,7 @@
 set -eu
 cd "$(dirname "$0")"; sh build.sh >/dev/null
 [ "$(./_out/authj --version)" = "authj $(cat VERSION)" ] || { echo "authj test: --version differs from VERSION"; exit 1; }
+[ "$(./_out/authj --words | head -1)" = "# authj $(cat VERSION)" ] && ./_out/authj --words | grep -q "^cmd   add " || { echo "authj test: --words (design 46)"; exit 1; }
 ./_out/authj --help > /dev/null || { echo "authj test: --help"; exit 1; }
 A="$PWD/_out/authj"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT

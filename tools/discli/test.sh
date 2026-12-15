@@ -7,6 +7,7 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 export HOME="$T/home" XDG_CONFIG_HOME=; mkdir -p "$HOME"; unset DISCLI_TOKEN
 fail() { echo "discli test: $1"; exit 1; }
 [ "$("$D" --version)" = "discli $(cat VERSION)" ] || fail "version"
+"$D" --words | head -1 | grep -q "^# discli $(cat VERSION)$" && "$D" --words | grep -q "^cmd   send " || fail "--words (design 46)"
 "$D" --help | grep -q "^USAGE" || fail "help"
 rc=0; "$D" >/dev/null 2>&1 || rc=$?
 [ "$rc" = 2 ] || fail "no command"

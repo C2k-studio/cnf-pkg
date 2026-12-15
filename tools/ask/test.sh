@@ -5,6 +5,7 @@ cd "$(dirname "$0")"; sh build.sh >/dev/null
 N="$PWD/_out/ask"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 [ "$("$N" --version)" = "ask $(cat VERSION)" ] || { echo "ask test: version"; exit 1; }
+"$N" --words | head -1 | grep -q "^# ask $(cat VERSION)$" && "$N" --words | grep -q "^flag  -n" || { echo "ask test: --words (design 46)"; exit 1; }
 printf '# Files\n\nTo open a file use Fs::read.\n\nA file closes at the end.\n' > "$T/files.md"
 printf '# Math\n\nMath::sqrt gives the square root of a number.\n' > "$T/math.md"
 printf '# ไทย\n\nการเปิดไฟล์ใช้ Fs::read\n' > "$T/thai.md"

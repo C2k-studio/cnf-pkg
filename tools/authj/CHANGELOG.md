@@ -1,5 +1,8 @@
 # authj changelog
 
+## 0.4.3 (2026-12-15)
+* **Added: `authj --words`** (design 46: the commands, their operands and the flags, one on a line).
+
 ## 0.4.2 (2026-12-13)
 * **Added:** a wrong option or command is marked with `^`, the word that was meant is named and the valid words are listed (exit 2); help pages where the tool has commands (docs/CLI-STANDARD.md).
 

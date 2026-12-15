@@ -9,7 +9,7 @@
 #import <stdlib>
 #import <deflate>
 
-String jgit_version() { return "0.5.4"; }
+String jgit_version() { return "0.5.5"; }
 
 i64 fail(String msg) {
     jerr << "jgit: " << msg << "\n";
@@ -1072,6 +1072,26 @@ i64 wrong_word(String word) {
 i64 main() {
     String[] a = Env::args();
     g_git = "";
+    if a.len > 1 && a[1] == "--words" {                       // design 46: the words of the tool, one on a line (cmd, arg, flag)
+        jout << "# jgit " << jgit_version() << "\n";
+        jout << "cmd   login      save the login for a remote\n";
+        jout << "cmd   init       a new repository\n";
+        jout << "arg   init       [DIR]\n";
+        jout << "cmd   add        put files in the next commit\n";
+        jout << "arg   add        PATH...\n";
+        jout << "cmd   commit     keep what was added\n";
+        jout << "arg   commit     -m TEXT\n";
+        jout << "cmd   status     what changed\n";
+        jout << "cmd   log        what was kept\n";
+        jout << "cmd   diff       the changes\n";
+        jout << "cmd   cat        a file or an object\n";
+        jout << "arg   cat        HASH\n";
+        jout << "cmd   clone      copy a repository\n";
+        jout << "arg   clone      URL\n";
+        jout << "flag  commit -m   the message\n";
+        jout << "flag  log    -n   how many entries\n";
+        return 0;
+    }
     if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "jgit " << jgit_version() << "\n"; return 0; }
     if a.len >= 3 && a[1] == "help" {
         if help_page(a[2] + "") { return 0; }

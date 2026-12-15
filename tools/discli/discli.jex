@@ -6,7 +6,7 @@
 #import <discord>
 using stdlib;
 
-String version() { return "0.2.0"; }
+String version() { return "0.2.1"; }
 
 // ---- the account: ~/.config/discli/config (token = ...), mode 600; DISCLI_TOKEN wins over the file
 String config_dir() {
@@ -259,6 +259,24 @@ i64 live(String token, String channel, bool reply, String prefix, String custom)
 i64 main() {
     String[] a = Env::args();
     if a.len >= 2 && (a[1] == "--help" || a[1] == "-h") { help_page(""); return 0; }
+    if a.len == 2 && a[1] == "--words" {                       // design 46: the words of the tool, one on a line (cmd, arg, flag)
+        jout << "# discli " << version() << "\n";
+        jout << "cmd   login      save a bot token (asks, not shown)\n";
+        jout << "cmd   logout     forget it\n";
+        jout << "cmd   status     who is logged in\n";
+        jout << "cmd   send       send a message\n";
+        jout << "arg   send       ID TEXT\n";
+        jout << "cmd   read       recent messages\n";
+        jout << "arg   read       ID\n";
+        jout << "cmd   watch      live messages\n";
+        jout << "arg   watch      ID\n";
+        jout << "cmd   bot        a reply bot\n";
+        jout << "arg   bot        ID\n";
+        jout << "flag  read   -n  how many messages\n";
+        jout << "flag  bot    --prefix  the word that starts a command\n";
+        jout << "flag  bot    --reply   the text of the answer\n";
+        return 0;
+    }
     if a.len == 2 && (a[1] == "--version" || a[1] == "-V") {
         jout << "discli " << version() << "\n";
         return 0;

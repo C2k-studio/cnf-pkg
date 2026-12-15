@@ -651,9 +651,38 @@ i64 wrong_word(String word, String accounts) {
     return 2;
 }
 
+String authj_version() { return "0.4.3"; }
+
 i64 main() {
     String[] a = Env::args();
-    if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "authj 0.4.2\n"; return 0; }
+    if a.len >= 2 && a[1] == "--words" {                       // design 46: the words of the tool, one on a line (cmd, arg, flag)
+        jout << "# authj " << authj_version() << "\n";
+        jout << "cmd   add        keep an account\n";
+        jout << "arg   add        NAME SECRET\n";
+        jout << "cmd   code       the code of an account\n";
+        jout << "arg   code       [NAME]\n";
+        jout << "cmd   scan       read the QR code of a picture\n";
+        jout << "arg   scan       PICTURE\n";
+        jout << "cmd   add-uri    keep an otpauth:// address\n";
+        jout << "arg   add-uri    URI\n";
+        jout << "cmd   list       the accounts\n";
+        jout << "cmd   remove     forget an account\n";
+        jout << "arg   remove     NAME\n";
+        jout << "cmd   now        a code without keeping the secret\n";
+        jout << "arg   now        SECRET\n";
+        jout << "cmd   passwd     set, change or remove the passphrase\n";
+        jout << "cmd   export     the locked vault to a file\n";
+        jout << "arg   export     FILE\n";
+        jout << "cmd   import     a locked vault from a file\n";
+        jout << "arg   import     FILE\n";
+        jout << "cmd   sync       the locked copy in a private repository\n";
+        jout << "flag  add    --digits   6 or 8\n";
+        jout << "flag  add    --period   seconds\n";
+        jout << "flag  add    --algo     sha1 sha256 sha512\n";
+        jout << "flag  code   --raw      only the digits\n";
+        return 0;
+    }
+    if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "authj " << authj_version() << "\n"; return 0; }
     if a.len >= 3 && a[1] == "help" {
         if help_page(a[2] + "") { return 0; }
         jerr << "authj: no help page \"" << a[2] << "\"\npages: " << authj_commands() << "\nsee: authj help\n";

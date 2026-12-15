@@ -1,7 +1,7 @@
 // drive: the drives of Jaric (f:/ 0:/ r:/ and the ones you make). The list is kept in ~/.jsh_drives, the file that jsh reads.
 #import <stdlib>
 
-String drive_version() { return "0.4.2"; }
+String drive_version() { return "0.4.3"; }
 
 String env_or(String name, String fallback) {
     switch Env::get(name) {
@@ -434,6 +434,21 @@ i64 wrong_word(String what, String word) {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len > 1 && a[1] == "--words" {                       // design 46: the words of the tool, one on a line (cmd, arg, flag)
+        jout << "# drive " << drive_version() << "\n";
+        jout << "cmd   new        a new drive (with a new folder, or of a folder that is there)\n";
+        jout << "arg   new        NAME [PATH|SIZE]\n";
+        jout << "cmd   size       change or clear the limit of a drive\n";
+        jout << "arg   size       NAME 500M|none\n";
+        jout << "cmd   check      the drives with a limit\n";
+        jout << "cmd   remove     take a drive away\n";
+        jout << "arg   remove     NAME\n";
+        jout << "flag  -p         the real path of a path with a drive\n";
+        jout << "flag  -d         the drive of a real path\n";
+        jout << "flag  -all       every entry of the files\n";
+        jout << "flag  remove -d  delete its folder too\n";
+        return 0;
+    }
     if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "drive " << drive_version() << "\n"; return 0; }
     if a.len >= 3 && a[1] == "help" {
         if help_page(a[2] + "") { return 0; }

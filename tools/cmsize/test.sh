@@ -7,6 +7,7 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 "$JCMP" cmsize.jex -o "$T/cmsize" > "$T/build.txt" 2>&1 || { cat "$T/build.txt"; echo "cmsize test: it does not build"; exit 1; }
 C="$T/cmsize"
 "$C" --version | grep -q "^cmsize " || { echo "cmsize test: --version"; exit 1; }
+"$C" --words | grep -q "^cmd   pack " || { echo "cmsize test: --words (design 46)"; exit 1; }
 W="$T/w"; mkdir -p "$W/src/sub"; cd "$W"
 seq 1 2000 > src/a.txt; printf 'hi\n' > src/sub/b.txt
 for ext in zip tar tar.gz tgz char; do
