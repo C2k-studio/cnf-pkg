@@ -20,9 +20,10 @@
 #import "cnfcmd"
 #import "cpk"
 #import "fetchmany"
+#import "status"
 #import "scanup"
 
-String ex_version() { return "0.31.0"; }
+String ex_version() { return "0.32.0"; }
 
 i64 fail(String msg) {
     jerr << "cnf: " << msg << "\n";
@@ -410,6 +411,8 @@ void print_tool(String[] p, bool whole) {
         d = d.slice(0, cut).trim() + "";
     }
     print_item(p[0] + "", d, 11);
+    String st = tool_state(p[0] + "", p[1] + "");
+    if st.len > 0 { jout << "           " << state_tag(st).trim() << "\n"; }                  // NEW, or BUG / OLD with its text, under the result
 }
 
 // cnf tools: the tools in groups; cnf tools GROUP: one group; cnf search WORD: the lines that hold the word (a group name finds its tools)

@@ -1,5 +1,11 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.32.0 (2026-12-15)
+* **Added: the colours of the radar mean something** (owner): **green = new, red = stuck, obsolete or with a bug, white = normal** (yellow: an older version is installed). The state comes from `pack/status.txt` (`NAME|new|EXPIRY|text`, `NAME|bug|text`, `NAME|dead|text`) and from the description of the tool (one that begins with "Old name", "Moved to" or "(" is obsolete by itself). **`cnf search` and `cnf scanup` show it with the result**: `NEW`, `BUG: text` or `OLD: text` under the tool.
+* **Changed: the radar has a sound in the app**: `radar_sweep` at the start of a scan, `radar_ping` (a real ping with echoes) at its end.
+* **Fixed: a download left lines on the screen** (the block of four lines became one line; the rest stayed and the next text was written over it): every frame clears what is below it (library cgate 0.4.1).
+* **Removed: the old tool name `simu86`** from the list (use `simucli`).
+
 ## 0.31.0 (2026-12-15)
 * **Changed: the download of one or two files shows the block of four lines** (File / bar / Downloaded / Speed) of the library cgate 0.4.0; the install of many files still has a line each (and the scene combo).
 

@@ -3,7 +3,7 @@ cnf|The package tool and the commands of the system: cnf install, upgrade, check
 cgate|Get things from the web: cgate LINK saves the file; commands written for curl work (-fsSL, -LO, -I, -d), https|net
 jurl|Old name of cgate: the same program; kept for three releases|net
 makej|A build tool for Jex projects: the build file is a plain file (nano makej) or a Jex program|code
-jx86|Moved to simu86 (cnf install simu86): run an x86-64 or arm64 program on a simulated CPU|learn
+jx86|Moved to simucli (cnf install simucli): run an x86-64 or arm64 program on a simulated CPU|learn
 jsh|(now cmsh; kept for three releases) A small shell for Jex machines: line editing, ghost text, pipes, variables, aliases, scripts|basics
 cmsh|The shell of Chemora OS (a skeleton made from jsh): #!cmsh and .cm scripts, the drive h:, the cover CMF|basics
 fd|Find files and folders by name: fd report, fd -e pdf, fd -t d config|basics
@@ -53,7 +53,6 @@ column|Text in columns: column -t lines up a table, column makes a list that fit
 split|Cut a file into pieces: split -l 1000 FILE, split -b 1m FILE|basics
 bc|A calculator language: bc, scale=3, sqrt, bc -l (doubles, about 15 digits; feed it with a pipe)|basics
 du|Folder sizes: du -sh DIR, du -t -h (biggest first), -d N, -a|basics
-simu86|(renamed: use simucli) Run a program on a simulated CPU (ARM64 and x86-64) and look inside: step, registers, memory, instruction counts (simu86 demo)|learn
 simucli|Run a program on a simulated CPU (ARM64, ARM32 and x86-64) and look inside: step, registers, memory, a machine with no OS (simucli demo)|learn
 mipo|Mipo, the browser: open a page in a window (a site, localhost, a file or a folder); the work of the web is airn, the checks are airc|net
 image|Pictures: look at pictures and PDF pages in a window, and prepare pictures for a game (cut, scale, normal maps, credits); was imgj|media

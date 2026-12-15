@@ -13,7 +13,7 @@ cam 0.4.3
 cgate 0.6.2
 cmsh 0.3.0
 cmsize 0.1.1
-cnf 0.31.0
+cnf 0.32.0
 cnflink 0.4.1
 column 0.1.1
 denoise 0.1.1
@@ -56,7 +56,6 @@ python 3.14.0.3
 qrcode 0.1.0
 redev 0.1.2
 rg 0.1.2
-simu86 0.4.1
 simucli 0.6.7
 split 0.1.1
 tar 0.1.0

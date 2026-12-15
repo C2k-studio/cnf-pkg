@@ -22,6 +22,15 @@ String scanup_names(String text) {
     return out.trim() + "";
 }
 
+// the description of a tool in the list text ("" when it is not there)
+String tool_desc(String list, String name) {
+    String[] ls = list.split("\n");
+    for i in 0..ls.len {
+        if ls[i].starts_with(name + "|") { String[] p = ls[i].split("|"); if p.len >= 2 { return p[1] + ""; } }
+    }
+    return "";
+}
+
 i64 cmd_scanup(String[] a) {
     String dir = default_bin_dir();
     String f = dir + "/.scanup.tools";
@@ -43,10 +52,11 @@ i64 cmd_scanup(String[] a) {
         String have = tool_installed_version(dir, name);
         if have == "unknown" { have = "?"; }
         String line = scanup_line(name, have, tool_latest(vtext, name));
-        results.push(line);
+        results.push(line + state_tag(tool_state(name, tool_desc(list, name))));
         scan_say(line);
-        String bw = "n";
-        if line.starts_with("ok") { bw = "g"; } else if line.starts_with("old") { bw = "y"; }
+        String st = tool_state(name, tool_desc(list, name));
+        String bw = state_dot(st);                                           // green new, red bug or obsolete, white normal
+        if line.starts_with("old") && bw == "w" { bw = "y"; }               // an older version of a normal tool is installed: yellow (update)
         pic_dot(name, bw);
     }
     scan_draw("the end", total, total);

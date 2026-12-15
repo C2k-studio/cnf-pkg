@@ -198,7 +198,7 @@ void search_picture(String[] ls, String word, bool as_group) {
         if word.len == 0 { hit = true; }                                          // cnf search: everything
         if as_group { String grp = ""; if p.len >= 3 { grp = p[2].lower() + ""; } hit = grp == word; }       // cnf search media: the tools of the group
         if hit && !g_scan_hit_sound { g_scan_hit_sound = true; if Ex::inside() { Sfx::play("target_acquired"); } }          // the first thing found: a sound (in the app)
-        if hit { scan_say("found  " + p[0]); pic_dot(p[0] + "", "g"); nfound += 1; if nfound <= 14 { if names.len > 0 { names = names + ", "; } names = names + p[0]; } }
+        if hit { String st = tool_state(p[0] + "", p[1] + ""); scan_say("found  " + p[0] + state_tag(st)); pic_dot(p[0] + "", state_dot(st)); nfound += 1; if nfound <= 14 { if names.len > 0 { names = names + ", "; } names = names + p[0]; } }
         if i % 3 == 2 || i + 1 == total { scan_draw("for " + word, i + 1, total); }
     }
     scan_draw("for " + word, total, total);
@@ -219,7 +219,10 @@ void scan_sound(String name) {
     Sfx::play(name);
 }
 
-void scan_begin() { pic_init(); pic_start(); g_scan_log = ""; g_scan_live = pic_live(); }
+void scan_begin() {
+    pic_init(); pic_start(); g_scan_log = ""; g_scan_live = pic_live();
+    if g_scan_live && Ex::inside() { Sfx::play("radar_sweep"); }                  // in the app the radar sweeps with a sound while it looks (a plain terminal: none)
+}
 
 void scan_say(String line) {
     if g_scan_live { g_scan_log = g_scan_log + line + "\n"; } else { jout << line << "\n"; }
