@@ -51,9 +51,7 @@ i64 cmd_scanup(String[] a) {
     }
     scan_draw("the end", total, total);
     if g_scan_live { Time::sleep_ms(300); }
-    pic_erase();
-    g_scan_live = false;
-    g_scan_log = "";
+    scan_end_quiet();                                                    // the picture goes, the "ting" sounds, the result is written next
     i64 ok = 0;
     i64 old = 0;
     i64 fresh = 0;

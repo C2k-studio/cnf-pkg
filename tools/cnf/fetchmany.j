@@ -173,28 +173,22 @@ void pic_show(String next, i64 done, i64 total) {
     pic_erase();
 }
 
-// cnf search WORD: the radar looks through the list (a frame for every few entries): a green dot for each one that fits, the count and the name it is at; taken away before the result is written
+// cnf search WORD: the SAME animation as cnf scanup (radar, a dot for each tool, the status and the log under it): the entries that fit are the log; then the picture goes, a "ting" sounds
+// and the result is written (the log is not written twice)
 void search_picture(String[] ls, String word) {
     if !pic_live() { return; }
-    pic_start();
-    i64 hits = 0;
+    scan_begin();
     i64 total = ls.len;
     for i in 0..ls.len {
         String[] p = ls[i].split("|");
         if ls[i].len == 0 || p.len < 2 { continue; }
         String low = ls[i].lower();
-        if low.contains(word) { hits += 1; pic_dot(p[0] + "", "g"); }
-        if i % 5 == 4 || i + 1 == total {
-            pic_erase();
-            i64 t = Time::now_ms() - g_pic_t0;
-            jout << Anim::radar_color(t, 1600, 23, 11, pic_blips()) << "\n";
-            jout << "  " << Anim::spinner("braille", t) << " looking for " << word << "  " << Anim::bar(i + 1, total, 20) << "  found: " << stg(hits) << "\n";
-            g_pic_lines = 12;
-            Time::sleep_ms(45);
-        }
+        if low.contains(word) { scan_say("found  " + p[0]); pic_dot(p[0] + "", "g"); }
+        if i % 3 == 2 || i + 1 == total { scan_draw("for " + word, i + 1, total); }
     }
+    scan_draw("for " + word, total, total);
     Time::sleep_ms(250);
-    pic_erase();
+    scan_end_quiet();
 }
 
 // ---- the animation "scanup" while the tools are looked at (cnf update, cnf scanup): the radar, a dot for each tool (green: the newest, yellow: older), the log of what is found
@@ -217,13 +211,23 @@ void scan_draw(String name, i64 done, i64 total) {
     Time::sleep_ms(30);
 }
 
-// the picture goes, the lines stay
+// the picture goes, the lines stay; a "ting" says that the scan is done (the bell of the terminal: the app plays a tone, `cmf set bell off` for none)
 void scan_end() {
     if !g_scan_live { return; }
     pic_erase();
     jout << g_scan_log;
     g_scan_log = "";
     g_scan_live = false;
+    jout << "\x07";
+}
+
+// the picture goes and the log goes with it (the tool writes its own result), the "ting" sounds
+void scan_end_quiet() {
+    if !g_scan_live { return; }
+    pic_erase();
+    g_scan_log = "";
+    g_scan_live = false;
+    jout << "\x07";
 }
 
 // the archives of packages (and of what they need) that are not here yet, fetched together with the scene combo: used before cnf install NAME and cnf update of packages

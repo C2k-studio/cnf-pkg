@@ -441,24 +441,8 @@ i64 cmd_tool(String[] av, i64 at) {
     }
     Fs::remove(list);
     if av.len <= at || av[at] == "list" {
-        String[] ls = text.split("\n");
-        for i in 0..ls.len {
-            if ls[i].len == 0 || ls[i][0] == '#' { continue; }
-            String[] parts = ls[i].split("|");
-            if parts.len >= 2 {
-                String mark = tool_installed_version(dir, parts[0] + "");
-                String desc = parts[1] + "";
-                if mark.len > 0 && mark != "unknown" { desc = "[installed " + mark + "] " + desc; } else if mark == "unknown" { desc = "[installed] " + desc; }
-                print_item(parts[0] + "", desc, 11);
-            }
-        }
-        String pindex = pkg_fetch_index();
-        if pindex.len > 0 {
-            jout << nl << "programs (python, clang, git ...):" << nl;
-            pkg_search_marked(pindex, "");
-        }
-        if av.len <= at { jout << nl << "cnf install NAME installs one (more than one: cnf install jsh jbox coderin)" << nl; }
-        return 0;
+        err("cnf: install list is gone (owner, 2026-12-15): to see everything use  cnf scanup  (installed, the newest, older: the radar looks at each tool)\n      to find a tool use  cnf search WORD  (the same radar looks through the list)\n");
+        return 2;
     }
     if av[at] == "unstall" || av[at] == "uninstall" || av[at] == "remove" { return tool_unstall(av, at + 1, dir); }
     // `update` (and the old `all`) = jsh and the installed tools that have a newer version; with -n only the list

@@ -1,5 +1,9 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.28.0 (2026-12-15)
+* **Changed: `cnf search WORD` has the SAME animation as `cnf scanup`** (the radar, a dot for each tool, the status and the log under it: the entries that fit are the log); when it ends the picture goes, a **"ting"** sounds and the result is written. `cnf scanup` and the look of `cnf update` end with the same ting (the bell of the terminal: the app cmf plays a tone, `cmf set bell off` for none).
+* **Removed: `cnf install list`** (owner): it says to use `cnf scanup` (everything: installed, the newest, older) or `cnf search WORD` (find one), and exits 2.
+
 ## 0.27.0 (2026-12-15)
 * **Changed: the install of a package is PARALLEL** (owner: "the install takes very long, clang with everything it needs, all of it, at the same time"): `cnf install clang` works out the whole closure (what it needs, in the order of the dependencies), fetches all the archives together (the scene combo), then up to 4 packages are checked, unpacked and recorded at the same time (a child process each; the files of two packages do not meet, every package is in place at the end); the spinner says how many are left, each package is told when it is in place. `cnf prepare` does the same for the system libraries. Measured: libcurl with its 7 dependencies in 22 s. A package that fails is told and the others go on; the exit code is 1.
 
