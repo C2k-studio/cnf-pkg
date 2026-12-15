@@ -1,0 +1,13 @@
+# the state of the tools, read by cnf scanup / search (the radar: green = new, red = stuck or too old to use or with a bug, white = normal)
+#   NAME|new|EXPIRY_EPOCH|text      new until that time (seconds since 1970)
+#   NAME|bug|text                   a known bug: shown with the result of a search
+#   NAME|dead|text                  obsolete or stuck: do not use
+# A tool whose description in tools.txt begins with "Old name" or "(" is dead by itself (the text is its description).
+task|new|1798520395|top is task now: gauges, sparklines and the radar
+fedcpk|new|1798520395|follows the upstream of the packages
+cmsize|new|1798520395|pack and open archives, and the .char file
+ask|new|1798520395|find the answer in your own documents
+discli|new|1798520395|discli bots FILE: several bots at once
+vaken|bug|a GLB with Draco or meshopt compression is not read yet (the error says so)
+mipo|bug|it is not a browser yet: no address bar, search or typing in the window
+jrawser|dead|the browser of the old Jaric app: use mipo
