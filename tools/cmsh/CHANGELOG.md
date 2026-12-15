@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.2 (2026-12-15)
+* **Fixed: Tab did not do what the grey text said** (owner): Tab takes exactly the grey text that is shown (also after a space; "cnf ins" gives the whole line of the history `cnf install clang`); the grey text itself after the name of one of our tools comes from the history, then from the commands of the tool that are typed most. Tests in `tab_test.py`.
+
 ## 0.3.1 (2026-12-15)
 * **Added: Tab completes the commands and the flags of EVERY tool that cnf installed** (a marker `.NAME.version` is beside it): from its `--words` when it has them, else from the words of its help page (`  airc scan HOST` gives the command scan; the words that start with a dash are the flags).
 

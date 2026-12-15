@@ -47,6 +47,9 @@ expect("what is typed most comes first", run("cd D", ["\t"], ["cd Download", "cd
 # the menu is ordered by use: Download (typed twice) first, then the others by name
 expect("the menu goes in the order of use", run("cd D", ["\t", "\t"], ["cd Download", "cd Download", "ls Docs"]), "cd Docs/")
 expect("Tab after cnf and a space offers the command (upgrade)", run("cnf up", ["\t"]), "cnf upgrade")
+# Tab takes the grey text: the same thing the person sees
+expect("Tab takes the grey text of the history (whole line)", run("cnf ins", ["\t"], ["cnf install clang"]), "cnf install clang")
+expect("Tab takes the grey text after a space", run("cnf install ", ["\t"], ["cnf install clang"]), "cnf install clang")
 expect("Tab after cnf and a space with nothing typed takes a command", run("cnf ", ["\t"]), "cnf install")
 expect("Tab on a flag of a command", run("cnf install --a", ["\t"]), "cnf install --all")
 expect("Tab on a flag of every command", run("cnf install -", ["\t", "\t"]), "-q")

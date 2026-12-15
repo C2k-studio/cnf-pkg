@@ -5,7 +5,7 @@
 #import <stdlib>
 using Input;
 
-String jsh_version() { return "0.3.1"; }
+String jsh_version() { return "0.3.2"; }
 String[] history;
 String g_kill_text;                                             // what Ctrl-K / Ctrl-U / Ctrl-W cut last (Ctrl-Y puts it back)
 i64 last_status;
@@ -557,6 +557,17 @@ void take_offer() {
 String suggestion_for(String line) {
     if g_next.len > line.len && g_next.starts_with(line) { return g_next.slice(line.len, g_next.len); }
     if line.len == 0 { return ""; }
+    if second_of_tool(line) {                                         // after "cnf ": the history first (the whole line), else the command of the tool that is typed most (the words of the tool)
+        String h0 = history_guess(line);
+        if h0.len > 0 { return h0; }
+        String[] cu0 = candidates_used(line);
+        if cu0.len > 0 {
+            i64 sp0 = 0 - 1;
+            for k in 0..line.len { if line[k] == ' ' { sp0 = k; } }
+            i64 typed = line.len - (sp0 + 1);
+            return cu0[0].slice(typed, cu0[0].len);
+        }
+    }
     String sg = sub_guess(line);
     if sg.len > 0 { return sg; }
     String ph = path_hint(line);
@@ -1272,7 +1283,8 @@ bool read_command_keys(String prompt) {
                 cursor = line.len;
             }
         } else if k == 9 {
-            bool at_end = cursor == line.len && line.len > 0 && (line[line.len - 1] != ' ' || second_of_tool(line));
+            String grey_now = suggestion_for(line);
+            bool at_end = cursor == line.len && line.len > 0 && (line[line.len - 1] != ' ' || second_of_tool(line) || grey_now.len > 0);          // Tab takes the grey text when there is one, also after a space
             if was_tab && at_end && tab_c.len > 1 {                           // a second Tab: the menu of the choices of the first one
                 menu_c = arr(tab_c.len + 1);
                 for i in 0..tab_c.len { menu_c.push(tab_c[i] + ""); }
@@ -1297,7 +1309,7 @@ bool read_command_keys(String prompt) {
                     if ghost == alpha_ghost { ghost = cu[0].slice(have, cu[0].len); }
                 }
                 if ghost.len == 0 && cu.len > 0 && have > 0 { ghost = cu[0].slice(have, cu[0].len); }
-                if second_of_tool(line) && cu.len > 0 { ghost = cu[0].slice(have, cu[0].len); }         // after "cnf ": the words of the tool win over the grey text of the history
+                if ghost.len == 0 && second_of_tool(line) && cu.len > 0 { ghost = cu[0].slice(have, cu[0].len); }         // after "cnf ": no grey text: the first word of the tool (the grey text, when there is one, is what Tab takes: they always agree)
                 tab_c = arr(cu.len + 1);                                    // a copy: cu is freed with this block
                 for i in 0..cu.len { tab_c.push(cu[i] + ""); }
                 tab_base = base + "";
