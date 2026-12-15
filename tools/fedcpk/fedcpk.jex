@@ -7,7 +7,7 @@
 #import <cgate>
 using stdlib;
 
-String version() { return "0.1.0"; }
+String version() { return "0.1.1"; }
 void out(String s) { jout << s; }
 void err(String s) { jerr << s; }
 
@@ -299,7 +299,7 @@ bool help_page(String c) {
 }
 
 void help() {
-    out("fedcpk: look after the packages of cnf-pkg\n\n");
+    out("fedcpk: look after the packages of cnf-pkg\n\nUSAGE\n");
     out("  fedcpk check [NAME]    is the upstream newer?\n");
     out("  fedcpk build NAME      make the package\n");
     out("  fedcpk test NAME       does it start?\n");
