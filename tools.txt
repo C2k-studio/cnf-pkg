@@ -65,3 +65,4 @@ redev|Apply to register a tool of yours (to be a developer of ex): a form, a fil
 fedcpk|For the person who looks after packages: fedcpk check (is the upstream newer), build, test, new; never publishes|code
 discli|Discord bot commands: send and read messages of a channel, watch it live, run a small reply bot (a bot token; discli login)|net
 ask|Find the answer in your own documents: a search (BM25) over .md, .txt and .jex files, no model, no network|learn
+compass|The compass of the phone on a radar: the letters N E S W turn as the phone turns, with the way in words and degrees|basics

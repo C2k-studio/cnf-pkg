@@ -1,0 +1,131 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// compass 0.1.0: the compass of the phone on a radar (owner, 2026-12-15: "a compass: tap it and there is a radar, easy to see").
+// The top of the phone is the top of the screen; the letters N, E, S, W go round the radar as the phone turns (N is red); under it the way in words and degrees.
+// The compass is the one of the phone: the app cmf gives it (its command `heading`).
+#import <stdlib>
+#import <anim>
+#import <exapi>
+
+String version() { return "0.1.0"; }
+
+void help() {
+    jout << "compass: the compass of the phone, on a radar\n\n";
+    jout << "USAGE\n  compass [FLAGS]\n\n";
+    jout << "On a screen: a radar with the letters N E S W that turn as the phone turns, and the way in words and degrees. Without a screen: the way, once.\n\n";
+    jout << "FLAGS\n  -1, --once   write the way once and leave (NE 47)\n  -h, --help   this page   -V, --version   the version\n\n";
+    jout << "EXAMPLES\n  compass\n  compass --once\n\n";
+    jout << "Needs the app cmf (it has the compass of the phone). q or Esc leaves.\n";
+}
+
+// the direction in degrees, -1 when the app does not answer
+i64 heading_now(String[] why) {
+    if !Ex::inside() { why.push("the compass needs the app cmf (it has the compass of the phone)"); return 0 - 1; }
+    ExResult r = Ex::ask1("heading");
+    if !r.ok { why.push(r.text + ""); return 0 - 1; }
+    i64 v = 0;
+    String t = r.text + "";
+    if t.len == 0 { why.push("the compass did not answer"); return 0 - 1; }
+    for k in 0..t.len { if t[k] >= '0' && t[k] <= '9' { v = v * 10 + (t[k] - '0'); } }
+    return v % 360;
+}
+
+// the name of a way: N NE E SE S SW W NW
+String way_name(i64 deg) {
+    String[] ns = "N NE E SE S SW W NW".split(" ");
+    return ns[((deg + 22) % 360) / 45] + "";
+}
+
+// the blips of the radar: N E S W (N red) and the four small marks between them, turned by the way of the phone
+String rose(i64 deg) {
+    String out = "";
+    String[] names = "N E S W".split(" ");
+    for k in 0..4 {
+        i64 ang = (k * 90 + 360 - deg) % 360;
+        i64 dx = 9 * Anim::sin1000(ang) / 1000;
+        i64 dy = 0 - 9 * Anim::cos1000(ang) / 2000;
+        String colour = "w";
+        if k == 0 { colour = "r"; }
+        if out.len > 0 { out = out + ";"; }
+        out = out + stg(dx) + " " + stg(dy) + " " + colour + " " + names[k];
+    }
+    for k in 0..4 {
+        i64 ang = (k * 90 + 45 + 360 - deg) % 360;
+        i64 dx = 8 * Anim::sin1000(ang) / 1000;
+        i64 dy = 0 - 8 * Anim::cos1000(ang) / 2000;
+        out = out + ";" + stg(dx) + " " + stg(dy) + " n";
+    }
+    return out;
+}
+
+i64 key_wait(i64 ms) {
+    char pfd[8];
+    i64^ q = (i64^)@pfd;
+    q[0] = 0 | (1 << 32);
+    char ts[16];
+    i64^ t = (i64^)@ts;
+    t[0] = ms / 1000;
+    t[1] = (ms % 1000) * 1000000;
+    i64 r = Sys::ppoll(@pfd, 1, @ts);
+    if r <= 0 { return 0 - 1; }
+    char b[2];
+    i64 n = Sys::read(0, @b, 1);
+    if n <= 0 { return 0 - 2; }
+    return b[0] & 255;
+}
+
+String centre(String s, i64 w) {
+    i64 n = Anim::letters(s);
+    String pad = "";
+    i64 left = (w - n) / 2;
+    while left > 0 { pad = pad + " "; left -= 1; }
+    return pad + s;
+}
+
+i64 main() {
+    String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# compass " << version() << "\n";
+        jout << "arg   compass   (nothing: the radar of the compass)\n";
+        jout << "flag  compass   -1   write the way once and leave\n";
+        jout << "flag  compass   --once   the same\n";
+        return 0;
+    }
+    if a.len == 2 && (a[1] == "--version" || a[1] == "-V") { jout << "compass " << version() << "\n"; return 0; }
+    if a.len == 2 && (a[1] == "--help" || a[1] == "-h") { help(); return 0; }
+    bool once = false;
+    for k in 1..a.len {
+        String x = a[k] + "";
+        if x == "-1" || x == "--once" { once = true; }
+        else { jerr << "compass: unknown word \"" << x << "\"   (compass --help)\n"; return 2; }
+    }
+    String[] why = arr(2);
+    i64 deg = heading_now(why);
+    if deg < 0 { jerr << "compass: " << why[0] << "\n"; return 1; }
+    bool terminal = Sys::isatty(1) == 0;
+    if once || !terminal { jout << way_name(deg) << " " << stg(deg) << "\n"; return 0; }
+    if !Term::raw_on() { jerr << "compass: no terminal to read keys from\n"; return 1; }
+    jout << "\x1b[?25l";
+    i64 t0 = Time::now_ms();
+    i64 shown = 0;
+    bool done = false;
+    while !done {
+        i64 now = Time::now_ms();
+        i64 d = heading_now(why);
+        if d >= 0 { deg = d; }
+        i64 cols = Term::cols();
+        if cols < 24 { cols = 70; }
+        String pic = Anim::radar_color(now - t0, 1600, 23, 11, rose(deg));
+        String big = way_name(deg) + "   " + stg(deg) + "°";
+        String page = pic + "\n" + centre("\x1b[1m" + big + "\x1b[0m", 23 + 2) + "\n" + Anim::fit("  q leaves   (the top of the phone is the top)", cols - 1) + "\n";
+        if shown > 0 { jout << "\x1b[" << stg(shown) << "A"; }
+        jout << page.replace("\n", "\x1b[K\n");
+        shown = 13;
+        i64 k = key_wait(120);
+        if k == 'q' || k == 'Q' || k == 27 || k == 3 || k == 0 - 2 { done = true; }
+    }
+    Term::raw_off();
+    jout << "\x1b[" << stg(shown) << "A\x1b[J\x1b[?25h";
+    jout << way_name(deg) << " " << stg(deg) << "\n";
+    return 0;
+}
