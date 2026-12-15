@@ -1,7 +1,8 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// top 0.4.0: the programs that run now: commands list / watch / info / kill, a screen of its own, tree (DFS or BFS), links, JSON (design 48).
+// top 0.5.0: the programs that run now: commands list / watch / info / kill, a screen of its own, tree (DFS or BFS), links, JSON (design 48).
 #import <stdlib>
+#import <viz>
 using stdlib;
 
 // ---- the standard of docs/CLI-STANDARD.md: a wrong option is marked with the word that was meant
@@ -76,7 +77,7 @@ void wrong_command(String tool, String word, String words) {
     jerr << "\ncommands: " << words << "\nsee: " << tool << " help\n";
 }
 
-String version() { return "0.4.0"; }
+String version() { return "0.5.0"; }
 
 String commands_text() { return "list watch info kill help"; }
 String flags_text() { return "-s -r -f -u -n -i -b -t -l -w -q -y --sort --reverse --filter --user --count --interval --busy --tree --bfs --links --wide --json --quiet --yes --signal --words --help --version"; }
@@ -472,8 +473,33 @@ i64[] cpu_of(Procs now, Procs before, i64 span) {
 
 String tenths(i64 v) { return stg(v / 10) + "." + stg(v % 10); }
 
-// the head: two lines, aligned
-void draw_head(Procs now, i64[] cpu, i64 cols) {
+// the history of the whole cpu and of the memory in use, in tenths of a percent: the last 40 looks (the sparklines of the head)
+String g_cpu_hist;
+String g_mem_hist;
+bool g_hist_ready;
+
+String keep_last(String series, i64 v, i64 most) {
+    String t = series;
+    if t.len > 0 { t = t + " "; }
+    t = t + stg(v);
+    String[] w = t.split(" ");
+    if w.len <= most { return t; }
+    String out = "";
+    for i in w.len - most..w.len { if out.len > 0 { out = out + " "; } out = out + w[i]; }
+    return out;
+}
+
+// a gauge with its colour (green, yellow, red) when the screen has its own; plain on a pipe
+String painted(String gauge, String level, bool colour) {
+    if !colour { return gauge; }
+    String c = "32";
+    if level == "warn" { c = "33"; }
+    if level == "bad" { c = "31"; }
+    return "\x1b[" + c + "m" + gauge + "\x1b[0m";
+}
+
+// the head: the tasks, then the cpu and the memory with a gauge and a sparkline of the last looks (data visualization, design 51)
+i64 draw_head(Procs now, i64[] cpu, i64 cols, bool colour) {
     i64 total = mem_kb("MemTotal:");
     i64 avail = mem_kb("MemAvailable:");
     i64 up = uptime_cs() / 100;
@@ -488,8 +514,19 @@ void draw_head(Procs now, i64[] cpu, i64 cols) {
     String upt = "";
     if up > 0 { upt = "  up " + stg(up / 3600) + "h" + two((up / 60) % 60) + "m"; }
     String l1 = "Tasks " + stg(now.pid.len) + ": " + stg(running) + " run " + stg(sleeping) + " sleep " + stg(zombie) + " zombie" + upt;
-    String l2 = "Mem " + human(total - avail) + "/" + human(total) + "  Swap " + human(swap_total - swap_free) + "/" + human(swap_total) + "  CPU " + tenths(cpu_sum) + "% (100 = a core)";
-    jout << fit(l1, cols) << "\n" << fit(l2, cols) << "\n";
+    i64 used = total - avail;
+    if !g_hist_ready { g_cpu_hist = ""; g_mem_hist = ""; g_hist_ready = true; }
+    g_cpu_hist = keep_last(g_cpu_hist, cpu_sum, 40);
+    g_mem_hist = keep_last(g_mem_hist, used * 1000 / (total + 1), 40);
+    i64 cpu_max = 1000;
+    i64 w = 12;
+    if cols < 60 { w = 6; }
+    String lc = "CPU " + painted(Viz::gauge(cpu_sum, cpu_max, w), Viz::level(cpu_sum, cpu_max), colour) + " " + Viz::spark(g_cpu_hist, cols - w - 12);
+    String lm = "Mem " + painted(Viz::gauge(used, total, w), Viz::level(used, total), colour) + " " + human(used) + "/" + human(total) + " " + Viz::spark(g_mem_hist, cols - w - 30);
+    String ls = "";
+    if swap_total > 0 { ls = "Swap " + human(swap_total - swap_free) + "/" + human(swap_total); lm = lm + "  " + ls; }
+    jout << fit(l1, cols) << "\n" << lc << "\n" << lm << "\n";
+    return 3;
 }
 
 // one screen. whole: the screen of its own (the chosen row is shown reversed, the last row says what to press)
@@ -500,7 +537,8 @@ void draw_list(Procs now, i64[] cpu, Opt o, bool whole, String sel, i64 off, Str
     i64 total = mem_kb("MemTotal:");
     bool narrow = cols < 60;
     if whole { jout << "\x1b[H\x1b[J"; }
-    if !o.quiet { draw_head(now, cpu, cols); }
+    i64 head_rows = 0;
+    if !o.quiet { head_rows = draw_head(now, cpu, cols, whole); }
     String head = "";
     i64 fixed = 0;
     if narrow { head = lpad("PID", 6) + lpad("%CPU", 6) + lpad("%MEM", 6) + " NAME"; fixed = 19; }
@@ -514,7 +552,7 @@ void draw_list(Procs now, i64[] cpu, Opt o, bool whole, String sel, i64 off, Str
     if !o.quiet {
         if whole { jout << "\x1b[7m" << head << "\x1b[K\x1b[0m\n"; } else { jout << head << "\n"; }
     }
-    i64 used = 2;
+    i64 used = head_rows + 1;
     if o.quiet { used = 0; }
     i64 limit = ord.len - off;
     if o.count > 0 && o.count < limit { limit = o.count; }

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.0 (2026-12-15)
+* **Added: charts in the head** (library `viz`, design 51): the cpu and the memory have a gauge (green, yellow, red on the screen of its own) and a sparkline of the last 40 looks; swap is on the memory line. The head is three lines now.
+
 ## 0.4.0 (2026-12-14, not released yet)
 **A redesign (docs/design/48-top-commands.md, designed with the owner).**
 * **Added: commands** `top list`, `top watch`, `top info PID`, `top kill PID...`, `top help [COMMAND]`; flags with long words: `-s/--sort` (cpu mem pid time name threads) `-r` `-f/--filter` `-u/--user` `-n/--count` `-i/--interval` `-b/--busy` `-t/--tree` (depth first) `--bfs` `-l/--links` `-w/--wide` `--json` `-q` `-y`; `top --words` (design 46).
