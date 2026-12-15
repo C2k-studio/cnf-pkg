@@ -1,0 +1,27 @@
+# the system libraries (packages of cnf-pkg) brought by  cnf prepare  and kept new by it, like the base of dnf; one name a line; change the list as you like
+# the trust and the net
+ca-certificates
+openssl
+libcurl
+libnghttp2
+libssh2
+c-ares
+# the text, the files and the data
+zlib
+libbz2
+liblzma
+zstd
+libiconv
+libexpat
+libxml2
+pcre2
+libsqlite
+# the screen and the line
+ncurses
+readline
+# the glue between programs
+libffi
+libcrypt
+libandroid-support
+libandroid-glob
+libandroid-posix-semaphore

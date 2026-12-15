@@ -20,7 +20,7 @@
 #import "exapi"
 #import "scanup"
 
-String ex_version() { return "0.21.1"; }
+String ex_version() { return "0.21.2"; }
 
 i64 fail(String msg) {
     jerr << "cnf: " << msg << "\n";
@@ -234,9 +234,11 @@ i64 do_run(String[] a) {
     return r.take();
 }
 
+bool g_listed_any;                       // cnf list: something was listed before the programs of .jc packages
+
 i64 do_list() {
     String root = jc_home() + "/apps";
-    if !Dir::exists(root) { jout << "nothing is installed (cnf install FILE.jc)\n"; return 0; }
+    if !Dir::exists(root) { if !g_listed_any { jout << "nothing is installed\n"; } return 0; }
     Result<String[], Error> r = Dir::list(root);
     if !r.is_ok() { return 0; }
     String[] names = r.take();
@@ -252,7 +254,7 @@ i64 do_list() {
         jout << names[i] << "  " << manifest_value(m, "version") << "  " << manifest_value(m, "name") << "   permissions: " << p << "\n";
         n += 1;
     }
-    if n == 0 { jout << "nothing is installed (cnf install FILE.jc)\n"; }
+    if n == 0 && !g_listed_any { jout << "nothing is installed\n"; }
     return 0;
 }
 
@@ -476,12 +478,12 @@ i64 list_installed() {
             String[] marks = arr(names.len + 1);
             for i in 0..names.len { if names[i].starts_with(".") && names[i].ends_with(".version") { marks.push(names[i].slice(1, names[i].len - 8)); } }
             marks.sort();
-            if marks.len > 0 { jout << "tools (updated by cnf):" << nl; }
+            if marks.len > 0 { jout << "tools (updated by cnf):" << nl; g_listed_any = true; }
             for i in 0..marks.len { String m = marks[i] + ""; jout << "  " << m << "  " << tool_installed_version(dir, m) << nl; }
         }
         Result::Err(e): { }
     }
-    if Dir::exists(pkg_state()) { jout << "programs:" << nl; pkg_list(); }
+    if Dir::exists(pkg_state()) { jout << "programs:" << nl; pkg_list(); g_listed_any = true; }
     return do_list();
 }
 
@@ -840,12 +842,13 @@ i64 cmd_app(String[] a) {
 
 // cnf words: every word that may stand after `ex`, one on a line (the shell asks for them, so that its guesses are never behind)
 // the words of ex, parted by spaces (`cnf words` gives them one on a line; a word near a wrong one is guessed from them)
-String ex_words_text() { return "install update upgrade scanup checkup history clean autoremove verify repo cpk diroot unstall uninstall remove list tools search info pkg pack doctor setting settings set app restart run perm help words awake font theme size anim volume keys_bar storage mascot sparkle toast notify copy paste vibrate torch battery open share send pick apk apps launch call tab popup exit api"; }
+String ex_words_text() { return "install update upgrade prepare scanup checkup history clean autoremove verify repo cpk diroot unstall uninstall remove list tools search info pkg pack doctor setting settings set app restart run perm help words awake font theme size anim volume keys_bar storage mascot sparkle toast notify copy paste vibrate torch battery open share send pick apk apps launch call tab popup exit api"; }
 
 // design 46: the words in a form that the shell, the guess and the help read (one line each: cmd / arg / flag). `cnf words` stays: the names, one on a line.
 i64 cmd_words_export() {
     jout << "# cnf " << ex_version() << "\n";
     String[] c = arr(32);
+    c.push("prepare|bring the common libraries now (once; the app does it at the first start)|[-q]");
     c.push("scanup|look at every tool: installed, newest, older (a radar sweeps)|[-a]");
     c.push("install|get a tool or a package|TOOL...");
     c.push("unstall|take a tool away (asks twice)|TOOL...");
@@ -908,6 +911,7 @@ bool help_page(String c) {
     if c == "unstall" || c == "uninstall" || c == "remove" { jout << "USAGE   cnf unstall NAME\n\nRemoves a tool (it asks y/n first).\nEXAMPLES   cnf unstall mipo\n"; return true; }
     if c == "search" { jout << "USAGE   cnf search WORD\n\nFinds the tools whose name or line of text has the word.\nEXAMPLES   cnf search web\n"; return true; }
     if c == "list" { jout << "USAGE   cnf list\n\nThe tools that are installed, with their versions.\nEXAMPLES   cnf list\n"; return true; }
+    if c == "prepare" { jout << "USAGE   cnf prepare [-q]\n\nBrings the common libraries of the language now, so that a program that builds finds them without the net. The list is pack/prepare.txt of cnf-pkg;\na library that is there stays. The app runs it at the first start. -q says nothing when all is there.\nEXAMPLES   cnf prepare      cnf prepare -q\n"; return true; }
     if c == "scanup" { jout << "USAGE   cnf scanup [-a]\n\nLooks at every tool of the list: installed or not, the newest version or older. A radar sweeps while it looks and the log flows below it;\nat the end the result stays on the screen to scroll. -a also lists the tools that are up to date.\nEXAMPLES   cnf scanup      cnf scanup -a\n"; return true; }
     if c == "tools" { jout << "USAGE   cnf tools [GROUP]\n\nAll the tools there are, or those of one group.\nEXAMPLES   cnf tools      cnf tools media\n"; return true; }
     if c == "pack" { jout << "USAGE   cnf pack list | cnf pack install NAME\n\nSets of tools that are installed together.\nEXAMPLES   cnf pack list\n"; return true; }
@@ -1127,6 +1131,7 @@ i64 main() {
         return do_install(a[2], g_yes);
     }
     if a[1] == "scanup" { return cmd_scanup(a); }
+    if a[1] == "prepare" { return cmd_prepare(a); }
     if a[1] == "tools" { String grp = ""; if a.len > 2 { grp = a[2] + ""; } return search_all(grp); }                          // everything that can be installed
     if a[1] == "lib" || a[1] == "libs" {                                                                      // the libraries of J2K: jex lib list | install NAME | unstall NAME | installed
         String[] w = arr(a.len + 2);
@@ -1142,7 +1147,7 @@ i64 main() {
     // a word that is near a command: say it
     String wordlist = ex_words_text();
     String[] known = wordlist.split(" ");
-    for i in 0..known.len { if known[i] == a[1] { if help_page(a[1] + "") { return 2; } } }          // a known command without what it needs: its own page, not "did you mean"
+    for i in 0..known.len { if known[i] == a[1] { jerr << "cnf: " << a[1] << ": missing operand\nTry 'cnf help " << a[1] << "' for more information.\n"; return 2; } }          // a known command without what it needs: the short message of the common tools, not "did you mean"
     String near = near_names(a[1] + "", known);
     return wrong_command(a[1] + "", near);
 }
