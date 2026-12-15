@@ -9,7 +9,7 @@
 #import <stdlib>
 #import <deflate>
 
-String jgit_version() { return "0.5.5"; }
+String jgit_version() { return "0.5.6"; }
 
 i64 fail(String msg) {
     jerr << "jgit: " << msg << "\n";
@@ -1103,7 +1103,7 @@ i64 main() {
         if help_page(hc) { return 0; }
     }
     if a.len < 2 || a[1] == "--help" || a[1] == "-h" || a[1] == "help" {
-        jout << "jgit: git in J2K (the repositories are the repositories of git)\n";
+        jout << "jgit: git in J2K (the repositories are the repositories of git)\n\nUSAGE\n";
         jout << "  jgit login | init [DIR] | add PATH... | commit -m \"text\" | status | log [-n N] | diff | cat HASH|REF | branch [NAME] | switch NAME\n";
         jout << "Examples:\n  jgit init                          a new repository here\n  jgit add . ; jgit commit -m \"first\"   keep what is here\n  jgit status    jgit log -n 5       what changed, what was kept\n  jgit clone https://github.com/USER/REPO\n";
         return 0;

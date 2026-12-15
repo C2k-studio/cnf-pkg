@@ -1,5 +1,8 @@
 # jgit changelog
 
+## 0.5.6
+* The standard of the command line (docs: CLI-STANDARD): `--words` and a USAGE page.
+
 ## 0.5.5 (2026-12-15)
 * **Added: `jgit --words`** (design 46: the commands, their operands and the flags, one on a line).
 
