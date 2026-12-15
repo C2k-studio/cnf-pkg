@@ -9,6 +9,7 @@
 #import <web>
 #import <time>
 #import <anim>
+#import <busy>
 #import "live"
 using stdlib;
 
@@ -85,7 +86,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.4.1"; }
+String version() { return "0.5.0"; }
 
 void help() {
     jout << "airc: test the safety of a network or a web server you are allowed to test\n\n";
@@ -413,7 +414,9 @@ i64 cmd_vuln(String[] a) {
     if url.len == 0 { jerr << "airc: airc vuln URL [-time]\n"; return 2; }
     if !url.starts_with("http://") && !url.starts_with("https://") { url = "https://" + url; }
     i64 vuln_t0 = now_ms();
+    Busy::start_radar("checking " + url);                              // the radar page while the server answers (a terminal only)
     Result<HttpResponse, Error> rr = Web::request("GET", url, "", "");
+    Busy::done();
     i64 vuln_took = now_ms() - vuln_t0;
     HttpResponse r;
     switch rr {
@@ -491,6 +494,7 @@ i64 cmd_sim(String[] a) {
     i64 timed_out = 0;
     i64 started = now_ms();
     i64 done = 0;
+    Busy::start_radar("load test of " + ip + ":" + stg(port));
     while done < count {
         i64 to = done + threads;
         if to > count { to = count; }
@@ -504,6 +508,7 @@ i64 cmd_sim(String[] a) {
         for k in 0..n { if state[k] == 1 { opened += 1; } else if state[k] == 0 { refused += 1; } else { timed_out += 1; } }
         done = to;
     }
+    Busy::done();
     i64 took = now_ms() - started;
     jout << "airc sim: " << count << " connections to " << ip << ":" << port << " in " << took << " ms\n";
     jout << "  accepted: " << opened << "   refused: " << refused << "   no answer: " << timed_out << "\n";
@@ -875,7 +880,9 @@ bool same_site(String base, String full) { return origin_of(full) == origin_of(b
 i64 cmd_inspect(String[] a) {
     i64 rc = read_words(a, 2, false);
     if rc != 0 { return rc; }
+    Busy::start_radar("looking at " + g_url);
     Resp r = follow("GET", g_url, g_headers, "", true);
+    Busy::done();
     jout << "the way:\n" << g_chain;
     String fin = g_final + "";
     if r.err.len > 0 { jerr << "airc: " << r.err << "\n"; return 1; }
@@ -931,7 +938,9 @@ i64 cmd_site(String[] a) {
     if rc != 0 { return rc; }
     g_warn = 0;
     String start = g_url + "";
+    Busy::start_radar("checking the site " + start);
     Resp r = follow("GET", start, g_headers, "", true);
+    Busy::done();
     String fin = g_final + "";
     if r.err.len > 0 { jerr << "airc: " << r.err << "\n"; return 1; }
     jout << "scan of " << start << "  (" << r.line << ")\n";

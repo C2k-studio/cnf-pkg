@@ -14,6 +14,8 @@ while time.time()-t0<40:
         if not x: break
         d+=x
     words=d.split(b'\0')
+    if os.environ.get('FAKE_LOG'):
+        open(os.environ['FAKE_LOG'],'a').write(repr(words)+'\n')
     if words[0]==b'wifi':
         extra=[("NewAfter5s","aa:bb:cc:00:11:66",-55,5240,"[WPA2-PSK-CCMP][ESS]")] if time.time()-t0>5 else []
         c.sendall(('0'+''.join('|'.join(map(str,n))+'\n' for n in nets+extra)).encode())

@@ -6,6 +6,7 @@
 //   lan:  the devices of this network (the same /24 as this machine): every host is tried on a few ports (an answer or a refusal means the host is there); a dot for each device.
 // Only on a terminal; without one the first look is written as a plain list and the command ends. Library animsfx: a sound when something new is found.
 #import <animsfx>
+#import <menu>
 
 // ---- keys (a key within ms milliseconds; -1 none)
 i64 live_key(i64 ms) {
@@ -24,10 +25,44 @@ i64 live_key(i64 ms) {
     return b[0] & 255;
 }
 
+// a key, with the arrows as 1000 (up) and 1001 (down); a lone Esc is 27
+i64 live_key2(i64 ms) {
+    i64 k = live_key(ms);
+    if k != 27 { return k; }
+    i64 k2 = live_key(40);
+    if k2 < 0 { return 27; }
+    if k2 != '[' && k2 != 'O' { return 27; }
+    i64 k3 = live_key(40);
+    if k3 == 'A' { return 1000; }
+    if k3 == 'B' { return 1001; }
+    return 0 - 1;
+}
+
+String live_ascii() { return " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"; }
+
+// reads a password in the raw terminal (shown as dots); Enter ends it, Esc leaves it ("" and cancelled = true)
+String live_password(String name, bool[] cancelled) {
+    jout << "\r\x1b[K  password for " << name << ": ";
+    String pw = "";
+    while true {
+        i64 k = live_key(200);
+        if k == 13 || k == 10 { break; }
+        if k == 27 || k == 3 { cancelled.push(true); jout << "\r\x1b[K"; return ""; }
+        if k == 127 || k == 8 { if pw.len > 0 { pw = pw.slice(0, pw.len - 1) + ""; jout << "\x08 \x08"; } }
+        else if k >= 32 && k < 127 { pw = pw + live_ascii().slice(k - 32, k - 31); jout << "•"; }
+    }
+    jout << "\r\x1b[K";
+    return pw;
+}
+
 bool live_leave(i64 k) { return k == 'q' || k == 'Q' || k == 27 || k == 3 || k == 0 - 2; }
 
 // a frame over the last one (no clearing between frames: no blink); lines = how many lines it has
 i64 g_live_lines;
+// takes the picture off the screen (before a menu or a question is written under the cursor)
+void live_erase() {
+    if g_live_lines > 0 { jout << "\x1b[" << stg(g_live_lines) << "A\x1b[J"; g_live_lines = 0; }
+}
 void live_put(String text, i64 lines) {
     if g_live_lines > 0 { jout << "\x1b[" << stg(g_live_lines) << "A"; }
     jout << text.replace("\n", "\x1b[K\n");
@@ -108,7 +143,8 @@ String live_pad(String s, i64 n) {
 i64 cmd_scan_wifi(String[] a) { return cmd_scan_signals(a, false); }
 i64 cmd_scan_bluetooth(String[] a) { return cmd_scan_signals(a, true); }
 
-// the radar of the signals around: WiFi networks or Bluetooth devices (until q)
+// the radar of the signals around: WiFi networks or Bluetooth devices (until q). The first nine are drawn on the radar as their number (1..9) and listed with their names; the arrows
+// choose one (the mark ▶); in the WiFi radar j joins the chosen network (the app asks Android; a secured network asks for its password here first).
 i64 cmd_scan_signals(String[] a, bool bt) {
     String what = "WiFi";
     String noun = "networks";
@@ -124,20 +160,21 @@ i64 cmd_scan_signals(String[] a, bool bt) {
     }
     if !Term::raw_on() { jerr << "airc: no terminal to read keys from\n"; return 1; }
     jout << "\x1b[?25l";
-    String seen = "|";                                                   // the BSSIDs that were seen, to say what is new
-    String newest = "|";                                                 // the BSSIDs that appeared in the last 6 seconds
-    i64[] newest_at = arr(64);
+    String seen = "|";                                                   // the addresses that were seen, to say what is new
     i64 t0 = Time::now_ms();
     i64 last_read = t0;
     i64 sound_at = 0;
     i64 total_seen = 0;
+    i64 sel = 0;
+    String note = "";
+    i64 note_at = 0;
     bool done = false;
     String summary = "";
     while !done {
         i64 now = Time::now_ms();
         if now - last_read > 3000 { data = signal_read(why, bt); last_read = now; }
         String[] ls = data.split("\n");
-        // sort by signal (strongest first): a plain selection of the six best
+        // sort by signal (strongest first)
         String[] nets = arr(ls.len + 1);
         for i in 0..ls.len { if ls[i].len > 5 { nets.push(ls[i] + ""); } }
         for i in 1..nets.len {
@@ -152,15 +189,18 @@ i64 cmd_scan_signals(String[] a, bool bt) {
             }
             nets[j + 1] = x;
         }
+        if sel >= nets.len { sel = nets.len - 1; }
+        if sel < 0 { sel = 0; }
         String blips = "";
         String log = "";
-        i64 shown = 0;
         bool anew = false;
+        i64 first = sel - 5;
+        if first < 0 { first = 0; }
         for i in 0..nets.len {
             String[] f = nets[i].split("|");
             String key = "|" + f[1] + "|";
             bool fresh = !seen.contains(key);
-            if fresh { seen = seen + f[1] + "|"; total_seen += 1; newest = newest + f[1] + "|"; anew = true; }
+            if fresh { seen = seen + f[1] + "|"; total_seen += 1; anew = true; }
             String sec = wifi_security(f[4] + "");
             if bt { sec = f[4] + ""; }
             i64 dbm = 0 - whole_of((f[2] + "").replace("-", ""), 80);
@@ -168,31 +208,68 @@ i64 cmd_scan_signals(String[] a, bool bt) {
             if sec == "open" { cw = "r"; } else if dbm < 0 - 80 { cw = "y"; }
             String devname = f[0] + "";
             if bt && devname == "(no name)" { cw = "r"; }                    // a device that gives no name
-            if newest.contains(key) && now - t0 < 0 { cw = "g"; }
             if fresh { cw = "g"; }
             i64 ring = 2 + (0 - dbm - 30) / 7;
             if ring < 2 { ring = 2; } if ring > 9 { ring = 9; }
-            String place = Anim::dot(f[1] + "", cw);
-            String[] pw = place.split(" ");
             i64 ang = whole_of(f[1].replace(":", "").slice(0, 3) + "", 0) % 360;
             i64 dx = ring * Anim::sin1000(ang) / 1000;
             i64 dy = 0 - ring * 5 / 10 * Anim::cos1000(ang) / 1000;
             if blips.len > 0 { blips = blips + ";"; }
             blips = blips + stg(dx) + " " + stg(dy) + " " + cw;
-            if shown < 6 {
+            if i < 9 { blips = blips + " " + stg(i + 1); }                    // the number of the network on the radar
+            if i >= first && i < first + 6 {
+                String mark = "  ";
+                String num = " ";
+                if i < 9 { num = stg(i + 1); }
                 String name = live_pad(f[0] + "", 14);
-                if bt { log = log + name + " " + stg(dbm) + " dBm  " + sec + "\n"; }
-                else { log = log + name + " " + stg(dbm) + " dBm  ch" + stg(wifi_channel(whole_of(f[3] + "", 0))) + " " + sec + "\n"; }
-                shown += 1;
+                if bt { log = log + mark + num + " " + name + " " + stg(dbm) + " dBm  " + sec + "\n"; }
+                else { log = log + mark + num + " " + name + " " + stg(dbm) + " dBm  ch" + stg(wifi_channel(whole_of(f[3] + "", 0))) + " " + sec + "\n"; }
             }
         }
         if anew && now - sound_at > 1500 { sound_at = now; Sfx::play("target_acquired"); }
         if log.len > 0 { log = log.slice(0, log.len - 1) + ""; }
-        String status = what + ": " + stg(nets.len) + " " + noun + ", " + stg(total_seen) + " seen   (q leaves)";
+        String keys = "q leaves";
+        if !bt { keys = "j joins a network, q leaves"; }
+        String status = what + ": " + stg(nets.len) + " " + noun + "   (" + keys + ")";
+        if note.len > 0 && now - note_at < 8000 { status = note; }
         String pic = Anim::scanup_fit(now - t0, 23, 11, blips, status, 0, 0, log, live_cols());
         live_put(pic, Anim::scanup_lines(11, log));
-        i64 k = live_key(120);
+        i64 k = live_key2(120);
         if live_leave(k) { done = true; }
+        else if (k == 'j' || k == 'J') && nets.len > 0 {
+            if bt { note = "joining a Bluetooth device is not done here yet"; note_at = Time::now_ms(); }
+            else {
+                // a box to move through the names and choose one (the library menu): the arrows move, Enter joins, Esc gives it up
+                live_erase();
+                String items = "";
+                for q in 0..nets.len {
+                    String[] pf = nets[q].split("|");
+                    i64 pd = 0 - whole_of((pf[2] + "").replace("-", ""), 80);
+                    if q > 0 { items = items + "\n"; }
+                    items = items + pf[0] + "\t" + stg(pd) + " dBm  ch" + stg(wifi_channel(whole_of(pf[3] + "", 0))) + "  " + wifi_security(pf[4] + "");
+                }
+                i64 pick = Menu::choose("Join which WiFi?", items);
+                Term::raw_on();                                         // the menu left the raw mode: back to it
+                jout << "\x1b[?25l";
+                if pick < 0 { note = "joining was given up"; note_at = Time::now_ms(); }
+                else {
+                    String[] f = nets[pick].split("|");
+                    String nm = f[0] + "";
+                    String sec = wifi_security(f[4] + "");
+                    String pw = "";
+                    bool[] cancelled = arr(1);
+                    if sec != "open" { pw = live_password(nm, cancelled); }
+                    if cancelled.len == 0 {
+                        String[] w = arr(4);
+                        w.push("wifijoin"); w.push(nm); w.push(pw); w.push(sec);
+                        ExResult jr = Ex::request(w);
+                        note = "join " + nm + ": " + jr.text;
+                        if !jr.ok { note = "join " + nm + " failed: " + jr.text; }
+                    } else { note = "joining " + nm + " was given up"; }
+                    note_at = Time::now_ms();
+                }
+            }
+        }
         summary = data;
     }
     Term::raw_off();
