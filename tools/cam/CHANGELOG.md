@@ -1,5 +1,8 @@
 # cam changelog
 
+## 0.4.3 (2026-12-15)
+* **Changed: the name exshell is cmf** (the variable for the app is CMF_API, the texts say cmf); needs the app cmf 0.1.176 or newer (package com.cmf.term).
+
 ## 0.4.2
 * **Added:** the viewer of photos in the app (long press on a photo): `camera-exai` — "faces" / "look" ask exai about the photo and the answer shows as a message.
 

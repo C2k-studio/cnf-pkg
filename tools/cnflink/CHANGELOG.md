@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.1 (2026-12-15)
+* **Changed: the name exshell is cmf** (the variable for the app is CMF_API, the texts say cmf); needs the app cmf 0.1.176 or newer (package com.cmf.term).
+
 ## 0.4.0 (2026-12-14, not released yet)
 * **Changed: exlink is now cnflink** (the name of the tools of the package side; `ex` became `cnf`). The program, the help pages, the README and the tests say cnflink. The old name exlink stays as a forwarding entry for three releases after the release.
 

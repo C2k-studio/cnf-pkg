@@ -5,7 +5,7 @@
 #import "exapi"
 using stdlib;
 
-String version() { return "0.1.1"; }
+String version() { return "0.1.2"; }
 
 void help() {
     jout << "alarm: a timer and an alarm clock\n\n";

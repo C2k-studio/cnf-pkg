@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.4 (2026-12-15)
+* **Changed: the name exshell is cmf** (the variable for the app is CMF_API, the texts say cmf); needs the app cmf 0.1.176 or newer (package com.cmf.term).
+
 ## 0.7.3 (2026-12-13)
 * **Added:** a wrong flag (`ascode --mdoe read`) is marked with `^`, the word that was meant is named, the flags are listed, exit 2 (it used to become a part of the task); `ascode help` shows the help.
 

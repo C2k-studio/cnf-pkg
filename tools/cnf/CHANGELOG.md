@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.21.1 (2026-12-15)
+* **Changed: the name exshell is cmf** (the variable for the app is CMF_API, the texts say cmf); needs the app cmf 0.1.176 or newer (package com.cmf.term).
+
 ## 0.21.0 (2026-12-15)
 * **Added: `cnf scanup`**: looks at every tool of the list (installed or not, the newest or older). On a terminal a radar sweeps while it looks and the last lines of the log flow below it, drawn in place; at the end the result stays to scroll. Not on a terminal: only the result. Uses the library `anim`.
 * **Changed: the index of the app is `app/cmf.txt`** (`app/exshell.txt` is written beside it for the older clients).

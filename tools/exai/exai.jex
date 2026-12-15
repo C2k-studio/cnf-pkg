@@ -89,7 +89,7 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String version() { return "0.4.3"; }
+String version() { return "0.4.4"; }
 String model_sum() { return "70759cb94915e70dae724be8b36f807553e5f0ae3cc91ec00afaf9965721e388"; }
 
 i64 wrong(String why) { jerr << "exai: " << why << "\n"; return 2; }

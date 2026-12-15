@@ -1,5 +1,8 @@
 # jvp4 changelog
 
+## 0.3.2 (2026-12-15)
+* **Changed: the name exshell is cmf** (the variable for the app is CMF_API, the texts say cmf); needs the app cmf 0.1.176 or newer (package com.cmf.term).
+
 ## 0.3.1 (2026-12-06)
 * **Fixed:** STOP in the window of a song only stops it (the song goes to 0:00, the button shows PLAY and plays it again); the window stays until the cross (or q / Esc). A window no longer closes when another app takes the sound (needs exshell of 2026-12-06 or newer).
 

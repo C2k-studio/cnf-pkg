@@ -7,7 +7,7 @@
 #import <stdlib>
 using stdlib;
 
-String ascode_version() { return "0.7.3"; }
+String ascode_version() { return "0.7.4"; }
 
 String g_mode;          // ask: ask before a change (write, edit, run); read: changes are refused; auto: changes inside the folder are done
 String g_root;          // the folder of the work: a path outside it is always asked, also in auto

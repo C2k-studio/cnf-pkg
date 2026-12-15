@@ -20,7 +20,7 @@
 #import "exapi"
 #import "scanup"
 
-String ex_version() { return "0.21.0"; }
+String ex_version() { return "0.21.1"; }
 
 i64 fail(String msg) {
     jerr << "cnf: " << msg << "\n";

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.3 (2026-12-15)
+* **Changed: the name exshell is cmf** (the variable for the app is CMF_API, the texts say cmf); needs the app cmf 0.1.176 or newer (package com.cmf.term).
+
 ## 0.1.2 (2026-12-13)
 * **Added: a wrong command** is marked with `^`, the word that was meant is named, the commands are listed, exit 2 (docs/CLI-STANDARD.md); `test_cli.sh`.
 

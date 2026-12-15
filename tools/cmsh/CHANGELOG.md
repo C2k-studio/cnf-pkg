@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.1 (2026-12-15)
+* **Changed: the name exshell is cmf** (the variable for the app is CMF_API, the texts say cmf); needs the app cmf 0.1.176 or newer (package com.cmf.term).
+
 ## 0.2.0 (2026-12-14, not released yet)
 * **Added: `cmf`, the settings of the app** (owner: they leave cnf, so that cnf is not tied to the app): `cmf set KEY VALUE`, `cmf get KEY`, `cmf list`, `cmf settings` (the screen), `cmf file`, `cmf reload`, `cmf check`, `cmf help`. It speaks to the app the way `cnf setting` did (the words go to the app as `ESC ] 7777 ; ... BEL`). The other words of cnf that talk to the app (toast, notify, copy, paste, pick, share, open, ...) have not moved yet.
 

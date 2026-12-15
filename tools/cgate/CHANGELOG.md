@@ -1,5 +1,8 @@
 # Changelog (the tool was called jurl until 0.3.x)
 
+## 0.6.1 (2026-12-15)
+* **Changed: the name exshell is cmf** (the variable for the app is CMF_API, the texts say cmf); needs the app cmf 0.1.176 or newer (package com.cmf.term).
+
 ## 0.6.0 (2026-12-14, not released yet)
 **The commands in the shape of `gh` (docs/design/47-cgate-commands.md; the owner accepted the proposal).**
 * **Added: `cgate request URL`** (one request, curl's way: `-X --method`, `-H --header`, `-d --data`, `-u --user`, `-A --agent`, `-I --head`, `-i --include`, `-f --fail`, `-w --write-out`, `-o --output`) and **`cgate run [--shell sh|cmsh] URL [ARGS]`** (a script from the net, run at once; was `-sh` / `-jsh`). Pages: `cgate help request`, `help run`, `COMMAND --help`.

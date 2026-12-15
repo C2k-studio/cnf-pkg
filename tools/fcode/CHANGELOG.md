@@ -1,5 +1,8 @@
 # fcode changelog
 
+## 0.9.12 (2026-12-15)
+* **Changed: the name exshell is cmf** (the variable for the app is CMF_API, the texts say cmf); needs the app cmf 0.1.176 or newer (package com.cmf.term).
+
 ## 0.9.10 (2026-12-07)
 * **Fixed:** the snippet `for` gives the counting loop `for i = 0 < n; i++ { }` (the old `for i in 0..n` was removed from the language); new snippets `pool`, `usingmem`, `target`. The list of words is read from jexcmp 1.2.46.0 or newer, which knows `pool`, `alloc`, `free`, `#target`, `#start`, `#define`, `#!nostd` (colour and completion).
 

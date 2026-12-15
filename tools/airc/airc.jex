@@ -84,7 +84,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.3.0"; }
+String version() { return "0.3.1"; }
 
 void help() {
     jout << "airc: test the safety of a network or a web server you are allowed to test\n\n";
