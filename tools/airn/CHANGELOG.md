@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.6
+* The standard of the command line (docs: CLI-STANDARD): `--words` and a USAGE page.
+
 ## 0.1.5 (2026-12-15)
 * **Added: `airn --words`** (design 46: the commands, their operands and the flags, one on a line: `cmd`, `arg`, `flag`), so that the shell and the guess know the words of the tool.
 

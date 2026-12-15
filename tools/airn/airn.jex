@@ -81,10 +81,10 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.5"; }
+String version() { return "0.1.6"; }
 
 void help() {
-    jout << "airn: the work of the web (the browser is airn, the checks are airc)\n\n";
+    jout << "airn: the work of the web (the browser is airn, the checks are airc)\n\nUSAGE\n";
     jout << "  airn get URL [-i]         the answer of a server\n";
     jout << "  airn post URL DATA        send data (DATA or @FILE; --json)\n";
     jout << "  airn serve [FOLDER|FILE] [HOST] [PORT]   show a folder or file to a browser\n";
