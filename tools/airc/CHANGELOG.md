@@ -1,5 +1,8 @@
 # airc changelog
 
+## 0.5.9
+* **Fixed: the status line of the scan picture is no longer cut at half of the screen** (library anim 0.8.1): `cnf upgrade` showed "urg", the hint of the WiFi radar "turn slow". More of it shows, the bar only takes what is left.
+
 ## 0.5.8
 * **Fixed: the note under the result of `airc scan` (who owns a port) is cut into lines at the spaces by the width of the screen** (it was cut in the middle of a word: "n / ever").
 
