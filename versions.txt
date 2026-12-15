@@ -58,7 +58,7 @@ todo 0.1.1
 task 0.6.0
 unzip 0.1.0
 vaken 0.2.5
-view 0.1.1
+view 0.1.2
 watch 0.1.1
 wget 0.1.1
 xtorch 0.6.3
