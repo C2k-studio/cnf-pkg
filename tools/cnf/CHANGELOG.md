@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.34.2 (2026-12-15)
+* **Removed: the sound at the start of a scan** (`radar_sweep`): the owner said it sounds like music played backwards. The end of a scan keeps its `radar_ping`.
+
 ## 0.34.1 (2026-12-15)
 * Docs: README describes the animations, the colours of the radar, `CNF_LOOK`, the sounds, `pack/status.txt` and `cnf prepare`.
 

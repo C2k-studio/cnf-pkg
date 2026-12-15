@@ -228,7 +228,7 @@ void scan_sound(String name) {
 
 void scan_begin() {
     pic_init(); pic_start(); g_scan_log = ""; g_scan_live = pic_live();
-    if g_scan_live && Ex::inside() { Sfx::play("radar_sweep"); }                  // in the app the radar sweeps with a sound while it looks (a plain terminal: none)
+    // no sound at the start of a scan (the sweep sounded like music played backwards, owner 2026-12-15); the end of the scan has its ping
 }
 
 void scan_say(String line) {
