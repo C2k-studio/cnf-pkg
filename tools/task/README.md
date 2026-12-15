@@ -1,4 +1,4 @@
-# top
+# task (was top)
 
 The running programs: by cpu, memory, pid, time, name or threads; as a list, live on a screen of its own, as a tree, as JSON. Designed with the owner (docs/design/48-top-commands.md of the compiler repository), in the shape of `gh`: **core / command / flag**.
 
@@ -46,7 +46,7 @@ cnf install top
 ```
 
 ## A short lesson
-1. `top` shows the busiest programs; `q` leaves.
+1. `task` shows the busiest programs; `q` leaves.
 2. `top list -s mem -n 10` the ten that use most memory.
 3. `top list -t` the programs as a tree: who started whom. `top info PID` tells all about one.
 4. `top kill PID` ends one (it asks first).

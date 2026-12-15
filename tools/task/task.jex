@@ -1,6 +1,6 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// top 0.5.0: the programs that run now: commands list / watch / info / kill, a screen of its own, tree (DFS or BFS), links, JSON (design 48).
+// task 0.6.0 (was top; started as `top` it says top for --version): the programs that run now: commands list / watch / info / kill, a screen of its own, tree (DFS or BFS), links, JSON (design 48).
 #import <stdlib>
 #import <viz>
 using stdlib;
@@ -77,35 +77,35 @@ void wrong_command(String tool, String word, String words) {
     jerr << "\ncommands: " << words << "\nsee: " << tool << " help\n";
 }
 
-String version() { return "0.5.0"; }
+String version() { return "0.6.0"; }
 
 String commands_text() { return "list watch info kill help"; }
 String flags_text() { return "-s -r -f -u -n -i -b -t -l -w -q -y --sort --reverse --filter --user --count --interval --busy --tree --bfs --links --wide --json --quiet --yes --signal --words --help --version"; }
 
 // the pages (gh: TOP help COMMAND, COMMAND --help); false when there is none
 bool help_page(String c) {
-    if c == "list" { jout << "USAGE   top list [FLAGS]\n\nOne list of the programs and out (no screen of its own). The cpu is measured twice (0.3 s apart), so the numbers are real.\nFLAGS   -s KEY  sort: cpu mem pid time name threads     -r  reverse     -f TEXT  only names that hold TEXT\n        -u USER  only that user     -n N  the first N rows     -b  only the busy     -t  tree (depth first)     --bfs  tree by levels\n        -l  show the parent (PPID)     -w  the whole command     --json  as JSON     -q  no title lines\nEXAMPLES   top list -s mem -n 10      top list -t -l      top list -f python --json\n"; return true; }
-    if c == "watch" { jout << "USAGE   top watch [-i SEC] [FLAGS]\n\nThe list again and again (every 2 seconds), no screen of its own; Ctrl-C leaves. The flags are those of list.\nEXAMPLES   top watch -i 5 -s mem      top watch -f node\n"; return true; }
-    if c == "info" { jout << "USAGE   top info PID\n\nOne program in full: the command, the parent and the children, the user, the memory, the threads, the time, the folder and the file it runs from.\nEXAMPLES   top info 1234\n"; return true; }
-    if c == "kill" { jout << "USAGE   top kill PID... [-s SIGNAL] [-y]\n\nEnds programs (it asks y/n first; -y does not). SIGNAL: TERM (default) KILL INT HUP. Android lets you end only your own programs.\nEXAMPLES   top kill 1234      top kill 1234 1235 -s KILL -y\n"; return true; }
+    if c == "list" { jout << "USAGE   task list [FLAGS]\n\nOne list of the programs and out (no screen of its own). The cpu is measured twice (0.3 s apart), so the numbers are real.\nFLAGS   -s KEY  sort: cpu mem pid time name threads     -r  reverse     -f TEXT  only names that hold TEXT\n        -u USER  only that user     -n N  the first N rows     -b  only the busy     -t  tree (depth first)     --bfs  tree by levels\n        -l  show the parent (PPID)     -w  the whole command     --json  as JSON     -q  no title lines\nEXAMPLES   top list -s mem -n 10      top list -t -l      top list -f python --json\n"; return true; }
+    if c == "watch" { jout << "USAGE   task watch [-i SEC] [FLAGS]\n\nThe list again and again (every 2 seconds), no screen of its own; Ctrl-C leaves. The flags are those of list.\nEXAMPLES   top watch -i 5 -s mem      top watch -f node\n"; return true; }
+    if c == "info" { jout << "USAGE   task info PID\n\nOne program in full: the command, the parent and the children, the user, the memory, the threads, the time, the folder and the file it runs from.\nEXAMPLES   top info 1234\n"; return true; }
+    if c == "kill" { jout << "USAGE   task kill PID... [-s SIGNAL] [-y]\n\nEnds programs (it asks y/n first; -y does not). SIGNAL: TERM (default) KILL INT HUP. Android lets you end only your own programs.\nEXAMPLES   top kill 1234      top kill 1234 1235 -s KILL -y\n"; return true; }
     return false;
 }
 
 void help() {
-    jout << "top: the running programs\n\n";
-    jout << "  top                live, on a screen of its own\n";
-    jout << "  top list           one list and out\n";
-    jout << "  top watch          the list again and again\n";
-    jout << "  top info PID       one program in full\n";
-    jout << "  top kill PID...    end programs\n\n";
+    jout << "task: the running programs\n\n";
+    jout << "  task                live, on a screen of its own\n";
+    jout << "  task list           one list and out\n";
+    jout << "  task watch          the list again and again\n";
+    jout << "  task info PID       one program in full\n";
+    jout << "  task kill PID...    end programs\n\n";
     jout << "Flags: -s sort  -f find  -u user  -n count  -i seconds\n       -b busy  -t tree  -l links  -w wide  --json\n";
     jout << "Keys (live): Up Down  c m p t n sort  T tree  l links\n       b busy  w wide  / find  Enter info  k end  q leave\n";
-    jout << "More: top help COMMAND   (the old  top -n 1  is  top list)\n";
+    jout << "More: task help COMMAND   (the old  top -n 1  is  task list)\n";
 }
 
 // design 46: the words, for the guess and for Tab
 void words_export() {
-    jout << "# top " << version() << "\n";
+    jout << "# task " << version() << "\n";
     jout << "cmd   list         one list and out\n";
     jout << "cmd   watch        the list again and again\n";
     jout << "cmd   info         one program in full\n";
@@ -708,8 +708,8 @@ i64 signal_number(String name) {
 
 i64 cmd_kill(String[] pids, Opt o) {
     i64 sig = signal_number(o.signal);
-    if sig < 0 { jerr << "top: unknown signal \"" << o.signal << "\"  (TERM KILL INT HUP)\n"; return 2; }
-    if pids.len == 0 { jerr << "top: kill needs one or more PIDs   (top help kill)\n"; return 2; }
+    if sig < 0 { jerr << "task: unknown signal \"" << o.signal << "\"  (TERM KILL INT HUP)\n"; return 2; }
+    if pids.len == 0 { jerr << "task: kill needs one or more PIDs   (task help kill)\n"; return 2; }
     Procs now = scan();
     String list = "";
     for i in 0..pids.len {
@@ -726,7 +726,7 @@ i64 cmd_kill(String[] pids, Opt o) {
     i64 bad = 0;
     for i in 0..pids.len {
         i64 r = Sys::kill(num(pids[i] + ""), sig);
-        if r < 0 { jerr << "top: cannot end " << pids[i] << " (Android lets you end only your own programs)\n"; bad += 1; }
+        if r < 0 { jerr << "task: cannot end " << pids[i] << " (Android lets you end only your own programs)\n"; bad += 1; }
         else { jout << "ended " << pids[i] << "\n"; }
     }
     if bad > 0 { return 1; }
@@ -734,13 +734,13 @@ i64 cmd_kill(String[] pids, Opt o) {
 }
 
 i64 cmd_info(String[] pids) {
-    if pids.len == 0 { jerr << "top: info needs a PID   (top help info)\n"; return 2; }
+    if pids.len == 0 { jerr << "task: info needs a PID   (task help info)\n"; return 2; }
     Procs before = scan();
     sleep_ms(300);
     Procs now = scan();
     i64[] cpu = cpu_of(now, before, 30);
     String t = info_text(now, cpu, pids[0] + "");
-    if t.len == 0 { jerr << "top: no program " << pids[0] << "\n"; return 1; }
+    if t.len == 0 { jerr << "task: no program " << pids[0] << "\n"; return 1; }
     jout << t;
     return 0;
 }
@@ -890,14 +890,14 @@ i64 main() {
             if cmd.len > 0 && help_page(cmd) { return 0; }
             help(); return 0;
         }
-        else if x == "--version" || x == "-V" { jout << "top " << version() << "\n"; return 0; }
+        else if x == "--version" || x == "-V" { String who = Path::name(a[0] + ""); if who != "top" { who = "task"; } jout << who << " " << version() << "\n"; return 0; }
         else if x == "--words" { words_export(); return 0; }
         else if x == "help" && cmd.len == 0 {
-            if more { if help_page(a[i + 1] + "") { return 0; } jerr << "top: no help page \"" << a[i + 1] << "\"\npages: list watch info kill\nsee: top help\n"; return 2; }
+            if more { if help_page(a[i + 1] + "") { return 0; } jerr << "task: no help page \"" << a[i + 1] << "\"\npages: list watch info kill\nsee: top help\n"; return 2; }
             help(); return 0;
         }
         else if cmd.len == 0 && (x == "list" || x == "watch" || x == "info" || x == "kill") { cmd = x + ""; }
-        else if (x == "-s" || x == "--sort") && more && cmd != "kill" { i += 1; i64 sc = sort_code(a[i] + ""); if sc < 0 { jerr << "top: unknown sort \"" << a[i] << "\"  (cpu mem pid time name threads)\n"; return 2; } o.sort = sc; }
+        else if (x == "-s" || x == "--sort") && more && cmd != "kill" { i += 1; i64 sc = sort_code(a[i] + ""); if sc < 0 { jerr << "task: unknown sort \"" << a[i] << "\"  (cpu mem pid time name threads)\n"; return 2; } o.sort = sc; }
         else if (x == "-s" || x == "--signal") && more && cmd == "kill" { i += 1; o.signal = a[i] + ""; }
         else if x == "--signal" && more { i += 1; o.signal = a[i] + ""; }
         else if x == "-r" || x == "--reverse" { o.reverse = true; }
@@ -908,7 +908,7 @@ i64 main() {
             if cmd.len == 0 && x == "-n" { legacy_n = true; }
         }
         else if (x == "-i" || x == "--interval") && more { i += 1; o.interval = num(a[i] + ""); if o.interval < 1 { o.interval = 1; } }
-        else if x == "-d" && more { i += 1; o.interval = num(a[i] + ""); if o.interval < 1 { o.interval = 1; } jerr << "top: -d is -i now (top -i SEC)\n"; }
+        else if x == "-d" && more { i += 1; o.interval = num(a[i] + ""); if o.interval < 1 { o.interval = 1; } jerr << "task: -d is -i now (top -i SEC)\n"; }
         else if x == "-b" || x == "--busy" { o.busy = true; }
         else if x == "-t" || x == "--tree" { o.tree = true; }
         else if x == "--bfs" { o.tree = true; o.bfs = true; }
@@ -919,12 +919,12 @@ i64 main() {
         else if x == "-y" || x == "--yes" { o.yes = true; }
         else if (cmd == "info" || cmd == "kill") && x.len > 0 && x[0] >= '0' && x[0] <= '9' { rest.push(x); }
         else {
-            if cmd.len == 0 && !x.starts_with("-") { wrong_command("top", x + "", commands_text()); return 2; }
-            wrong_option("top", x + "", all_flags); return 2;
+            if cmd.len == 0 && !x.starts_with("-") { wrong_command("task", x + "", commands_text()); return 2; }
+            wrong_option("task", x + "", all_flags); return 2;
         }
         i += 1;
     }
-    if legacy_n { jerr << "top: -n 1 is  top list  now (-n N is the first N rows)\n"; cmd = "list"; o.count = 0; }
+    if legacy_n { jerr << "task: -n 1 is  top list  now (-n N is the first N rows)\n"; cmd = "list"; o.count = 0; }
     if cmd == "kill" { return cmd_kill(rest, o); }
     if cmd == "info" { return cmd_info(rest); }
     if cmd == "list" { return cmd_list(o, false); }

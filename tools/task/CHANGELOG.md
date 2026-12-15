@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.0 (2026-12-15)
+* **Changed: `top` is now `task`** (design 51: the manager of running programs with charts). The commands and the flags are the same (`task list`, `watch`, `info`, `kill`, the screen of its own). The program is also released as `top` for three releases: started as `top` it says `top X.Y.Z` for `--version`; the pages say `task`.
+
 ## 0.5.0 (2026-12-15)
 * **Added: charts in the head** (library `viz`, design 51): the cpu and the memory have a gauge (green, yellow, red on the screen of its own) and a sparkline of the last 40 looks; swap is on the memory line. The head is three lines now.
 

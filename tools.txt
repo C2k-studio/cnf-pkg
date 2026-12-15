@@ -40,7 +40,8 @@ unzip|Open a .zip file (the common words); forwards to zipj|basics
 tar|Pack and open .tar files (the common words); forwards to tarj|basics
 netscan|Old name: use airc scan (the ports that answer); kept for three releases|net
 jexcmp|The Jex compiler, with its standard library (the command jex comes with it)|code
-top|The running programs: top list / watch / info / kill; by cpu, memory, pid or time; a tree (depth first), JSON, readable names, live on a screen of its own|basics
+task|The running programs with charts: task list / watch / info / kill; gauges and sparklines of the cpu and the memory; by cpu, memory, pid or time; a tree, JSON, live on a screen of its own|basics
+top|Old name of task: the same program; kept for three releases|basics
 nc|Talk over a TCP connection: connect, listen (-l), test a port (-z)|net
 hash|Checksums: md5 sha1 sha256 sha512 crc32; check a value; identify a hash|basics
 dig|Ask a name server: dig NAME [A AAAA MX NS TXT ...] [@SERVER] [+short] [-x ADDRESS]|net
