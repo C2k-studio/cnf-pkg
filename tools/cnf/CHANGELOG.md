@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.29.1 (2026-12-15)
+* **Fixed: `cnf search` had no radar in most forms** (only for a word that is not the name of a group): every form scans now (`cnf search`, `cnf search media`, `cnf search WORD`), a green dot for each entry that fits. **Added: after the scan one line says what it found** (`the scan found 2 of 77: netscan, airc`), then the list with the descriptions.
+
 ## 0.29.0 (2026-12-15)
 * **Changed: `cnf update` keeps the radar spinning while it asks** (owner): the scan is done, a ting sounds, the radar goes on sweeping with the list of the older tools under it and the question `install N update(s)? [y/n]` below it; `y` installs, `n` / Esc / Enter does not; then the radar stops and the list and the answer stay on the screen. Without a terminal or with `-y` it is the plain question as before.
 * **Fixed: the radar blinked** (every frame was cleared before it was drawn): a frame is now written over the last one, line by line, so nothing is cleared between frames.
