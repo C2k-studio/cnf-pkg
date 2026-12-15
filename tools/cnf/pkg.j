@@ -167,7 +167,9 @@ i64 pkg_install(String index, String name, i64 depth) {
     }
     tar_names = "";
     tar_record = true;
+    Busy::start("unpacking " + name);                            // spin: a big package takes a while to put in place
     bool ok = untar(tmp, root);
+    Busy::done();
     tar_record = false;
     Fs::remove(tmp);
     if !ok { err("cnf: cannot unpack " + name + "\n"); return 1; }
@@ -428,6 +430,13 @@ i64 pkg_update(String index, bool dry, bool quiet, String[] only) {
     for k in 0..only.len { if !pkg_installed(only[k]) { jout << only[k] << " is not installed (cnf install " << only[k] << ")\n"; shown += 1; } }
     if !dry && todo.len > 0 {
         if !person_agrees("install " + list_text(todo) + "?") { jout << "nothing was changed\n"; return 0; }
+        String[] up_urls = arr(8);                                // the new archives come together first (the scene combo)
+        String[] up_labels = arr(8);
+        for k in 0..todo.len {
+            String[] uf = pkg_entry(index, todo[k] + "").split("|");
+            if uf.len >= 2 { up_urls.push(uf[1] + ""); up_labels.push(todo[k] + ""); }
+        }
+        prefetch(up_urls, up_labels, default_bin_dir());
         for k in 0..todo.len {
             if pkg_remove(todo[k]) != 0 { rc = 1; continue; }
             if pkg_install(index, todo[k], 0) != 0 { rc = 1; }
@@ -481,6 +490,9 @@ i64 cmd_pkg(String[] a) {
         }
         bool agreed_before = g_agreed;
         g_agreed = true;
+        String[] wants = arr(4);
+        for i in 3..a.len { wants.push(a[i] + ""); }
+        pkg_prefetch(index, wants);                              // the archives come together (the scene combo: the radar over the bars)
         for i in 3..a.len {
             String want = a[i] + "";
             if pkg_installed(want) { jout << "cnf: " << pkg_line(statedir, want + ".list") << " is installed already (cnf unstall " << want << " takes it away)\n"; continue; }

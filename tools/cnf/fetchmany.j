@@ -36,7 +36,7 @@ void prefetch_clear(String dir) {
 
 // fetches the addresses (at most 4 at a time); the ones that fail are not recorded: the install code fetches them by itself (and says what is wrong)
 void prefetch(String[] urls, String[] labels, String dir) {
-    if urls.len < 2 { return; }
+    if urls.len < 1 { return; }
     prefetch_clear(dir);
     String d = pre_dir(dir);
     if !make_dir(d) { return; }
@@ -216,4 +216,13 @@ void scan_end() {
     jout << g_scan_log;
     g_scan_log = "";
     g_scan_live = false;
+}
+
+// the archives of packages (and of what they need) that are not here yet, fetched together with the scene combo: used before cnf install NAME and cnf update of packages
+void pkg_prefetch(String index, String[] names) {
+    String[] urls = arr(16);
+    String[] labels = arr(16);
+    g_pre_seen = ",";
+    for i in 0..names.len { pkg_collect(index, names[i] + "", urls, labels); }
+    prefetch(urls, labels, default_bin_dir());
 }

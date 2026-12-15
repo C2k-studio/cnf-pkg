@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.26.0 (2026-12-15)
+* **Added: the install of a package (`cnf install clang`) has the scene combo and a spinner**: first what it needs is worked out and all the archives come together (the radar of the library anim over the bars, a dot for each archive: grey waiting, yellow coming, green done; the name of the package on its bar); then each package is put in place with the spinner `unpacking NAME` (a big one takes a while). The update of packages (`cnf update`) fetches the new archives together the same way. Before, a package had no bar at all.
+
 ## 0.25.1 (2026-12-15)
 * **Fixed: `cnf install NAME` of ONE tool crashed** (`panic: the String is null at pic_dot`): the picture of the install (0.23.0) was only started for several tools. The strings of the picture are set before they are read, and a test installs one tool from a local fixture (it fails without the fix).
 
