@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.30.0 (2026-12-15)
+* **Added: sounds from the library `animsfx`** (owner: "if the check finds a file, there is a sound"): in the app cmf `cnf search` plays **target_acquired** at the first thing it finds and **radar_ping** when a scan ends (`cnf scanup`, `cnf search`, the scan of `cnf update` and its question); on a plain terminal the end rings the bell as before. Tested with a pretend app (the requests `play ...target_acquired.wav` and `play ...radar_ping.wav` arrive). The old copy of the library exapi (`exapi.j`, never used) is gone: the library of the language is used.
+
 ## 0.29.1 (2026-12-15)
 * **Fixed: `cnf search` had no radar in most forms** (only for a word that is not the name of a group): every form scans now (`cnf search`, `cnf search media`, `cnf search WORD`), a green dot for each entry that fits. **Added: after the scan one line says what it found** (`the scan found 2 of 77: netscan, airc`), then the list with the descriptions.
 

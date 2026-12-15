@@ -11,6 +11,7 @@
 #import <deflate>
 #import <cgate>
 #import <busy>
+#import <animsfx>
 #import "zipcore"
 #import "core"
 #import "pkg"
@@ -18,11 +19,10 @@
 #import "history"
 #import "cnfcmd"
 #import "cpk"
-#import "exapi"
 #import "fetchmany"
 #import "scanup"
 
-String ex_version() { return "0.29.1"; }
+String ex_version() { return "0.30.0"; }
 
 i64 fail(String msg) {
     jerr << "cnf: " << msg << "\n";

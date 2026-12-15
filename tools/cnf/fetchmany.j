@@ -186,6 +186,7 @@ void pic_show(String next, i64 done, i64 total) {
 void search_picture(String[] ls, String word, bool as_group) {
     if !pic_live() { return; }
     scan_begin();
+    g_scan_hit_sound = false;
     i64 total = ls.len;
     i64 nfound = 0;
     String names = "";
@@ -196,6 +197,7 @@ void search_picture(String[] ls, String word, bool as_group) {
         bool hit = low.contains(word);
         if word.len == 0 { hit = true; }                                          // cnf search: everything
         if as_group { String grp = ""; if p.len >= 3 { grp = p[2].lower() + ""; } hit = grp == word; }       // cnf search media: the tools of the group
+        if hit && !g_scan_hit_sound { g_scan_hit_sound = true; if Ex::inside() { Sfx::play("target_acquired"); } }          // the first thing found: a sound (in the app)
         if hit { scan_say("found  " + p[0]); pic_dot(p[0] + "", "g"); nfound += 1; if nfound <= 14 { if names.len > 0 { names = names + ", "; } names = names + p[0]; } }
         if i % 3 == 2 || i + 1 == total { scan_draw("for " + word, i + 1, total); }
     }
@@ -211,6 +213,12 @@ void search_picture(String[] ls, String word, bool as_group) {
 
 // ---- the animation "scanup" while the tools are looked at (cnf update, cnf scanup): the radar, a dot for each tool (green: the newest, yellow: older), the log of what is found
 // under it. The lines that the code says (scan_say) wait in the log and are written when the picture is gone, so they stay on the screen.
+// a sound of the library animsfx (in the app cmf a real tone; on a plain terminal only the end rings the bell); never a sound in a pipe
+void scan_sound(String name) {
+    if !g_scan_live && !pic_live() { return; }
+    Sfx::play(name);
+}
+
 void scan_begin() { pic_init(); pic_start(); g_scan_log = ""; g_scan_live = pic_live(); }
 
 void scan_say(String line) {
@@ -234,7 +242,7 @@ void scan_end() {
     jout << g_scan_log;
     g_scan_log = "";
     g_scan_live = false;
-    jout << "\x07";
+    scan_sound("radar_ping");
 }
 
 // the picture goes and the log goes with it (the tool writes its own result), the "ting" sounds
@@ -243,7 +251,7 @@ void scan_end_quiet() {
     pic_erase();
     g_scan_log = "";
     g_scan_live = false;
-    jout << "\x07";
+    scan_sound("radar_ping");
 }
 
 // the archives of packages (and of what they need) that are not here yet, fetched together with the scene combo: used before cnf install NAME and cnf update of packages
@@ -357,7 +365,7 @@ i64 key_poll(i64 ms) {
 bool scan_ask(String question, i64 found) {
     if !g_scan_live || g_yes || g_agreed || Sys::isatty(0) != 0 { scan_end(); return person_agrees(question); }
     if !Term::raw_on() { scan_end(); return person_agrees(question); }
-    jout << "\x07";
+    scan_sound("radar_ping");
     String shown = g_scan_log;
     if shown.len > 0 { shown = shown.slice(0, shown.len - 1) + ""; }
     i64 lines = Anim::scanup_lines(11, shown) + 1;

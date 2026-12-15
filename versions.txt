@@ -13,7 +13,7 @@ cam 0.4.3
 cgate 0.6.1
 cmsh 0.3.0
 cmsize 0.1.1
-cnf 0.29.1
+cnf 0.30.0
 cnflink 0.4.1
 column 0.1.1
 denoise 0.1.1

@@ -487,3 +487,4 @@ String g_pic_list;                    // the dots: name:colour;name:colour (g gr
 String g_pic_verb;                    // "installing", "updating": said before the name that is next
 String g_scan_log;                   // the lines of a scan while the picture is on the screen (they are written when it is taken away)
 bool g_scan_live;
+bool g_scan_hit_sound;                // the first thing a search finds plays a sound once
