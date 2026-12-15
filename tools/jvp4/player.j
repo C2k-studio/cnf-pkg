@@ -1,4 +1,4 @@
-// player.j -- a song in a window of exshell: its name, the time, a bar that shows where it is (touch it to go there), and buttons for
+// player.j -- a song in a window of cmf: its name, the time, a bar that shows where it is (touch it to go there), and buttons for
 // pause / play, stop and 10 seconds back or forward. The song is played by the app (the words audio;play audio;pause audio;seek ...); the window is
 // a PopupCanvas (the screen window of the app drawn by this program). Keys: space pause or play, Left / Right 10 seconds, q or Esc end.
 #import <popupcanvas>
@@ -78,7 +78,7 @@ void pl_say(String what) { jout << "\e]7777;audio;" << what << "\a"; __flush(); 
 
 // the player: 0 when the song ended or the person stopped it
 i64 play_window(String path, String shown_name) {
-    if !PopupCanvas::available() { jerr << "jvp4: a song window needs the terminal of exshell\n"; return 1; }
+    if !PopupCanvas::available() { jerr << "jvp4: a song window needs the terminal of cmf\n"; return 1; }
     PopupCanvas win = PopupCanvas::open(PL_W, PL_H);
     if !win.ok { jerr << "jvp4: " << win.why << "\n"; return 1; }
     String title = pl_text_of(shown_name);

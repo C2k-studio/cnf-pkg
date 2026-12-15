@@ -1,17 +1,17 @@
-# Claude Code in exshell (no proot)
+# Claude Code in cmf (no proot)
 
-Claude Code is a program of Anthropic. It runs in exshell with the packages of `ex`. You need your own account or API key of Anthropic.
+Claude Code is a program of Anthropic. It runs in cmf with the packages of `ex`. You need your own account or API key of Anthropic.
 
 ## Where it comes from, where it is, what for
 | | |
 |---|---|
-| From | **Anthropic** (not a part of exshell or cnf-pkg; its own terms and your own account). Installed by npm: `@anthropic-ai/claude-code@2.1.112` |
+| From | **Anthropic** (not a part of cmf or cnf-pkg; its own terms and your own account). Installed by npm: `@anthropic-ai/claude-code@2.1.112` |
 | Program | `$PREFIX/lib/node_modules/@anthropic-ai/claude-code/` (command `claude`) |
 | Your settings and history | `~/.claude/` (keep it private) |
 | What for | writing, building and fixing programs on the phone itself, and learning |
 
 ### Tell it where it is
-Claude Code reads `~/.claude/CLAUDE.md` at the start. This one explains exshell to it (origin, folders, shell, tools, purpose):
+Claude Code reads `~/.claude/CLAUDE.md` at the start. This one explains cmf to it (origin, folders, shell, tools, purpose):
 ```
 mkdir -p ~/.claude
 cgate -o ~/.claude/CLAUDE.md https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/docs/claude/CLAUDE.md
@@ -43,7 +43,7 @@ export TERM_PROGRAM=contour
 |---|---|
 | `TMPDIR`, `CLAUDE_CODE_TMPDIR` | Android has no `/tmp`; Claude Code reads `CLAUDE_CODE_TMPDIR` first, so no proot is needed |
 | `SHELL`, `CLAUDE_CODE_SHELL` | the shell that Claude Code uses for its commands |
-| `TERM_PROGRAM=contour` | against flashing: Claude Code draws whole frames only for terminals it knows by name; exshell 0.1.111 and newer does it too |
+| `TERM_PROGRAM=contour` | against flashing: Claude Code draws whole frames only for terminals it knows by name; cmf 0.1.111 and newer does it too |
 | `DISABLE_AUTOUPDATER` | newer versions do not run on Android (below); an automatic update would break the install |
 
 ## Start
@@ -57,7 +57,7 @@ open the link in the browser, then paste the code the page shows at `Paste code 
 ## Why version 2.1.112
 From 2.1.113 on, Claude Code is a ready-built program for Linux (glibc or musl), macOS and Windows; there is none for Android, and `npm` refuses it
 (`Native binaries for linux-arm64-android are not available`). 2.1.112 is the last version that is plain JavaScript, so it runs on `node`. Newer ones
-can run on Android only with a layer that lets Linux programs start (in Termux some community packages use `glibc-runner` for this); **exshell has no
+can run on Android only with a layer that lets Linux programs start (in Termux some community packages use `glibc-runner` for this); **cmf has no
 such layer yet**. An old version does not get new features and fixes.
 
 ## When something is wrong

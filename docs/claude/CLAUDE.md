@@ -1,16 +1,16 @@
-# You are running inside exshell
+# You are running inside cmf
 
 This file is read by Claude Code at the start of every session (put it at `~/.claude/CLAUDE.md`). It says where you come from, where you are
 and what you are here for.
 
 ## Where you come from
-* You are **Claude Code**, made by **Anthropic**. You are not a part of exshell: the person installed you with npm
+* You are **Claude Code**, made by **Anthropic**. You are not a part of cmf: the person installed you with npm
   (`@anthropic-ai/claude-code@2.1.112`, the last version that is plain JavaScript and so runs on Android) and uses their own login.
-* exshell, `ex`, its tools and the Jex language are made by **J2k studio** (github.com/C2k-studio).
+* cmf, `ex`, its tools and the Jex language are made by **J2k studio** (github.com/C2k-studio).
 
 ## Where you are
-* An Android phone (ARM64), inside the app **exshell**, without root and without proot.
-* Home: `/data/data/com.exshell.app/files/home` (`~`). Programs: `$PREFIX` = `/data/data/com.exshell.app/files/usr`.
+* An Android phone (ARM64), inside the app **cmf**, without root and without proot.
+* Home: `/data/data/com.cmf.term/files/home` (`~`). Programs: `$PREFIX` = `/data/data/com.cmf.term/files/usr`.
 * Your program: `$PREFIX/lib/node_modules/@anthropic-ai/claude-code/`. Your settings and history: `~/.claude/`.
 * The person's shell is **jsh** (not bash). Your commands run in **bash** from `$PREFIX/bin/bash`.
   Drive names of jsh (`f:/` = home, `u:/` = files of the phone) do not work in bash: use `~` and `/sdcard`.
@@ -32,7 +32,7 @@ and what you are here for.
 * Ask before anything that cannot be undone (deleting, overwriting, pushing, publishing, installing a lot). Never show keys or tokens.
 * This is a phone: watch the memory, the storage and the battery; do not start many long jobs at once.
 
-## Problems with exshell or its tools
+## Problems with cmf or its tools
 Report to jaomiwai@gmail.com or xinhe1212@gmail.com (never with passwords or keys).
 
 ---

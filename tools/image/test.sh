@@ -1,5 +1,5 @@
 #!/bin/sh
-# image: the pictures in a window (a pretend exshell), JPEG and PNG are read as another decoder (Pillow) reads them, the background of a photo goes, the sizes and the pieces are right
+# image: the pictures in a window (a pretend cmf), JPEG and PNG are read as another decoder (Pillow) reads them, the background of a photo goes, the sizes and the pieces are right
 set -eu
 cd "$(dirname "$0")"; sh build.sh >/dev/null; ROOT=$PWD
 CLI_DIR="$PWD"
@@ -102,7 +102,7 @@ for f in qr.png qr.jpg qr_rot.jpg; do
     [ "$("$I" scan $f)" = "otpauth://totp/Test:me?secret=JBSWY3DPEHPK3PXP&issuer=Test" ] || { echo "image test: scan $f"; exit 1; }
 done
 if "$I" scan flat.png > /dev/null 2>&1; then echo "image test: a picture without a code must fail"; exit 1; fi
-# ---- the pictures in a window: a pretend exshell (fake_app.py) takes them
+# ---- the pictures in a window: a pretend cmf (fake_app.py) takes them
 VI="$I"; F="$ROOT/fake_app.py"
 V2=$(mktemp -d); trap 'rm -rf "$T" "$V2"' EXIT
 mkdir -p "$V2/pics" "$V2/none" "$V2/w"
@@ -118,7 +118,7 @@ open(t + '/pics/notes.txt', 'w').write('x')
 open(t + '/BAD-broken.png', 'wb').write(b'\x89PNG nonsense')
 PY
 fail() { echo "image test: $1"; echo "$out"; exit 1; }
-rc=0; out=$(env -u EXSHELL "$VI" "$V2/pics/a.png" 2>&1) || rc=$?; [ $rc = 1 ] && echo "$out" | grep -q exshell || fail "outside exshell"
+rc=0; out=$(env -u CMF "$VI" "$V2/pics/a.png" 2>&1) || rc=$?; [ $rc = 1 ] && echo "$out" | grep -q cmf || fail "outside cmf"
 rc=0; out=$(python3 -I "$F" "$VI" "$V2/w" one "$V2/nothing.png" 2>&1) || rc=$?; [ $rc = 1 ] && echo "$out" | grep -q "no such" || fail "a file that is not there"
 rc=0; out=$(python3 -I "$F" "$VI" "$V2/w" one "$V2/none" 2>&1) || rc=$?; [ $rc = 1 ] && echo "$out" | grep -q "no pictures" || fail "a folder without pictures"
 rc=0; out=$(python3 -I "$F" "$VI" "$V2/w" one "$V2/BAD-broken.png" 2>&1) || rc=$?; [ $rc = 1 ] && echo "$out" | grep -q "cannot read it" || fail "a broken picture (the app says so)"

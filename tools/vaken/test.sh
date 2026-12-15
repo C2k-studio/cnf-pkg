@@ -1,5 +1,5 @@
 #!/bin/sh
-# vaken: the readers (OBJ, STL text and binary, PLY text and binary) tell what they read; a pretend exshell (fake_app.py) takes the pictures
+# vaken: the readers (OBJ, STL text and binary, PLY text and binary) tell what they read; a pretend cmf (fake_app.py) takes the pictures
 set -eu
 cd "$(dirname "$0")"; sh build.sh >/dev/null
 CLI_DIR="$PWD"
@@ -56,7 +56,7 @@ rc=0; out=$("$V" --info "$T/bad.obj" 2>&1) || rc=$?; [ $rc = 1 ] || fail "a file
 rc=0; out=$("$V" --info "$T/empty.obj" 2>&1) || rc=$?; [ $rc = 1 ] || fail "a model without triangles must fail ($rc)"
 rc=0; out=$("$V" --info "$T/none.obj" 2>&1) || rc=$?; [ $rc = 1 ] || fail "a missing file must fail ($rc)"
 rc=0; out=$("$V" 2>&1) || rc=$?; [ $rc = 2 ] || fail "no file ($rc)"
-rc=0; out=$(env -u EXSHELL "$V" "$T/cube.obj" 2>&1) || rc=$?; [ $rc = 1 ] && echo "$out" | grep -q exshell || fail "outside exshell"
+rc=0; out=$(env -u CMF "$V" "$T/cube.obj" 2>&1) || rc=$?; [ $rc = 1 ] && echo "$out" | grep -q cmf || fail "outside cmf"
 # the window
 out=$(python3 -I "$F" "$V" "$T/w" one "$T/cube.obj") || fail "show"
 echo "$out" | grep -q "^open 480 270" || fail "the size of the picture"

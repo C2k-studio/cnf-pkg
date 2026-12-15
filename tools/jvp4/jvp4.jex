@@ -2,7 +2,7 @@
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // jvp4: a video player made of J2K only (no codec of Android, no library of C). Plan: docs/jvp4-plan.md of the Jaric documents.
 //   jvp4 info FILE      what is in a video file: the container (mp4 / mov), the tracks, the codecs, the size, the length
-//   jvp4 play FILE      in exshell: a film or a song in a floating window (pause | resume | stop); our own decoders come step by step
+//   jvp4 play FILE      in cmf: a film or a song in a floating window (pause | resume | stop); our own decoders come step by step
 #import <stdlib>
 #import <native>
 #import "exapi"
@@ -289,7 +289,7 @@ i64 play_wav(String path) {
     return 0;
 }
 
-// A film or a song in exshell: the app plays it, a film in a floating window (today with the player of Android; our own decoders come
+// A film or a song in cmf: the app plays it, a film in a floating window (today with the player of Android; our own decoders come
 // step by step). Asked over the socket of the app, so no answer is ever typed into the shell.
 i64 app_answer(ExResult r) {
     if r.ok { return 0; }
@@ -297,13 +297,13 @@ i64 app_answer(ExResult r) {
 }
 
 i64 play_in_app(String file) {
-    if !Ex::inside() { return fail("this needs the terminal of exshell"); }
+    if !Ex::inside() { return fail("this needs the terminal of cmf"); }
     if !file.contains("://") && !Fs::exists(file) { return fail("no such file: " + file); }
     return app_answer(Ex::ask2("play", ex_path(file)));
 }
 
 i64 tell_app(String word) {
-    if !Ex::inside() { return fail("this needs the terminal of exshell"); }
+    if !Ex::inside() { return fail("this needs the terminal of cmf"); }
     return app_answer(Ex::ask1(word));
 }
 
@@ -326,7 +326,7 @@ i64 main() {
     if a.len >= 3 { low = a[2].lower(); }
     bool song = low.ends_with(".mp3") || low.ends_with(".wav") || low.ends_with(".m4a") || low.ends_with(".aac") || low.ends_with(".ogg") || low.ends_with(".oga") || low.ends_with(".opus") || low.ends_with(".flac");
     bool no_window = pa_flag(a, "--no-window");
-    if a[1] == "play" && a.len >= 3 && song && PopupCanvas::available() && !no_window {       // a song in exshell: a window with the bar and the buttons
+    if a[1] == "play" && a.len >= 3 && song && PopupCanvas::available() && !no_window {       // a song in cmf: a window with the bar and the buttons
         if !Fs::exists(a[2]) { return fail("no such file: " + a[2]); }
         String nm = a[2] + "";
         i64 cut = 0 - 1;

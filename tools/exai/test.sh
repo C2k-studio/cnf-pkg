@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")"
 CLI_DIR="$PWD"
 sh build.sh >/dev/null
-X="$PWD/_out/exai"; export EXAI_MODEL="$PWD/model/yunet.exm"; unset EXSHELL_API || true
+X="$PWD/_out/exai"; export EXAI_MODEL="$PWD/model/yunet.exm"; unset CMF_API || true
 [ "$("$X" --version)" = "exai $(cat VERSION)" ] || { echo "exai test: --version differs from VERSION"; exit 1; }
 "$X" --help | grep -q "exai faces PHOTO" || { echo "exai test: help"; exit 1; }
 if "$X" --help | awk 'length > 40 { bad = 1 } END { exit !bad }'; then echo "exai test: the help is wider than 40"; exit 1; fi
@@ -52,14 +52,14 @@ PY
     done
     # in the app: the app talks to the NPU, exai asks it through the socket
     python3 -I fake_api.py "$T/api.sock" "$T/api.log" face > "$T/api.ready" & API=$!; sleep 0.7
-    out=$(EXSHELL_API="$T/api.sock" "$X" info 2>&1) && echo "$out" | grep -q "NPU: yes (through the app)" || { echo "exai test: info through the app: $out"; kill $API; exit 1; }
-    out=$(EXSHELL_API="$T/api.sock" "$X" faces "$T/face.jpg" -o "$T/app.png" 2>&1) && echo "$out" | grep -q "^1 face " && echo "$out" | grep -q "x 90  y 36  45 x 53  94%" && [ -s "$T/app.png" ] || { echo "exai test: faces through the app: $out"; kill $API; exit 1; }
+    out=$(CMF_API="$T/api.sock" "$X" info 2>&1) && echo "$out" | grep -q "NPU: yes (through the app)" || { echo "exai test: info through the app: $out"; kill $API; exit 1; }
+    out=$(CMF_API="$T/api.sock" "$X" faces "$T/face.jpg" -o "$T/app.png" 2>&1) && echo "$out" | grep -q "^1 face " && echo "$out" | grep -q "x 90  y 36  45 x 53  94%" && [ -s "$T/app.png" ] || { echo "exai test: faces through the app: $out"; kill $API; exit 1; }
     grep -q "^npu | faces | $T/face.jpg | $EXAI_MODEL | 320 | 70" "$T/api.log" || { echo "exai test: the words to the app"; cat "$T/api.log"; kill $API; exit 1; }
-    out=$(EXSHELL_API="$T/api.sock" python3 -I fake_app.py face "$X" "$T" scan --once 2>&1) && echo "$out" | grep -q "1 face " && grep -q "^boxes;351,140,175,207$" "$T/said.txt" || { echo "exai test: scan through the app: $out"; cat "$T/said.txt"; kill $API; exit 1; }
+    out=$(CMF_API="$T/api.sock" python3 -I fake_app.py face "$X" "$T" scan --once 2>&1) && echo "$out" | grep -q "1 face " && grep -q "^boxes;351,140,175,207$" "$T/said.txt" || { echo "exai test: scan through the app: $out"; cat "$T/said.txt"; kill $API; exit 1; }
     kill $API 2>/dev/null; wait $API 2>/dev/null || true
     for mode in old broken; do
         python3 -I fake_api.py "$T/api.sock" "$T/api.log" $mode > "$T/api.ready" & API=$!; sleep 0.7
-        rc=0; out=$(EXSHELL_API="$T/api.sock" "$X" faces "$T/face.jpg" 2>&1) || rc=$?
+        rc=0; out=$(CMF_API="$T/api.sock" "$X" faces "$T/face.jpg" 2>&1) || rc=$?
         kill $API 2>/dev/null; wait $API 2>/dev/null || true
         case "$mode:$rc:$out" in old:1:*"too old for the NPU"*) ;; broken:1:*"did not answer"*) ;; *) echo "exai test: app $mode: $rc $out"; exit 1 ;; esac
     done

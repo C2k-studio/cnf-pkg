@@ -1,6 +1,6 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// alarm 0.1.0: set a time; when it comes the app of exshell shows a notification and vibrates (a terminal gets a line in the log).
+// alarm 0.1.0: set a time; when it comes the app of cmf shows a notification and vibrates (a terminal gets a line in the log).
 #import <stdlib>
 #import "exapi"
 using stdlib;

@@ -1,7 +1,7 @@
 # vaken: look at 3D models
 
 ```
-vaken ship.obj          the model in a window of exshell (the screen window, 0.1.112 or newer)
+vaken ship.obj          the model in a window of cmf (the screen window, 0.1.112 or newer)
 vaken part.stl          STL, text or binary
 vaken scan.ply          PLY, text or binary (little endian)
 vaken car.glb           GLB / glTF (the parts of the scene and the colour of the materials)

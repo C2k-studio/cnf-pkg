@@ -25,10 +25,10 @@ moov=box(b'moov',mvhd+trakv+traka)
 ftyp=box(b'ftyp',b'isom'+struct.pack('>I',512)+b'isomavc1')
 open(sys.argv[1],'wb').write(ftyp+box(b'mdat',b'\0'*100)+moov)
 PY
-# play: only in exshell, and the file must be there
-out=$(env -u EXSHELL_API ./_out/jvp4 play "$T/t.mp4" 2>&1) && { echo "jvp4 test: play outside exshell"; exit 1; }
-echo "$out" | grep "exshell" >/dev/null || { echo "jvp4 test: play outside: $out"; exit 1; }
-out=$(EXSHELL_API="$T/sock" ./_out/jvp4 play "$T/none.mp4" 2>&1) && { echo "jvp4 test: missing file"; exit 1; }
+# play: only in cmf, and the file must be there
+out=$(env -u CMF_API ./_out/jvp4 play "$T/t.mp4" 2>&1) && { echo "jvp4 test: play outside cmf"; exit 1; }
+echo "$out" | grep "cmf" >/dev/null || { echo "jvp4 test: play outside: $out"; exit 1; }
+out=$(CMF_API="$T/sock" ./_out/jvp4 play "$T/none.mp4" 2>&1) && { echo "jvp4 test: missing file"; exit 1; }
 echo "$out" | grep "no such file" >/dev/null || { echo "jvp4 test: missing: $out"; exit 1; }
 # a small app: what it is asked, and its answer
 python3 - "$T/sock" "$T/asked" <<'PY' &
@@ -45,8 +45,8 @@ for i in range(2):
 PY
 APP=$!
 i=0; while [ ! -S "$T/sock" ] && [ $i -lt 100 ]; do sleep 0.1; i=$((i+1)); done
-(cd "$T" && EXSHELL_API="$T/sock" "$OLDPWD/_out/jvp4" play t.mp4) || { echo "jvp4 test: play"; exit 1; }
-EXSHELL_API="$T/sock" ./_out/jvp4 pause || { echo "jvp4 test: pause"; exit 1; }
+(cd "$T" && CMF_API="$T/sock" "$OLDPWD/_out/jvp4" play t.mp4) || { echo "jvp4 test: play"; exit 1; }
+CMF_API="$T/sock" ./_out/jvp4 pause || { echo "jvp4 test: pause"; exit 1; }
 wait $APP
 grep -x "play .*/t.mp4" "$T/asked" >/dev/null || { echo "jvp4 test: asked: $(cat "$T/asked")"; exit 1; }
 grep -x "pause" "$T/asked" >/dev/null || { echo "jvp4 test: pause was not asked"; exit 1; }

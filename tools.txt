@@ -27,7 +27,7 @@ cnflink|Links the terminal to the apps of the phone: open links, share, install 
 exlink|Old name of cnflink; kept for three releases|basics
 cam|The camera of the phone: film, photo and QR codes in one screen, full screen or in a window (-popup)|media
 mujic|A music player for the terminal: your songs, free songs to fetch, synced lyrics (mujic)|media
-jvp4|Play films and songs in exshell (jvp4 play FILE) and read what is in an mp4 / mov file|media
+jvp4|Play films and songs in cmf (jvp4 play FILE) and read what is in an mp4 / mov file|media
 yt-dlp|Downloads audio and video from many sites with yt-dlp (needs the tool python); use it only for what you may download|media
 jash|The settings of your programs in one file (~/.jash) and the command to read and change it (jash list, get, set, edit, import)|basics
 xtorch|Small AI models on the phone: train a GPT (attention) or a small model on your text, chat with it, run GGUF models, the assistant xaiorin (xr)|learn

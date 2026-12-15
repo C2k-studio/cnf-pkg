@@ -120,7 +120,7 @@
 | [Pixel Studio](https://play.google.com/store/apps/details?id=com.PixelStudio) | Android | มีเฟรมและ onion skin (เห็นเฟรมก่อนหน้า) ส่งออก GIF/PNG มีรุ่นเสียเงิน |
 | [Piskel](https://piskelapp.com) | เบราว์เซอร์ | ฟรี โอเพนซอร์ส ง่าย ส่งออก GIF และ sprite sheet |
 | LibreSprite (ค้นชื่อนี้) | คอมพิวเตอร์ | ฟรี คล้าย Aseprite |
-| `imgj` ของเรา | exshell | เตรียมภาพให้เกม: ตัดพื้นหลัง ย่อขนาด ตัดชิ้น |
+| `imgj` ของเรา | cmf | เตรียมภาพให้เกม: ตัดพื้นหลัง ย่อขนาด ตัดชิ้น |
 
 ## 7. กระเบื้องฉาก (tileset)
 - [Slynyrd: Side View Tiles](https://www.slynyrd.com/blog/2020/5/21/pixelblog-28-side-view-tiles) ตรงกับเกมมุมข้าง

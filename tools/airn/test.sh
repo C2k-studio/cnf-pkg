@@ -1,5 +1,5 @@
 #!/bin/sh
-# airn: a small server of python (server.py) answers; a pretend exshell (fake_app.py) takes the window
+# airn: a small server of python (server.py) answers; a pretend cmf (fake_app.py) takes the window
 set -eu
 cd "$(dirname "$0")"; sh build.sh >/dev/null
 CLI_DIR="$PWD"

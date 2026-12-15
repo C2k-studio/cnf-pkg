@@ -1,8 +1,8 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// libexai.so: the face network as a library that the app of exshell loads (the app is the process that talks to the NPU).
+// libexai.so: the face network as a library that the app of cmf loads (the app is the process that talks to the NPU).
 //   jcmp applib.jex -l -o libexai.so
-// Java: com.exshell.app.Npu.  The paths come one byte at a time (kind 0: the model file, 1: the file of the shared memory; ch 0 starts it).
+// Java: com.cmf.term.Npu.  The paths come one byte at a time (kind 0: the model file, 1: the file of the shared memory; ch 0 starts it).
 // The shared file: at 0 the answer (ints: how many faces, then nine for each: x y w h in tenths of an input point, how sure in per cent, the
 // two eyes in tenths); at 4096 the picture, side x side ints 0xAARRGGBB, row by row.
 #import <stdlib>
@@ -25,20 +25,20 @@ i64 exai_x;
 i64 exai_y;
 NpuNet exai_net;
 
-export int Java_com_exshell_app_Npu_path(i64 env, i64 cls, int kind, int ch) {
+export int Java_com_cmf_app_Npu_path(i64 env, i64 cls, int kind, int ch) {
     if kind == 0 { if ch == 0 { exai_len0 = 0; } else if exai_len0 < 500 { exai_path0[exai_len0] = (char)ch; exai_len0 += 1; } exai_path0[exai_len0] = (char)0; }
     else { if ch == 0 { exai_len1 = 0; } else if exai_len1 < 500 { exai_path1[exai_len1] = (char)ch; exai_len1 += 1; } exai_path1[exai_len1] = (char)0; }
     return 0;
 }
 
 // is there an NPU: 1 yes, 0 no
-export int Java_com_exshell_app_Npu_there(i64 env, i64 cls) {
+export int Java_com_cmf_app_Npu_there(i64 env, i64 cls) {
     if Npu::available() { return 1; }
     return 0;
 }
 
 // maps the shared file (size bytes) and builds the network for side x side. 0 when it worked; -1 the file, -2 the model, else the code of NNAPI
-export int Java_com_exshell_app_Npu_open(i64 env, i64 cls, int side, int size) {
+export int Java_com_cmf_app_Npu_open(i64 env, i64 cls, int side, int size) {
     if side != 160 && side != 320 && side != 640 { return -2; }
     if exai_shm == 0 {
         i64 fd = Sys::open(@exai_path1, OPEN_RDWR, 0);                    // openat: read and write
@@ -72,7 +72,7 @@ export int Java_com_exshell_app_Npu_open(i64 env, i64 cls, int side, int size) {
 int tenth(double v) { double t = v * 10.0; if t < -100000.0 { t = -100000.0; } if t > 100000.0 { t = 100000.0; } return (int)t; }
 
 // looks for faces in the picture of the shared memory; the number of faces, or -1 when the NPU did not run
-export int Java_com_exshell_app_Npu_run(i64 env, i64 cls, int least) {
+export int Java_com_cmf_app_Npu_run(i64 env, i64 cls, int least) {
     if exai_side == 0 || exai_shm == 0 { return -1; }
     i64 side = exai_side;
     int^ px = (int^)(exai_shm + 4096);                          // one dot in 32 bits (a pointer plus a number counts bytes)

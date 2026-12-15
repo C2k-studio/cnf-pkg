@@ -2,7 +2,7 @@
 
 **`ex` is now `cnf`** (Core Node Fetcher, the package tool of Chemora OS; inspired by `dnf`). The old name `ex` is gone (2026-12-14): there is no program called `ex` any more; `cnf` takes away an old `ex` file that it finds beside itself. The history of the old releases is in CHANGELOG.md under the name ex.
 
-One program for the tools, the apps, the packages and the settings of exshell. (It was called `jc` before.)
+One program for the tools, the apps, the packages and the settings of cmf. (It was called `jc` before.)
 
 Type **`cnf`** alone, as you type `pkg`: it says the few things to know first (`search`, `install`, `list`, `update`, `unstall`, `tools`, `doctor`) and how to change a setting. **`cnf help`** is the whole list.
 
@@ -41,13 +41,13 @@ A script that runs `ex` has nobody to ask, so it goes on as before.
 The root of the shell (`root` in jsh asks the password, `root COMMAND` runs one command as root, `logout` leaves) is what `ex` asks for. Once root has a password, `cnf install`, `cnf update` and `cnf unstall` are refused without root and say how to get it; `ex root` tells whether you are root. Without a password nothing is asked. The shell tells the programs it starts that they run as root (`JC_ROOT=1`). It guards against mistakes and unwanted installs inside the app (an AI agent that is not root cannot install); it is not a protection against someone who holds the unlocked phone.
 
 ## Ask the app
-In exshell (0.1.89 or newer) these talk to the app, also from a script that runs in the background:
+In cmf (0.1.89 or newer) these talk to the app, also from a script that runs in the background:
 
 | Command | What it does |
 |---|---|
 | `cnf toast TEXT` | a short note on the screen |
 | `cnf notify TITLE TEXT` | a notification |
-| `cnf copy TEXT`, `cmd \| cnf copy`, `cnf paste` | the clipboard (Android gives it only while exshell is in front) |
+| `cnf copy TEXT`, `cmd \| cnf copy`, `cnf paste` | the clipboard (Android gives it only while cmf is in front) |
 | `cnf open FILE-OR-LINK`, `cnf share FILE`, `cnf send TEXT` | other apps of the phone |
 | `cnf pick image` / `cnf pick file` | choose on the phone; prints the path of a copy |
 | `ex apps`, `cnf launch NAME`, `cnf call NUMBER`, `ex apk FILE` | apps, the dialler, the installer |

@@ -75,7 +75,7 @@ void help() {
     jout << "  at --clear             take the finished jobs out of the list\n";
     jout << "Examples:  at +1m echo hello     at 07:00 note add buy milk     at +2h 'cd ~/work && makej'\n";
     jout << "A job waits in a program of its own in the background; it does not survive a restart of the phone (it is then shown as lost).\n";
-    jout << "The clock: UTC plus the minutes in the variable UTC_OFFSET or in the file ~/.config/exshell/utc_offset (Thailand: 420).\n";
+    jout << "The clock: UTC plus the minutes in the variable UTC_OFFSET or in the file ~/.config/cmf/utc_offset (Thailand: 420).\n";
 }
 
 String two(i64 v) { if v < 10 { return "0" + stg(v); } return stg(v); }
@@ -97,7 +97,7 @@ String dir_of() {
 i64 offset_min() {
     String e = Env::get("UTC_OFFSET").or("");
     if e.len == 0 {
-        switch Fs::read_text(Env::get("HOME").or(".") + "/.config/exshell/utc_offset") {
+        switch Fs::read_text(Env::get("HOME").or(".") + "/.config/cmf/utc_offset") {
             Result::Ok(t): { e = t.trim() + ""; }
             Result::Err(x): { e = ""; }
         }

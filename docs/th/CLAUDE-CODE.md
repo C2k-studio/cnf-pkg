@@ -1,17 +1,17 @@
-# Claude Code ใน exshell (ไม่ต้องใช้ proot)
+# Claude Code ใน cmf (ไม่ต้องใช้ proot)
 
-Claude Code เป็นโปรแกรมของ Anthropic ใช้ใน exshell ได้ด้วยแพ็กเกจของ `ex` ต้องมีบัญชีหรือ API key ของ Anthropic เอง
+Claude Code เป็นโปรแกรมของ Anthropic ใช้ใน cmf ได้ด้วยแพ็กเกจของ `ex` ต้องมีบัญชีหรือ API key ของ Anthropic เอง
 
 ## มาจากไหน อยู่ที่ไหน ใช้ทำอะไร
 | | |
 |---|---|
-| มาจาก | **Anthropic** (ไม่ใช่ส่วนหนึ่งของ exshell หรือ cnf-pkg ใช้ตามเงื่อนไขของเขาและบัญชีของคุณเอง) ติดตั้งผ่าน npm: `@anthropic-ai/claude-code@2.1.112` |
+| มาจาก | **Anthropic** (ไม่ใช่ส่วนหนึ่งของ cmf หรือ cnf-pkg ใช้ตามเงื่อนไขของเขาและบัญชีของคุณเอง) ติดตั้งผ่าน npm: `@anthropic-ai/claude-code@2.1.112` |
 | ตัวโปรแกรม | `$PREFIX/lib/node_modules/@anthropic-ai/claude-code/` (คำสั่ง `claude`) |
 | การตั้งค่าและประวัติ | `~/.claude/` (อย่าแชร์ให้ใคร) |
 | จุดประสงค์ | เขียน สร้าง และแก้โปรแกรมบนมือถือได้เลย และเรียนรู้ไปด้วย |
 
 ### บอกให้ Claude รู้ว่าอยู่ที่ไหน
-Claude Code จะอ่าน `~/.claude/CLAUDE.md` ทุกครั้งที่เริ่ม ไฟล์นี้อธิบาย exshell ให้มันรู้ (ที่มา โฟลเดอร์ shell เครื่องมือ จุดประสงค์):
+Claude Code จะอ่าน `~/.claude/CLAUDE.md` ทุกครั้งที่เริ่ม ไฟล์นี้อธิบาย cmf ให้มันรู้ (ที่มา โฟลเดอร์ shell เครื่องมือ จุดประสงค์):
 ```
 mkdir -p ~/.claude
 cgate -o ~/.claude/CLAUDE.md https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/docs/claude/CLAUDE.md
@@ -43,7 +43,7 @@ export TERM_PROGRAM=contour
 |---|---|
 | `TMPDIR`, `CLAUDE_CODE_TMPDIR` | Android ไม่มี `/tmp` และ Claude Code อ่าน `CLAUDE_CODE_TMPDIR` ก่อน จึงไม่ต้องใช้ proot |
 | `SHELL`, `CLAUDE_CODE_SHELL` | shell ที่ Claude Code ใช้รันคำสั่ง |
-| `TERM_PROGRAM=contour` | กันจอกระพริบ: Claude Code ส่งภาพทีละเฟรมเฉพาะจอที่มันรู้จักชื่อ ส่วน exshell 0.1.111 ขึ้นไปรองรับแล้ว |
+| `TERM_PROGRAM=contour` | กันจอกระพริบ: Claude Code ส่งภาพทีละเฟรมเฉพาะจอที่มันรู้จักชื่อ ส่วน cmf 0.1.111 ขึ้นไปรองรับแล้ว |
 | `DISABLE_AUTOUPDATER` | รุ่นใหม่กว่านี้รันบน Android ไม่ได้ ถ้าอัปเดตเองจะพัง |
 
 ## เปิดใช้
@@ -57,7 +57,7 @@ claude
 ## ทำไมต้องรุ่น 2.1.112
 ตั้งแต่ 2.1.113 Claude Code เป็นโปรแกรมสำเร็จรูปของ Linux (glibc หรือ musl), macOS และ Windows ไม่มีของ Android และ `npm` จะปฏิเสธ
 (`Native binaries for linux-arm64-android are not available`) รุ่น 2.1.112 เป็นรุ่นสุดท้ายที่เป็น JavaScript ล้วน จึงรันบน `node` ได้
-รุ่นใหม่กว่านี้รันบน Android ได้ต่อเมื่อมีชั้นที่ช่วยเปิดโปรแกรม Linux (ใน Termux แพ็กเกจของชุมชนบางตัวใช้ `glibc-runner`) **exshell ยังไม่มีชั้นนี้**
+รุ่นใหม่กว่านี้รันบน Android ได้ต่อเมื่อมีชั้นที่ช่วยเปิดโปรแกรม Linux (ใน Termux แพ็กเกจของชุมชนบางตัวใช้ `glibc-runner`) **cmf ยังไม่มีชั้นนี้**
 ข้อเสียคือจะไม่ได้ของใหม่และการแก้บั๊กของรุ่นหลัง
 
 ## เมื่อมีปัญหา

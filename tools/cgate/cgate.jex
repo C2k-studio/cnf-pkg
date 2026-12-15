@@ -387,8 +387,8 @@ i64 cmd_run_script(String[] av, i64 at, String shell) {
 
 // cgate --install [DIR]
 i64 cmd_install_self(String[] av, i64 at) {
-    // in exshell the folder of the commands belongs to the system (a copy into it asks for root): ex is the one that writes there
-    if Env::get("EXSHELL").or("") == "1" && av.len <= at {
+    // in cmf the folder of the commands belongs to the system (a copy into it asks for root): ex is the one that writes there
+    if Env::get("CMF").or("") == "1" && av.len <= at {
         err("cgate: this is cmf: cnf installs it ( cnf install cgate )\n");
         String[] ea = arr(0);
         ea.push("install"); ea.push("-y"); ea.push("cgate");
@@ -406,7 +406,7 @@ i64 cmd_install_self(String[] av, i64 at) {
 
 // cgate --update: the latest release replaces this program (checked with its SHA-256)
 i64 cmd_update_self() {
-    if Env::get("EXSHELL").or("") == "1" {
+    if Env::get("CMF").or("") == "1" {
         err("cgate: this is cmf: cnf updates it ( cnf update cgate )\n");
         String[] ea = arr(0);
         ea.push("update"); ea.push("cgate");

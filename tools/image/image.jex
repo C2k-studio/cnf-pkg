@@ -64,8 +64,8 @@ void wrong_option(String tool, String word, String words) {
 }
 
 
-// image 0.3.0 -- pictures: look at them in the window of exshell, and prepare real pictures (photos, drawings) for a game. Reads PNG and JPEG, writes PNG.   (license: MPL-2.0)
-//   image FILE | FOLDER                               look at pictures and PDF pages in a window (exshell): n p or a touch go on, q ends   (also: image view ...)
+// image 0.3.0 -- pictures: look at them in the window of cmf, and prepare real pictures (photos, drawings) for a game. Reads PNG and JPEG, writes PNG.   (license: MPL-2.0)
+//   image FILE | FOLDER                               look at pictures and PDF pages in a window (cmf): n p or a touch go on, q ends   (also: image view ...)
 //   image info FILE                                   size and kind of a picture
 //   image convert IN OUT                              any picture to PNG
 //   image cut IN OUT [--tol 24] [--bg RRGGBB] [--pad 0] [--hard]
@@ -364,7 +364,7 @@ Image normal_map(Image im, double strength) {
 
 void usage() {
     jout << "image 0.3.0: pictures (photos, drawings) for a game; reads PNG and JPEG, writes PNG\n";
-    jout << "  image FILE | FOLDER                   look at pictures in a window (exshell): n p or touch go on, q ends   (also: image view ...)\n";
+    jout << "  image FILE | FOLDER                   look at pictures in a window (cmf): n p or touch go on, q ends   (also: image view ...)\n";
     jout << "  image info FILE\n  image convert IN OUT\n";
     jout << "  image cut IN OUT [--tol 24] [--bg RRGGBB] [--pad 0] [--hard]     the background goes see-through, the picture is trimmed\n";
     jout << "  image scale IN OUT (--width N | --height N | --factor F)\n";
@@ -375,7 +375,7 @@ void usage() {
     jout << "  image credit FILE --source TEXT --license TEXT [--file CREDITS.md]\n";
 }
 
-// ---------------------------------------------------------------- view: pictures in the window of exshell
+// ---------------------------------------------------------------- view: pictures in the window of cmf
 bool v_is_picture(String name) {
     String low = name.lower();
     return low.ends_with(".png") || low.ends_with(".jpg") || low.ends_with(".jpeg") || v_ext_app(name);
@@ -466,7 +466,7 @@ bool v_show_app(i64 at, String path) {
             got = true;
         }
     }
-    if !got { jerr << "image: the app did not answer (is exshell up to date?)\r\n"; return false; }
+    if !got { jerr << "image: the app did not answer (is cmf up to date?)\r\n"; return false; }
     v_g_wide = w;
     v_tell("open;" + stg(w) + ";" + stg(h) + ";" + v_g_shared);
     v_tell("present");
@@ -621,7 +621,7 @@ i64 v_run(String[] a, i64 from) {
         } else { v_add(x); }
     }
     if v_g_files.len == 0 { jerr << "image: no pictures there (PNG, JPEG)\n"; return 1; }
-    if Env::get("EXSHELL").or("").len == 0 || Sys::isatty(0) != 0 { jerr << "image: it needs the terminal of exshell (the app shows the picture)\n"; return 1; }
+    if Env::get("CMF").or("").len == 0 || Sys::isatty(0) != 0 { jerr << "image: it needs the terminal of cmf (the app shows the picture)\n"; return 1; }
     String tmp = Env::get("TMPDIR").or(".");
     v_g_shared = tmp + "/view-fb-" + stg(Sys::getpid());
     Term::raw_on();

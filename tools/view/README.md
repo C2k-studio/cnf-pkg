@@ -1,7 +1,7 @@
 # view: look at a file, whatever it is
 
 ```
-view photo.jpg           a picture or a PDF: opens the tool image (a window in exshell)
+view photo.jpg           a picture or a PDF: opens the tool image (a window in cmf)
 view notes.txt           a text: opens less (page by page, search)
 view film.mp4            a video: the tool jvp4 (jvp4 play)
 view song.mp3            a song: the tool mujic (mujic play)

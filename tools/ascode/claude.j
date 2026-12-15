@@ -17,7 +17,7 @@ String cl_url() {
 }
 
 String cl_system() {
-    String s = "You work in the folder of the person on a phone (Android, the terminal exshell). Use the tools to look before you change anything. The person is asked before a change; a refusal is final. Answer in the language of the person. Keep answers short: the screen is narrow.";
+    String s = "You work in the folder of the person on a phone (Android, the terminal cmf). Use the tools to look before you change anything. The person is asked before a change; a refusal is final. Answer in the language of the person. Keep answers short: the screen is narrow.";
     s.append(" Tools: read (a whole file, or the lines FROM to TO), list, search (plain text), glob (file names with * and ?, below the folder), write, edit, run.");
     if cfg_note.len > 0 { s.append(" The person also says: " + cfg_note); }
     String pn = project_note();

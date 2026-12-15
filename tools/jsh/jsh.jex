@@ -3133,7 +3133,7 @@ bool builtin(String[] a) {
         return true;
     }
     if name == "help" {
-        jout << "jsh, the shell of exshell\n\n";
+        jout << "jsh, the shell of cmf\n\n";
         jout << "Built-ins:\n";
         jout << "  cd pwd echo history\n  export unset env alias\n  unalias type which source\n  install test [ ] read\n  break continue return\n  jobs wait exit\n\n";
         jout << "Scripts:\n";
@@ -3993,7 +3993,7 @@ void cover() {
     String tip = tips[day % tips.len];
     String e = esc();
     String room = "  ";
-    jout << "\n";    jout << room << e << "[1;97mexshell" << e << "[0m\n";
+    jout << "\n";    jout << room << e << "[1;97mcmf" << e << "[0m\n";
     jout << room << "A terminal and toolbox" << e << "[0m\n";
     jout << room << "for your phone, made in Jex" << e << "[0m\n";
     jout << room << e << "[2mby C2k-studio" << e << "[0m\n";
@@ -4046,7 +4046,7 @@ i64 main() {
     if Sys::getcwd(@home0, 512) > 0 { cwd0 = (char^)@home0; }
     if findv("PATH") < 0 { setv("PATH", "/bin:/usr/bin"); }
     if findv("HOME") < 0 { setv("HOME", cwd0); }
-    if findv("USER") < 0 { setv("USER", "exshell"); }
+    if findv("USER") < 0 { setv("USER", "cmf"); }
     if findv("TERM") < 0 { setv("TERM", "xterm-256color"); }
     setv("SHELL", "jsh");
     String tmpdir = getv("TMPDIR");
@@ -4118,7 +4118,7 @@ i64 main() {
     String quiet_file = getv("HOME") + "/.jsh_quiet";
     bool quiet = Fs::exists(quiet_file);
     if tty && !quiet { cover(); }
-    else { jout << "jsh " << jsh_version() << " (the shell of exshell): help shows the commands\n"; }
+    else { jout << "jsh " << jsh_version() << " (the shell of cmf): help shows the commands\n"; }
     String rc_file = getv("HOME") + "/.jshrc";
     if tty && Fs::exists(rc_file) { run_file(rc_file); }      // the settings: aliases, export, ...
     if tty { history_load(); }                                  // the commands of the sessions before (the arrows and the grey text use them)

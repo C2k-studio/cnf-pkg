@@ -1,5 +1,5 @@
 # bash: GNU bash of its authors (GPL-3.0-or-later), built here. Programs that want a POSIX shell (Claude Code, build scripts) need it;
-# the shell of exshell stays jsh. readline and the termcap of the source are used, so it needs nothing but the system's libc.
+# the shell of cmf stays jsh. readline and the termcap of the source are used, so it needs nothing but the system's libc.
 # upstream: html-link https://ftp.gnu.org/gnu/bash/ bash-(5\.[0-9.]+)\.tar\.gz
 NAME=bash; VER=5.2.37
 . "$(dirname "$0")/lib.sh"

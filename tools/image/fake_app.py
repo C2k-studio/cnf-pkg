@@ -1,10 +1,10 @@
-# a pretend exshell for the tests of view: runs `view ARGS` on a pseudo terminal and answers ESC ] 7777 ; gfx ; ... BEL like the app does
+# a pretend cmf for the tests of view: runs `view ARGS` on a pseudo terminal and answers ESC ] 7777 ; gfx ; ... BEL like the app does
 import os, pty, sys, time, select, re
 view, work, mode, args = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
 pid, fd = pty.fork()
 if pid == 0:
     os.environ['TMPDIR'] = work
-    os.environ['EXSHELL'] = '1'
+    os.environ['CMF'] = '1'
     os.execv(view, [view] + args)
 buf, text, log, opened, shown, steps = b'', b'', [], None, 0, None
 def say(m): os.write(fd, b'\x1b]7777;' + m.encode() + b'\x07')

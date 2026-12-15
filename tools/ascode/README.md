@@ -25,7 +25,7 @@ Run `ascode`. It asks three things:
 The APIs are paid by use (some have a free part: see the provider). The model must be able to use tools, or it can only talk.
 
 ## Claude Code
-Not a part of ascode: to use Claude Code, run the program `claude` itself ([how, in exshell](../../docs/CLAUDE-CODE.md)). The provider `claude` here is
+Not a part of ascode: to use Claude Code, run the program `claude` itself ([how, in cmf](../../docs/CLAUDE-CODE.md)). The provider `claude` here is
 the API of Anthropic with your own key.
 
 ## A talk

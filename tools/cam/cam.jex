@@ -109,7 +109,7 @@ void usage() {
     jout << "  cam video [--front]                                the camera in the film mode: touch the red button to start and end, the path of the film is printed\n";
     jout << "  cam                                                the camera with VIDEO, PHOTO and SCAN (swipe across to change); a QR code is read in every mode\n";
     jout << "  cam history [-n N]                                 the codes that were read, the newest first\n";
-    jout << "  -popup: in a floating window (exshell)   --full: the whole screen   (neither: as it was left)\n";
+    jout << "  -popup: in a floating window (cmf)   --full: the whole screen   (neither: as it was left)\n";
     jout << "  In the camera: tap = focus, double tap = zoom, pinch = zoom, the volume keys = the shutter, the clock = a timer, # = a grid\n";
     jout << "  Esc, q or Ctrl-C closes the camera; the cross on the screen too\n";
 }
@@ -245,7 +245,7 @@ i64 interactive(bool front) {
     }
     send("close");
     Term::raw_off();
-    if mipo_url.len > 0 {                                      // "mipo": the page opens in the web window of exshell
+    if mipo_url.len > 0 {                                      // "mipo": the page opens in the web window of cmf
         String[] margs = arr(2);
         margs.push("open");
         margs.push(mipo_url + "");

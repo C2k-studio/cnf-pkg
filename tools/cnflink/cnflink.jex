@@ -121,7 +121,7 @@ String cnflink_commands() { return "view send share install pick call app apps n
 // the page of one command (cnflink help COMMAND, cnflink COMMAND --help); the old flags (-viw -snd -sh -ins -pk -cll -ap -aps -ntf) work as before
 bool help_page(String c) {
     if c == "" {
-        jout << "cnflink: ask the app (exshell) to do something on the phone\n\nUSAGE   cnflink COMMAND [ARGS]\n\nCOMMANDS\n  view URL|FILE     open it       send TEXT      share the text\n  share FILE        share a file  install FILE.apk  install an app\n  pick [image|file] choose a file call NUMBER     start a call\n  app NAME          open an app   apps           list the apps\n  notify TITLE [TEXT]  a notification\n\nThe short flags still work: -viw -snd -sh -ins -pk -cll -ap -aps -ntf.\nLearn more:  cnflink help COMMAND\n";
+        jout << "cnflink: ask the app (cmf) to do something on the phone\n\nUSAGE   cnflink COMMAND [ARGS]\n\nCOMMANDS\n  view URL|FILE     open it       send TEXT      share the text\n  share FILE        share a file  install FILE.apk  install an app\n  pick [image|file] choose a file call NUMBER     start a call\n  app NAME          open an app   apps           list the apps\n  notify TITLE [TEXT]  a notification\n\nThe short flags still work: -viw -snd -sh -ins -pk -cll -ap -aps -ntf.\nLearn more:  cnflink help COMMAND\n";
         return true;
     }
     if c == "view" { jout << "USAGE   cnflink view URL|FILE   (-viw)\n\nOpens an address or a file in the app that shows it.\nEXAMPLES   cnflink view https://example.org      cnflink view photo.jpg\n"; return true; }
@@ -209,7 +209,7 @@ i64 main() {
         msg = "intent;apps";
     } else { return wrong_word(verb + ""); }
     String r = ask(msg);
-    if r.len == 0 { jerr << "cnflink: the app did not answer (is this the terminal of the exshell app?)\n"; return 1; }
+    if r.len == 0 { jerr << "cnflink: the app did not answer (is this the terminal of the cmf app?)\n"; return 1; }
     if r.starts_with("intent-error;") { jerr << "cnflink: " << r.slice(13, r.len) << "\n"; return 1; }
     if r.starts_with("intent-apps;") {
         Result<String, Error> dec = Base64::decode(r.slice(12, r.len));

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""jvp4 play SONG in a pretend exshell (a pseudo terminal): the window opens (480 x 180), the app plays the song (audio;play), answers audio;pos like the
+"""jvp4 play SONG in a pretend cmf (a pseudo terminal): the window opens (480 x 180), the app plays the song (audio;play), answers audio;pos like the
 app does (pos;MS;STATE;LENGTH), a tap on a button or on the bar reaches the app as audio;pause / resume / seek / stop, and the end of the song ends the program.
 Usage: fake_app.py JVP4 SONG PLAN     PLAN: tap-pause tap-play tap-bar tap-back tap-forward tap-stop key-space key-q end"""
 import os, pty, re, select, sys, tempfile, time
@@ -11,7 +11,7 @@ def main(jvp4, song, plan, timeout=40):
     work = tempfile.mkdtemp()
     pid, fd = pty.fork()
     if pid == 0:
-        os.environ['TMPDIR'] = work; os.environ['EXSHELL'] = '1'
+        os.environ['TMPDIR'] = work; os.environ['CMF'] = '1'
         os.execv(jvp4, [jvp4, 'play', song])
     def say(m): os.write(fd, b'\x1b]7777;' + m.encode() + b'\x07')
     buf, text, log = b'', b'', []

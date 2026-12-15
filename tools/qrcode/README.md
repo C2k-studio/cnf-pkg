@@ -1,6 +1,6 @@
 # qrcode: make and read QR codes in the terminal
 
-Written in Jex. Makes a QR code from a text, shows it in the terminal (also in exshell) or writes a PNG picture, and reads the code of a PNG picture. The encoder is the library `qr` (`Qr::make`), checked dot by dot against the python module `qrcode` for every strength and several sizes.
+Written in Jex. Makes a QR code from a text, shows it in the terminal (also in cmf) or writes a PNG picture, and reads the code of a PNG picture. The encoder is the library `qr` (`Qr::make`), checked dot by dot against the python module `qrcode` for every strength and several sizes.
 
 ```
 qrcode "https://example.org"     the code in the terminal: scan it with another phone

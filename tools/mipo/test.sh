@@ -1,5 +1,5 @@
 #!/bin/sh
-# mipo: a small server of python (server.py) answers; a pretend exshell (fake_app.py) takes the window
+# mipo: a small server of python (server.py) answers; a pretend cmf (fake_app.py) takes the window
 set -eu
 cd "$(dirname "$0")"; sh build.sh >/dev/null
 CLI_DIR="$PWD"
@@ -19,8 +19,8 @@ L="$T/log.jsonl"
 # ---- the words that moved: mipo says where they went
 for w in get post serve download; do rc=0; out=$("$M" $w x 2>&1) || rc=$?; [ $rc = 2 ] && echo "$out" | grep -q "airn $w" || fail "$w moved to airn: $out"; done
 for w in inspect scan dns ports tcp ip route ssh scp; do rc=0; out=$("$M" $w x 2>&1) || rc=$?; [ $rc = 2 ] && echo "$out" | grep -q "airc $w" || fail "$w moved to airc: $out"; done
-# ---- open (the window of exshell)
-rc=0; out=$(env -u EXSHELL "$M" open localhost:8000 2>&1) || rc=$?; [ $rc = 1 ] && echo "$out" | grep -q exshell || fail "open outside exshell"
+# ---- open (the window of cmf)
+rc=0; out=$(env -u CMF "$M" open localhost:8000 2>&1) || rc=$?; [ $rc = 1 ] && echo "$out" | grep -q cmf || fail "open outside cmf"
 out=$(python3 -I "$F" "$M" "$T" q open localhost:8000) || fail "open, q"
 has "open;localhost:8000"; has "close"; has "loaded localhost:8000  (My page)"; has "log: hello from the page  (app.js:3)"
 echo "$out" | grep -q "ESC" && fail "an escape letter of the page reached the terminal" || true

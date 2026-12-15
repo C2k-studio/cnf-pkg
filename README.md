@@ -6,7 +6,7 @@
 
 Tools for the [Jex language](https://github.com/C2k-studio/Jexcmp) and its compiler `jexcmp`, written in Jex. Each tool is one program (one file) for Linux ARM64 (Termux, the **Jaric app**, a Linux machine). Together with the app they are **Jaric OS in its console mode**: a shell, packages, an editor, a player, a build tool, and a protocol that lets programs ask the system for pictures, sound and settings.
 
-The app exshell can be asked for things of the phone (notes, notifications, windows, pages, pictures, sound): [the app API](docs/API.md) ([ไทย](docs/th/API.md)).
+The app cmf can be asked for things of the phone (notes, notifications, windows, pages, pictures, sound): [the app API](docs/API.md) ([ไทย](docs/th/API.md)).
 
 **Mipo (มิโปะ)** is a character of the project, in the future its mascot, who works on the net side (the web and the servers); the tool `mipo` is Mipo's work: [who is Mipo](docs/MIPO.md) ([ไทย](docs/th/MIPO.md)).
 
@@ -20,7 +20,7 @@ The app exshell can be asked for things of the phone (notes, notifications, wind
 | [fd](tools/fd/README.md) | find files and folders by name: `fd report`, `fd -e pdf`, `fd -t d config` (MPL-2.0) |
 | [exai](tools/exai/README.md) | small AI on the NPU of the phone: `exai faces photo.jpg` finds faces (MPL-2.0; model YuNet, MIT) |
 | [rg](tools/rg/README.md) | search for text in code: `rg total`, `rg -e jex total`, `rg -C 2 word` (MPL-2.0) |
-| [mipo](tools/mipo/README.md) | the browser: `mipo open` a page of the web (a site, localhost, a file or a folder) in a window of exshell; [who is Mipo](docs/MIPO.md) (MPL-2.0) |
+| [mipo](tools/mipo/README.md) | the browser: `mipo open` a page of the web (a site, localhost, a file or a folder) in a window of cmf; [who is Mipo](docs/MIPO.md) (MPL-2.0) |
 | [image](tools/image/README.md) | look at pictures and PDF pages in a window, and prepare pictures for a game (was imgj) (MPL-2.0) |
 | [vaken](tools/vaken/README.md) | look at 3D models (OBJ, STL, PLY, GLB, glTF) in a window: a finger turns, two fingers zoom (MPL-2.0) |
 | [airn](tools/airn/README.md) | the work of the web: `airn get`, `post`, `serve` a folder, `log`, `download` (MPL-2.0) |
@@ -56,7 +56,7 @@ The app exshell can be asked for things of the phone (notes, notifications, wind
 | [xtorch](tools/xtorch/README.md) | small AI models on the phone, all in Jex: `xtorch train / run / chat / install`; the assistant **xaiorin** (`xr`) runs in the background, answers `xr "question"` and can learn from the shell (off by default) |
 | [python](tools/python/README.md) | Python 3.14 (the official Android ARM64 build) started by a Jex launcher: `python3`, `pip`, ssl, sqlite3 |
 | [yt-dlp](tools/yt-dlp/README.md) | yt-dlp on that Python, for what you may download (mujic `/get ADDRESS` uses it) |
-| [jvp4](tools/jvp4/README.md) | films and songs: `jvp4 play FILE` in exshell; `jvp4 info FILE` reads mp4 / mov (own decoders come step by step) |
+| [jvp4](tools/jvp4/README.md) | films and songs: `jvp4 play FILE` in cmf; `jvp4 info FILE` reads mp4 / mov (own decoders come step by step) |
 | [jpty](tools/jpty/README.md) | run a program on a pseudo terminal (for apps and tests) (MPL-2.0) |
 | [jexcmp](tools/jexcmp/README.md) | the compiler and its library, as a tool: `cnf install jexcmp` (always the newest release; makej and the other tools need 1.2.0.0 or newer) |
 | [alarm](tools/alarm/README.md) | a timer and an alarm clock that goes on in the background |

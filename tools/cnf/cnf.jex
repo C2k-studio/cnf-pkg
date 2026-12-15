@@ -3,7 +3,7 @@
 // ex: the commands of the system, one program (it was two: ex of the app for the settings, and jc for the tools).
 //   cnf install NAME | update [-n] | unstall NAME | tools | search WORD | list | pack ...           tools and programs (one set of words)
 //   cnf info FILE.jc | install FILE.jc [-y] | run ID|FILE.jc [args] | list | perm ID [NAME on|off]  programs in a .jc file
-//   cnf setting | set KEY [VALUE] | theme NAME | font NAME | size N | awake on|off                  the settings of exshell
+//   cnf setting | set KEY [VALUE] | theme NAME | font NAME | size N | awake on|off                  the settings of cmf
 // The libraries of the language are the job of jex; building a project is the job of makej. `jc` is the old name (the same program).
 // A .jc is a zip file: manifest.toml (name, id, version, type, entry, permissions = ["files", "network", ...]), the program (entry) and assets/.
 // A program started by ex finds JC_ASSETS (its assets folder), JC_HOME (its own folder) and JC_PERMS (the permissions it has, with commas).
@@ -342,7 +342,7 @@ i64 usage() {
     jout << "  install FILE.jc [-y]\n";
     jout << "  run ID        start it\n";
     jout << "  perm ID       permissions\n\n";
-    jout << "The app (exshell):\n";
+    jout << "The app (cmf):\n";
     jout << "  setting       the settings\n";
     jout << "  setting KEY [VALUE]\n                see or change one\n";
     jout << "  set KEY VALUE change one\n";
@@ -504,7 +504,7 @@ i64 digits_of(String t) {
 }
 
 // the number of the installed app; 0 when the app does not say (older builds) or this is not the app
-i64 app_code_here() { return digits_of(env_or("EXSHELL_CODE", "")); }
+i64 app_code_here() { return digits_of(env_or("CMF_CODE", "")); }
 
 bool app_newest() {
     String f = env_or("TMPDIR", env_or("HOME", ".")) + "/.ex_app." + stg(Sys::getpid());
@@ -555,7 +555,7 @@ bool all_bytes(String path, String out) {
 i64 le32_at(String s, i64 at) { return ((i64)s[at] & 255) | (((i64)s[at + 1] & 255) << 8) | (((i64)s[at + 2] & 255) << 16) | (((i64)s[at + 3] & 255) << 24); }
 
 // "EXPATCH1" new_size, then 'C' offset length (copy of the old file) | 'I' length bytes (new bytes) | 'E' (the end); made by tools/apkpatch.py
-// of exshell. false when the patch is damaged or does not belong to this old file.
+// of cmf. false when the patch is damaged or does not belong to this old file.
 bool apply_patch(String old, String patch, String out) {
     if patch.len < 13 || !patch.starts_with("EXPATCH1") { return false; }
     i64 size = le32_at(patch, 8);
@@ -594,7 +594,7 @@ bool file_is(String path, String sha) {
 
 // the newest app made from the installed one and the patch: only what changed is downloaded. false: the whole file has to be fetched
 bool app_from_patch(String apk) {
-    String mine = env_or("EXSHELL_APK", "");
+    String mine = env_or("CMF_APK", "");
     if g_patch_url.len == 0 || mine.len == 0 || !Fs::exists(mine) { return false; }
     String pf = apk + ".patch";
     jout << "only the patch is downloaded" << nl;
@@ -616,10 +616,10 @@ bool app_from_patch(String apk) {
 }
 
 i64 app_update(bool dry) {
-    if env_or("EXSHELL", "") != "1" { return fail("this is not the terminal of exshell"); }
+    if env_or("CMF", "") != "1" { return fail("this is not the terminal of cmf"); }
     if !app_newest() { return fail("cannot read what the newest app is (is the network there?)"); }
     i64 have = app_code_here();
-    String shown = env_or("EXSHELL_VERSION", "(it does not say)");
+    String shown = env_or("CMF_VERSION", "(it does not say)");
     jout << "app here:   " << shown << nl;
     jout << "app newest: " << g_app_version << nl;
     if have >= g_app_code { jout << "the app is up to date" << nl; return 0; }
@@ -627,7 +627,7 @@ i64 app_update(bool dry) {
     if !person_agrees("update the app?") { jout << "the app was not changed" << nl; return 0; }
     String dir = env_or("HOME", ".") + "/.cache";
     Dir::make_all(dir);
-    String apk = dir + "/exshell-" + g_app_version + ".apk";
+    String apk = dir + "/cmf-" + g_app_version + ".apk";
     if !app_from_patch(apk) {
         if !download(g_app_url, apk, false) { return fail("the download did not finish"); }
         if !file_is(apk, g_app_sha) { Fs::remove(apk); return fail("the checksum of the app does not match, nothing was installed"); }
@@ -704,10 +704,10 @@ i64 doctor() {
         }
         Result::Err(e): { }
     }
-    if env_or("EXSHELL", "") == "1" {
+    if env_or("CMF", "") == "1" {
         if app_newest() {
             i64 have = app_code_here();
-            if have >= g_app_code { check_line("app", env_or("EXSHELL_VERSION", "") + ""); }
+            if have >= g_app_code { check_line("app", env_or("CMF_VERSION", "") + ""); }
             else { check_line("app", "newer: cnf app update"); offer_command("cnf app update"); todo += 1; }
         }
         Result<String[], Error> st = Dir::list("/storage/emulated/0");
@@ -915,7 +915,7 @@ bool help_page(String c) {
     if c == "setting" || c == "set" { jout << "USAGE   cnf setting [KEY [VALUE]]\n        cnf set KEY VALUE\n\nThe settings of the app: all of them, one, or change one.\nEXAMPLES   cnf setting      cnf set lang th\n"; return true; }
     if c == "theme" { jout << "USAGE   cnf theme NAME\n\nThe colours of the app.\nEXAMPLES   cnf theme dark\n"; return true; }
     if c == "font" { jout << "USAGE   cnf font NAME\n\nThe letters of the app.\nEXAMPLES   cnf font mono\n"; return true; }
-    if c == "app" { jout << "USAGE   cnf app update\n\nGets a new version of the app (exshell).\nEXAMPLES   cnf app update\n"; return true; }
+    if c == "app" { jout << "USAGE   cnf app update\n\nGets a new version of the app (cmf).\nEXAMPLES   cnf app update\n"; return true; }
     if c == "restart" { jout << "USAGE   cnf restart\n\nA new shell with what was updated.\nEXAMPLES   cnf restart\n"; return true; }
     if c == "run" { jout << "USAGE   cnf run ID|FILE.jc [arguments]\n\nStarts a program of a .jc file.\nEXAMPLES   cnf run notes\n"; return true; }
     if c == "info" { jout << "USAGE   cnf info FILE.jc\n\nWhat is in a .jc file.\nEXAMPLES   cnf info game.jc\n"; return true; }
@@ -1060,7 +1060,7 @@ i64 main() {
         String[] packages = arr(4);
         bool app = names.len == 0;
         for i in 0..names.len {
-            if names[i] == "app" || names[i] == "exshell" { app = true; }
+            if names[i] == "app" || names[i] == "cmf" { app = true; }
             else if tool_listed(names[i] + "") { tools.push(names[i] + ""); }
             else { packages.push(names[i] + ""); }
         }
@@ -1087,13 +1087,13 @@ i64 main() {
             if cmd_pkg(pw) != 0 { rc = 1; }
         }
         if dbg { jerr << "[cnf] app\n"; }
-        String inside = env_or("EXSHELL", "");
+        String inside = env_or("CMF", "");
         bool newer_app = false;
         if app && inside == "1" { newer_app = app_newest() && app_code_here() < g_app_code; }
         if newer_app {                                         // the app last: its installer ends the sessions
             jout << nl << "the app:" << nl;
             if app_update(dry) != 0 { rc = 1; }
-        } else if app && names.len > 0 { jout << "the app is up to date (or this is not exshell)" << nl; }
+        } else if app && names.len > 0 { jout << "the app is up to date (or this is not cmf)" << nl; }
         return rc;
     }
     if (a[1] == "unstall" || a[1] == "uninstall") && a.len >= 3 {

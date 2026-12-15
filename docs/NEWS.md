@@ -22,23 +22,23 @@
 * **New tool `airc` 0.1.0** (replaces `netscan`): `airc scan` (ports), `airc vuln` (web header checks), `airc sim` (a safe load test, private/loopback only).
 * **New tool `files` 0.1.0:** `files ls`/`du` with human sizes, `files trash`/`restore` (an undoable delete), `files dup` (find duplicate files).
 * **vaken 0.2.0:** reads GLB and glTF (the parts of a scene in their places, the colour of the materials).
-* **New tool `vaken` 0.1.0:** look at 3D models (OBJ, STL, PLY) in a window of exshell; a finger turns the model, two fingers zoom, `w` wire.
+* **New tool `vaken` 0.1.0:** look at 3D models (OBJ, STL, PLY) in a window of cmf; a finger turns the model, two fingers zoom, `w` wire.
 * **exai 0.4.0:** `exai look PHOTO` tells the colours and the light of a picture (plain code, no model).
 * **Release 3:** `mipo` 0.3.0 (`mipo open FILE` serves a file or folder and opens it; the log: `--log FILE`, `mipo log`, `-v`, with the requests the page makes itself), `authj` 0.4.0 (**sync of the locked vault to a private repository of GitHub**, `authj export` / `import`; [how](../tools/authj/README.md)), `jsh` 0.16.6 (a message of the app that arrives at the prompt is dropped, not typed).
 * **Release 2026-12-02 (2):** `mipo` 0.2.0 (`download`, `ip`, `route`, `ssh`, `scp`, `forget`), `ex` 0.16.5 (`cnf tools` in groups, the size of a package before it is fetched, a guess for a wrong word, examples in `cnf help`), `jsh` 0.16.5 (`$$`, `$PPID`, `$!`, drives and examples in `help`, `kill` with a word that is not a number says so), and examples in `--help` of fcode 0.9.1, jgit 0.5.2, jene 0.2.2, ascode 0.7.1, multi 0.1.1, jbox 0.17.1, makej 0.12.3, simu86 0.2.3.
-* **New tools (2026-12-02):** `mipo` (the net side: a page in a window, get / post / inspect / scan, serve a folder; who is [Mipo](MIPO.md)), `image` (look at pictures and PDF pages; it was `imgj`), `todo`, `note`. **cam 0.3.2:** `-popup` / `--full`. **jsh 0.16.4:** paths coloured (file light green, not found light red), the words of `ex`. **Package `rust` 1.100.1** (rustc, cargo, rustdoc: `cnf install rust`). Which parts need the newer exshell (0.1.128, not released yet): the web window of `mipo open`, PDF and more kinds in `image`, the window of `cam -popup`.
+* **New tools (2026-12-02):** `mipo` (the net side: a page in a window, get / post / inspect / scan, serve a folder; who is [Mipo](MIPO.md)), `image` (look at pictures and PDF pages; it was `imgj`), `todo`, `note`. **cam 0.3.2:** `-popup` / `--full`. **jsh 0.16.4:** paths coloured (file light green, not found light red), the words of `ex`. **Package `rust` 1.100.1** (rustc, cargo, rustdoc: `cnf install rust`). Which parts need the newer cmf (0.1.128, not released yet): the web window of `mipo open`, PDF and more kinds in `image`, the window of `cam -popup`.
 
 ## 2026-12-01
-* **jvp4 0.2.0 and ex 0.16.4:** films and songs are `jvp4 play FILE` (`jvp4 pause`, `resume`, `stop`); `ex play` is gone. The film window with a time bar comes with exshell 0.1.119 (not released yet; exshell 0.1.114 plays only the sound).
-* **Claude Code opens in exshell without proot.** [How](CLAUDE-CODE.md) (with a `CLAUDE.md` that tells it where it is). Reached: the login screen; a full working session is not checked yet.
+* **jvp4 0.2.0 and ex 0.16.4:** films and songs are `jvp4 play FILE` (`jvp4 pause`, `resume`, `stop`); `ex play` is gone. The film window with a time bar comes with cmf 0.1.119 (not released yet; cmf 0.1.114 plays only the sound).
+* **Claude Code opens in cmf without proot.** [How](CLAUDE-CODE.md) (with a `CLAUDE.md` that tells it where it is). Reached: the login screen; a full working session is not checked yet.
 * **New package `bash` 5.2.37**, built from the source of GNU bash.
 * **jsh 0.16.2:** scripts that begin with `#!/usr/bin/env NAME` start (programs installed with npm).
 * **ascode 0.6.2:** the provider `claudecode` finds Claude Code installed with npm.
 * **simu86 0.2.2:** fixed: a kernel in the RAM of the machine stopped at its first use of the heap.
-* **exshell 0.1.114: floating sessions.** `cnf popup COMMAND` (ex 0.16.3) or the menu: terminals in windows, several at once. A game with `-popup` no longer makes the terminal behind black (gamelib 0.3.3).
-* **exshell 0.1.112: pictures.** A screen window over the terminal for games and pictures (move, hide into an edge, resize, the `▣` button). Games with `<gamelib>` 0.3.2: `./game -popup`.
+* **cmf 0.1.114: floating sessions.** `cnf popup COMMAND` (ex 0.16.3) or the menu: terminals in windows, several at once. A game with `-popup` no longer makes the terminal behind black (gamelib 0.3.3).
+* **cmf 0.1.112: pictures.** A screen window over the terminal for games and pictures (move, hide into an edge, resize, the `▣` button). Games with `<gamelib>` 0.3.2: `./game -popup`.
 * **ascode 0.7.0:** `claudecode` and `ascode login` are taken out: run `claude` itself.
-* **exshell 0.1.111:** a frame is painted only when it is whole: against flashing (Claude Code: also `export TERM_PROGRAM=contour`).
+* **cmf 0.1.111:** a frame is painted only when it is whole: against flashing (Claude Code: also `export TERM_PROGRAM=contour`).
 * **simu86 0.2.1, ascode 0.6.3:** fixed: moving the cursor in the typed line made letters disappear.
 * **ex 0.16.2:** fixed: some files of packages had names cut short (npm did not start). Run `cnf update`.
 * **Jexcmp 1.2.41.14:** `return [a, b];` makes a new array.

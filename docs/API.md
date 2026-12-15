@@ -1,15 +1,15 @@
-# The app API (exshell)
+# The app API (cmf)
 
-A program can ask the app exshell for things of the phone: a short note, a notification, the clipboard, a floating window, a page, a picture, sound. There are two ways. Every word has an example.
+A program can ask the app cmf for things of the phone: a short note, a notification, the clipboard, a floating window, a page, a picture, sound. There are two ways. Every word has an example.
 
 ## 1. The socket: `ex WORD` (also from a program, also in the background)
-The app listens on a socket in its own folder (the variable `EXSHELL_API`): only the programs of exshell reach it. In the shell:
+The app listens on a socket in its own folder (the variable `CMF_API`): only the programs of cmf reach it. In the shell:
 
 | Word | What it does | Example |
 |---|---|---|
 | `toast TEXT` | a short note on the screen | `cnf toast "build done"` |
 | `notify TITLE TEXT` | a notification | `cnf notify Backup "finished"` |
-| `copy TEXT` / `paste` | the clipboard (Android gives it only while exshell is in front) | `cnf copy hello` · `cnf paste` |
+| `copy TEXT` / `paste` | the clipboard (Android gives it only while cmf is in front) | `cnf copy hello` · `cnf paste` |
 | `vibrate [MS]` | the phone vibrates | `cnf vibrate 300` |
 | `torch on|off` | the flash light | `cnf torch on` |
 | `battery` | `87 charging` or `42 on battery` | `cnf battery` |

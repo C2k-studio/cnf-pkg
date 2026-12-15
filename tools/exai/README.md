@@ -14,7 +14,7 @@ exai look photo.jpg                   the colours and the light of a picture (pl
 exai info                             is there an NPU, where is the model
 ```
 
-`scan` needs the camera of the exshell app (0.1.99 or newer); the phone asks for the permission the first time. It looks about once or
+`scan` needs the camera of the cmf app (0.1.99 or newer); the phone asks for the permission the first time. It looks about once or
 twice a second. Pictures: JPEG (not progressive) and PNG (not interlaced). It **finds** faces; it does not say whose they are.
 It needs a phone whose Android shows an NPU to apps (tried on a Kirin 990, Android 10: about 10 ms for a look at 320 x 320).
 

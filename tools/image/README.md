@@ -2,18 +2,18 @@
 
 `image` reads a PNG or a JPEG (a photo, a drawing) and writes PNG pictures that a game can use: the background gone, cut to the object, the size of the real object, cut into parts, and a normal map for lit metal. Written in Jex (it has its own JPEG reader). Made for the game Apsis, useful for any game.
 
-## Look at pictures (exshell)
+## Look at pictures (cmf)
 ```
 image photo.jpg          that picture, in a floating window; n and p go through the pictures of its folder
 image u:/DCIM/Camera     the pictures of a folder      (also:  image view FILE ...)
 ```
 Next: `n`, space, the right arrow, or a touch on the right half. Back: `p`, the left arrow, a touch on the left. End: `q`, Esc, or the cross of
 the window. PNG and JPEG (not progressive JPEG, not interlaced PNG); a picture larger than 1920 x 1080 is made smaller for the window. It needs
-the terminal of exshell (the app draws the picture; 0.1.112 or newer). A file that is called like a command (`info`, `scan` ...): `image view info`.
+the terminal of cmf (the app draws the picture; 0.1.112 or newer). A file that is called like a command (`info`, `scan` ...): `image view info`.
 
 **PDF and other kinds:** `image doc.pdf` shows a page (`n` and `p` turn the pages, then go on to the next file); GIF, BMP, WebP and HEIF
 pictures, and a PNG or JPEG that this tool cannot read (progressive, interlaced), are decoded by the app (Android), which writes the dots to a
-file of its own tmp folder. A PNG or JPEG that the tool reads itself needs nothing from the app. The newer exshell (0.1.128 or newer, not released yet) is needed for these.
+file of its own tmp folder. A PNG or JPEG that the tool reads itself needs nothing from the app. The newer cmf (0.1.128 or newer, not released yet) is needed for these.
 
 ## Make pictures for a game
 ```

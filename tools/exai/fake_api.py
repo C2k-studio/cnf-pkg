@@ -1,4 +1,4 @@
-# a pretend app for the tests of exai in exshell: listens on a unix socket like the app (library exapi) and answers "npu ..."
+# a pretend app for the tests of exai in cmf: listens on a unix socket like the app (library exapi) and answers "npu ..."
 # usage: fake_api.py SOCKET LOG MODE     MODE: face | old | broken
 import os, socket, sys
 path, log, mode = sys.argv[1], sys.argv[2], sys.argv[3]

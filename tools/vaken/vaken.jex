@@ -1,7 +1,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // vaken 0.2.0 -- look at 3D models: OBJ, STL (text and binary), PLY (text and binary little endian). The model is drawn by this program (a z-buffer,
-// flat light from the side of the eye) into the screen window of exshell; a finger turns it, two fingers make it larger or smaller.
+// flat light from the side of the eye) into the screen window of cmf; a finger turns it, two fingers make it larger or smaller.
 //   vaken FILE            the window          vaken --info FILE     what is in the file (no window)
 // Keys: arrows turn, + - size, w solid / wire / both, s spin, r back to the start, q or Esc ends.
 #import <stdlib>
@@ -71,7 +71,7 @@ String version() { return "0.2.2"; }
 
 void help() {
     jout << "vaken: look at a 3D model\n\n";
-    jout << "  vaken FILE       in a window (exshell)\n";
+    jout << "  vaken FILE       in a window (cmf)\n";
     jout << "  vaken --info FILE   what is in it\n\n";
     jout << "OBJ, STL (text, binary), PLY (text, binary)\n";
     jout << "A finger turns it, two fingers zoom.\n";
@@ -805,7 +805,7 @@ void draw(double yaw, double pitch, double zoom, i64 mode) {
     }
 }
 
-// ---------------------------------------------------------------- the window of exshell
+// ---------------------------------------------------------------- the window of cmf
 
 void tell(String words) {
     jout << "\x1b]7777;gfx;" << words << "\x07";
@@ -932,7 +932,7 @@ i64 wait_order(i64 patience) {
 
 i64 cmd_show(String path) {
     if !load_model(path) { jerr << "vaken: " << g_why << "\n"; return 1; }
-    if Env::get("EXSHELL").or("").len == 0 || Sys::isatty(0) != 0 { jerr << "vaken: it needs the terminal of exshell (the app shows the picture)\n"; return 1; }
+    if Env::get("CMF").or("").len == 0 || Sys::isatty(0) != 0 { jerr << "vaken: it needs the terminal of cmf (the app shows the picture)\n"; return 1; }
     measure();
     g_depth = arr(W * H + 1);
     for i in 0..W * H { g_depth.push(0.0); }

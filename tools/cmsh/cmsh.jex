@@ -3452,7 +3452,7 @@ bool builtin(String[] a) {
         return true;
     }
     if name == "help" {
-        jout << "jsh, the shell of exshell\n\n";
+        jout << "jsh, the shell of cmf\n\n";
         jout << "Built-ins:\n";
         jout << "  cd pwd echo history\n  export unset env alias\n  unalias type which source\n  install test [ ] read\n  break continue return\n  jobs wait exit\n\n";
         jout << "Scripts:\n";
@@ -4411,7 +4411,7 @@ i64 main() {
     if Sys::getcwd(@home0, 512) > 0 { cwd0 = (char^)@home0; }
     if findv("PATH") < 0 { setv("PATH", "/bin:/usr/bin"); }
     if findv("HOME") < 0 { setv("HOME", cwd0); }
-    if findv("USER") < 0 { setv("USER", "exshell"); }
+    if findv("USER") < 0 { setv("USER", "cmf"); }
     if findv("TERM") < 0 { setv("TERM", "xterm-256color"); }
     setv("SHELL", "cmsh");
     String tmpdir = getv("TMPDIR");

@@ -10,7 +10,7 @@ alarm ls                 the alarms that wait, and the time left
 alarm cancel 2           stop one (or: alarm cancel all)
 ```
 
-When the time comes, in the app of exshell you get a notification and two vibrations; in another terminal a line goes to `~/.local/share/alarm/fired.log`. An alarm is lost when the phone restarts. License: MPL-2.0.
+When the time comes, in the app of cmf you get a notification and two vibrations; in another terminal a line goes to `~/.local/share/alarm/fired.log`. An alarm is lost when the phone restarts. License: MPL-2.0.
 
 ## Install
 ```

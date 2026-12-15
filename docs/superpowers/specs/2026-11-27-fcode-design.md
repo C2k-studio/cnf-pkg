@@ -3,7 +3,7 @@
 Name: **fcode** (the owner, 2026-11-27). It takes the place of coderin, the editor of today.
 
 ## Intent
-The owner moves their work into exshell and writes code there. They want an editor like VS Code in the terminal: the same keys and command
+The owner moves their work into cmf and writes code there. They want an editor like VS Code in the terminal: the same keys and command
 names, extensions, usable on a phone. They chose approach A below on 2026-11-27.
 
 ## Goals
@@ -68,7 +68,7 @@ palette: Ctrl+E, the command bar of today, and F1); no change of the app is need
   it. It reads `~/.config/coderin/` when there is no `~/.config/fcode/`.
 * An extension of fcode is one file `NAME.fcde` (the owner, 2026-11-27): a zip with the manifest and its files, like a `.vsix`; `fcode --install NAME.fcde`
   and `cnf install` put it in `~/.config/fcode/extensions/`.
-* Tests drive it through a pseudo terminal and read the screen with exshell's own terminal at 40 and 80 columns.
+* Tests drive it through a pseudo terminal and read the screen with cmf's own terminal at 40 and 80 columns.
 * Every release comes with its lesson in the documents.
 
 ## Open for later

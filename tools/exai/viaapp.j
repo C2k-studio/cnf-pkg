@@ -1,10 +1,10 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// exai in the app of exshell: the app is the process that talks to the NPU, so the app is asked (through its socket, the library exapi):
+// exai in the app of cmf: the app is the process that talks to the NPU, so the app is asked (through its socket, the library exapi):
 // "npu info" and "npu faces PICTURE MODEL SIDE LEAST" ("image W H", then "face x y w h sure eye1x eye1y eye2x eye2y" in dots of the picture).
 
 bool in_app() {
-    String api = env_text("EXSHELL_API");
+    String api = env_text("CMF_API");
     String direct = env_text("EXAI_DIRECT");
     return api.len > 0 && direct.len == 0;
 }

@@ -6,7 +6,7 @@
 
 **Run a program on a simulated CPU and look inside.** simu86 is a command line tool and its engine [**simu**](simu/README.md): step one instruction, read the registers
 and the memory, stop at an address, see in words what a program did, and boot a program on an **empty machine** with no operating system, which is
-the start of writing your own OS. Written in [Jex](https://github.com/C2k-studio/Jexcmp). It runs on an ARM64 Linux system (a phone with Termux or exshell works).
+the start of writing your own OS. Written in [Jex](https://github.com/C2k-studio/Jexcmp). It runs on an ARM64 Linux system (a phone with Termux or cmf works).
 
 | CPU | now | next |
 |---|---|---|
@@ -86,7 +86,7 @@ sh test.sh
 ```
 
 ## Install
-In exshell: `cnf install simu86`. Anywhere on Linux ARM64 (a phone with Termux too), from the releases of this repository:
+In cmf: `cnf install simu86`. Anywhere on Linux ARM64 (a phone with Termux too), from the releases of this repository:
 ```
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/simu86/main/install.sh | sh
 ```

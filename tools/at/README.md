@@ -11,7 +11,7 @@ at --clear               take the finished jobs out of the list
 A job waits in a small program of its own in the background and runs the command with jsh when the time comes; the output goes to a file you read with `at -c`. States: `waiting`, `running`, `done`, `failed N` (the exit code), `lost` (the phone was restarted while it waited: a job does not survive a restart).
 
 ## The clock
-The time is UTC plus the minutes in the variable `UTC_OFFSET` or in the file `~/.config/exshell/utc_offset` (Thailand: `420`). The app will write that file when it has its choice of region; until then set it by hand: `echo 420 > ~/.config/exshell/utc_offset`.
+The time is UTC plus the minutes in the variable `UTC_OFFSET` or in the file `~/.config/cmf/utc_offset` (Thailand: `420`). The app will write that file when it has its choice of region; until then set it by hand: `echo 420 > ~/.config/cmf/utc_offset`.
 
 ## Commands
 | Command | What it does |

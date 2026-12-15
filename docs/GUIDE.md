@@ -1,6 +1,6 @@
 # The guide: every command, with examples
 
-For the exshell app and any Linux ARM64 terminal. Install: [INSTALL.md](INSTALL.md); problems: [ERRORS.md](ERRORS.md). `NAME --help` or `help` inside `jsh` gives the short form; this is the long one. Every example is run in `jsh` unless it says otherwise.
+For the cmf app and any Linux ARM64 terminal. Install: [INSTALL.md](INSTALL.md); problems: [ERRORS.md](ERRORS.md). `NAME --help` or `help` inside `jsh` gives the short form; this is the long one. Every example is run in `jsh` unless it says otherwise.
 
 ## 1. jsh: the shell
 **Typing.** Arrows move; Home / End (or Ctrl-A / Ctrl-E) go to the ends; Delete and Backspace erase one letter (a Thai vowel alone); Ctrl-U erases the line; Ctrl-C cancels; Ctrl-D on an empty line leaves. Up / Down walk through the history. The **grey text** after the cursor is a guess (the newest history line that continues yours, else a command or file name): **Tab** takes it; with no guess, Tab shows the choices and fills what they share. Ctrl-J starts another line of the same command (Enter runs all).
@@ -58,7 +58,7 @@ greet world
 read ANSWER                # reads a line from the keyboard
 ```
 `test` / `[ ]`: `-f -d -e -z -n`, `= !=`, `-eq -ne -lt -gt -le -ge`, `!`. Other built-ins: `cd pwd echo history export unset env type which source exit help install`.
-Type `ex` alone for the first help (as `pkg`): the few basic words and how to change a setting; `cnf help` is the whole list. `cnf tools` lists the tools; `cnf install jexcmp fcode` fetches them. In exshell the app is set with `cnf setting` (the screen), `cnf setting list` (every key), `cnf setting KEY` (see one), `cnf setting KEY VALUE` (change one); `cnf theme NAME` and `cnf font NAME` are short ways.
+Type `ex` alone for the first help (as `pkg`): the few basic words and how to change a setting; `cnf help` is the whole list. `cnf tools` lists the tools; `cnf install jexcmp fcode` fetches them. In cmf the app is set with `cnf setting` (the screen), `cnf setting list` (every key), `cnf setting KEY` (see one), `cnf setting KEY VALUE` (change one); `cnf theme NAME` and `cnf font NAME` are short ways.
 
 ### Prompt colours
 In `~/.jshrc`:  `export JSH_COLOR_MARK=sky`  (and `JSH_COLOR_NAME`, `JSH_COLOR_PATH`, `JSH_COLOR_ERROR`). A value: white grey black red green blue sky cyan yellow orange magenta, `#ff8800` or `255,136,0`. The mark is white, red after a failed command.
@@ -109,7 +109,7 @@ jex list                                 # libraries of the Jex language
 jex install NAME / remove NAME
 cgate --update                             # replace cgate by the latest release
 ```
-In exshell no `curl` is needed.
+In cmf no `curl` is needed.
 
 ## 5. makej: build projects
 `makej init` writes a file `makej`; `makej init -ai` writes an AI project that uses the library `xtorch` (`jex install xtorch`; steps `train` on `data/data.csv` and `ask`). Then:
@@ -183,11 +183,11 @@ mujic lyrics "My Song" -q "artist title"          lyrics with times, kept next t
 
 `cnf install less`, then `less FILE` or `COMMAND | less` reads a long text page by page: Space next page, `b` back, `j` / `k` a line, `g` / `G` top / end, `/text` search (`n` the next), `#` line numbers, `q` leave. `ls -l | less`.
 
-`cnf install at`, then `at +10m COMMAND` or `at 18:30 COMMAND` runs a command later in the background: `at -l` the jobs, `at -c 1` the output, `at -d 1` cancel, `at --clear`. The clock is UTC plus `~/.config/exshell/utc_offset` (minutes; Thailand 420).
+`cnf install at`, then `at +10m COMMAND` or `at 18:30 COMMAND` runs a command later in the background: `at -l` the jobs, `at -c 1` the output, `at -d 1` cancel, `at --clear`. The clock is UTC plus `~/.config/cmf/utc_offset` (minutes; Thailand 420).
 
 `cnf install view`, then `view FILE` opens a file with the tool for its kind: a picture or a PDF in `image`, a video in `jvp4`, a song in `mujic`, a text in `less`; `view -x FILE` shows the bytes, `view FOLDER` the names, `view -k FILE` only the kind.
 
 For a recorded voice (WAV files): `cnf install denoise mixsf`. `denoise take.wav -o clean.wav` cuts the rumble of wind (`--wind 150`), the mains hum (`--hum 50`) and steady hiss (`--reduce 12`). `mixsf -o show.wav clean.wav song.wav -v 1,0.3 --duck --fade-out 3` mixes the voice over a song that gets quieter while you speak. `mixsf --info FILE` tells the rate and the length.
 
-## 8. The app exshell
-The screen, the keys bar, settings and keeping programs running: the [guide of exshell](https://github.com/C2k-studio/CMF-repo/blob/exshell/docs/GUIDE.md).
+## 8. The app cmf
+The screen, the keys bar, settings and keeping programs running: the [guide of cmf](https://github.com/C2k-studio/CMF-repo/blob/cmf/docs/GUIDE.md).

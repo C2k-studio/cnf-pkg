@@ -1,9 +1,9 @@
-# a pretend exshell for the tests of vaken: it takes the picture (the file named in gfx;open), tells what is in it, and does what a person does
+# a pretend cmf for the tests of vaken: it takes the picture (the file named in gfx;open), tells what is in it, and does what a person does
 import hashlib, os, pty, re, select, sys, time
 vaken, work, mode, args = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
 pid, fd = pty.fork()
 if pid == 0:
-    os.environ['TMPDIR'] = work; os.environ['EXSHELL'] = '1'; os.execv(vaken, [vaken] + args)
+    os.environ['TMPDIR'] = work; os.environ['CMF'] = '1'; os.execv(vaken, [vaken] + args)
 def say(m): os.write(fd, b'\x1b]7777;' + m.encode() + b'\x07')
 buf, text, log, opened, shown = b'', b'', [], None, 0
 # what the person does after each picture

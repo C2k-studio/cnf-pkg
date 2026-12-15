@@ -8,7 +8,7 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 cd "$T"
 SH="$OLDPWD/_out/jsh"
 OUT=$(printf 'echo hello world\necho "a  b" | cat\necho one > f.txt\necho two >> f.txt\ncat < f.txt\nfalse\necho status $?\necho x | tr x y | cat\nnosuchprog\ncd /\npwd\nexit 7\n' | "$SH" 2>&1) && rc=0 || rc=$?
-WANT="jsh $(cat "$T0/VERSION") (the shell of exshell): help shows the commands
+WANT="jsh $(cat "$T0/VERSION") (the shell of cmf): help shows the commands
 hello world
 a  b
 one
@@ -25,7 +25,7 @@ T2=$(mktemp -d); trap 'rm -rf "$T" "$T2"' EXIT
 cd "$T2"; touch a.txt b.txt c.log
 printf 'echo "echo in the script"\nexport K=5\necho k=$K\n' > s.jsh
 OUT2=$(printf 'NAME=jao\necho hi $NAME\nalias say=echo\nsay aliased\necho *.txt\nfalse || echo second\ntrue && echo third\necho a ; echo b\nunset NAME\necho [$NAME]\ntype cd\nexit 0\n' | HOME="$T2" "$SH" 2>&1)
-WANT2="jsh $(cat "$T0/VERSION") (the shell of exshell): help shows the commands
+WANT2="jsh $(cat "$T0/VERSION") (the shell of cmf): help shows the commands
 hi jao
 aliased
 a.txt b.txt
@@ -392,7 +392,7 @@ os.write(fd, b'exit\r'); pump()
 PY
 rm -rf "$T24"
 echo "shell test (step 24): ok"
-# step 25: a line longer than the screen, and a screen that changes its width, never erase or double the lines above (a screen with the rules of exshell)
+# step 25: a line longer than the screen, and a screen that changes its width, never erase or double the lines above (a screen with the rules of cmf)
 T25=$(mktemp -d)
 HOME="$T25" SH="$ROOT/_out/jsh" python3 - <<'PY' || { echo "shell test (step 25): redraw"; exit 1; }
 import os, pty, select, time, fcntl, termios, struct, re

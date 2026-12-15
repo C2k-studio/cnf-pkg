@@ -1,9 +1,9 @@
-# a pretend exshell for the tests of web: runs `web ARGS` on a pseudo terminal and answers ESC ] 7777 ; web ; ... BEL like the app does
+# a pretend cmf for the tests of web: runs `web ARGS` on a pseudo terminal and answers ESC ] 7777 ; web ; ... BEL like the app does
 import base64, os, pty, re, select, sys, time
 web, work, mode, args = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
 pid, fd = pty.fork()
 if pid == 0:
-    os.environ['EXSHELL'] = '1'; os.execv(web, [web] + args)
+    os.environ['CMF'] = '1'; os.execv(web, [web] + args)
 b64 = lambda t: base64.b64encode(t.encode()).decode()
 def say(m): os.write(fd, b'\x1b]7777;' + m.encode() + b'\x07')
 buf, text, log = b'', b'', []

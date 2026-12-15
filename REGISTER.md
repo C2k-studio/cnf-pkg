@@ -35,7 +35,7 @@ Every registered tool carries a line at the top of its main file, made when it i
 `// ex-registration: dev=DEVNAME item=NAME app=APPCODE key=PRIVATE-CODE`
 1. **The developer's name** (`dev`): the same as in the registry line and as the owner of the repository.
 2. **The name of the thing to install** (`item`): the same as the name the user typed and as the registry line.
-3. **The app code** (`app`): a code that says the tool was made for this app (for exshell the code looks like `tf1245422ex`: digits and the letters `ex`); the registry says which codes are valid; a tool with another code is refused.
+3. **The app code** (`app`): a code that says the tool was made for this app (for cmf the code looks like `tf1245422ex`: digits and the letters `ex`); the registry says which codes are valid; a tool with another code is refused.
 4. **The private code** (`key`): a random code made by the maintainer, **one code for one item**. The registry keeps only its hash (sha256). `ex` hashes the code of the header and compares: it must match the line of **this** item, it must not be on the line of another item (so nobody can copy a code to a second tool), and it must not be revoked. A changed, copied or missing code fails.
 5. **The content**: the tarball of the registered commit has the sha256 that the registry holds (the pinned commit; nothing newer is taken).
 All five must be right, or `ex` stops and says which one failed. (The code is an identity tag, not a secret that guards the user: the real guard is the pinned commit with its checksum and the reading of the code by the maintainer.)

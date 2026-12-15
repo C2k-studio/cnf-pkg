@@ -1,7 +1,7 @@
-// exapi 0.1.0: what the app exshell can do, for your programs:  #import <exapi>  then  Ex::notify("done", "the build passed");
-// Needs jcmp 1.2.41.4 or newer, and the app exshell 0.1.89 or newer.
-// The app listens on a socket in its own folder (the variable EXSHELL_API): only the programs of exshell can reach it, in a screen program and in
-// the background alike. Outside exshell every call answers that there is no app (Ex::inside() is false).
+// exapi 0.1.0: what the app cmf can do, for your programs:  #import <exapi>  then  Ex::notify("done", "the build passed");
+// Needs jcmp 1.2.41.4 or newer, and the app cmf 0.1.89 or newer.
+// The app listens on a socket in its own folder (the variable CMF_API): only the programs of cmf can reach it, in a screen program and in
+// the background alike. Outside cmf every call answers that there is no app (Ex::inside() is false).
 //
 //   Ex::toast(text)  Ex::notify(title, text)  Ex::copy(text)  Ex::paste()  Ex::vibrate(ms)  Ex::torch(on)  Ex::battery()  Ex::charging()
 //   Ex::open(file or link)  Ex::share(file)  Ex::share_text(text)  Ex::pick("image" or "file")  Ex::apk(file)  Ex::apps()  Ex::launch(name)
@@ -62,14 +62,14 @@ String ex_path(String name) {
 }
 
 struct Ex {
-    // is this program running in exshell (is the app there to be asked)
-    static bool inside() { return Env::get("EXSHELL_API").or("").len > 0; }
+    // is this program running in cmf (is the app there to be asked)
+    static bool inside() { return Env::get("CMF_API").or("").len > 0; }
 
     // one request to the app: the words, and what came back. The protocol: the words parted by a zero byte, then the end of the sending side;
     // the answer is one letter (0 done, 1 not done) and a text.
     static ExResult request(String[] words) {
-        String path = Env::get("EXSHELL_API").or("");
-        if path.len == 0 { return ex_result(false, "this is not exshell (or the app is too old: cnf app update)"); }
+        String path = Env::get("CMF_API").or("");
+        if path.len == 0 { return ex_result(false, "this is not cmf (or the app is too old: cnf app update)"); }
         char addr[112];
         for i in 0..112 { addr[i] = 0; }
         if path.len > 106 { return ex_result(false, "the path of the app is too long"); }
@@ -77,7 +77,7 @@ struct Ex {
         for i in 0..path.len { addr[2 + i] = path[i]; }
         i64 fd = Sys::socket_local();                   // socket(AF_UNIX, SOCK_STREAM)
         if fd < 0 { return ex_result(false, "no socket"); }
-        if Sys::connect(fd, @addr, 2 + path.len + 1) < 0 { Sys::close(fd); return ex_result(false, "the app does not answer (is exshell open?)"); }
+        if Sys::connect(fd, @addr, 2 + path.len + 1) < 0 { Sys::close(fd); return ex_result(false, "the app does not answer (is cmf open?)"); }
         String all = "";
         for i in 0..words.len { if i > 0 { all.push((char)0); } all.append(words[i]); }
         i64 off = 0;
@@ -128,7 +128,7 @@ struct Ex {
     static bool resume() { ExResult r = Ex::ask1("resume"); return r.ok; }
     static bool stop() { ExResult r = Ex::ask1("stop"); return r.ok; }
     static bool tab(String command) { ExResult r = Ex::ask2("tab", command); return r.ok; }
-    // a new session in a floating window over the terminal (exshell 0.1.114 or newer); the command may be empty
+    // a new session in a floating window over the terminal (cmf 0.1.114 or newer); the command may be empty
     static bool popup(String command) { ExResult r = Ex::ask2("popup", command); return r.ok; }
     static bool set(String key, String value) { ExResult r = Ex::ask3("set", key, value); return r.ok; }
     static String get(String key) { ExResult r = Ex::ask2("get", key); if !r.ok { return ""; } return r.text + ""; }
