@@ -101,10 +101,21 @@ void pic_erase() {
 }
 
 // the first picture of a run
-void pic_start() { pic_erase(); g_pic_t0 = Time::now_ms(); g_pic_list = ""; g_pic_verb = ""; }
+void pic_start() { pic_init(); pic_erase(); g_pic_t0 = Time::now_ms(); g_pic_list = ""; g_pic_verb = ""; }
+
+bool g_pic_init;
+// the strings of the picture are null until they are set: every function that reads them calls this first (a single install has no pic_start)
+void pic_init() {
+    if g_pic_init { return; }
+    g_pic_init = true;
+    g_pic_list = "";
+    g_pic_verb = "";
+    g_scan_log = "";
+}
 
 // a dot for a tool (a new colour for a name that has a dot already: a yellow one turns green when the tool is brought up to date)
 void pic_dot(String name, String colour_word) {
+    pic_init();
     String[] es = g_pic_list.split(";");
     String out = "";
     bool had = false;
@@ -121,6 +132,7 @@ void pic_dot(String name, String colour_word) {
 
 // where the dots are (the place follows from the name: the same on every run)
 String pic_blips() {
+    pic_init();
     String[] es = g_pic_list.split(";");
     String out = "";
     for i in 0..es.len {
@@ -179,7 +191,7 @@ void search_picture(String[] ls, String word) {
 
 // ---- the animation "scanup" while the tools are looked at (cnf update, cnf scanup): the radar, a dot for each tool (green: the newest, yellow: older), the log of what is found
 // under it. The lines that the code says (scan_say) wait in the log and are written when the picture is gone, so they stay on the screen.
-void scan_begin() { pic_start(); g_scan_log = ""; g_scan_live = pic_live(); }
+void scan_begin() { pic_init(); pic_start(); g_scan_log = ""; g_scan_live = pic_live(); }
 
 void scan_say(String line) {
     if g_scan_live { g_scan_log = g_scan_log + line + "\n"; } else { jout << line << "\n"; }

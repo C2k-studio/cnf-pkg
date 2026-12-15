@@ -8,6 +8,14 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 "$JCMP" cnf.jex -o "$T/cnf" > "$T/build.txt" 2>&1 || { cat "$T/build.txt"; echo "cnf test: it does not build"; exit 1; }
 E="$T/cnf"
 "$E" install > "$T/bare.txt" 2>&1 && { echo "cnf test: bare install must exit 2"; exit 1; }; grep -q "missing operand" "$T/bare.txt" && grep -q "cnf help install" "$T/bare.txt" || { echo "cnf test: bare install says what is missing"; exit 1; }
+# an install of ONE tool (a local fixture: JCMPTOOLS_RAW / JCMPTOOLS_DL): it once panicked ("the String is null") because the picture of the install was not started for a single tool
+FX="$T/fx"; mkdir -p "$FX/dl/zz-v0.0.1" "$FX/raw" "$FX/bin"
+printf '#!/bin/sh\necho "zz 0.0.1"\n' > "$FX/dl/zz-v0.0.1/zz"; chmod +x "$FX/dl/zz-v0.0.1/zz"
+( cd "$FX/dl/zz-v0.0.1" && sha256sum zz > SHA256SUMS )
+printf 'zz|a test tool|basics\n' > "$FX/raw/tools.txt"; printf 'zz 0.0.1\n' > "$FX/raw/versions.txt"
+cp "$E" "$FX/bin/cnf"
+out=$( cd "$FX/bin" && JCMPTOOLS_RAW="file://$FX/raw" JCMPTOOLS_DL="file://$FX/dl" ./cnf install zz -y 2>&1 ) || { echo "cnf test: install of one tool: $out"; exit 1; }
+echo "$out" | grep -q "installed zz 0.0.1" && [ -x "$FX/bin/zz" ] || { echo "cnf test: install of one tool did not install: $out"; exit 1; }
 "$E" --version | grep -q "^cnf " || { echo "cnf test: --version"; exit 1; }
 for c in prepare scanup diroot cpk clean autoremove verify repo checkup history install update unstall search list tools pack doctor setting theme font app restart run info perm; do
     "$E" help $c > "$T/h1.txt" 2>&1 || { echo "cnf test: help $c does not exit 0"; exit 1; }

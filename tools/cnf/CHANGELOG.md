@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.25.1 (2026-12-15)
+* **Fixed: `cnf install NAME` of ONE tool crashed** (`panic: the String is null at pic_dot`): the picture of the install (0.23.0) was only started for several tools. The strings of the picture are set before they are read, and a test installs one tool from a local fixture (it fails without the fix).
+
 ## 0.25.0 (2026-12-15)
 * **Added: the scene "combo" in the install of an update**: the radar of the library anim sweeps over the download bars, a dot for each tool (grey waiting, yellow coming, green done); the order is now **radar** (looks at the tools, lists the older ones) -> the question -> **combo** (the radar over the **bars**) -> `installed X`. The four names of the animations (radar, bars, spin, combo) are in `docs/anim.md` of Jcmp-libs. Library cgate 0.3.0, anim 0.3.1.
 
