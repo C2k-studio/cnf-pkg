@@ -12,7 +12,7 @@ calc 0.3.2
 cam 0.4.3
 cgate 0.6.4
 cmsh 0.3.2
-cmsize 0.1.1
+cmsize 0.1.2
 cnf 0.35.1
 cnflink 0.4.1
 column 0.1.2
