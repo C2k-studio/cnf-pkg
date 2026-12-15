@@ -65,3 +65,4 @@ if [ -x ../jpty/_out/jpty ]; then
 fi
 echo "task test: ok"
 sh "$CLI_DIR/test_cli.sh" || exit 1
+python3 "$(dirname "$0")/test_panel.py" "$PWD/_out/task" || { echo "task test: the panel"; exit 1; }

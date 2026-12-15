@@ -77,7 +77,7 @@ void wrong_command(String tool, String word, String words) {
     jerr << "\ncommands: " << words << "\nsee: " << tool << " help\n";
 }
 
-String version() { return "0.6.1"; }
+String version() { return "0.6.2"; }
 
 String commands_text() { return "list watch info kill help"; }
 String flags_text() { return "-s -r -f -u -n -i -b -t -l -w -q -y --sort --reverse --filter --user --count --interval --busy --tree --bfs --links --wide --json --quiet --yes --signal --words --help --version"; }
@@ -529,6 +529,27 @@ i64 draw_head(Procs now, i64[] cpu, i64 cols, bool colour) {
     return 3;
 }
 
+String g_sel_pid;                    // the program whose own graph is drawn (the chosen row of the live screen)
+bool g_sel_ready;                    // the two strings are null until set (a global String)
+String g_sel_hist;                   // its cpu (tenths of a percent) over the last looks
+
+// the panel of the chosen program (design 51: "the chosen program has a line graph of cpu over time"): its name, the cpu now and a chart of three lines; returns the rows it used
+i64 draw_panel(Procs now, i64[] cpu, String sel, i64 cols) {
+    i64 b = 0 - 1;
+    for i in 0..now.pid.len { String p = now.pid[i] + ""; if p == sel { b = i; } }
+    if b < 0 { return 0; }
+    if !g_sel_ready { g_sel_pid = ""; g_sel_hist = ""; g_sel_ready = true; }
+    if g_sel_pid != sel { g_sel_pid = sel; g_sel_hist = ""; }
+    g_sel_hist = keep_last(g_sel_hist, cpu[b], 60);
+    String name = shown_command(now.args[b] + "", false);
+    String t = "> " + sel + " " + name + "  cpu " + tenths(cpu[b]) + "%  " + human(now.kb[b]);
+    jout << fit(t, cols) << "\n";
+    String chart = Viz::columns(g_sel_hist, 3);
+    String[] cl = chart.split("\n");
+    for i in 0..cl.len { jout << fit(cl[i] + "", cols) << "\n"; }
+    return 1 + cl.len;
+}
+
 // one screen. whole: the screen of its own (the chosen row is shown reversed, the last row says what to press)
 void draw_list(Procs now, i64[] cpu, Opt o, bool whole, String sel, i64 off, String line, i64[] ord, String[] pre) {
     i64 rows = rows_of();
@@ -539,6 +560,7 @@ void draw_list(Procs now, i64[] cpu, Opt o, bool whole, String sel, i64 off, Str
     if whole { jout << "\x1b[H\x1b[J"; }
     i64 head_rows = 0;
     if !o.quiet { head_rows = draw_head(now, cpu, cols, whole); }
+    if whole && !o.quiet && sel.len > 0 && rows >= 24 { head_rows += draw_panel(now, cpu, sel, cols); }
     String head = "";
     i64 fixed = 0;
     if narrow { head = lpad("PID", 6) + lpad("%CPU", 6) + lpad("%MEM", 6) + " NAME"; fixed = 19; }

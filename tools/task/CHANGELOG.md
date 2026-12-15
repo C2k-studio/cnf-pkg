@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.2
+* **Added: the live screen draws the panel of the chosen program** (design 51): its name, the cpu now, the memory, and a chart of three lines of its own cpu over the last looks (a screen of 24 rows or more). The chart moves with the chosen row.
+
 ## 0.6.1
 * The standard of the command line (docs: CLI-STANDARD): `--words` and a USAGE page.
 
