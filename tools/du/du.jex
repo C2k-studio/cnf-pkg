@@ -72,7 +72,7 @@ i64 unit;                       // 1024, or 1 with -b
 String[] row_name;              // -t keeps the rows to sort them
 i64[] row_size;
 
-String version() { return "0.1.2"; }
+String version() { return "0.1.3"; }
 
 void help() {
     jout << "du: how much room folders and files take\n\n";
