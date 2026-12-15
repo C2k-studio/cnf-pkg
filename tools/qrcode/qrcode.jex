@@ -11,7 +11,7 @@
 #import <png>
 #import <qr>
 
-String version() { return "0.1.0"; }
+String version() { return "0.1.1"; }
 
 void help() {
     jout << "qrcode " << version() << ": makes a QR code from a text, and reads one from a PNG picture\n";
