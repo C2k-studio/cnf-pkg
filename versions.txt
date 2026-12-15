@@ -44,7 +44,7 @@ mipo 0.4.3
 mixsf 0.1.1
 mujic 0.15.2
 multi 0.1.4
-nc 0.1.3
+nc 0.1.4
 note 0.1.2
 python 3.14.0.3
 qrcode 0.1.1

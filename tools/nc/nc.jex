@@ -65,15 +65,15 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.3"; }
+String version() { return "0.1.4"; }
 
 void help() {
     jout << "nc: talk over a TCP connection\n\n";
     jout << "USAGE\n  nc [FLAGS] HOST PORT\n  nc -l PORT\n\n";
     jout << "ARGUMENTS\n  HOST   a name or an address (a name is looked up)\n  PORT   a number from 1 to 65535\n\n";
-    jout << "FLAGS\n  -l          wait for one connection\n  -z          only test: open or not (exit 0 or 1)\n  -w SEC      leave after SEC seconds without data\n";
+    jout << "FLAGS\n  -l          wait for one connection\n  -z          only test: open or not (exit 0 or 1)\n  -w SEC      leave after SEC seconds without data\n  -v          say what happens (listening, connected, closed ports)\n";
     jout << "  -h, --help  this page   -V, --version  the version\n\n";
-    jout << "EXAMPLES\n  nc example.org 80\n  nc -z 127.0.0.1 8080\n  nc -l 9000\n\n";
+    jout << "EXAMPLES\n  nc example.org 80\n  nc -z 127.0.0.1 8080\n  nc -z example.org 20-30\n  nc -l 9000\n\n";
     jout << "Ctrl-D (or the end of a pipe) ends what you send; the other side ends the rest.\n";
 }
 
@@ -141,11 +141,18 @@ i64 main() {
     String[] a = Env::args();
     bool listen = false;
     bool zero = false;
+    bool verbose = false;
     i64 wsec = 0;
     String[] ops = arr(4);
     i64 i = 1;
     while i < a.len {
         String x = a[i] + "";
+        bool combined = false;                                              // -zv: letters together
+        if x.len > 2 && x.starts_with("-") && !x.starts_with("--") {
+            String rest_letters = x.slice(1, x.len) + "";
+            String left_over = rest_letters.replace("l", "").replace("z", "").replace("v", "") + "";
+            combined = left_over.len == 0;
+        }
         if x == "--help" || x == "-h" { help(); return 0; }
         else if x == "--words" && a.len == 2 {
             jout << "# nc " << version() << "\n";
@@ -153,13 +160,21 @@ i64 main() {
             jout << "flag  nc   -l   wait for one connection\n";
             jout << "flag  nc   -z   only test: open or not\n";
             jout << "flag  nc   -w   leave after SEC seconds without data\n";
+            jout << "flag  nc   -v   say what happens\n";
             return 0;
         }
         else if x == "--version" || x == "-V" { jout << "nc " << version() << "\n"; return 0; }
         else if x == "-l" { listen = true; }
         else if x == "-z" { zero = true; }
+        else if x == "-v" { verbose = true; }
         else if x == "-w" && i + 1 < a.len { i += 1; wsec = whole_of(a[i] + "", 0); }
-        else if x.starts_with("-") && x.len > 1 { wrong_option("nc", x + "", "-l -z -w --help --version"); return 2; }
+        else if combined {
+            String letters = x.slice(1, x.len) + "";                          // -zv, -lv: letters together, as the real nc takes them
+            if letters.contains("l") { listen = true; }
+            if letters.contains("z") { zero = true; }
+            if letters.contains("v") { verbose = true; }
+        }
+        else if x.starts_with("-") && x.len > 1 { wrong_option("nc", x + "", "-l -z -v -w --help --version"); return 2; }
         else { ops.push(x + ""); }
         i += 1;
     }
@@ -174,6 +189,7 @@ i64 main() {
         }
         i64 c = 0;
         bool got = false;
+        if verbose { jerr << "nc: listening on port " << port << "\n"; }
         Busy::start("waiting for a connection on " + stg(port));
         switch Net::accept(l) {
             Result::Ok(fd): { c = fd; got = true; }
@@ -181,6 +197,7 @@ i64 main() {
         }
         Busy::done();
         if !got { jerr << "nc: nothing connected\n"; return 1; }
+        if verbose { jerr << "nc: a connection came in\n"; }
         i64 rc = relay(c, wsec * 1000);
         Net::close(c);
         Net::close(l);
@@ -188,7 +205,30 @@ i64 main() {
     }
     if ops.len != 2 { jerr << "nc: nc HOST PORT   (see nc --help)\n"; return 2; }
     String host = ops[0] + "";
-    i64 port = whole_of(ops[1] + "", 0 - 1);
+    String ps = ops[1] + "";
+    if zero && ps.contains("-") {                                             // nc -z HOST 20-30: which of the ports answer (the ports that are open are written)
+        String[] ends = ps.split("-");
+        i64 p1 = whole_of(ends[0] + "", 0 - 1);
+        i64 p2 = whole_of(ends[1] + "", 0 - 1);
+        if ends.len != 2 || p1 < 1 || p2 > 65535 || p1 > p2 || p2 - p1 > 1023 { jerr << "nc: a range like 20-30 (at most 1024 ports)\n"; return 2; }
+        String rip = host;
+        if !is_address(host) {
+            switch Net::dns_try_lookup(host) {
+                Result::Ok(ra): { rip = ra; }
+                Result::Err(re): { jerr << "nc: the name " << host << " was not found\n"; return 1; }
+            }
+        }
+        i64 open_count = 0;
+        for rp in p1..p2 + 1 {
+            switch Net::tcp_connect(rip, rp) {
+                Result::Ok(rfd): { Net::close(rfd); open_count += 1; jout << host << " " << rp << " open\n"; }
+                Result::Err(re2): { if verbose { jerr << "nc: " << host << " " << rp << " closed\n"; } }
+            }
+        }
+        if open_count == 0 { return 1; }
+        return 0;
+    }
+    i64 port = whole_of(ps, 0 - 1);
     if port < 1 || port > 65535 { jerr << "nc: bad port\n"; return 2; }
     String ip = host;
     String dns_failed = "";
@@ -211,6 +251,7 @@ i64 main() {
     Busy::done();
     if dns_failed.len > 0 { jerr << dns_failed; return 1; }
     if conn_failed.len > 0 { if !zero { jerr << conn_failed; } return 1; }
+    if verbose { jerr << "nc: connected to " << host << " (" << ip << ") port " << port << "\n"; }
     if zero { Net::close(s); jout << host << " " << port << " open\n"; return 0; }
     i64 rc = relay(s, wsec * 1000);
     Net::close(s);

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.4
+* **Added: `-v`** (says what happens: listening, connected, closed ports), **letters together (`-zv`, `-lv`)**, **a range of ports with `-z`** (`nc -z HOST 20-30` writes the open ones). The help page and `--words` are in the standard layout (USAGE, ARGUMENTS, FLAGS, EXAMPLES).
+
 ## 0.1.3 (2026-12-15)
 * **Added: a spinner while the name and the connection are waited for, and while `nc -l` waits for a connection** (library busy; a terminal only). **Fixed: an unknown name said "uncaught exception"; it says `the name X was not found` (exit 1).**
 

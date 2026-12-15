@@ -35,5 +35,9 @@ sleep 1
 printf 'hello' | timeout 5 "$N" -w 2 127.0.0.1 "$P2" >/dev/null 2>&1 || true
 wait $LP || true
 [ "$(cat "$PWD/_out/got.txt")" = "hello" ] || { echo "nc test: listen got: $(cat "$PWD/_out/got.txt")"; exit 1; }
+# -zv together, a range of ports with -z, -v says what happens
+rc=0; out=$("$N" -zv 127.0.0.1 1-3 2>&1) || rc=$?; [ "$rc" -eq 1 ] || { echo "nc test: a range with no open port must exit 1"; exit 1; }
+echo "$out" | grep -q "127.0.0.1 2 closed" || { echo "nc test: -v must say closed ports: $out"; exit 1; }
+"$N" -z 127.0.0.1 5-1 2>&1 | grep -q "a range like" || { echo "nc test: a bad range must be refused"; exit 1; }
 echo "nc test: ok"
 sh "$CLI_DIR/test_cli.sh" || exit 1
