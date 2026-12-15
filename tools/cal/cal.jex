@@ -4,7 +4,7 @@
 #import <stdlib>
 using stdlib;
 
-String version() { return "0.1.0"; }
+String version() { return "0.1.1"; }
 
 bool leap(i64 y) { return (y % 4 == 0 && y % 100 != 0) || y % 400 == 0; }
 i64 days_in(i64 y, i64 m) {
