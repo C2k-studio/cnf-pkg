@@ -3,6 +3,7 @@
 // nc 0.1.0: send and receive on a TCP connection from the keyboard or a pipe (the "netcat" of learning networks).
 #import <stdlib>
 #import <net>
+#import <busy>
 using stdlib;
 
 // ---- the standard of docs/CLI-STANDARD.md: a wrong option is marked with the word that was meant
@@ -64,7 +65,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.2"; }
+String version() { return "0.1.3"; }
 
 void help() {
     jout << "nc: talk over a TCP connection\n\n";
@@ -165,10 +166,14 @@ i64 main() {
             Result::Err(e): { jerr << "nc: cannot listen on " << port << ": " << e.message << "\n"; return 1; }
         }
         i64 c = 0;
+        bool got = false;
+        Busy::start("waiting for a connection on " + stg(port));
         switch Net::accept(l) {
-            Result::Ok(fd): { c = fd; }
-            Result::Err(e): { jerr << "nc: nothing connected\n"; return 1; }
+            Result::Ok(fd): { c = fd; got = true; }
+            Result::Err(e): { }
         }
+        Busy::done();
+        if !got { jerr << "nc: nothing connected\n"; return 1; }
         i64 rc = relay(c, wsec * 1000);
         Net::close(c);
         Net::close(l);
@@ -179,15 +184,26 @@ i64 main() {
     i64 port = whole_of(ops[1] + "", 0 - 1);
     if port < 1 || port > 65535 { jerr << "nc: bad port\n"; return 2; }
     String ip = host;
-    if !is_address(host) {
-        ip = Net::dns_lookup(host);
-        if !is_address(ip) { jerr << "nc: the name " << host << " was not found\n"; return 1; }
-    }
+    String dns_failed = "";
+    String conn_failed = "";
     i64 s = 0;
-    switch Net::tcp_connect(ip, port) {
-        Result::Ok(fd): { s = fd; }
-        Result::Err(e): { if !zero { jerr << "nc: cannot connect to " << host << " " << port << ": " << e.message << "\n"; } return 1; }
+    Busy::start("connecting to " + host + " " + stg(port));            // library busy: a spinner on a terminal while the name and the connection are waited for
+    if !is_address(host) {
+        switch Net::dns_try_lookup(host) {
+            Result::Ok(a): { ip = a; }
+            Result::Err(e): { dns_failed = "nc: the name " + host + " was not found\n"; }
+        }
+        if dns_failed.len == 0 && !is_address(ip) { dns_failed = "nc: the name " + host + " was not found\n"; }
     }
+    if dns_failed.len == 0 {
+        switch Net::tcp_connect(ip, port) {
+            Result::Ok(fd): { s = fd; }
+            Result::Err(e): { conn_failed = "nc: cannot connect to " + host + " " + stg(port) + ": " + e.message + "\n"; }
+        }
+    }
+    Busy::done();
+    if dns_failed.len > 0 { jerr << dns_failed; return 1; }
+    if conn_failed.len > 0 { if !zero { jerr << conn_failed; } return 1; }
     if zero { Net::close(s); jout << host << " " << port << " open\n"; return 0; }
     i64 rc = relay(s, wsec * 1000);
     Net::close(s);

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.3 (2026-12-15)
+* **Added: a spinner while the name and the connection are waited for, and while `nc -l` waits for a connection** (library busy; a terminal only). **Fixed: an unknown name said "uncaught exception"; it says `the name X was not found` (exit 1).**
+
 ## 0.1.2 (2026-12-13)
 * **Added: a wrong option** is marked with `^`, the word that was meant is named, the options are listed, exit 2 (docs/CLI-STANDARD.md); `test_cli.sh`.
 
