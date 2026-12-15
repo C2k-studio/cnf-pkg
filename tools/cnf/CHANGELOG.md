@@ -1,8 +1,10 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.21.3 (2026-12-15)
+* **Changed: `cnf prepare` brings the system libraries only** (owner: "not the libraries of the language: the app is not tied to a language"). The libraries of the language stay the job of `jex lib install NAME`; `pack/prepare.txt` is gone. `cnf prepare -q` is quiet when all is there.
+
 ## 0.21.2 (2026-12-15)
 * **Added: the system libraries, like the base of dnf**: `pack/base.txt` lists packages of cnf-pkg (ca-certificates openssl libcurl libnghttp2 libssh2 c-ares zlib libbz2 liblzma zstd libiconv libexpat libxml2 pcre2 libsqlite ncurses readline libffi libcrypt libandroid-*); `cnf prepare` brings the ones that are not there and updates every installed package that has a newer version (quiet). The app runs it at the first start and then once a day.
-* **Added: `cnf prepare [-q]`**: brings the common libraries of the language (the list is `pack/prepare.txt` of cnf-pkg, three groups: the core (cgate args cli ansi os url utf8), the ones that make work go together (jobs tasks pool timer), the screen of text (anim viz menu table) and the everyday ones), the ones that are not there; quiet when all is there. The app runs it at its first start. Designed by AI at user request (the owner: "an upgrade system that at the first start brings the common libraries and waits"), adjustable: change the list.
 * **Changed: `cnf install` with nothing after it says what the common tools say** (`cnf: install: missing operand`, `Try 'cnf help install' for more information.`, exit 2); `cnf list` with nothing says `nothing is installed` (no `.jc` hint, and not after a list of tools).
 
 ## 0.21.1 (2026-12-15)

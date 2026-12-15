@@ -20,7 +20,7 @@
 #import "exapi"
 #import "scanup"
 
-String ex_version() { return "0.21.2"; }
+String ex_version() { return "0.21.3"; }
 
 i64 fail(String msg) {
     jerr << "cnf: " << msg << "\n";
@@ -848,7 +848,7 @@ String ex_words_text() { return "install update upgrade prepare scanup checkup h
 i64 cmd_words_export() {
     jout << "# cnf " << ex_version() << "\n";
     String[] c = arr(32);
-    c.push("prepare|bring the common libraries now (once; the app does it at the first start)|[-q]");
+    c.push("prepare|bring the system libraries and keep them new (the app does it at the first start and daily)|[-q]");
     c.push("scanup|look at every tool: installed, newest, older (a radar sweeps)|[-a]");
     c.push("install|get a tool or a package|TOOL...");
     c.push("unstall|take a tool away (asks twice)|TOOL...");
@@ -911,7 +911,7 @@ bool help_page(String c) {
     if c == "unstall" || c == "uninstall" || c == "remove" { jout << "USAGE   cnf unstall NAME\n\nRemoves a tool (it asks y/n first).\nEXAMPLES   cnf unstall mipo\n"; return true; }
     if c == "search" { jout << "USAGE   cnf search WORD\n\nFinds the tools whose name or line of text has the word.\nEXAMPLES   cnf search web\n"; return true; }
     if c == "list" { jout << "USAGE   cnf list\n\nThe tools that are installed, with their versions.\nEXAMPLES   cnf list\n"; return true; }
-    if c == "prepare" { jout << "USAGE   cnf prepare [-q]\n\nBrings the common libraries of the language now, so that a program that builds finds them without the net. The list is pack/prepare.txt of cnf-pkg;\na library that is there stays. The app runs it at the first start. -q says nothing when all is there.\nEXAMPLES   cnf prepare      cnf prepare -q\n"; return true; }
+    if c == "prepare" { jout << "USAGE   cnf prepare [-q]\n\nBrings the system libraries now (openssl, zlib, libcurl ...: the list is pack/base.txt of cnf-pkg) and updates every package that has a newer version, like the base of dnf.\nWhat is there stays. The app runs it at the first start and once a day. -q says nothing when all is there. The libraries of the language are the job of jex.\nEXAMPLES   cnf prepare      cnf prepare -q\n"; return true; }
     if c == "scanup" { jout << "USAGE   cnf scanup [-a]\n\nLooks at every tool of the list: installed or not, the newest version or older. A radar sweeps while it looks and the log flows below it;\nat the end the result stays on the screen to scroll. -a also lists the tools that are up to date.\nEXAMPLES   cnf scanup      cnf scanup -a\n"; return true; }
     if c == "tools" { jout << "USAGE   cnf tools [GROUP]\n\nAll the tools there are, or those of one group.\nEXAMPLES   cnf tools      cnf tools media\n"; return true; }
     if c == "pack" { jout << "USAGE   cnf pack list | cnf pack install NAME\n\nSets of tools that are installed together.\nEXAMPLES   cnf pack list\n"; return true; }

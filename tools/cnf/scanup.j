@@ -77,10 +77,9 @@ i64 cmd_scanup(String[] a) {
     return 0;
 }
 
-// cnf prepare: the libraries come now and wait, and the system libraries are kept new (like the base of dnf):
-//   pack/prepare.txt  the common libraries of the language (one a line)       pack/base.txt  the system libraries: packages of cnf-pkg (openssl, zlib, libcurl, ncurses ...)
-// What is there stays; a system library that has a newer version is updated (quiet). At the first start of the app it runs by itself and then once a day; the person can run it
-// at any time. -q: nothing is said when nothing was done.
+// cnf prepare: the system libraries come now and wait, and they are kept new (like the base of dnf): pack/base.txt of cnf-pkg lists packages (openssl, zlib, libcurl, ncurses ...).
+// What is there stays; every installed package that has a newer version is updated (quiet). The app runs it at its first start and then once a day; the person can run it at any
+// time. -q: nothing is said when nothing was done. The libraries of the language are not here: they are the job of jex (jex lib install NAME); the app is not tied to a language.
 String prepare_list(String name) {
     String f = default_bin_dir() + "/." + name + ".list";
     if !download(bust(tools_raw() + "/pack/" + name + ".txt"), f, true) { return ""; }
@@ -96,42 +95,29 @@ String prepare_list(String name) {
 i64 cmd_prepare(String[] a) {
     bool quiet = false;
     for i in 2..a.len { if a[i] == "-q" || a[i] == "--quiet" { quiet = true; } }
-    String list = prepare_list("prepare");
     String base = prepare_list("base");
-    if list.len == 0 && base.len == 0 {
-        if !quiet { err("cnf: the lists could not be read (is there a network?)\n"); }
+    if base.len == 0 {
+        if !quiet { err("cnf: the list could not be read (is there a network?)\n"); }
         return 1;
     }
     i64 ready = 0;
     i64 brought = 0;
     i64 failed = 0;
-    String[] ls = list.split("\n");
-    String libs = lib_dir();
-    for i in 0..ls.len {
-        String n = ls[i].trim() + "";
+    String index = pkg_fetch_index();
+    if index.len == 0 { if !quiet { err("cnf: the index of the packages could not be read\n"); } return 1; }
+    String[] bs = base.split("\n");
+    for i in 0..bs.len {
+        String n = bs[i].trim() + "";
         if n.len == 0 || n[0] == '#' { continue; }
-        if Fs::exists(libs + "/" + n + ".j") { ready += 1; continue; }
-        if cmd_install(n) == 0 { brought += 1; ready += 1; } else { failed += 1; }
+        if pkg_installed(n) { ready += 1; continue; }
+        if pkg_install(index, n, 0) == 0 { brought += 1; ready += 1; } else { failed += 1; }
     }
-    i64 sys_ready = 0;
-    i64 sys_new = 0;
-    String index = "";
-    if base.len > 0 { index = pkg_fetch_index(); }
-    if index.len > 0 {
-        String[] bs = base.split("\n");
-        for i in 0..bs.len {
-            String n = bs[i].trim() + "";
-            if n.len == 0 || n[0] == '#' { continue; }
-            if pkg_installed(n) { sys_ready += 1; continue; }
-            if pkg_install(index, n, 0) == 0 { sys_new += 1; sys_ready += 1; } else { failed += 1; }
-        }
-        String[] none = arr(1);
-        pkg_update(index, false, true, none);                          // the newer versions of every package that is there (quiet, like dnf update)
-    }
+    String[] none = arr(1);
+    pkg_update(index, false, true, none);                              // the newer versions of every package that is there (quiet, like dnf update)
     if failed > 0 { err("cnf: " + stg(failed) + " could not be brought (run  cnf prepare  again)\n"); }
     String more = "";
-    if brought + sys_new > 0 { more = " (" + stg(brought + sys_new) + " brought now)"; }
-    if !quiet || brought + sys_new > 0 { jout << "libraries: " << stg(ready) << " ready, system libraries: " << stg(sys_ready) << " ready" << more << "\n"; }
+    if brought > 0 { more = " (" + stg(brought) + " brought now)"; }
+    if !quiet || brought > 0 { jout << "system libraries: " << stg(ready) << " ready" << more << "\n"; }
     if failed > 0 { return 1; }
     return 0;
 }

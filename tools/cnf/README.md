@@ -10,7 +10,7 @@ Type **`cnf`** alone, as you type `pkg`: it says the few things to know first (`
 cnf tools              what can be installed (tools and programs)
 cnf install NAME       get it (a tool, or a program such as git)
 cnf install --all      every tool that is not here yet (a flag: `all` alone is not a name)
-cnf prepare            bring the common libraries of the language (`pack/prepare.txt`) and the system libraries (`pack/base.txt`: openssl, zlib, libcurl ...) and keep them new; the app does it at the first start and once a day
+cnf prepare            bring the system libraries (`pack/base.txt`: openssl, zlib, libcurl ...) and keep them new, like the base of dnf; the app does it at the first start and once a day
 cnf scanup             look at every tool: installed or not, the newest or older (a radar sweeps)
 cnf list               what is installed
 cnf update             everything that has a newer version (cnf itself too)
