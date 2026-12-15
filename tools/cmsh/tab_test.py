@@ -5,9 +5,14 @@ cmsh = sys.argv[1]
 T = tempfile.mkdtemp()
 for d in ("Docs", "Documents", "Download/inner", "Pics"): os.makedirs(os.path.join(T, d))
 open(os.path.join(T, ".cmsh_drives"), "w").write("mydrv " + T + "\n")
+# a tool with words (design 46): Tab after "cnf " offers its commands and its flags
+os.makedirs(os.path.join(T, "bin"))
+fake = os.path.join(T, "bin", "cnf")
+open(fake, "w").write("#!/bin/sh\nif [ \"$1\" = \"--words\" ]; then printf '# cnf 0\\ncmd   install   get\\ncmd   upgrade   bring up to date\\nflag  install --all -a   every tool\\nflag  -q   quiet\\n'; fi\n")
+os.chmod(fake, 0o755)
 def run(typed, keys, history=None):
     if history is not None: open(os.path.join(T, ".cmsh_history"), "w").write("".join(T + "\t" + h + "\n" for h in history))
-    env = dict(os.environ, HOME=T, TERM="xterm", COLUMNS="100", LINES="30")
+    env = dict(os.environ, HOME=T, TERM="xterm", COLUMNS="100", LINES="30", PATH=os.path.join(T, "bin") + ":" + os.environ.get("PATH", ""))
     pid, fd = pty.fork()
     if pid == 0:
         os.chdir(T); os.execve(cmsh, ["cmsh"], env)
@@ -41,4 +46,8 @@ expect("a drive path after Tab", run("cd mydrv:/Download/in", ["\t"]), "cd mydrv
 expect("what is typed most comes first", run("cd D", ["\t"], ["cd Download", "cd Download", "ls Docs"]), "cd Download")
 # the menu is ordered by use: Download (typed twice) first, then the others by name
 expect("the menu goes in the order of use", run("cd D", ["\t", "\t"], ["cd Download", "cd Download", "ls Docs"]), "cd Docs/")
+expect("Tab after cnf and a space offers the command (upgrade)", run("cnf up", ["\t"]), "cnf upgrade")
+expect("Tab after cnf and a space with nothing typed takes a command", run("cnf ", ["\t"]), "cnf install")
+expect("Tab on a flag of a command", run("cnf install --a", ["\t"]), "cnf install --all")
+expect("Tab on a flag of every command", run("cnf install -", ["\t", "\t"]), "-q")
 sys.exit(1 if bad else 0)

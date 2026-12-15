@@ -108,6 +108,15 @@ void pic_erase() {
     if g_pic_lines > 0 { jout << "\x1b[" << stg(g_pic_lines) << "A\x1b[J"; g_pic_lines = 0; }
 }
 
+// draws a frame OVER the last one, without clearing the screen first (erase-then-draw made the radar blink): up to the top of the old picture, every line is written
+// over the old one with a clear to the end of its line, and what is left of a longer old picture is cleared at the end
+void pic_put(String text, i64 lines) {
+    if g_pic_lines > 0 { jout << "\x1b[" << stg(g_pic_lines) << "A"; }
+    jout << text.replace("\n", "\x1b[K\n");
+    if g_pic_lines > lines { jout << "\x1b[J"; }
+    g_pic_lines = lines;
+}
+
 // the first picture of a run
 void pic_start() { pic_init(); pic_erase(); g_pic_t0 = Time::now_ms(); g_pic_list = ""; g_pic_verb = ""; }
 
@@ -163,11 +172,10 @@ String pic_blips() {
 void pic_show(String next, i64 done, i64 total) {
     if !pic_live() { return; }
     for f in 0..3 {
-        pic_erase();
         i64 t = Time::now_ms() - g_pic_t0;
-        jout << Anim::radar_color(t, 1600, 23, 11, pic_blips()) << "\n";
-        jout << "  " << Anim::spinner("braille", t) << " " << g_pic_verb << " " << next << "  " << Anim::bar(done, total, 20) << " " << stg(done) << "/" << stg(total) << "\n";
-        g_pic_lines = 12;
+        String pic = Anim::radar_color(t, 1600, 23, 11, pic_blips()) + "\n";
+        pic = pic + "  " + Anim::spinner("braille", t) + " " + g_pic_verb + " " + next + "  " + Anim::bar(done, total, 20) + " " + stg(done) + "/" + stg(total) + "\n";
+        pic_put(pic, 12);
         Time::sleep_ms(70);
     }
     pic_erase();
@@ -202,12 +210,10 @@ void scan_say(String line) {
 // one frame before the tool `name` (done of total looked at)
 void scan_draw(String name, i64 done, i64 total) {
     if !g_scan_live { return; }
-    pic_erase();
     i64 t = Time::now_ms() - g_pic_t0;
     String shown = g_scan_log;
     if shown.len > 0 { shown = shown.slice(0, shown.len - 1) + ""; }
-    jout << Anim::scanup(t, 23, 11, pic_blips(), "looking at " + name, done, total, shown);
-    g_pic_lines = Anim::scanup_lines(11, shown);
+    pic_put(Anim::scanup(t, 23, 11, pic_blips(), "looking at " + name, done, total, shown), Anim::scanup_lines(11, shown));          // over the last one: no blink
     Time::sleep_ms(30);
 }
 
@@ -316,4 +322,53 @@ i64 pkg_install_all(String index, String[] names) {
     Busy::done();
     if failed > 0 { return 1; }
     return 0;
+}
+
+// a key within `ms` milliseconds (-1: none)
+i64 key_poll(i64 ms) {
+    char pfd[8];
+    i64^ q = (i64^)@pfd;
+    q[0] = 0 | (1 << 32);
+    char ts[16];
+    i64^ t = (i64^)@ts;
+    t[0] = ms / 1000;
+    t[1] = (ms % 1000) * 1000000;
+    i64 r = Sys::ppoll(@pfd, 1, @ts);
+    if r <= 0 { return 0 - 1; }
+    char b[2];
+    i64 n = Sys::read(0, @b, 1);
+    if n <= 0 { return 0 - 2; }
+    return b[0] & 255;
+}
+
+// THE QUESTION WHILE THE RADAR SPINS (owner, 2026-12-15: "keep it spinning, ask y/n, stop when the person has answered"): the scan is done, a "ting" sounds, the radar goes on
+// sweeping with the list under it and the question below; y installs, n (or Esc, Enter) does not; then the picture goes and the list and the answer stay on the screen.
+// Without a terminal, with -y, or when the scan was not drawn: the plain question.
+bool scan_ask(String question, i64 found) {
+    if !g_scan_live || g_yes || g_agreed || Sys::isatty(0) != 0 { scan_end(); return person_agrees(question); }
+    if !Term::raw_on() { scan_end(); return person_agrees(question); }
+    jout << "\x07";
+    String shown = g_scan_log;
+    if shown.len > 0 { shown = shown.slice(0, shown.len - 1) + ""; }
+    i64 lines = Anim::scanup_lines(11, shown) + 1;
+    bool yes = false;
+    bool decided = false;
+    while !decided {
+        i64 t = Time::now_ms() - g_pic_t0;
+        String pic = Anim::scanup(t, 23, 11, pic_blips(), "found " + stg(found) + " to bring up to date", found, found, shown);
+        pic = pic + "  " + question + " [y/n] \n";
+        pic_put(pic, lines);
+        i64 k = key_poll(70);
+        if k == 'y' || k == 'Y' { yes = true; decided = true; }
+        else if k == 'n' || k == 'N' || k == 27 || k == 3 || k == 13 || k == 10 || k == 0 - 2 { decided = true; }
+    }
+    Term::raw_off();
+    pic_erase();
+    jout << g_scan_log;
+    g_scan_log = "";
+    g_scan_live = false;
+    String ans = "n";
+    if yes { ans = "y"; }
+    jout << question << " [y/n] " << ans << "\n";
+    return yes;
 }

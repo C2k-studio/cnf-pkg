@@ -5,7 +5,7 @@
 #import <stdlib>
 using Input;
 
-String jsh_version() { return "0.2.2"; }
+String jsh_version() { return "0.3.0"; }
 String[] history;
 String g_kill_text;                                             // what Ctrl-K / Ctrl-U / Ctrl-W cut last (Ctrl-Y puts it back)
 i64 last_status;
@@ -136,6 +136,72 @@ String[] command_names() {
 }
 
 // what could the last word of the line become: commands (first word) or files
+// ---- the words of the tools (design 46): `TOOL --words` lists the commands and the flags; Tab after "TOOL " offers them (only for our own tools: a program of another
+// maker is never started to ask for its words)
+String tw_known() { return " cnf cgate task airc airn jex makej ask discli jgit drive cmsize authj fedcpk cmsh "; }
+String[] tw_names;
+String[] tw_text;
+bool tw_ready;
+
+String tool_words_text(String tool) {
+    if !tw_ready { tw_names = arr(16); tw_text = arr(16); tw_ready = true; }
+    for i in 0..tw_names.len { if tw_names[i] == tool { return tw_text[i] + ""; } }
+    String got = "";
+    if tw_known().contains(" " + tool + " ") {
+        String[] a = arr(2);
+        a.push("--words");
+        Result<String, Error> r = Proc::output(tool, a);
+        if r.is_ok() { got = r.take() + ""; }
+    }
+    tw_names.push(tool + "");
+    tw_text.push(got + "");
+    return got;
+}
+
+// is the word being typed the command (the second word) of a tool whose words are known?  "cnf up"  "cnf "  -> true
+bool second_of_tool(String line) {
+    i64 sp = 0 - 1;
+    for i in 0..line.len { if line[i] == ' ' { sp = i; } }
+    if sp < 0 { return false; }
+    String[] before = line.slice(0, sp + 1).trim().split(" ");
+    if before.len != 1 { return false; }
+    String word = line.slice(sp + 1, line.len);
+    if word.starts_with("-") { return false; }
+    return tw_known().contains(" " + before[0] + " ");
+}
+
+// the commands of a tool that start with `part`; or, when part starts with "-", the flags (of the command `cmd` and the ones of every command)
+String[] tool_choices(String tool, String cmd, String part) {
+    String[] out = arr(8);
+    String t = tool_words_text(tool);
+    if t.len == 0 { return out; }
+    String[] ls = t.split("\n");
+    for i in 0..ls.len {
+        String l = ls[i] + "";
+        if l.starts_with("cmd ") && !part.starts_with("-") {
+            String[] w = l.split(" ");
+            String name = "";
+            for k in 1..w.len { if w[k].len > 0 { name = w[k] + ""; break; } }
+            if name.len > 0 && name.starts_with(part) && name.len > part.len { out.push(name); }
+        } else if l.starts_with("flag ") && part.starts_with("-") {
+            String[] w = l.split(" ");
+            String[] tokens = arr(8);
+            for k in 1..w.len { if w[k].len > 0 { tokens.push(w[k] + ""); } }
+            if tokens.len == 0 { continue; }
+            i64 from = 0;
+            bool mine = true;
+            if !tokens[0].starts_with("-") { mine = tokens[0] == cmd; from = 1; }          // "flag  scan  -p --ports ...": the flags of the command scan; "flag  -time ...": of all
+            if !mine { continue; }
+            for k in from..tokens.len {
+                String f = tokens[k] + "";
+                if !f.starts_with("-") { break; }                                            // the first word that is not a flag starts the description
+                if f.starts_with(part) && f.len > part.len { out.push(f); }
+            }
+        }
+    }
+    return out;
+}
+
 String[] candidates(String line) {
     String[] out = arr(8);
     i64 sp = 0 - 1;
@@ -149,6 +215,16 @@ String[] candidates(String line) {
         String[] all = command_names();
         for i in 0..all.len { if all[i].starts_with(word) && all[i].len > word.len { out.push(all[i]); } }
         return out;
+    }
+    if !first && bare {                                                // after "cnf ": its commands; after "cnf scan -": its flags (from TOOL --words)
+        String[] before = line.slice(0, sp + 1).trim().split(" ");
+        String tool = before[0] + "";
+        if tw_known().contains(" " + tool + " ") && (before.len == 1 || word.starts_with("-")) {
+            String cmd = "";
+            if before.len >= 2 { cmd = before[1] + ""; }
+            String[] got = tool_choices(tool, cmd, word);
+            if got.len > 0 { return got; }
+        }
     }
     i64 slash = 0 - 1;
     for i in 0..word.len { if word[i] == '/' { slash = i; } }
@@ -1137,7 +1213,7 @@ bool read_command_keys(String prompt) {
                 cursor = line.len;
             }
         } else if k == 9 {
-            bool at_end = cursor == line.len && line.len > 0 && line[line.len - 1] != ' ';
+            bool at_end = cursor == line.len && line.len > 0 && (line[line.len - 1] != ' ' || second_of_tool(line));
             if was_tab && at_end && tab_c.len > 1 {                           // a second Tab: the menu of the choices of the first one
                 menu_c = arr(tab_c.len + 1);
                 for i in 0..tab_c.len { menu_c.push(tab_c[i] + ""); }
@@ -1162,6 +1238,7 @@ bool read_command_keys(String prompt) {
                     if ghost == alpha_ghost { ghost = cu[0].slice(have, cu[0].len); }
                 }
                 if ghost.len == 0 && cu.len > 0 && have > 0 { ghost = cu[0].slice(have, cu[0].len); }
+                if second_of_tool(line) && cu.len > 0 { ghost = cu[0].slice(have, cu[0].len); }         // after "cnf ": the words of the tool win over the grey text of the history
                 tab_c = arr(cu.len + 1);                                    // a copy: cu is freed with this block
                 for i in 0..cu.len { tab_c.push(cu[i] + ""); }
                 tab_base = base + "";

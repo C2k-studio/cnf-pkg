@@ -11,9 +11,9 @@ cal 0.1.0
 calc 0.3.1
 cam 0.4.3
 cgate 0.6.1
-cmsh 0.2.2
+cmsh 0.3.0
 cmsize 0.1.1
-cnf 0.28.0
+cnf 0.29.0
 cnflink 0.4.1
 column 0.1.1
 denoise 0.1.1

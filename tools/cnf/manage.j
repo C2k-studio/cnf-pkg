@@ -541,10 +541,10 @@ i64 cmd_tool(String[] av, i64 at) {
             wanted.push(name);
             shown += 1;
         }
-        scan_end();
+        if shown == 0 || dry { scan_end(); }
         if shown == 0 { jout << "everything is up to date" << nl; if lookfail.len > 0 { jout << "fail: could not read the newest version of:\n" << lookfail; } return 0; }
         if dry { jout << "(cnf update installs them)" << nl; offer_command("cnf update"); return 0; }
-        if !person_agrees("install " + stg(shown) + " update(s)?") { jout << "nothing was changed" << nl; if lookfail.len > 0 { jout << "fail: could not read the newest version of:\n" << lookfail; } return 0; }
+        if !scan_ask("install " + stg(shown) + " update(s)?", shown) { jout << "nothing was changed" << nl; if lookfail.len > 0 { jout << "fail: could not read the newest version of:\n" << lookfail; } return 0; }
     } else if wanted.len > 0 {
         String[] fresh_tools = arr(8);                                   // check first: what is installed already is only told, not fetched again
         for k in 0..wanted.len {

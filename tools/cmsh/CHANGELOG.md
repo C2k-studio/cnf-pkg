@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.0 (2026-12-15)
+* **Added: Tab after the name of one of our tools completes its commands and its flags** (from `TOOL --words`, design 46): `cnf ` + Tab offers `upgrade`, `install`, ... (the grey text of the history no longer wins over the words; Tab after a space used to insert two spaces); `cnf install --a` + Tab gives `--all`. The tools: cnf cgate task airc airn jex makej ask discli jgit drive cmsize authj fedcpk cmsh (a program of another maker is never started to ask for its words). Tests in `tab_test.py`.
+
 ## 0.2.2 (2026-12-15)
 * **Added: `cmsh --words`** (design 46: the commands and the flags of the shell, one on a line), and the wrong-flag message says `cmsh` (it said `jsh`).
 

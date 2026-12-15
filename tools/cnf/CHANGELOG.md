@@ -1,5 +1,9 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.29.0 (2026-12-15)
+* **Changed: `cnf update` keeps the radar spinning while it asks** (owner): the scan is done, a ting sounds, the radar goes on sweeping with the list of the older tools under it and the question `install N update(s)? [y/n]` below it; `y` installs, `n` / Esc / Enter does not; then the radar stops and the list and the answer stay on the screen. Without a terminal or with `-y` it is the plain question as before.
+* **Fixed: the radar blinked** (every frame was cleared before it was drawn): a frame is now written over the last one, line by line, so nothing is cleared between frames.
+
 ## 0.28.0 (2026-12-15)
 * **Changed: `cnf search WORD` has the SAME animation as `cnf scanup`** (the radar, a dot for each tool, the status and the log under it: the entries that fit are the log); when it ends the picture goes, a **"ting"** sounds and the result is written. `cnf scanup` and the look of `cnf update` end with the same ting (the bell of the terminal: the app cmf plays a tone, `cmf set bell off` for none).
 * **Removed: `cnf install list`** (owner): it says to use `cnf scanup` (everything: installed, the newest, older) or `cnf search WORD` (find one), and exits 2.
