@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.35.4
+* **Fixed: the status line of the scan picture is no longer cut at half of the screen** (library anim 0.8.1): `cnf upgrade` showed "urg", the hint of the WiFi radar "turn slow". More of it shows, the bar only takes what is left.
+
 ## 0.35.3
 * The tick of the radar follows the speed setting of the app (`cmf set speed N`, library anim 0.8.0).
 
