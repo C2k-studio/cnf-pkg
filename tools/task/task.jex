@@ -77,7 +77,7 @@ void wrong_command(String tool, String word, String words) {
     jerr << "\ncommands: " << words << "\nsee: " << tool << " help\n";
 }
 
-String version() { return "0.6.0"; }
+String version() { return "0.6.1"; }
 
 String commands_text() { return "list watch info kill help"; }
 String flags_text() { return "-s -r -f -u -n -i -b -t -l -w -q -y --sort --reverse --filter --user --count --interval --busy --tree --bfs --links --wide --json --quiet --yes --signal --words --help --version"; }
@@ -92,7 +92,7 @@ bool help_page(String c) {
 }
 
 void help() {
-    jout << "task: the running programs\n\n";
+    jout << "task: the running programs\n\nUSAGE\n";
     jout << "  task                live, on a screen of its own\n";
     jout << "  task list           one list and out\n";
     jout << "  task watch          the list again and again\n";
