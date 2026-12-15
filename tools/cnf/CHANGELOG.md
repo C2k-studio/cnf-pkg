@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.35.3
+* The tick of the radar follows the speed setting of the app (`cmf set speed N`, library anim 0.8.0).
+
 ## 0.35.2
 * The standard of the command line (docs: CLI-STANDARD): `--words` and a USAGE page.
 

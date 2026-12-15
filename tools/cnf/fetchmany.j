@@ -120,7 +120,7 @@ void pic_put(String text, i64 lines) {
 // a quiet blip once a turn of the sweep (owner, 2026-12-15: "the sound of the radar while it spins"); never in a pipe (Sfx::play checks that itself)
 void radar_tick_sound() {
     i64 t = Time::now_ms() - g_pic_t0;
-    i64 turn = t / 1600 + 1;
+    i64 turn = t / Anim::turn_ms() + 1;
     if turn != g_pic_tick_at { g_pic_tick_at = turn; if Ex::inside() { Sfx::play("radar_tick"); } }
 }
 
