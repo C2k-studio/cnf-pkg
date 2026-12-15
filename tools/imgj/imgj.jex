@@ -316,9 +316,11 @@ void usage() {
 
 i64 main() {
     String[] a = Env::args();
-    if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "imgj 0.2.2\n"; return 0; }
+    if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "imgj 0.2.3\n"; return 0; }
     if a.len < 2 || a[1] == "help" || a[1] == "--help" || a[1] == "-h" { usage(); return 0; }
     String cmd = a[1];
+    bool known_cmd = cmd == "info" || cmd == "convert" || cmd == "cut" || cmd == "scale" || cmd == "meter" || cmd == "slice" || cmd == "normal" || cmd == "scan" || cmd == "credit";
+    if !known_cmd { jerr << "imgj: unknown command \"" << cmd << "\"   (imgj --help)\n"; return 2; }          // the standard: a wrong word exits 2
     if cmd == "credit" {
         if a.len < 3 { usage(); return 1; }
         String file = opt(a, "--file", "CREDITS.md");
@@ -416,6 +418,6 @@ i64 main() {
         jout << outp << " " << nmap.w << " x " << nmap.h << "\n";
         return 0;
     }
-    usage();
-    return 1;
+    jerr << "imgj: unknown command \"" << cmd << "\"   (imgj --help)\n";           // the standard: a wrong word exits 2
+    return 2;
 }

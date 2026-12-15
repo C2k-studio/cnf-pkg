@@ -68,13 +68,13 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.2.4"; }
+String version() { return "0.2.5"; }
 
 void help() {
     jout << "vaken: look at a 3D model\n\n";
     jout << "  vaken FILE       in a window (cmf)\n";
     jout << "  vaken --info FILE   what is in it\n\n";
-    jout << "OBJ, STL (text, binary), PLY (text, binary)\n";
+    jout << "OBJ, STL (text, binary), PLY (text, binary), GLB and glTF (the colour of the material; not the textures; a Draco or meshopt file says so)\n";
     jout << "A finger turns it, two fingers zoom.\n";
     jout << "Keys: arrows turn, + - size,\n";
     jout << "  w solid/wire/both, s spin,\n";
@@ -300,7 +300,8 @@ void add_mesh(i64 mesh, double[] m) {
     i64 prims = jg(g_doc.at(jg(0, "meshes"), mesh), "primitives");
     for pi in 0..g_doc.len(prims) {
         i64 p = g_doc.at(prims, pi);
-        if (i64)jnum(p, "mode", 4.0) != 4 { continue; }
+        i64 mode = (i64)jnum(p, "mode", 4.0);
+        if mode != 4 && mode != 5 && mode != 6 { continue; }                          // triangles, a strip, a fan (points and lines are not shown)
         i64 attrs = jg(p, "attributes");
         if attrs < 0 { continue; }
         i64 pos = (i64)jnum(attrs, "POSITION", -1.0);
@@ -320,6 +321,16 @@ void add_mesh(i64 mesh, double[] m) {
             double[] iv = accessor_values(ii);
             for k in 0..iv.len { list.push((i64)iv[k]); }
         } else { for k in 0..nv { list.push(k); } }
+        if mode != 4 {                                                              // a strip or a fan becomes a list of triangles
+            i64[] tris = arr(8);
+            for q in 0..list.len - 2 {
+                if mode == 5 {
+                    if q % 2 == 0 { tris.push(list[q]); tris.push(list[q + 1]); tris.push(list[q + 2]); }
+                    else { tris.push(list[q + 1]); tris.push(list[q]); tris.push(list[q + 2]); }       // the order of a strip turns every second triangle
+                } else { tris.push(list[0]); tris.push(list[q + 1]); tris.push(list[q + 2]); }
+            }
+            list = tris;
+        }
         i64 t = 0;
         while t + 2 < list.len {
             i64 a = list[t]; i64 b = list[t + 1]; i64 c = list[t + 2];

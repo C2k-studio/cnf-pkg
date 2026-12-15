@@ -12,7 +12,7 @@
 //   apkj selftest                           sign and check some messages
 //   apkj --version
 
-String apkj_version() { return "0.2.0"; }
+String apkj_version() { return "0.2.1"; }
 
 i64 do_zip(String[] a) {
     if a.len < 4 { jerr << "usage: apkj zip OUT.zip [-z] NAME=FILE...\n"; return 2; }
@@ -288,7 +288,8 @@ i64 main() {
     if a.len > 1 && a[1] == "build" { return do_build(a); }
     if a.len > 1 && a[1] == "zip" { return do_zip(a); }
     if a.len > 1 && a[1] == "manifest" { return do_manifest(a); }
-    jout << "apkj: the apk of a J2K program (made by J2K alone)\n  apkj zip OUT.zip [-z] NAME=FILE...\n";
-    if a.len > 1 { return 2; }
-    return 0;
+    String page = "apkj: the apk of a J2K program (made by J2K alone)\n  apkj build ...             make the apk\n  apkj zip OUT.zip [-z] NAME=FILE...\n  apkj key | manifest | selftest\n  apkj --version\n";
+    if a.len < 2 || a[1] == "help" || a[1] == "--help" || a[1] == "-h" { jout << page; return 0; }
+    jerr << "apkj: unknown command \"" << a[1] << "\"\ncommands: build zip key manifest selftest   (apkj --help)\n";       // the standard: a wrong word exits 2
+    return 2;
 }

@@ -40,6 +40,15 @@ bp = binb + b'\0' * (-len(binb) % 4)
 open(t + '/m.glb', 'wb').write(b'glTF' + struct.pack('<II', 2, 12 + 8 + len(j) + 8 + len(bp)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(bp), b'BIN\0') + bp)
 doc["buffers"] = [{"byteLength":60, "uri":"data:application/octet-stream;base64," + base64.b64encode(binb).decode()}]
 open(t + '/m.gltf', 'w').write(json.dumps(doc))
+# a triangle STRIP (mode 5) and a FAN (mode 6): four vertices, two triangles (they were "no triangles" before 0.2.5)
+for mode, nm in ((5, 'strip'), (6, 'fan')):
+    sb = struct.pack('<12f', 0,0,0, 1,0,0, 0,1,0, 1,1,0)
+    sd = {"asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0}],
+          "meshes":[{"primitives":[{"attributes":{"POSITION":0},"mode":mode}]}],
+          "buffers":[{"byteLength":48}],"bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":48}],
+          "accessors":[{"bufferView":0,"componentType":5126,"count":4,"type":"VEC3"}]}
+    sj = json.dumps(sd).encode(); sj += b' ' * (-len(sj) % 4)
+    open(t + '/' + nm + '.glb', 'wb').write(b'glTF' + struct.pack('<II', 2, 12 + 8 + len(sj) + 8 + len(sb)) + struct.pack('<I4s', len(sj), b'JSON') + sj + struct.pack('<I4s', len(sb), b'BIN\0') + sb)
 open(t + '/bad.glb', 'wb').write(b'glTF' + struct.pack('<II', 2, 12))
 open(t + '/bad.obj', 'w').write('this is not a model\n')
 open(t + '/empty.obj', 'w').write('# nothing\n')
@@ -48,7 +57,7 @@ fail() { echo "vaken test: $1"; echo "$out"; exit 1; }
 chk() { out=$("$V" --info "$1" 2>&1) || fail "info $1"; echo "$out" | grep -q "vertices: $2" && echo "$out" | grep -q "triangles: $3" || fail "$1 wants $2 vertices and $3 triangles"; }
 chk "$T/cube.obj" 8 12; chk "$T/neg.obj" 4 2; chk "$T/a.stl" 4 2; chk "$T/b.stl" 4 4; chk "$T/a.ply" 4 3; chk "$T/b.ply" 4 4
 out=$("$V" --info "$T/a.stl"); echo "$out" | grep -q "size: 2.0 x 3.0 x 0.0" || fail "the size of the text STL: $out"
-chk "$T/m.glb" 8 4; chk "$T/m.gltf" 8 4
+chk "$T/m.glb" 8 4; chk "$T/m.gltf" 8 4; chk "$T/strip.glb" 4 2; chk "$T/fan.glb" 4 2
 out=$("$V" --info "$T/m.glb"); echo "$out" | grep -q "size: 11.0 x 2.0 x 5.0" || fail "the nodes of a GLB must move and scale the mesh: $out"
 echo "$out" | grep -q "colour: #ff0000" || fail "the colour of the material: $out"
 rc=0; out=$("$V" --info "$T/bad.glb" 2>&1) || rc=$?; [ $rc = 1 ] || fail "a GLB without chunks must fail ($rc)"
