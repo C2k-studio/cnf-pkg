@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.12.8 (2026-12-15)
+* **Added: a spinner on a step that runs** (`running NAME 12 s`): the bars of the build already followed the screen; a step has no percent, so it turns a spinner instead (the frames are copied into the library: a build file needs no other library).
+
 ## 0.12.7 (2026-12-13)
 * **Fixed: the game template (`makej init -game`) used `str(x)`, removed in 1.2.42.0; it says `stg(x)` now (the apk test failed on it).**
 * **Added: help like `gh`**: `makej help`, `makej help COMMAND` and `makej COMMAND --help` give the same page (USAGE, text, flags, examples) for every command; a page that does not exist exits 2 and lists the pages.

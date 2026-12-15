@@ -384,7 +384,9 @@ struct Build {
                 }
             } else {
                 i64 secs = (Time::now_ms() - t_start[i]) / 1000;
-                f = f + "\e[K  running  " + self.names[i] + "  " + stg(secs) + " s\n";
+                String[] fr = "⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏".split(" ");                   // a spinner (the frames of the library anim, copied: a build file must not need another library)
+                String sp = fr[((Time::now_ms() - t_start[i]) / 80) % 10] + "";
+                f = f + "\e[K  " + sp + " running  " + self.names[i] + "  " + stg(secs) + " s\n";
                 lines += 1;
             }
         }
