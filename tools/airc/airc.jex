@@ -85,24 +85,29 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.5.3"; }
+String version() { return "0.5.4"; }
 
 void help() {
-    jout << "airc: test the safety of a network or a web server you are allowed to test\n\n";
-    jout << "  airc scan HOST                the TCP ports that answer (was netscan)\n";
-    jout << "  airc scan wifi                the WiFi networks and hotspots around: a radar that looks until q (the app cmf scans)\n";
-    jout << "  airc scan lan                 the devices of this network: a radar that looks until q\n";
-    jout << "  airc scan bluetooth           the Bluetooth devices around (and the paired ones): a radar until q; arrows choose, p pairs, u unpairs (the app cmf scans)\n";
-    jout << "    -p 22,80,8000-8100 | all | full   --top N   -t MS   --threads N\n";
-    jout << "    -v   -o FILE   --json   --service / --no-service   --interface IP\n";
-    jout << "  airc vuln URL                 plain checks of a web server: TLS, headers\n";
-    jout << "  airc inspect URL              the way, headers, title, links of a page\n";
-    jout << "  airc site URL [--strict]      check a site of yours: headers, cookies, CORS, links, robots.txt\n";
-    jout << "  airc dns NAME | tcp HOST PORT | ip | route | ssh ... | scp ...   (dig, nc, ifconfig, route, ssh, scp)\n";
-    jout << "  -time    on scan or vuln: print how long it took, at the end\n\n";
+    jout << "airc: look at the network around you, and check what you are allowed to check\n\n";
+    jout << "USAGE\n  airc COMMAND [ARGUMENTS] [FLAGS]\n\n";
+    jout << "AROUND YOU (a radar that looks until q)\n";
+    jout << "  scan wifi            the WiFi networks around; arrows choose, j joins\n";
+    jout << "  scan bluetooth       the Bluetooth devices around; arrows choose, p pairs, u unpairs\n";
+    jout << "  scan lan             the devices of this network\n";
+    jout << "  ip, route            the addresses and the ways of this machine\n\n";
+    jout << "A HOST\n";
+    jout << "  scan HOST            which TCP ports answer         (-p 22,80  --top N  -t MS  -v  -o FILE  --json)\n";
+    jout << "  scan ping HOST...    is each host there?\n";
+    jout << "  tcp HOST PORT        one TCP connection             dns NAME   look a name up\n";
+    jout << "  ssh, scp             a remote shell, a copy\n\n";
+    jout << "A WEB SERVER\n";
+    jout << "  vuln URL             plain checks: TLS, headers\n";
+    jout << "  inspect URL          the way, headers, title, links of a page\n";
+    jout << "  site URL             check a site of yours: headers, cookies, CORS, links, robots.txt\n\n";
+    jout << "FLAGS\n  -h, --help   this page      -V, --version   the version      -time   print how long it took (scan, vuln)\n\n";
+    jout << "EXAMPLES\n  airc scan wifi\n  airc scan 192.168.1.5 --top 20\n  airc scan ping 8.8.8.8 example.org\n  airc inspect https://example.org\n\n";
     jout << "Made for learning and for testing what you own or have permission to test.\n";
-    jout << "Whatever you do with this is yours alone;\n";
-    jout << "the maker is not involved. No part of this cracks passwords or hides you.\n";
+    jout << "Whatever you do with this is yours alone; the maker is not involved. It does not crack passwords or hide you.\n";
 }
 
 i64 whole_of(String s, i64 other) {

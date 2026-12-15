@@ -1,5 +1,8 @@
 # airc changelog
 
+## 0.5.4
+* **Changed: `airc --help` is in groups (around you, a host, a web server), one line for each command, flags and examples apart** (it was one dense page). Same words as before.
+
 ## 0.5.3
 * **Added: in `airc scan bluetooth` the arrows choose a device (mark >), `p` pairs with it and `u` unpairs it** (the app cmf asks Android; new commands `btpair` and `btunpair` of the app). The arrows also choose in `airc scan wifi`.
 

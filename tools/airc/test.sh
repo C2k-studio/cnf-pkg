@@ -13,7 +13,7 @@ wait_mark() { n=0; while [ $n -lt 50 ] && [ ! -e "$1" ]; do n=$((n+1)); sleep 0.
 [ "$("$V" --version)" = "airc $(cat VERSION)" ] || fail "--version differs from VERSION"
 "$V" --words | head -1 | grep -q "^# airc $(cat VERSION)$" && "$V" --words | grep -q "^cmd   scan " && "$V" --words | grep -q "^flag  scan " || fail "--words (design 46)"
 "$V" --help | grep -q "airc scan" || fail "--help has no scan"
-"$V" --help | grep -q "airc vuln" || fail "--help has no vuln"
+"$V" --help | grep -q "vuln URL" || fail "--help has no vuln"
 
 # scan: a closed port is reported closed, the common-service name is given, and the warning always prints
 out=$("$V" scan 127.0.0.1 -p 65001 -t 200 -v 2>&1) || fail "scan rc: $out"
