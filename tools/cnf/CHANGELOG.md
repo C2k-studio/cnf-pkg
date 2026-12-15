@@ -1,7 +1,9 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
-## Unreleased
+## 0.21.0 (2026-12-15)
 * **Added: `cnf scanup`**: looks at every tool of the list (installed or not, the newest or older). On a terminal a radar sweeps while it looks and the last lines of the log flow below it, drawn in place; at the end the result stays to scroll. Not on a terminal: only the result. Uses the library `anim`.
+* **Changed: the index of the app is `app/cmf.txt`** (`app/exshell.txt` is written beside it for the older clients).
+* **Fixed: release.sh builds the program before it packs it** (it could pack an older build).
 
 ## 0.20.0 (2026-12-14)
 * **Fixed: a known command without what it needs (`cnf install`) shows its own page and exits 2** (it said "did you mean install").

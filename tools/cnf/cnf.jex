@@ -20,7 +20,7 @@
 #import "exapi"
 #import "scanup"
 
-String ex_version() { return "0.20.0"; }
+String ex_version() { return "0.21.0"; }
 
 i64 fail(String msg) {
     jerr << "cnf: " << msg << "\n";
@@ -488,7 +488,7 @@ i64 list_installed() {
 // ------------------------------------------------------------ the app itself and a check of the system
 // where the newest app is described: lines  "version X"  "code N"  "sha256 H"  "url U"  and for older apps  "patch FROMCODE SHA256 URL"
 // (EX_APP_INDEX names another file, for the tests)
-String app_index_address() { return env_or("EX_APP_INDEX", "https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/app/exshell.txt"); }
+String app_index_address() { return env_or("EX_APP_INDEX", "https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/app/cmf.txt"); }
 
 String g_app_version;
 String g_app_sha;
