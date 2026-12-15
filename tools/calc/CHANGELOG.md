@@ -1,5 +1,8 @@
 # calc changelog
 
+## 0.3.2
+* The standard of the command line (docs: CLI-STANDARD): `--words` and a USAGE page.
+
 ## 0.3.1
 * **Changed:** the keyboard key by key (raw mode) is `Term::raw_on` / `raw_keys` / `raw_full` / `raw_off` of the library, not a copy of the termios code.
 * **Changed:** system calls are made by name (`Sys::tty_get`, `Sys::read_at` ...) instead of by number.

@@ -3,7 +3,7 @@
 #import <stdlib>
 #import <math>
 
-String calc_version() { return "0.3.1"; }
+String calc_version() { return "0.3.2"; }
 
 // ---- the result of the last parse: an integer or a double
 i64 r_i;
