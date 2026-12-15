@@ -70,6 +70,7 @@ i64 cmd_scanup(String[] a) {
         if r.starts_with("ok") { ok += 1; } else if r.starts_with("old") { old += 1; } else { fresh += 1; }
         if !r.starts_with("ok") || a.len > 2 { jout << r << "\n"; }
     }
+    jout << map_legend() << "\n";
     jout << stg(total) << " tools: " << stg(ok) << " up to date, " << stg(old) << " older than the newest, " << stg(fresh) << " not installed\n";
     if old > 0 { jout << "cnf update  brings the older ones up to date\n"; }
     return 0;

@@ -1,5 +1,10 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.33.0 (2026-12-15)
+* **Fixed: the radar frames piled up on a phone** (the owner: `cnf search` printed the radar again and again): the status line was wider than the screen, it wrapped, the picture became one line taller than counted and every frame landed lower. Every line of every picture is cut to the width of the screen now (library anim 0.4.2, `scanup_fit`); tested on screens 36, 50 and 80 wide.
+* **Added: the map has every tool on it, in its colour** (owner): while `cnf search` and `cnf scanup` look, each tool is a dot (green: new, red: bug or obsolete, white: normal); a hit is told in the log under the radar. A key of the colours is written at the end.
+* Added: `cmsh` completes the commands and flags of every tool that cnf installed (from `--words`, else from its help page).
+
 ## 0.32.0 (2026-12-15)
 * **Added: the colours of the radar mean something** (owner): **green = new, red = stuck, obsolete or with a bug, white = normal** (yellow: an older version is installed). The state comes from `pack/status.txt` (`NAME|new|EXPIRY|text`, `NAME|bug|text`, `NAME|dead|text`) and from the description of the tool (one that begins with "Old name", "Moved to" or "(" is obsolete by itself). **`cnf search` and `cnf scanup` show it with the result**: `NEW`, `BUG: text` or `OLD: text` under the tool.
 * **Changed: the radar has a sound in the app**: `radar_sweep` at the start of a scan, `radar_ping` (a real ping with echoes) at its end.

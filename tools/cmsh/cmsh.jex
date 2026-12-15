@@ -5,7 +5,7 @@
 #import <stdlib>
 using Input;
 
-String jsh_version() { return "0.3.0"; }
+String jsh_version() { return "0.3.1"; }
 String[] history;
 String g_kill_text;                                             // what Ctrl-K / Ctrl-U / Ctrl-W cut last (Ctrl-Y puts it back)
 i64 last_status;
@@ -139,6 +139,59 @@ String[] command_names() {
 // ---- the words of the tools (design 46): `TOOL --words` lists the commands and the flags; Tab after "TOOL " offers them (only for our own tools: a program of another
 // maker is never started to ask for its words)
 String tw_known() { return " cnf cgate task airc airn jex makej ask discli jgit drive cmsize authj fedcpk cmsh "; }
+
+// a tool that cnf installed has the marker .NAME.version beside it (in a folder of the PATH): its words may be asked (a program of another maker has none)
+bool tw_installed_by_cnf(String tool) {
+    if tool.len == 0 || tool.contains("/") { return false; }
+    String path = getv("PATH");
+    i64 start = 0;
+    for k in 0..path.len + 1 {
+        if k == path.len || path[k] == ':' {
+            String dir = path.slice(start, k) + "";
+            start = k + 1;
+            String marker = dir + "/." + tool + ".version";
+            if dir.len > 0 && Fs::exists(marker) { return true; }
+        }
+    }
+    return false;
+}
+
+bool tw_may_ask(String tool) { return tw_known().contains(" " + tool + " ") || tw_installed_by_cnf(tool); }
+
+// the words from the help page when a tool has no --words (yet): the commands are the words after the name of the tool at the start of a line ("  airc scan HOST"), the flags
+// are the words that start with a dash; one "cmd" line for each command, one "flag" line for each flag (of every command)
+String words_from_help(String tool, String help) {
+    String[] ls = help.split("\n");
+    String cmds = " ";
+    String flags = " ";
+    String out = "";
+    for i in 0..ls.len {
+        String l = ls[i].trim() + "";
+        if l.starts_with(tool + " ") {
+            String[] w = l.split(" ");
+            if w.len >= 2 {
+                String c = w[1] + "";
+                bool plain = c.len >= 2 && c.len <= 16;
+                for k in 0..c.len { char ch = c[k]; if !((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-') { plain = false; } }
+                String ckey = " " + c + " ";
+                if plain && !c.starts_with("-") && !cmds.contains(ckey) { cmds = cmds + c + " "; out = out + "cmd   " + c + "\n"; }
+            }
+        }
+        String[] tk = l.split(" ");
+        for k in 0..tk.len {
+            String t = tk[k] + "";
+            while t.len > 0 && (t[t.len - 1] == ',' || t[t.len - 1] == ';' || t[t.len - 1] == ')' || t[t.len - 1] == ']') { t = t.slice(0, t.len - 1) + ""; }
+            while t.len > 0 && (t[0] == '[' || t[0] == '(') { t = t.slice(1, t.len) + ""; }
+            String fkey = " " + t + " ";
+            if t.len >= 2 && t.len <= 20 && t[0] == '-' && t != "--" && !flags.contains(fkey) {
+                bool ok = true;
+                for q in 1..t.len { char ch = t[q]; if !((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '-') { ok = false; } }
+                if ok { flags = flags + t + " "; out = out + "flag  " + t + "\n"; }
+            }
+        }
+    }
+    return out;
+}
 String[] tw_names;
 String[] tw_text;
 bool tw_ready;
@@ -147,11 +200,17 @@ String tool_words_text(String tool) {
     if !tw_ready { tw_names = arr(16); tw_text = arr(16); tw_ready = true; }
     for i in 0..tw_names.len { if tw_names[i] == tool { return tw_text[i] + ""; } }
     String got = "";
-    if tw_known().contains(" " + tool + " ") {
+    if tw_may_ask(tool) {
         String[] a = arr(2);
         a.push("--words");
         Result<String, Error> r = Proc::output(tool, a);
         if r.is_ok() { got = r.take() + ""; }
+        if !got.contains("\ncmd ") && !got.contains("\nflag ") {                  // no --words (yet): the words of its help page
+            String[] h = arr(2);
+            h.push("--help");
+            Result<String, Error> hr = Proc::output(tool, h);
+            if hr.is_ok() { got = words_from_help(tool, hr.take() + ""); }
+        }
     }
     tw_names.push(tool + "");
     tw_text.push(got + "");
@@ -167,7 +226,7 @@ bool second_of_tool(String line) {
     if before.len != 1 { return false; }
     String word = line.slice(sp + 1, line.len);
     if word.starts_with("-") { return false; }
-    return tw_known().contains(" " + before[0] + " ");
+    return tw_may_ask(before[0] + "");
 }
 
 // the commands of a tool that start with `part`; or, when part starts with "-", the flags (of the command `cmd` and the ones of every command)
@@ -219,7 +278,7 @@ String[] candidates(String line) {
     if !first && bare {                                                // after "cnf ": its commands; after "cnf scan -": its flags (from TOOL --words)
         String[] before = line.slice(0, sp + 1).trim().split(" ");
         String tool = before[0] + "";
-        if tw_known().contains(" " + tool + " ") && (before.len == 1 || word.starts_with("-")) {
+        if tw_may_ask(tool) && (before.len == 1 || word.starts_with("-")) {
             String cmd = "";
             if before.len >= 2 { cmd = before[1] + ""; }
             String[] got = tool_choices(tool, cmd, word);

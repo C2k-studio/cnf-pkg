@@ -120,6 +120,13 @@ void pic_put(String text, i64 lines) {
 // the first picture of a run
 void pic_start() { pic_init(); pic_erase(); g_pic_t0 = Time::now_ms(); g_pic_list = ""; g_pic_verb = ""; }
 
+// the width of the screen (the pictures must never write a line that is wider: it wraps, the picture gets taller than the count and the frames pile up)
+i64 pic_cols() {
+    i64 c = Term::cols();
+    if c < 20 { c = 70; }
+    return c;
+}
+
 bool g_pic_init;
 // the strings of the picture are null until they are set: every function that reads them calls this first (a single install has no pic_start)
 void pic_init() {
@@ -173,8 +180,7 @@ void pic_show(String next, i64 done, i64 total) {
     if !pic_live() { return; }
     for f in 0..3 {
         i64 t = Time::now_ms() - g_pic_t0;
-        String pic = Anim::radar_color(t, 1600, 23, 11, pic_blips()) + "\n";
-        pic = pic + "  " + Anim::spinner("braille", t) + " " + g_pic_verb + " " + next + "  " + Anim::bar(done, total, 20) + " " + stg(done) + "/" + stg(total) + "\n";
+        String pic = Anim::scanup_fit(t, 23, 11, pic_blips(), g_pic_verb + " " + next, done, total, "", pic_cols());
         pic_put(pic, 12);
         Time::sleep_ms(70);
     }
@@ -197,8 +203,10 @@ void search_picture(String[] ls, String word, bool as_group) {
         bool hit = low.contains(word);
         if word.len == 0 { hit = true; }                                          // cnf search: everything
         if as_group { String grp = ""; if p.len >= 3 { grp = p[2].lower() + ""; } hit = grp == word; }       // cnf search media: the tools of the group
+        String st = tool_state(p[0] + "", p[1] + "");
+        pic_dot(p[0] + "", state_dot(st));                                         // EVERY tool is on the map, in the colour of its state (green new, red bug or obsolete, white normal)
         if hit && !g_scan_hit_sound { g_scan_hit_sound = true; if Ex::inside() { Sfx::play("target_acquired"); } }          // the first thing found: a sound (in the app)
-        if hit { String st = tool_state(p[0] + "", p[1] + ""); scan_say("found  " + p[0] + state_tag(st)); pic_dot(p[0] + "", state_dot(st)); nfound += 1; if nfound <= 14 { if names.len > 0 { names = names + ", "; } names = names + p[0]; } }
+        if hit { scan_say("found  " + p[0] + state_tag(st)); nfound += 1; if nfound <= 14 { if names.len > 0 { names = names + ", "; } names = names + p[0]; } }
         if i % 3 == 2 || i + 1 == total { scan_draw("for " + word, i + 1, total); }
     }
     scan_draw("for " + word, total, total);
@@ -207,7 +215,7 @@ void search_picture(String[] ls, String word, bool as_group) {
     if nfound > 0 {                                                            // what the scan found, in one line (then the list with the descriptions)
         String more = "";
         if nfound > 14 { more = ", ..."; }
-        jout << "the scan found " << stg(nfound) << " of " << stg(total) << ": " << names << more << "\n\n";
+        jout << "the scan found " << stg(nfound) << " of " << stg(total) << ": " << names << more << "\n" << map_legend() << "\n\n";
     }
 }
 
@@ -234,7 +242,7 @@ void scan_draw(String name, i64 done, i64 total) {
     i64 t = Time::now_ms() - g_pic_t0;
     String shown = g_scan_log;
     if shown.len > 0 { shown = shown.slice(0, shown.len - 1) + ""; }
-    pic_put(Anim::scanup(t, 23, 11, pic_blips(), "looking at " + name, done, total, shown), Anim::scanup_lines(11, shown));          // over the last one: no blink
+    pic_put(Anim::scanup_fit(t, 23, 11, pic_blips(), "looking at " + name, done, total, shown, pic_cols()), Anim::scanup_lines(11, shown));          // over the last one: no blink
     Time::sleep_ms(30);
 }
 
@@ -376,8 +384,8 @@ bool scan_ask(String question, i64 found) {
     bool decided = false;
     while !decided {
         i64 t = Time::now_ms() - g_pic_t0;
-        String pic = Anim::scanup(t, 23, 11, pic_blips(), "found " + stg(found) + " to bring up to date", found, found, shown);
-        pic = pic + "  " + question + " [y/n] \n";
+        String pic = Anim::scanup_fit(t, 23, 11, pic_blips(), "found " + stg(found) + " to bring up to date", found, found, shown, pic_cols());
+        pic = pic + Anim::fit("  " + question + " [y/n] ", pic_cols() - 1) + "\n";
         pic_put(pic, lines);
         i64 k = key_poll(70);
         if k == 'y' || k == 'Y' { yes = true; decided = true; }
@@ -392,4 +400,10 @@ bool scan_ask(String question, i64 found) {
     if yes { ans = "y"; }
     jout << question << " [y/n] " << ans << "\n";
     return yes;
+}
+
+// the key of the colours of the map (green new, white normal, red bug or obsolete, yellow an older version is installed)
+String map_legend() {
+    if pic_live() { return "\x1b[92m●\x1b[0m new   \x1b[97m●\x1b[0m normal   \x1b[91m●\x1b[0m bug or obsolete   \x1b[93m●\x1b[0m older version installed"; }
+    return "new / normal / bug or obsolete / older version installed";
 }

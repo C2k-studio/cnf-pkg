@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.1 (2026-12-15)
+* **Added: Tab completes the commands and the flags of EVERY tool that cnf installed** (a marker `.NAME.version` is beside it): from its `--words` when it has them, else from the words of its help page (`  airc scan HOST` gives the command scan; the words that start with a dash are the flags).
+
 ## 0.3.0 (2026-12-15)
 * **Added: Tab after the name of one of our tools completes its commands and its flags** (from `TOOL --words`, design 46): `cnf ` + Tab offers `upgrade`, `install`, ... (the grey text of the history no longer wins over the words; Tab after a space used to insert two spaces); `cnf install --a` + Tab gives `--all`. The tools: cnf cgate task airc airn jex makej ask discli jgit drive cmsize authj fedcpk cmsh (a program of another maker is never started to ask for its words). Tests in `tab_test.py`.
 
