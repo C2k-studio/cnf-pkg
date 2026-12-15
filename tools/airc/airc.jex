@@ -85,14 +85,14 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.5.2"; }
+String version() { return "0.5.3"; }
 
 void help() {
     jout << "airc: test the safety of a network or a web server you are allowed to test\n\n";
     jout << "  airc scan HOST                the TCP ports that answer (was netscan)\n";
     jout << "  airc scan wifi                the WiFi networks and hotspots around: a radar that looks until q (the app cmf scans)\n";
     jout << "  airc scan lan                 the devices of this network: a radar that looks until q\n";
-    jout << "  airc scan bluetooth           the Bluetooth devices around (and the paired ones): a radar until q (the app cmf scans)\n";
+    jout << "  airc scan bluetooth           the Bluetooth devices around (and the paired ones): a radar until q; arrows choose, p pairs, u unpairs (the app cmf scans)\n";
     jout << "    -p 22,80,8000-8100 | all | full   --top N   -t MS   --threads N\n";
     jout << "    -v   -o FILE   --json   --service / --no-service   --interface IP\n";
     jout << "  airc vuln URL                 plain checks of a web server: TLS, headers\n";

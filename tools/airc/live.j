@@ -285,6 +285,7 @@ i64 cmd_scan_signals(String[] a, bool bt) {
             if i < 9 { blips = blips + " " + stg(i + 1); }                    // the number of the network on the radar
             if i >= first && i < first + 6 {
                 String mark = "  ";
+                if i == sel { mark = "> "; }
                 String num = " ";
                 if i < 9 { num = stg(i + 1); }
                 String name = live_pad(f[0] + "", 14);
@@ -295,15 +296,29 @@ i64 cmd_scan_signals(String[] a, bool bt) {
         if anew && now - sound_at > 1500 { sound_at = now; live_sound("target_acquired"); }
         if log.len > 0 { log = log.slice(0, log.len - 1) + ""; }
         String keys = "q leaves";
-        if !bt { keys = "j joins a network, q leaves"; }
+        if bt { keys = "arrows choose, p pairs, u unpairs, q leaves"; }
+        if !bt { keys = "arrows choose, j joins, q leaves"; }
         String status = what + ": " + stg(nets.len) + " " + noun + "   (" + keys + ")";
         if note.len > 0 && now - note_at < 8000 { status = note; }
         String pic = Anim::scanup_fit(now - t0, 23, 11, blips, status, 0, 0, log, live_cols());
         live_put(pic, Anim::scanup_lines(11, log));
         i64 k = live_key2(120);
         if live_leave(k) { done = true; }
+        else if k == 1000 { if sel > 0 { sel -= 1; } }                                             // the arrows choose a line (the mark >)
+        else if k == 1001 { if sel + 1 < nets.len { sel += 1; } }
+        else if bt && (k == 'p' || k == 'P' || k == 'u' || k == 'U') && nets.len > 0 {          // p pairs with the chosen device, u unpairs it (the app asks Android)
+            String[] bf = nets[sel].split("|");
+            String verb = "btpair";
+            if k == 'u' || k == 'U' { verb = "btunpair"; }
+            String[] bw = arr(2);
+            bw.push(verb); bw.push(bf[1] + "");
+            ExResult bres = Ex::request(bw);
+            String shown_name = bf[0] + "";
+            note = shown_name + ": " + bres.text;
+            note_at = Time::now_ms();
+        }
         else if (k == 'j' || k == 'J') && nets.len > 0 {
-            if bt { note = "joining a Bluetooth device is not done here yet"; note_at = Time::now_ms(); }
+            if bt { note = "p pairs with the chosen device, u unpairs it (arrows choose)"; note_at = Time::now_ms(); }
             else {
                 // a box to move through the names and choose one (the library menu): the arrows move, Enter joins, Esc gives it up
                 live_erase();
