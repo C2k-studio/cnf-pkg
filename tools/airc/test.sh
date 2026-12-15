@@ -95,6 +95,7 @@ wait_mark "$PWD/mark8"
 out=$("$V" vuln -time http://127.0.0.1:65008/ 2>&1) || fail "vuln -time rc: $out"
 echo "$out" | grep -qE "time: [0-9]+ ms" || fail "vuln -time must print a time line: $out"
 
+python3 "$CLI_DIR/test_live.py" "$PWD/_out/airc" || { echo "airc test: the live radar (wifi)"; exit 1; }
 sh ./test_web.sh || { echo "airc test: the web part"; exit 1; }
 
 echo "airc tests passed"

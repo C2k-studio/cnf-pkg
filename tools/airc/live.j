@@ -1,0 +1,322 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// live.j: `airc scan wifi` and `airc scan lan` (owner, 2026-12-15): a radar that looks for signals until a key is pressed (q, Esc or Ctrl-C).
+//   wifi: the WiFi networks and hotspots around: the app cmf scans (its command `wifi`), or on a Linux machine `nmcli`; a dot for each network on the radar (the nearer to the middle the
+//         stronger), green = new, red = open (no password), yellow = weak, white = the others; the strongest are listed under the radar.
+//   lan:  the devices of this network (the same /24 as this machine): every host is tried on a few ports (an answer or a refusal means the host is there); a dot for each device.
+// Only on a terminal; without one the first look is written as a plain list and the command ends. Library animsfx: a sound when something new is found.
+#import <animsfx>
+
+// ---- keys (a key within ms milliseconds; -1 none)
+i64 live_key(i64 ms) {
+    char pfd[8];
+    i64^ q = (i64^)@pfd;
+    q[0] = 0 | (1 << 32);
+    char ts[16];
+    i64^ t = (i64^)@ts;
+    t[0] = ms / 1000;
+    t[1] = (ms % 1000) * 1000000;
+    i64 r = Sys::ppoll(@pfd, 1, @ts);
+    if r <= 0 { return 0 - 1; }
+    char b[2];
+    i64 n = Sys::read(0, @b, 1);
+    if n <= 0 { return 0 - 2; }
+    return b[0] & 255;
+}
+
+bool live_leave(i64 k) { return k == 'q' || k == 'Q' || k == 27 || k == 3 || k == 0 - 2; }
+
+// a frame over the last one (no clearing between frames: no blink); lines = how many lines it has
+i64 g_live_lines;
+void live_put(String text, i64 lines) {
+    if g_live_lines > 0 { jout << "\x1b[" << stg(g_live_lines) << "A"; }
+    jout << text.replace("\n", "\x1b[K\n");
+    if g_live_lines > lines { jout << "\x1b[J"; }
+    g_live_lines = lines;
+}
+
+i64 live_cols() {
+    i64 c = Term::cols();
+    if c < 20 { c = 70; }
+    return c;
+}
+
+// ---------------------------------------------------------------- WiFi
+// the networks as lines  SSID|BSSID|dBm|MHz|capabilities  (from the app, or from nmcli); "" with a reason in why
+String wifi_read(String[] why) {
+    if Ex::inside() {
+        ExResult r = Ex::ask1("wifi");
+        if !r.ok { why.push(r.text + ""); return ""; }
+        return r.text + "";
+    }
+    String[] a = arr(8);
+    a.push("-t"); a.push("-f"); a.push("SSID,BSSID,SIGNAL,FREQ,SECURITY"); a.push("dev"); a.push("wifi"); a.push("list");
+    Result<String, Error> r = Proc::output("nmcli", a);
+    if !r.is_ok() { why.push("this needs the app cmf (it scans the WiFi) or nmcli on Linux"); return ""; }
+    String out = "";
+    String[] ls = r.take().split("\n");
+    for i in 0..ls.len {
+        String l = ls[i].replace("\\:", "~") + "";                          // the colons inside a BSSID are escaped by nmcli
+        String[] f = l.split(":");
+        if f.len < 5 { continue; }
+        i64 pct = whole_of(f[2] + "", 0);
+        i64 dbm = pct / 2 - 100;                                              // the percent of nmcli, as dBm (0..100 % = -100..-50 dBm)
+        out = out + f[0] + "|" + (f[1] + "").replace("~", ":") + "|" + stg(dbm) + "|" + (f[3] + "").replace(" MHz", "") + "|" + f[4] + "\n";
+    }
+    return out;
+}
+
+// how weak a network is: the dBm without its minus sign (50 is strong, 95 is very weak); 99 when it cannot be read
+i64 wifi_weak(String line) {
+    String[] f = line.split("|");
+    if f.len < 3 { return 99; }
+    String d = (f[2] + "").replace("-", "");
+    return whole_of(d + "", 99);
+}
+
+i64 wifi_channel(i64 mhz) {
+    if mhz >= 2400 && mhz < 3000 { return (mhz - 2407) / 5; }
+    if mhz >= 5000 { return (mhz - 5000) / 5; }
+    return 0;
+}
+
+String wifi_security(String caps) {
+    if caps.contains("WPA3") || caps.contains("SAE") { return "WPA3"; }
+    if caps.contains("WPA2") { return "WPA2"; }
+    if caps.contains("WPA") { return "WPA"; }
+    if caps.contains("WEP") { return "WEP"; }
+    return "open";
+}
+
+String live_pad(String s, i64 n) {
+    String r = s;
+    while Anim::letters(r) < n { r = r + " "; }
+    return Anim::fit(r, n);
+}
+
+i64 cmd_scan_wifi(String[] a) {
+    bool terminal = Sys::isatty(1) == 0;
+    String[] why = arr(2);
+    String data = wifi_read(why);
+    if data.len == 0 && why.len > 0 { jerr << "airc: " << why[0] << "\n"; return 1; }
+    if !terminal {                                                       // a pipe: one plain list and the end
+        String[] ls = data.split("\n");
+        for i in 0..ls.len { String[] f = ls[i].split("|"); if f.len >= 5 { jout << f[0] << "  " << f[2] << " dBm  channel " << wifi_channel(whole_of(f[3] + "", 0)) << "  " << wifi_security(f[4] + "") << "\n"; } }
+        return 0;
+    }
+    if !Term::raw_on() { jerr << "airc: no terminal to read keys from\n"; return 1; }
+    jout << "\x1b[?25l";
+    String seen = "|";                                                   // the BSSIDs that were seen, to say what is new
+    String newest = "|";                                                 // the BSSIDs that appeared in the last 6 seconds
+    i64[] newest_at = arr(64);
+    i64 t0 = Time::now_ms();
+    i64 last_read = t0;
+    i64 sound_at = 0;
+    i64 total_seen = 0;
+    bool done = false;
+    String summary = "";
+    while !done {
+        i64 now = Time::now_ms();
+        if now - last_read > 3000 { data = wifi_read(why); last_read = now; }
+        String[] ls = data.split("\n");
+        // sort by signal (strongest first): a plain selection of the six best
+        String[] nets = arr(ls.len + 1);
+        for i in 0..ls.len { if ls[i].len > 5 { nets.push(ls[i] + ""); } }
+        for i in 1..nets.len {
+            String x = nets[i] + "";
+            i64 xs = wifi_weak(x);
+            i64 j = i - 1;
+            while j >= 0 {
+                String nj = nets[j] + "";
+                if wifi_weak(nj) <= xs { break; }
+                nets[j + 1] = nets[j];
+                j -= 1;
+            }
+            nets[j + 1] = x;
+        }
+        String blips = "";
+        String log = "";
+        i64 shown = 0;
+        bool anew = false;
+        for i in 0..nets.len {
+            String[] f = nets[i].split("|");
+            String key = "|" + f[1] + "|";
+            bool fresh = !seen.contains(key);
+            if fresh { seen = seen + f[1] + "|"; total_seen += 1; newest = newest + f[1] + "|"; anew = true; }
+            String sec = wifi_security(f[4] + "");
+            i64 dbm = 0 - whole_of((f[2] + "").replace("-", ""), 80);
+            String cw = "w";
+            if sec == "open" { cw = "r"; } else if dbm < 0 - 80 { cw = "y"; }
+            if newest.contains(key) && now - t0 < 0 { cw = "g"; }
+            if fresh { cw = "g"; }
+            i64 ring = 2 + (0 - dbm - 30) / 7;
+            if ring < 2 { ring = 2; } if ring > 9 { ring = 9; }
+            String place = Anim::dot(f[1] + "", cw);
+            String[] pw = place.split(" ");
+            i64 ang = whole_of(f[1].replace(":", "").slice(0, 3) + "", 0) % 360;
+            i64 dx = ring * Anim::sin1000(ang) / 1000;
+            i64 dy = 0 - ring * 5 / 10 * Anim::cos1000(ang) / 1000;
+            if blips.len > 0 { blips = blips + ";"; }
+            blips = blips + stg(dx) + " " + stg(dy) + " " + cw;
+            if shown < 6 {
+                String name = live_pad(f[0] + "", 14);
+                log = log + name + " " + stg(dbm) + " dBm  ch" + stg(wifi_channel(whole_of(f[3] + "", 0))) + " " + sec + "\n";
+                shown += 1;
+            }
+        }
+        if anew && now - sound_at > 1500 { sound_at = now; Sfx::play("target_acquired"); }
+        if log.len > 0 { log = log.slice(0, log.len - 1) + ""; }
+        String status = "WiFi: " + stg(nets.len) + " networks, " + stg(total_seen) + " seen   (q leaves)";
+        String pic = Anim::scanup_fit(now - t0, 23, 11, blips, status, 0, 0, log, live_cols());
+        live_put(pic, Anim::scanup_lines(11, log));
+        i64 k = live_key(120);
+        if live_leave(k) { done = true; }
+        summary = data;
+    }
+    Term::raw_off();
+    jout << "\x1b[?25h";
+    g_live_lines = 0;
+    Sfx::play("radar_ping");
+    jout << "\n";
+    String[] fl = summary.split("\n");
+    i64 n = 0;
+    for i in 0..fl.len { String[] f = fl[i].split("|"); if f.len >= 5 { n += 1; jout << live_pad(f[0] + "", 20) << " " << f[2] << " dBm  channel " << wifi_channel(whole_of(f[3] + "", 0)) << "  " << wifi_security(f[4] + "") << "  " << f[1] << "\n"; } }
+    jout << stg(n) << " networks (the last look)\n";
+    return 0;
+}
+
+// ---------------------------------------------------------------- LAN
+// this machine's address on the network (a UDP socket "connected" to a far address sends nothing; it only picks the way): "" when there is none
+String lan_my_ip() {
+    i64 fd = Sys::socket_udp();
+    if fd < 0 { return ""; }
+    char sa[16];
+    Net::make_addr(@sa, 8, 8, 8, 8, 53);
+    if Sys::connect(fd, @sa, 16) < 0 { Sys::close(fd); return ""; }
+    char me[16];
+    i64 len = 16;
+    for k in 0..16 { me[k] = 0; }
+    if Sys::getsockname(fd, @me, @len) < 0 { Sys::close(fd); return ""; }
+    Sys::close(fd);
+    return stg(me[4] & 255) + "." + stg(me[5] & 255) + "." + stg(me[6] & 255) + "." + stg(me[7] & 255);
+}
+
+// try the hosts base.from .. base.to-1 at the same time: an open port or a refusal means that the host is there (alive[host] = 1)
+void lan_batch(i64 b0, i64 b1, i64 b2, i64 from, i64 to, i64 ms, i64[] alive) {
+    i64[] ports = arr(4);
+    ports.push(80); ports.push(443); ports.push(22); ports.push(445);
+    i64 n = (to - from) * ports.len;
+    i64^ pf = (i64^)Mem::alloc(8 * (n + 1));
+    i64 pending = 0;
+    i64[] owner = arr(n + 1);
+    for k in 0..n { owner.push(0); pf[k] = 4294967295; }
+    i64 at = 0;
+    for h in from..to {
+        for p in 0..ports.len {
+            i64 fd = Sys::socket_tcp();
+            owner[at] = h;
+            if fd >= 0 {
+                Sys::nonblock(fd);
+                char sa[16];
+                Net::make_addr(@sa, b0, b1, b2, h, ports[p]);
+                i64 r = Sys::connect(fd, @sa, 16);
+                if r == 0 { alive[h] = 1; Sys::close(fd); }
+                else if r == 0 - 115 { pf[at] = fd | (4 << 32); pending += 1; }
+                else { Sys::close(fd); }
+            }
+            at += 1;
+        }
+    }
+    i64 started = Time::now_ms();
+    while pending > 0 {
+        i64 left = ms - (Time::now_ms() - started);
+        if left <= 0 { break; }
+        char ts[16];
+        i64^ t = (i64^)@ts;
+        t[0] = left / 1000;
+        t[1] = (left % 1000) * 1000000;
+        i64 r = Sys::ppoll(pf, n, @ts);
+        if r <= 0 { break; }
+        for i in 0..n {
+            i64 fd = pf[i] & 4294967295;
+            if fd == 4294967295 { continue; }
+            i64 rev = (pf[i] >> 48) & 65535;
+            if rev == 0 { continue; }
+            char eb[8];
+            i64 len = 4;
+            for k in 0..8 { eb[k] = 0; }
+            Sys::getsockopt(fd, 1, 4, @eb, @len);
+            i64 e = (eb[0] & 255) | ((eb[1] & 255) << 8);
+            if e == 0 || e == 111 { alive[owner[i]] = 1; }                   // connected, or refused: the host is there
+            Sys::close(fd);
+            pf[i] = 4294967295;
+            pending -= 1;
+        }
+    }
+    for i in 0..n { i64 fd = pf[i] & 4294967295; if fd != 4294967295 { Sys::close(fd); } }
+}
+
+i64 cmd_scan_lan(String[] a) {
+    String me = lan_my_ip();
+    if me.len == 0 { jerr << "airc: this machine has no network (no address found)\n"; return 1; }
+    i64[] mo = octets_of(me);
+    bool terminal = Sys::isatty(1) == 0;
+    i64[] alive = arr(256);
+    for k in 0..256 { alive.push(0); }
+    i64[] found_at = arr(256);
+    for k in 0..256 { found_at.push(0); }
+    if !terminal {                                                       // a pipe: one sweep, a plain list
+        for h in 1..255 { if h % 32 == 1 { i64 to = h + 32; if to > 255 { to = 255; } lan_batch(mo[0], mo[1], mo[2], h, to, 350, alive); } }
+        for h in 1..255 { if alive[h] == 1 { jout << mo[0] << "." << mo[1] << "." << mo[2] << "." << h << "\n"; } }
+        return 0;
+    }
+    if !Term::raw_on() { jerr << "airc: no terminal to read keys from\n"; return 1; }
+    jout << "\x1b[?25l";
+    i64 t0 = Time::now_ms();
+    i64 at = 1;
+    i64 sweeps = 0;
+    i64 sound_at = 0;
+    bool done = false;
+    String net = stg(mo[0]) + "." + stg(mo[1]) + "." + stg(mo[2]) + ".";
+    while !done {
+        i64 now = Time::now_ms();
+        i64 to = at + 32;
+        if to > 255 { to = 255; }
+        i64[] before = arr(256);
+        for k in 0..256 { before.push(alive[k]); }
+        lan_batch(mo[0], mo[1], mo[2], at, to, 400, alive);
+        bool anew = false;
+        for h in at..to { if alive[h] == 1 && before[h] == 0 { anew = true; found_at[h] = Time::now_ms(); } }
+        at = to;
+        if at >= 255 { at = 1; sweeps += 1; }
+        String blips = "";
+        String log = "";
+        i64 count = 0;
+        for h in 1..255 {
+            if alive[h] == 0 { continue; }
+            count += 1;
+            String cw = "w";
+            if Time::now_ms() - found_at[h] < 6000 && found_at[h] > 0 { cw = "g"; }
+            if h == mo[3] { cw = "y"; }
+            if blips.len > 0 { blips = blips + ";"; }
+            blips = blips + Anim::dot(net + stg(h), cw);
+        }
+        i64 listed = 0;
+        for h in 1..255 { if alive[h] == 1 && listed < 6 { String tag = ""; if h == mo[3] { tag = "  (this machine)"; } log = log + net + stg(h) + tag + "\n"; listed += 1; } }
+        if log.len > 0 { log = log.slice(0, log.len - 1) + ""; }
+        if anew && now - sound_at > 1500 { sound_at = now; Sfx::play("target_acquired"); }
+        String status = "LAN " + net + "x: " + stg(count) + " devices, looking at ." + stg(at) + "  (q leaves)";
+        live_put(Anim::scanup_fit(now - t0, 23, 11, blips, status, at, 254, log, live_cols()), Anim::scanup_lines(11, log));
+        i64 k = live_key(10);
+        if live_leave(k) { done = true; }
+    }
+    Term::raw_off();
+    jout << "\x1b[?25h";
+    g_live_lines = 0;
+    Sfx::play("radar_ping");
+    jout << "\n";
+    i64 n = 0;
+    for h in 1..255 { if alive[h] == 1 { n += 1; String tag = ""; if h == mo[3] { tag = "  (this machine)"; } jout << net << h << tag << "\n"; } }
+    jout << stg(n) << " devices on " << net << "0/24\n";
+    return 0;
+}

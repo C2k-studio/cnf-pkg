@@ -1,5 +1,8 @@
 # airc changelog
 
+## 0.4.0 (2026-12-15)
+* **Added: `airc scan wifi`** (owner): a radar that looks for the WiFi networks and hotspots around until `q`, Esc or Ctrl-C: a dot for each network (the nearer to the middle the stronger; **green** new, **red** open (no password), **yellow** weak, white the others), the six strongest listed under the radar, a sound when a new one is found; at the end the list of all of them (name, dBm, channel, security, address). The app cmf scans (its new command `wifi`: it asks for the location the first time: Android needs it for the list of networks); on Linux `nmcli` is used. **`airc scan lan`**: the same radar for the devices of this network (every host of the /24 is tried on four ports; an answer or a refusal means that it is there; this machine is yellow). In a pipe: one plain list. Test `test_live.py` (a pretend app).
+
 ## 0.3.3 (2026-12-15)
 * **Added: `airc --words`** (design 46: the commands, their operands and the flags, one on a line: `cmd`, `arg`, `flag`), so that the shell and the guess know the words of the tool.
 
