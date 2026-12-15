@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.31.0 (2026-12-15)
+* **Changed: the download of one or two files shows the block of four lines** (File / bar / Downloaded / Speed) of the library cgate 0.4.0; the install of many files still has a line each (and the scene combo).
+
 ## 0.30.0 (2026-12-15)
 * **Added: sounds from the library `animsfx`** (owner: "if the check finds a file, there is a sound"): in the app cmf `cnf search` plays **target_acquired** at the first thing it finds and **radar_ping** when a scan ends (`cnf scanup`, `cnf search`, the scan of `cnf update` and its question); on a plain terminal the end rings the bell as before. Tested with a pretend app (the requests `play ...target_acquired.wav` and `play ...radar_ping.wav` arrive). The old copy of the library exapi (`exapi.j`, never used) is gone: the library of the language is used.
 
