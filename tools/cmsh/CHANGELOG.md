@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.2 (2026-12-15)
+* **Added: `cmsh --words`** (design 46: the commands and the flags of the shell, one on a line), and the wrong-flag message says `cmsh` (it said `jsh`).
+
 ## 0.2.1 (2026-12-15)
 * **Changed: the name exshell is cmf** (the variable for the app is CMF_API, the texts say cmf); needs the app cmf 0.1.176 or newer (package com.cmf.term).
 

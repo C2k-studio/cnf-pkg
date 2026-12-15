@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.23.1 (2026-12-15)
+* **Added: `cnf update` has a picture**: the radar with a yellow dot for every tool that is older, which turns green when it is up to date, and the word `updating` before the name that is next.
+
 ## 0.23.0 (2026-12-15)
 * **Added: the install has a picture** (library anim, like `cnf scanup`): when several tools or libraries are installed, a radar sweeps between the items, a green dot for each one in place, a bar and the name that is next; it is taken away before each line of the install, so those stay. **`cnf search WORD` has one too**: the radar looks through the list, a green dot for each entry that fits, the count of what was found; then the result. On a terminal only (not on a pipe, not with NO_COLOR).
 

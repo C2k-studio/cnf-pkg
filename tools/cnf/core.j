@@ -479,3 +479,9 @@ String[] history_lines(String dir) {
     return out;
 }
 
+
+// the picture of an install, an update and a search (fetchmany.j): kept here because manage.j sets them
+i64 g_pic_lines;
+i64 g_pic_t0;
+String g_pic_list;                    // the dots: name:colour;name:colour (g green, y yellow, n grey)
+String g_pic_verb;                    // "installing", "updating": said before the name that is next

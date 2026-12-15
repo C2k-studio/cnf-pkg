@@ -84,9 +84,6 @@ void pkg_collect(String index, String name, String[] urls) {
 
 // ---- the picture of an install (library anim, like cnf scanup): a radar sweeps, a green dot for each tool that is in place, a bar and the name that is next; it is drawn
 // between the items, over its last picture, and taken away before the install writes its own lines, so those stay on the screen. Not on a terminal: nothing.
-i64 g_pic_lines;
-i64 g_pic_t0;
-String g_pic_blips;
 
 bool pic_live() {
     String nc = env_or("NO_COLOR", "");
@@ -98,18 +95,42 @@ void pic_erase() {
 }
 
 // the first picture of a run
-void pic_start() { pic_erase(); g_pic_t0 = Time::now_ms(); g_pic_blips = ""; }
+void pic_start() { pic_erase(); g_pic_t0 = Time::now_ms(); g_pic_list = ""; g_pic_verb = ""; }
 
-// a dot for a tool that is in place (the place follows from its name: the same on every run)
+// a dot for a tool (a new colour for a name that has a dot already: a yellow one turns green when the tool is brought up to date)
 void pic_dot(String name, String colour_word) {
-    i64 hv = 7;
-    for ci in 0..name.len { hv = (hv * 31 + (name[ci] & 255)) % 100000; }
-    i64 ring = 3 + hv % 8;
-    i64 ang = (hv / 8) % 360;
-    i64 bdx = (ring * Anim::sin1000(ang)) / 1000;
-    i64 bdy = 0 - (ring * 5 / 10 * Anim::cos1000(ang)) / 1000;
-    if g_pic_blips.len > 0 { g_pic_blips = g_pic_blips + ";"; }
-    g_pic_blips = g_pic_blips + stg(bdx) + " " + stg(bdy) + " " + colour_word;
+    String[] es = g_pic_list.split(";");
+    String out = "";
+    bool had = false;
+    for i in 0..es.len {
+        String e = es[i] + "";
+        if e.len == 0 { continue; }
+        if e.starts_with(name + ":") { e = name + ":" + colour_word; had = true; }
+        if out.len > 0 { out = out + ";"; }
+        out = out + e;
+    }
+    if !had { if out.len > 0 { out = out + ";"; } out = out + name + ":" + colour_word; }
+    g_pic_list = out;
+}
+
+// where the dots are (the place follows from the name: the same on every run)
+String pic_blips() {
+    String[] es = g_pic_list.split(";");
+    String out = "";
+    for i in 0..es.len {
+        String[] p = (es[i] + "").split(":");
+        if p.len < 2 { continue; }
+        String name = p[0] + "";
+        i64 hv = 7;
+        for ci in 0..name.len { hv = (hv * 31 + (name[ci] & 255)) % 100000; }
+        i64 ring = 3 + hv % 8;
+        i64 ang = (hv / 8) % 360;
+        i64 bdx = (ring * Anim::sin1000(ang)) / 1000;
+        i64 bdy = 0 - (ring * 5 / 10 * Anim::cos1000(ang)) / 1000;
+        if out.len > 0 { out = out + ";"; }
+        out = out + stg(bdx) + " " + stg(bdy) + " " + (p[1] + "");
+    }
+    return out;
 }
 
 // three frames of the sweep with the name that is next; ends with the picture taken away
@@ -118,8 +139,8 @@ void pic_show(String next, i64 done, i64 total) {
     for f in 0..3 {
         pic_erase();
         i64 t = Time::now_ms() - g_pic_t0;
-        jout << Anim::radar_color(t, 1600, 23, 11, g_pic_blips) << "\n";
-        jout << "  " << Anim::spinner("braille", t) << " " << next << "  " << Anim::bar(done, total, 20) << " " << stg(done) << "/" << stg(total) << "\n";
+        jout << Anim::radar_color(t, 1600, 23, 11, pic_blips()) << "\n";
+        jout << "  " << Anim::spinner("braille", t) << " " << g_pic_verb << " " << next << "  " << Anim::bar(done, total, 20) << " " << stg(done) << "/" << stg(total) << "\n";
         g_pic_lines = 12;
         Time::sleep_ms(70);
     }
@@ -140,7 +161,7 @@ void search_picture(String[] ls, String word) {
         if i % 5 == 4 || i + 1 == total {
             pic_erase();
             i64 t = Time::now_ms() - g_pic_t0;
-            jout << Anim::radar_color(t, 1600, 23, 11, g_pic_blips) << "\n";
+            jout << Anim::radar_color(t, 1600, 23, 11, pic_blips()) << "\n";
             jout << "  " << Anim::spinner("braille", t) << " looking for " << word << "  " << Anim::bar(i + 1, total, 20) << "  found: " << stg(hits) << "\n";
             g_pic_lines = 12;
             Time::sleep_ms(45);

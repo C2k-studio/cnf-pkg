@@ -619,7 +619,11 @@ i64 cmd_tool(String[] av, i64 at) {
     bool with_libs = false;
     bool with_jex = false;
     prefetch_tools(wanted, text, dir);                                // several tools: their files come at the same time (library cgate)
-    if wanted.len >= 2 { pic_start(); }
+    if wanted.len >= 2 {
+        pic_start();
+        if want_update { g_pic_verb = "updating"; for wi in 0..wanted.len { pic_dot(wanted[wi] + "", "y"); } }       // yellow: older; green when it is up to date
+        else { g_pic_verb = "installing"; }
+    }
     for k in 0..wanted.len {
         String name = wanted[k];
         if wanted.len >= 2 { pic_show(name + "", k, wanted.len); }          // the picture of the install (library anim), between the items

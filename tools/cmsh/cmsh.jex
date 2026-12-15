@@ -5,7 +5,7 @@
 #import <stdlib>
 using Input;
 
-String jsh_version() { return "0.2.1"; }
+String jsh_version() { return "0.2.2"; }
 String[] history;
 String g_kill_text;                                             // what Ctrl-K / Ctrl-U / Ctrl-W cut last (Ctrl-Y puts it back)
 i64 last_status;
@@ -4421,6 +4421,16 @@ i64 main() {
     setv("PWD", cwd0);
     String[] cmdline = Env::args();
     if cmdline.len > 1 && (cmdline[1] == "--version" || cmdline[1] == "-V") { jout << "cmsh " << jsh_version() << "\n"; return 0; }
+    if cmdline.len > 1 && cmdline[1] == "--words" {                  // design 46: the words of this tool for the guess, the help and the shell
+        jout << "# cmsh " << jsh_version() << "\n";
+        jout << "cmd   help       the page of help\n";
+        jout << "arg   help       \n";
+        jout << "flag  -c         one line of commands to run, then leave\n";
+        jout << "flag  --version -V   the version\n";
+        jout << "flag  --help -h  the page of help\n";
+        jout << "flag  --words    the words of this tool, one on a line (cmd, arg, flag)\n";
+        return 0;
+    }
     bool wants_help = cmdline.len > 1 && (cmdline[1] == "--help" || cmdline[1] == "-h");
     if cmdline.len > 1 && cmdline[1] == "help" {
         bool helpfile = Fs::exists("help");
@@ -4428,7 +4438,7 @@ i64 main() {
     }              // jsh help (a file that is called help is still run)
     if cmdline.len > 1 && cmdline[1].len > 1 && cmdline[1][0] == '-' && cmdline[1] != "-c" && !wants_help {
         // a wrong flag (docs/CLI-STANDARD.md): what is wrong, marked, the word that was meant, what exists
-        String flags = "-c --version -V --help -h";
+        String flags = "-c --version -V --help -h --words";
         String near = "";
         i64 best = 3;
         String[] fl = flags.split(" ");
@@ -4436,11 +4446,11 @@ i64 main() {
             i64 c = edit_distance(cmdline[1] + "", fl[fi] + "");
             if c < best { best = c; near = fl[fi] + ""; }
         }
-        jerr << "cmsh: unknown flag \"" << cmdline[1] << "\"\n\n  jsh " << cmdline[1] << "\n      ";
+        jerr << "cmsh: unknown flag \"" << cmdline[1] << "\"\n\n  cmsh " << cmdline[1] << "\n      ";
         for mk in 0..cmdline[1].len { jerr << "^"; }
         jerr << "\n";
-        if near.len > 0 { jerr << "\ndid you mean:  jsh " << near << "\n"; }
-        jerr << "\nflags: " << flags << "\nsee: jsh help\n";
+        if near.len > 0 { jerr << "\ndid you mean:  cmsh " << near << "\n"; }
+        jerr << "\nflags: " << flags << "\nsee: cmsh help\n";
         return 2;
     }
     if wants_help {
