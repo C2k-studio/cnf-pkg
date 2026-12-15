@@ -39,6 +39,7 @@ i64 cmd_scanup(String[] a) {
     i64 total = names.len;
     String[] results = arr(total + 1);
     String[] log = arr(8);
+    String blips = "";
     i64 shown = 0;
     i64 t0 = Time::now_ms();
     i64 w = 23;
@@ -49,11 +50,21 @@ i64 cmd_scanup(String[] a) {
         if have == "unknown" { have = "?"; }
         String line = scanup_line(name, have, tool_latest(vtext, name));
         results.push(line);
+        String bw = "n";
+        if line.starts_with("ok") { bw = "g"; } else if line.starts_with("old") { bw = "y"; }
+        i64 hv = 7;
+        for ci in 0..name.len { hv = (hv * 31 + (name[ci] & 255)) % 100000; }
+        i64 ring = 3 + hv % 8;                                              // a blip for each tool: the place follows from its name, so it is the same on every run
+        i64 ang = (hv / 8) % 360;
+        i64 bdx = (ring * (Anim::sin1000(ang))) / 1000;
+        i64 bdy = 0 - (ring * 5 / 10 * (Anim::cos1000(ang))) / 1000;
+        if blips.len > 0 { blips = blips + ";"; }
+        blips = blips + stg(bdx) + " " + stg(bdy) + " " + bw;
         if live {
             log.push(line);
             if shown > 0 { jout << "\x1b[" << stg(shown) << "A\x1b[J"; }      // up to the top of the picture, clear it
             i64 t = Time::now_ms() - t0;
-            String pic = Anim::radar(t, 1600, w, h, "6 -2;-5 3;3 4;-2 -3");
+            String pic = Anim::radar_color(t, 1600, w, h, blips);
             jout << pic << "\n";
             jout << "  " << Anim::spinner("braille", t) << " looking at " << name << "  " << Anim::bar(k + 1, total, 20) << " " << stg(k + 1) << "/" << stg(total) << "\n";
             i64 from = log.len - 6;

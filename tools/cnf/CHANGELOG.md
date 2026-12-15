@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.22.1 (2026-12-15)
+* **Changed: `cnf scanup` has a radar in colour with a dot for every tool** (green: installed and the newest, yellow: older, grey: not installed; the place of a dot follows from the name, so it is the same on every run). Library anim 0.2.0.
+
 ## 0.22.0 (2026-12-15)
 * **Changed: several downloads come at the same time** with the library `cgate` (`Cgate::get_many`, 4 at a time, a bar for each file and one for the whole): `cnf install A B C ...` and `cnf install --all` (the programs and their checksums), and `cnf prepare` (the archives of the system libraries with what they need). The install code is the same: it finds the files waiting in `.pre` (`fetchmany.j`); a file that failed to come is fetched again by the install itself, which says what is wrong. A single download is as before.
 

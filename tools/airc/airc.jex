@@ -84,7 +84,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.3.1"; }
+String version() { return "0.3.2"; }
 
 void help() {
     jout << "airc: test the safety of a network or a web server you are allowed to test\n\n";
@@ -225,7 +225,7 @@ i64 scan_draw(i64 t0, i64 done, i64 total, i64[] ports, i64[] state, i64 drawn) 
         }
     }
     i64 t = now_ms() - t0;
-    jerr << Anim::radar(t, 1600, 23, 11, blips) << "\n";
+    jerr << Anim::radar_color(t, 1600, 23, 11, blips) << "\n";
     jerr << "  " << Anim::spinner("braille", t) << " " << stg(done) << "/" << stg(total) << " ports  " << Anim::bar(done, total, 20) << "  open: " << stg(open) << "\n";
     return 12;
 }

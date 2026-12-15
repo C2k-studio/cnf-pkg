@@ -1,5 +1,8 @@
 # airc changelog
 
+## 0.3.2 (2026-12-15)
+* **Changed: the radar of `airc scan` is in colour** (library anim 0.2.0): green dots for the open ports that flash bright when the sweep passes, a green trail, dim rings.
+
 ## 0.3.1 (2026-12-15)
 * **Changed: the name exshell is cmf** (the variable for the app is CMF_API, the texts say cmf); needs the app cmf 0.1.176 or newer (package com.cmf.term).
 
