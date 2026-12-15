@@ -38,7 +38,7 @@ jgit 0.5.5
 jpty 0.1.5
 jsh 0.16.13
 jvp4 0.3.2
-less 0.1.1
+less 0.1.2
 makej 0.12.9
 mipo 0.4.3
 mixsf 0.1.1
