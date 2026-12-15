@@ -33,15 +33,13 @@ out=$("$M" site "$U/good") || fail "site good"
 hasnt "warn  "; has "ok    Content-Security-Policy"; has "ok    the page cannot be framed"; has "warnings: 0"
 "$M" site --strict "$U/good" >/dev/null || fail "--strict without warnings gives 0"
 rc=0; out=$("$M" site "javascript:1" 2>&1) || rc=$?; [ $rc = 2 ] || fail "site takes only http and https"
-# ---- the other tools of the net: airc hands over and the words go as they are
+# ---- dns, tcp, ip and route are made by airc itself (no dig, nc, ifconfig or route needed); only ssh and scp are handed over, the words go as they are
 mkdir -p "$T/bin"
-for tool in dig nc ifconfig route ssh scp; do printf '#!/bin/sh\necho "%s $*"\n' "$tool" > "$T/bin/$tool"; chmod +x "$T/bin/$tool"; done
+for tool in ssh scp; do printf '#!/bin/sh\necho "%s $*"\n' "$tool" > "$T/bin/$tool"; chmod +x "$T/bin/$tool"; done
 hand() { out=$(PATH="$T/bin:$PATH" "$M" "$@" 2>&1) || fail "hand over: $*"; }
-hand dns example.org MX; [ "$out" = "dig example.org MX" ] || fail "dns: $out"
-hand tcp host 80; [ "$out" = "nc host 80" ] || fail "tcp: $out"
-hand ip; [ "$out" = "ifconfig " ] || fail "ip alone: $out"
-hand ip -a; [ "$out" = "ifconfig -a" ] || fail "ip with a word: $out"
-hand route; [ "$out" = "route " ] || fail "route: $out"
 hand ssh me@host -p 22; [ "$out" = "ssh me@host -p 22" ] || fail "ssh: $out"
 hand scp a.txt me@host:; [ "$out" = "scp a.txt me@host:" ] || fail "scp: $out"
+mkdir -p "$T/empty"
+out=$(PATH="$T/empty" "$M" ip 2>&1) || fail "ip must work with no ifconfig on the machine: $out"
+echo "$out" | grep -q "lo: <" || fail "ip with an empty PATH: $out"
 echo "airc web tests: ok"

@@ -8,6 +8,9 @@ airc scan HOST                  which TCP ports answer (the old netscan)
 airc scan HOST -p 22,80,8000-8100
 airc scan 192.168.1.5 --top 20 -v -t 500
 airc vuln URL                   a short, plain check of a web server: plain http, missing security headers, the Server header
+airc tcp HOST PORT | -l PORT | -z HOST 20-30   talk over a TCP connection (instead of nc)
+airc dns NAME [TYPE] [@SERVER]   look a name up (instead of dig)
+airc ip / airc route             the addresses and the routes of this machine (instead of ip, ifconfig, route)
 airc scan ping HOST...          is each host there? (up and ms, or no answer)
 airc inspect URL                 the way (redirects), the headers, the title, the links, forms and scripts of a page
 airc site URL [--strict]         a check of a site of yours: security headers, cookies, CORS, mixed content, broken links, robots.txt (it was mipo scan)

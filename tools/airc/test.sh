@@ -47,6 +47,21 @@ echo "$out" | grep -q ": up, " || fail "scan ping must say up: $out"
 out=$("$V" scan ping -c 3 -i 0 127.0.0.1) || fail "scan ping -c rc: $out"
 echo "$out" | grep -q "3 tried, 3 answered, 0% lost" || fail "scan ping -c summary: $out"
 "$V" scan ping -c 0 127.0.0.1 2>&1 | grep -q "COUNT from 1 to 1000" || fail "scan ping -c 0 must be refused"
+# ip, route, tcp, dns: airc does them itself (no ifconfig, nc or dig needed)
+out=$("$V" ip) || fail "ip rc: $out"
+echo "$out" | grep -q "lo: <" || fail "ip must list the loopback: $out"
+echo "$out" | grep -q "inet 127.0.0.1/8" || fail "ip must show 127.0.0.1: $out"
+rc=0; out=$("$V" tcp -zv 127.0.0.1 1-3 2>&1) || rc=$?
+[ "$rc" -eq 1 ] || fail "tcp -z over closed ports must exit 1 (got $rc)"
+echo "$out" | grep -q "127.0.0.1 2 closed" || fail "tcp -zv must say the closed ports: $out"
+"$V" tcp 2>&1 | grep -q "airc tcp" || fail "tcp without words must say how"
+"$V" dns 2>&1 | grep -qi "airc dns" || fail "dns without words must say how"
+( timeout 8 "$V" tcp -l 43987 > "$PWD/_out/tcp_got.txt" < /dev/null ) &
+LP=$!
+sleep 1
+printf 'hello' | timeout 5 "$V" tcp -w 2 127.0.0.1 43987 >/dev/null 2>&1 || true
+wait $LP || true
+[ "$(cat "$PWD/_out/tcp_got.txt")" = "hello" ] || fail "tcp listen/connect: got '$(cat "$PWD/_out/tcp_got.txt")'"
 # sim was removed (owner 2026-12-15); a gone command says what the commands are
 "$V" sim 127.0.0.1 80 2>&1 | grep -q "unknown command\|not a command\|did you mean\|airc: sim" || fail "a removed command must be refused"
 

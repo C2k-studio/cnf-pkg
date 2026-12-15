@@ -1,5 +1,8 @@
 # airc changelog
 
+## 0.5.6
+* The standard of the command line (docs: CLI-STANDARD): `--words` and a USAGE page.
+
 ## 0.5.5
 * **Added: `airc scan ping -c COUNT -i SECONDS -t MS HOST...`**: repeat the check with the time of each try and a summary (tried, answered, loss, min/avg/max).
 

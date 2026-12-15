@@ -10,6 +10,9 @@
 #import <anim>
 #import <busy>
 #import "live"
+#import "tcp"
+#import "dns"
+#import "ip"
 using stdlib;
 
 // says what is wrong, marks it, names the word that was meant and lists the valid ones (the caller returns 2)
@@ -85,7 +88,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.5.5"; }
+String version() { return "0.5.6"; }
 
 void help() {
     jout << "airc: look at the network around you, and check what you are allowed to check\n\n";
@@ -94,11 +97,13 @@ void help() {
     jout << "  scan wifi            the WiFi networks around; arrows choose, j joins\n";
     jout << "  scan bluetooth       the Bluetooth devices around; arrows choose, p pairs, u unpairs\n";
     jout << "  scan lan             the devices of this network\n";
-    jout << "  ip, route            the addresses and the ways of this machine\n\n";
+    jout << "  ip                   the addresses of this machine   (instead of ip / ifconfig)\n";
+    jout << "  route                the ways of this machine        (Linux; Android closes them)\n\n";
     jout << "A HOST\n";
     jout << "  scan HOST            which TCP ports answer         (-p 22,80  --top N  -t MS  -v  -o FILE  --json)\n";
     jout << "  scan ping HOST...    is each host there?  (-c COUNT -i SEC: repeat, min/avg/max, loss)\n";
-    jout << "  tcp HOST PORT        one TCP connection             dns NAME   look a name up\n";
+    jout << "  tcp HOST PORT        talk over a TCP connection (-l listen, -z test, -v, -w)   (instead of nc)\n";
+    jout << "  dns NAME [TYPE]      look a name up                 (instead of dig)\n";
     jout << "  ssh, scp             a remote shell, a copy\n\n";
     jout << "A WEB SERVER\n";
     jout << "  vuln URL             plain checks: TLS, headers\n";
@@ -1072,7 +1077,7 @@ i64 main() {
         jout << "cmd   site       check a site of yours: headers, cookies, CORS, links\n";
         jout << "arg   site       URL\n";
         jout << "cmd   dns        ask a name server (dig)\n";
-        jout << "cmd   tcp        talk over a TCP connection (nc)\n";
+        jout << "cmd   tcp        talk over a TCP connection (instead of nc)\n";
         jout << "cmd   ip         the addresses of this machine\n";
         jout << "cmd   route      the routes\n";
         jout << "cmd   ssh        a remote shell\n";
@@ -1098,6 +1103,10 @@ i64 main() {
     for k in 2..a.len { rest.push(a[k] + ""); }
     g_log = Env::get("AIRC_LOG").or("");
     g_verbose = false;
+    if cmd == "ip" { String[] ia = arr(a.len); for k in 1..a.len { ia.push(a[k] + ""); } return cmd_ip(ia); }
+    if cmd == "route" { String[] ra = arr(a.len); for k in 1..a.len { ra.push(a[k] + ""); } return cmd_route(ra); }
+    if cmd == "dns" { String[] da = arr(a.len); for k in 1..a.len { da.push(a[k] + ""); } return cmd_dns(da); }
+    if cmd == "tcp" { String[] na = arr(a.len); for k in 1..a.len { na.push(a[k] + ""); } return cmd_tcp(na); }                  // nc inside airc: nothing else needs to be installed
     if cmd == "scan" { return cmd_scan(rest); }
     if cmd == "vuln" { return cmd_vuln(rest); }
     if cmd == "inspect" { return cmd_inspect(a); }
@@ -1106,12 +1115,8 @@ i64 main() {
     String tool = "";
     String hint = "";
     bool needs_word = true;
-    if cmd == "dns" { tool = "dig"; hint = "cnf install dig"; }
-    else if cmd == "tcp" { tool = "nc"; hint = "cnf install nc"; }
-    else if cmd == "ssh" { tool = "ssh"; hint = "cnf install dropbear"; }
+    if cmd == "ssh" { tool = "ssh"; hint = "cnf install dropbear"; }
     else if cmd == "scp" { tool = "scp"; hint = "cnf install dropbear"; }
-    else if cmd == "ip" { tool = "ifconfig"; hint = "cnf install jbox"; needs_word = false; }
-    else if cmd == "route" { tool = "route"; hint = "cnf install jbox"; needs_word = false; }
     if tool.len > 0 {
         if needs_word && a.len < 3 { jerr << "airc: airc " << cmd << " WORDS   (the words of " << tool << ")\n"; return 2; }
         return hand_over(tool, rest, hint);
