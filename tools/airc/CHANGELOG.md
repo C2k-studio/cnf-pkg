@@ -1,5 +1,8 @@
 # airc changelog
 
+## 0.3.0 (2026-12-15)
+* **Added: a live radar for `airc scan`**: on a terminal a radar sweeps while the ports are tried, an open port is a blip, with the count and a bar below; it is drawn on the error output over the last picture and the result stays alone at the end. Not on a terminal, not with `--json`, not with NO_COLOR. Uses the library `anim`.
+
 ## 0.2.2 (2026-12-13)
 * **Added:** a wrong option or command is marked with `^`, the word that was meant is named and the valid words are listed (exit 2); help pages where the tool has commands (docs/CLI-STANDARD.md).
 

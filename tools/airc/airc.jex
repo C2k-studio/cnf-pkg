@@ -8,6 +8,7 @@
 #import <net>
 #import <web>
 #import <time>
+#import <anim>
 using stdlib;
 
 // says what is wrong, marks it, names the word that was meant and lists the valid ones (the caller returns 2)
@@ -83,7 +84,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.2.2"; }
+String version() { return "0.3.0"; }
 
 void help() {
     jout << "airc: test the safety of a network or a web server you are allowed to test\n\n";
@@ -210,6 +211,25 @@ String top_ports() {
 
 i64 now_ms() { return Time::now_ms(); }
 
+// the live picture of a scan (on the error output, only on a terminal): a radar sweeps, an open port is a blip, the count and a bar below; drawn over the last one
+i64 scan_draw(i64 t0, i64 done, i64 total, i64[] ports, i64[] state, i64 drawn) {
+    if drawn > 0 { jerr << "\x1b[" << stg(drawn) << "A\x1b[J"; }
+    String blips = "";
+    i64 open = 0;
+    for k in 0..done {
+        if state[k] == 1 {
+            open += 1;
+            i64 p = ports[k];
+            if blips.len > 0 { blips = blips + ";"; }
+            blips = blips + stg(p % 15 - 7) + " " + stg(p / 15 % 7 - 3);
+        }
+    }
+    i64 t = now_ms() - t0;
+    jerr << Anim::radar(t, 1600, 23, 11, blips) << "\n";
+    jerr << "  " << Anim::spinner("braille", t) << " " << stg(done) << "/" << stg(total) << " ports  " << Anim::bar(done, total, 20) << "  open: " << stg(open) << "\n";
+    return 12;
+}
+
 // tries ports[from..to) at the same time: state[i] = 1 open, 0 closed, 2 no answer in ms
 void scan_batch(i64[] o, i64[] src, i64[] ports, i64 from, i64 to, i64 ms, i64[] state) {
     i64 n = to - from;
@@ -318,12 +338,17 @@ i64 cmd_scan(String[] a) {
     for k in 0..ports.len { state.push(2); }
     i64 scan_t0 = now_ms();
     i64 at = 0;
+    String nocolor = Env::get("NO_COLOR").or("");
+    bool live = Sys::isatty(2) == 0 && nocolor == "" && !json && ports.len > threads;           // the radar: on a terminal, not in a file or a pipe
+    i64 drawn = 0;
     while at < ports.len {
         i64 to = at + threads;
         if to > ports.len { to = ports.len; }
         scan_batch(o, src, ports, at, to, ms, state);
         at = to;
+        if live { drawn = scan_draw(scan_t0, at, ports.len, ports, state, drawn); }
     }
+    if live && drawn > 0 { jerr << "\x1b[" << stg(drawn) << "A\x1b[J"; }
     i64 scan_took = now_ms() - scan_t0;
     bool local = o.len == 4 && o[0] == 127;
     String text = "";
