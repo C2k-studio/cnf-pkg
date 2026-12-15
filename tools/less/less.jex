@@ -67,6 +67,7 @@ String version() { return "0.1.1"; }
 
 void help() {
     jout << "less: read a long text page by page\n\n";
+    jout << "USAGE\n";
     jout << "  less FILE [FILE...]      open files (:n next file, :p the one before)\n";
     jout << "  COMMAND | less           read what a command says\n";
     jout << "  less -N FILE             with line numbers (# in the program turns them on and off)\n";
@@ -303,6 +304,13 @@ String read_fd_all(i64 fd) {
 
 i64 main() {
     String[] av = Env::args();
+    if av.len == 2 && av[1] == "--words" {
+        jout << "# less " << version() << "\n";
+        jout << "arg   less     FILE [FILE...]   open files (:n next file, :p the one before)\n";
+        jout << "arg   less     -N FILE   with line numbers (# in the program turns them on and off)\n";
+        jout << "arg   less     -R FILE   keep the colours of the text (without it the colour codes are left out)\n";
+        return 0;
+    }
     String[] files = arr(4);
     i64 i = 1;
     bool dashes = false;

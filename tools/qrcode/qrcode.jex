@@ -15,6 +15,7 @@ String version() { return "0.1.0"; }
 
 void help() {
     jout << "qrcode " << version() << ": makes a QR code from a text, and reads one from a PNG picture\n";
+    jout << "USAGE\n";
     jout << "  qrcode TEXT...        show the code in the terminal\n";
     jout << "  qrcode -              the text is read from the standard input\n";
     jout << "  qrcode TEXT -o a.png  write a PNG picture (-s N: pixels for a dot, default 8)\n";
@@ -121,6 +122,15 @@ i64 read_code(String path) {
 
 i64 main() {
     String[] av = Env::args();
+    if av.len == 2 && av[1] == "--words" {
+        jout << "# qrcode " << version() << "\n";
+        jout << "arg   qrcode   TEXT...   show the code in the terminal\n";
+        jout << "arg   qrcode   -   the text is read from the standard input\n";
+        jout << "arg   qrcode   TEXT -o a.png   write a PNG picture (-s N: pixels for a dot, default 8)\n";
+        jout << "arg   qrcode   TEXT -l H   strength L, M (default), Q or H\n";
+        jout << "arg   qrcode   -r a.png   read the code of a PNG picture\n";
+        return 0;
+    }
     if av.len < 2 { help(); return 2; }
     String text = "";
     bool have = false;

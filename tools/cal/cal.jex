@@ -40,7 +40,7 @@ i64 whole_of(String s, i64 other) {
     return v * sign;
 }
 
-void help() { jout << "cal: a calendar\n\n  cal              this month\n  cal MONTH YEAR   that month\n  cal YEAR         the whole year\n"; }
+void help() { jout << "cal: a calendar\n\nUSAGE\n  cal              this month\n  cal MONTH YEAR   that month\n  cal YEAR         the whole year\n"; }
 
 void show_month(i64 y, i64 m, i64 today) {
     String title = month_name(m) + " " + stg(y);
@@ -64,6 +64,13 @@ void show_month(i64 y, i64 m, i64 today) {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# cal " << version() << "\n";
+        jout << "arg   cal      this month\n";
+        jout << "arg   cal      MONTH YEAR   that month\n";
+        jout << "arg   cal      YEAR   the whole year\n";
+        return 0;
+    }
     if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "cal " << version() << "\n"; return 0; }
     if a.len > 1 && (a[1] == "--help" || a[1] == "-h") { help(); return 0; }
     i64 now = Time::now_ms() / 1000;

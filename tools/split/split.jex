@@ -67,6 +67,7 @@ String version() { return "0.1.1"; }
 
 void help() {
     jout << "split: cut a file into pieces\n\n";
+    jout << "USAGE\n";
     jout << "  split -l N FILE [PREFIX]   N lines a piece\n";
     jout << "  split -b N FILE [PREFIX]   N bytes a piece\n";
     jout << "The pieces are PREFIXaa, PREFIXab ...\n(PREFIX is x when not given).\n";
@@ -113,6 +114,12 @@ String read_all(String file) {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# split " << version() << "\n";
+        jout << "arg   split    -l N FILE [PREFIX]   N lines a piece\n";
+        jout << "arg   split    -b N FILE [PREFIX]   N bytes a piece\n";
+        return 0;
+    }
     i64 lines = 0;
     i64 bytes = 0;
     String file = "";

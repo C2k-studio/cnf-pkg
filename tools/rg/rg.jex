@@ -86,6 +86,7 @@ i64 wrong(String why) {
 
 void help() {
     jout << "rg: search text in files\n\n";
+    jout << "USAGE\n";
     jout << "  rg WORD [FOLDER|FILE...]\n";
     jout << "  rg total         every line with it\n";
     jout << "  rg total src     only in src\n";
@@ -302,6 +303,22 @@ i64 number_of(String s) {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# rg " << version() << "\n";
+        jout << "arg   rg       WORD [FOLDER|FILE...]\n";
+        jout << "arg   rg       total   every line with it\n";
+        jout << "arg   rg       total src   only in src\n";
+        jout << "arg   rg       -e js total   only .js files\n";
+        jout << "arg   rg       -E 'a[0-9]+'   a pattern\n";
+        jout << "flag  rg       -e  the ending (may repeat)\n";
+        jout << "flag  rg       -w  whole words\n";
+        jout << "flag  rg       -l  only the names of files\n";
+        jout << "flag  rg       -c  how many lines per file\n";
+        jout << "flag  rg       -C  N lines around\n";
+        jout << "flag  rg       -i  / -s capitals not / count\n";
+        jout << "flag  rg       -H  hidden files too\n";
+        return 0;
+    }
     endings = arr(4);
     word = ""; out = "";
     i64 forced = 0;

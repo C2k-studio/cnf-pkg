@@ -684,7 +684,7 @@ String[] help_lines() {
 }
 
 void help() {
-    jout << "calc: a calculator.\n";
+    jout << "calc: a calculator.\n\nUSAGE\n";
     jout << "  calc            the screen\n  calc \"EXPR\"     one sum\n  calc -l         line by line\n  calc -q EXPR    the value only\n\n";
     String[] h = help_lines();
     for i in 0..h.len { jout << "  " << h[i] << "\n"; }
@@ -694,6 +694,14 @@ void help() {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# calc " << calc_version() << "\n";
+        jout << "arg   calc     the screen\n";
+        jout << "arg   calc     \"EXPR\"   one sum\n";
+        jout << "arg   calc     -l   line by line\n";
+        jout << "arg   calc     -q EXPR   the value only\n";
+        return 0;
+    }
     var_name = arr(8); var_i = arr(8); var_d = arr(8); var_f = arr(8);
     bool quiet = false;
     bool lines = false;

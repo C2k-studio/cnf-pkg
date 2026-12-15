@@ -67,6 +67,7 @@ String version() { return "0.1.1"; }
 
 void help() {
     jout << "column: text in columns\n\n";
+    jout << "USAGE\n";
     jout << "  column -t [FILE]      a table: the fields of a\n                        line are lined up\n";
     jout << "  column -t -s , FILE   fields split at ,\n";
     jout << "  column [FILE]         a list in columns that\n                        fit the screen\n";
@@ -138,6 +139,14 @@ String[] fields_of(String line, String sep) {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# column " << version() << "\n";
+        jout << "arg   column   -t [FILE]   a table: the fields of a\n";
+        jout << "arg   column   -t -s , FILE   fields split at ,\n";
+        jout << "arg   column   [FILE]   a list in columns that\n";
+        jout << "flag  column   -o  put STR between the table columns\n";
+        return 0;
+    }
     String file = "";
     bool table = false;
     String sep = "";

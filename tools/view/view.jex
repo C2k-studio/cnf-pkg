@@ -67,6 +67,7 @@ String version() { return "0.1.1"; }
 
 void help() {
     jout << "view: look at a file, whatever it is\n\n";
+    jout << "USAGE\n";
     jout << "  view FILE [FILE...]    a picture or a PDF: the tool image;  a video: jvp4;  a song: mujic;  a text: less;  else the bytes\n";
     jout << "  view FOLDER            the names in it, with sizes\n";
     jout << "  view -x FILE           the bytes (hex and letters), the first 1 MB\n";
@@ -212,6 +213,15 @@ void show_text(String text, bool tty) {
 
 i64 main() {
     String[] av = Env::args();
+    if av.len == 2 && av[1] == "--words" {
+        jout << "# view " << version() << "\n";
+        jout << "arg   view     FILE [FILE...]   a picture or a PDF: the tool image;  a video: jvp4;  a song: mujic;  a text: less;  else the bytes\n";
+        jout << "arg   view     FOLDER   the names in it, with sizes\n";
+        jout << "arg   view     -x FILE   the bytes (hex and letters), the first 1 MB\n";
+        jout << "arg   view     -t FILE   as a text, whatever it is\n";
+        jout << "arg   view     -k FILE   only say what kind of file it is\n";
+        return 0;
+    }
     String[] files = arr(4);
     bool force_hex = false;
     bool force_text = false;

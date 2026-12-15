@@ -69,14 +69,11 @@ String version() { return "0.1.3"; }
 
 void help() {
     jout << "dig: ask a name server about a name\n\n";
-    jout << "  dig NAME              the A records (addresses)\n";
-    jout << "  dig NAME MX           A AAAA MX NS TXT CNAME\n";
-    jout << "                        SOA PTR ANY\n";
-    jout << "  dig NAME @SERVER      ask this server (an IP)\n";
-    jout << "  dig +short NAME       only the answers\n";
-    jout << "  dig -x 8.8.8.8        the name of an address\n";
-    jout << "  dig -t SEC            wait SEC seconds (3)\n";
-    jout << "  dig -p PORT           the port of the server (53)\n";
+    jout << "USAGE\n  dig [FLAGS] NAME [TYPE] [@SERVER]\n  dig -x ADDRESS\n\n";
+    jout << "ARGUMENTS\n  NAME     the name to look up\n  TYPE     A (default) AAAA MX NS TXT CNAME SOA PTR ANY\n  @SERVER  ask this server (an IP)\n\n";
+    jout << "FLAGS\n  +short      only the answers\n  -x ADDRESS  the name of an address\n  -t SEC      wait SEC seconds (3)\n  -p PORT     the port of the server (53)\n";
+    jout << "  -h, --help  this page   -V, --version  the version\n\n";
+    jout << "EXAMPLES\n  dig example.org\n  dig example.org MX @8.8.8.8\n  dig +short example.org\n  dig -x 8.8.8.8\n";
 }
 
 i64 whole_of(String s, i64 other) {
@@ -257,6 +254,15 @@ i64 main() {
     while i < a.len {
         String x = a[i] + "";
         if x == "--help" || x == "-h" { help(); return 0; }
+        else if x == "--words" && a.len == 2 {
+            jout << "# dig " << version() << "\n";
+            jout << "arg   dig   NAME [TYPE] [@SERVER]\n";
+            jout << "flag  dig   +short   only the answers\n";
+            jout << "flag  dig   -x       the name of an address\n";
+            jout << "flag  dig   -t       wait SEC seconds\n";
+            jout << "flag  dig   -p       the port of the server\n";
+            return 0;
+        }
         else if x == "--version" || x == "-V" { jout << "dig " << version() << "\n"; return 0; }
         else if x == "+short" { short_out = true; }
         else if x == "-x" { reverse = true; }

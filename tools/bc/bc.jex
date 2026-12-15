@@ -67,6 +67,7 @@ String version() { return "0.1.1"; }
 
 void help() {
     jout << "bc: a calculator\n\n";
+    jout << "USAGE\n";
     jout << "  bc               lines from the keyboard\n";
     jout << "  echo '2^10' | bc\n";
     jout << "  bc FILE          lines of a file\n";
@@ -313,6 +314,13 @@ i64 main() {
     g_names = arr(8);
     g_vals = arr(8);
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# bc " << version() << "\n";
+        jout << "arg   bc       lines from the keyboard\n";
+        jout << "arg   bc       FILE   lines of a file\n";
+        jout << "arg   bc       -l   math library: scale 20 and\n";
+        return 0;
+    }
     String[] files = arr(4);
     String[] exprs = arr(4);
     for i in 1..a.len {

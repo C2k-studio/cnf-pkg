@@ -69,13 +69,12 @@ String version() { return "0.1.3"; }
 
 void help() {
     jout << "nc: talk over a TCP connection\n\n";
-    jout << "  nc HOST PORT        connect; what you type is sent,\n";
-    jout << "                      what comes back is shown\n";
-    jout << "  nc -l PORT          wait for one connection\n";
-    jout << "  nc -z HOST PORT     only test: open or not (exit 0/1)\n";
-    jout << "  nc -w SEC ...       leave after SEC seconds without data\n";
-    jout << "A name is looked up. Ctrl-D (or the end of a pipe)\n";
-    jout << "ends what you send; the other side ends the rest.\n";
+    jout << "USAGE\n  nc [FLAGS] HOST PORT\n  nc -l PORT\n\n";
+    jout << "ARGUMENTS\n  HOST   a name or an address (a name is looked up)\n  PORT   a number from 1 to 65535\n\n";
+    jout << "FLAGS\n  -l          wait for one connection\n  -z          only test: open or not (exit 0 or 1)\n  -w SEC      leave after SEC seconds without data\n";
+    jout << "  -h, --help  this page   -V, --version  the version\n\n";
+    jout << "EXAMPLES\n  nc example.org 80\n  nc -z 127.0.0.1 8080\n  nc -l 9000\n\n";
+    jout << "Ctrl-D (or the end of a pipe) ends what you send; the other side ends the rest.\n";
 }
 
 i64 whole_of(String s, i64 other) {
@@ -148,6 +147,14 @@ i64 main() {
     while i < a.len {
         String x = a[i] + "";
         if x == "--help" || x == "-h" { help(); return 0; }
+        else if x == "--words" && a.len == 2 {
+            jout << "# nc " << version() << "\n";
+            jout << "arg   nc   HOST PORT\n";
+            jout << "flag  nc   -l   wait for one connection\n";
+            jout << "flag  nc   -z   only test: open or not\n";
+            jout << "flag  nc   -w   leave after SEC seconds without data\n";
+            return 0;
+        }
         else if x == "--version" || x == "-V" { jout << "nc " << version() << "\n"; return 0; }
         else if x == "-l" { listen = true; }
         else if x == "-z" { zero = true; }

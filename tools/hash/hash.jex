@@ -68,6 +68,7 @@ String version() { return "0.1.1"; }
 
 void help() {
     jout << "hash: checksums of files and text\n\n";
+    jout << "USAGE\n";
     jout << "  hash FILE...           sha256 of each\n";
     jout << "  hash -a md5 FILE       md5 sha1 sha256 sha512 crc32\n";
     jout << "  hash -a all FILE       every kind\n";
@@ -285,6 +286,16 @@ void identify(String h) {
 i64 main() {
     init_consts();
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# hash " << version() << "\n";
+        jout << "arg   hash     FILE...   sha256 of each\n";
+        jout << "arg   hash     -a md5 FILE   md5 sha1 sha256 sha512 crc32\n";
+        jout << "arg   hash     -a all FILE   every kind\n";
+        jout << "arg   hash     -s TEXT   the hash of TEXT itself\n";
+        jout << "arg   hash     -c HEX FILE   check: exit 0 if it matches\n";
+        jout << "arg   hash     --identify HEX   what kind of hash it looks like\n";
+        return 0;
+    }
     String alg = "sha256";
     bool all = false;
     String check = "";

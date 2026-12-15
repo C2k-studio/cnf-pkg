@@ -67,6 +67,7 @@ String version() { return "0.1.1"; }
 
 void help() {
     jout << "watch: run a command every few seconds and show what it says\n\n";
+    jout << "USAGE\n";
     jout << "  watch COMMAND [ARGS]          every 2 seconds; q or Esc leaves, Space runs it now\n";
     jout << "  watch 'ls | wc -l'            one word with a pipe or && is run by jsh\n";
     jout << "  watch -n 0.5 date             seconds between runs (0.1 or more; -n is the time here, not a dry run)\n";
@@ -140,6 +141,16 @@ String run_once(String[] words, bool shell, String script) {
 
 i64 main() {
     String[] av = Env::args();
+    if av.len == 2 && av[1] == "--words" {
+        jout << "# watch " << version() << "\n";
+        jout << "arg   watch    COMMAND [ARGS]   every 2 seconds; q or Esc leaves, Space runs it now\n";
+        jout << "arg   watch    'ls | wc -l'   one word with a pipe or && is run by jsh\n";
+        jout << "arg   watch    -n 0.5 date   seconds between runs (0.1 or more; -n is the time here, not a dry run)\n";
+        jout << "arg   watch    -t COMMAND   no title line\n";
+        jout << "arg   watch    -c 3 COMMAND   run it 3 times, then stop (no screen of its own: for scripts and pipes)\n";
+        jout << "arg   watch    -e COMMAND   stop when the output does not change any more (the second same answer)\n";
+        return 0;
+    }
     i64 ms = 2000;
     bool title = true;
     i64 count = 0;

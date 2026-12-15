@@ -67,6 +67,7 @@ String version() { return "0.1.1"; }
 
 void help() {
     jout << "note: short notes\n\n";
+    jout << "USAGE\n";
     jout << "  note                  the list\n";
     jout << "  note NAME             read one\n";
     jout << "  note add NAME WORDS   add a line (or from a pipe)\n";
@@ -272,6 +273,17 @@ i64 remove_note(String[] a) {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# note " << version() << "\n";
+        jout << "arg   note     the list\n";
+        jout << "arg   note     NAME   read one\n";
+        jout << "arg   note     add NAME WORDS   add a line (or from a pipe)\n";
+        jout << "arg   note     add -d NAME ...   with the day and time\n";
+        jout << "arg   note     edit NAME   in an editor ($EDITOR, fcode)\n";
+        jout << "arg   note     find WORD   the lines with the word\n";
+        jout << "arg   note     rm NAME   to the folder .trash (-y)\n";
+        return 0;
+    }
     String cmd = "list";
     if a.len >= 2 { cmd = a[1] + ""; }
     if cmd == "--help" || cmd == "-h" || cmd == "help" { help(); return 0; }

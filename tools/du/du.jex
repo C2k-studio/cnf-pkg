@@ -76,6 +76,7 @@ String version() { return "0.1.2"; }
 
 void help() {
     jout << "du: how much room folders and files take\n\n";
+    jout << "USAGE\n";
     jout << "  du [FOLDER|FILE...]   a size for every folder below (default .)\n";
     jout << "  du -h                 sizes like 4.2M\n";
     jout << "  du -s                 only the total of each argument\n";
@@ -143,6 +144,17 @@ i64 walk(String path, i64 depth, bool top) {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# du " << version() << "\n";
+        jout << "arg   du       [FOLDER|FILE...]   a size for every folder below (default .)\n";
+        jout << "arg   du       -h   sizes like 4.2M\n";
+        jout << "arg   du       -s   only the total of each argument\n";
+        jout << "arg   du       -d N   show folders at most N deep\n";
+        jout << "arg   du       -a   show files too\n";
+        jout << "arg   du       -t   the biggest first (one list)\n";
+        jout << "arg   du       -b   sizes in bytes (default: 1K blocks)\n";
+        return 0;
+    }
     String[] paths = arr(4);
     row_name = arr(16);
     row_size = arr(16);

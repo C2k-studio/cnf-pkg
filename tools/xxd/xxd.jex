@@ -67,6 +67,7 @@ String version() { return "0.1.1"; }
 
 void help() {
     jout << "xxd: hex dump and back\n\n";
+    jout << "USAGE\n";
     jout << "  xxd FILE          00000000: 4865 6c6c ...\n";
     jout << "  xxd -p FILE       plain hex, no addresses\n";
     jout << "  xxd -r FILE       from a dump (or -p) back\n                    to bytes (to stdout)\n";
@@ -163,6 +164,17 @@ i64 reverse(String data) {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# xxd " << version() << "\n";
+        jout << "arg   xxd      FILE   00000000: 4865 6c6c ...\n";
+        jout << "arg   xxd      -p FILE   plain hex, no addresses\n";
+        jout << "arg   xxd      -r FILE   from a dump (or -p) back\n";
+        jout << "arg   xxd      -l N   only N bytes\n";
+        jout << "arg   xxd      -s N   start at byte N\n";
+        jout << "arg   xxd      -c N   N bytes in a line (16)\n";
+        jout << "arg   xxd      -u   capital letters\n";
+        return 0;
+    }
     String file = "";
     bool plain = false;
     bool back = false;

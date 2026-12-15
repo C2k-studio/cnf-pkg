@@ -82,6 +82,7 @@ i64 wrong(String why) {
 
 void help() {
     jout << "fd: find files and folders by name\n\n";
+    jout << "USAGE\n";
     jout << "  fd WORD [FOLDER...]\n";
     jout << "  fd report     names with report\n";
     jout << "  fd -e pdf     only .pdf files\n";
@@ -176,6 +177,22 @@ i64 number(String s) {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# fd " << version() << "\n";
+        jout << "arg   fd       WORD [FOLDER...]\n";
+        jout << "arg   fd       report   names with report\n";
+        jout << "arg   fd       -e pdf   only .pdf files\n";
+        jout << "arg   fd       -e js src   .js files in src\n";
+        jout << "arg   fd       -t d conf   only folders (f d l)\n";
+        jout << "arg   fd       '*.js'   the whole name fits\n";
+        jout << "arg   fd       . src   everything in src\n";
+        jout << "flag  fd       -e  the ending (may repeat)\n";
+        jout << "flag  fd       -t  f file, d folder, l link\n";
+        jout << "flag  fd       -H  hidden names too\n";
+        jout << "flag  fd       -d  at most N folders deep\n";
+        jout << "flag  fd       -s  / -i  capitals count / not\n";
+        return 0;
+    }
     endings = arr(4);
     kinds = "";
     word = "";
