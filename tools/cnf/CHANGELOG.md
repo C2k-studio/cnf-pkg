@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.27.0 (2026-12-15)
+* **Changed: the install of a package is PARALLEL** (owner: "the install takes very long, clang with everything it needs, all of it, at the same time"): `cnf install clang` works out the whole closure (what it needs, in the order of the dependencies), fetches all the archives together (the scene combo), then up to 4 packages are checked, unpacked and recorded at the same time (a child process each; the files of two packages do not meet, every package is in place at the end); the spinner says how many are left, each package is told when it is in place. `cnf prepare` does the same for the system libraries. Measured: libcurl with its 7 dependencies in 22 s. A package that fails is told and the others go on; the exit code is 1.
+
 ## 0.26.0 (2026-12-15)
 * **Added: the install of a package (`cnf install clang`) has the scene combo and a spinner**: first what it needs is worked out and all the archives come together (the radar of the library anim over the bars, a dot for each archive: grey waiting, yellow coming, green done; the name of the package on its bar); then each package is put in place with the spinner `unpacking NAME` (a big one takes a while). The update of packages (`cnf update`) fetches the new archives together the same way. Before, a package had no bar at all.
 

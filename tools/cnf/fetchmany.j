@@ -35,10 +35,18 @@ void prefetch_clear(String dir) {
 }
 
 // fetches the addresses (at most 4 at a time); the ones that fail are not recorded: the install code fetches them by itself (and says what is wrong)
-void prefetch(String[] urls, String[] labels, String dir) {
-    if urls.len < 1 { return; }
-    prefetch_clear(dir);
+void prefetch(String[] urls0, String[] labels0, String dir) {
+    if !g_pre_ready { g_pre_index = ""; g_pre_ready = true; }
     String d = pre_dir(dir);
+    String[] urls = arr(urls0.len + 1);                                // what was fetched already (by an earlier call) is not fetched again
+    String[] labels = arr(urls0.len + 1);
+    for i in 0..urls0.len {
+        String have = prefetched(urls0[i] + "");
+        if have.len > 0 && Fs::exists(have) { continue; }
+        urls.push(urls0[i] + "");
+        labels.push(labels0[i] + "");
+    }
+    if urls.len < 1 { return; }
     if !make_dir(d) { return; }
     String[] tos = arr(urls.len + 1);
     for i in 0..urls.len { tos.push(d + "/" + labels[i]); }          // the name on the bar is the name of the tool
@@ -225,4 +233,83 @@ void pkg_prefetch(String index, String[] names) {
     g_pre_seen = ",";
     for i in 0..names.len { pkg_collect(index, names[i] + "", urls, labels); }
     prefetch(urls, labels, default_bin_dir());
+}
+
+// the packages (and what they need) in the order of the dependencies, the ones that are not here yet; a name that is not in the index says so and gives 1
+i64 pkg_closure(String index, String name, String[] order) {
+    String mark = "," + name + ",";
+    if pkg_installed(name) { return 0; }
+    if g_pre_seen.contains(mark) { return 0; }
+    g_pre_seen = g_pre_seen + mark;
+    String line = pkg_entry(index, name);
+    if line.len == 0 { if !g_pkg_quiet_missing { err("cnf: there is nothing called " + name + " (cnf search WORD)\n"); } return 1; }
+    String[] f = line.split("|");
+    if f.len < 4 { return 0; }
+    String[] deps = f[3].split(",");
+    for i in 0..deps.len { if deps[i].len > 0 { if pkg_closure(index, deps[i] + "", order) != 0 { return 1; } } }
+    order.push(name + "");
+    return 0;
+}
+
+// the install of packages AT THE SAME TIME (owner, 2026-12-15: "the install takes very long, it should be parallel too"): the archives are fetched together (the scene combo), then
+// up to 4 packages are checked, unpacked and recorded in parallel (a child process for each: the order of the files does not matter, every package is in place at the end).
+// The spinner says how many are left; each package is told when it is in place.
+i64 pkg_install_all(String index, String[] names) {
+    String[] order = arr(16);
+    g_pre_seen = ",";
+    for i in 0..names.len { if pkg_closure(index, names[i] + "", order) != 0 { return 1; } }
+    if order.len == 0 { return 0; }
+    String[] urls = arr(order.len + 1);
+    String[] labels = arr(order.len + 1);
+    for i in 0..order.len {
+        String[] f = pkg_entry(index, order[i] + "").split("|");
+        if f.len >= 2 { urls.push(f[1] + ""); labels.push(order[i] + ""); }
+    }
+    prefetch(urls, labels, default_bin_dir());
+    make_dir(pkg_state());
+    i64 total = order.len;
+    i64 jobs = 4;
+    if total < jobs { jobs = total; }
+    i64[] pids = arr(total + 1);
+    for i in 0..total { pids.push(0); }
+    i64 next = 0;
+    i64 running = 0;
+    i64 finished = 0;
+    i64 failed = 0;
+    Busy::start("unpacking " + stg(total) + " packages");
+    while finished < total {
+        while running < jobs && next < total {
+            i64 pid = Sys::fork();
+            if pid == 0 {
+                g_pkg_child = true;
+                i64 rc = pkg_install(index, order[next] + "", 0);
+                Sys::exit(rc);
+            }
+            if pid < 0 { failed += 1; finished += 1; next += 1; continue; }
+            pids[next] = pid;
+            running += 1;
+            next += 1;
+        }
+        Time::sleep_ms(40);
+        for k in 0..next {
+            if pids[k] <= 0 { continue; }
+            i64 st = 0;
+            i64 r = Sys::try_wait(pids[k], @st);
+            if r != pids[k] { continue; }
+            pids[k] = 0 - 1;
+            running -= 1;
+            finished += 1;
+            String[] f = pkg_entry(index, order[k] + "").split("|");
+            String words = "";
+            if f.len >= 6 { words = size_words(f[4].to_int(), f[5].to_int()); }
+            if words.len > 0 { words = "  (" + words + ")"; }
+            Busy::done();
+            if ((st >> 8) & 255) == 0 { jout << "cnf: " << order[k] << " " << f[0] << words << "\n"; }
+            else { failed += 1; err("cnf: " + order[k] + " could not be installed\n"); }
+            if finished < total { Busy::start("unpacking: " + stg(total - finished) + " left"); }
+        }
+    }
+    Busy::done();
+    if failed > 0 { return 1; }
+    return 0;
 }

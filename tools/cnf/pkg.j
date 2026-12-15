@@ -135,15 +135,23 @@ void relocate_scripts(String root, String names) {
 
 bool g_pkg_quiet_missing;       // true while cnf install asks the package list as its second try: the caller says the one error
 
+bool g_pkg_child;               // true in a child of the parallel install (pkg_install_all): one package, no dependencies, no lines, no spinner
+
+// a package and what it needs, installed at the same time: see pkg_install_all
 i64 pkg_install(String index, String name, i64 depth) {
     if pkg_installed(name) { return 0; }
+    if depth == 0 && !g_pkg_child {
+        String[] one = arr(1);
+        one.push(name + "");
+        return pkg_install_all(index, one);
+    }
     if depth > 20 { err("cnf: the dependencies of " + name + " go too deep\n"); return 1; }
     String line = pkg_entry(index, name);
     if line.len == 0 { if !g_pkg_quiet_missing { err("cnf: there is nothing called " + name + " (cnf search WORD)\n"); } return 1; }
     String[] f = line.split("|");
     String[] deps = f[3].split(",");
     for i in 0..deps.len {
-        if deps[i].len > 0 {
+        if deps[i].len > 0 && !g_pkg_child {
             if pkg_install(index, deps[i] + "", depth + 1) != 0 { return 1; }
         }
     }
@@ -153,7 +161,7 @@ i64 pkg_install(String index, String name, i64 depth) {
     String words = "";
     if f.len >= 6 { words = size_words(f[4].to_int(), f[5].to_int()); }
     if words.len > 0 { words = "  (" + words + ")"; }
-    jout << "cnf: " << name << " " << f[0] << words << "\n";
+    if !g_pkg_child { jout << "cnf: " << name << " " << f[0] << words << "\n"; }
     if !download(f[1], tmp, true) { err("cnf: cannot download " + name + "\n"); return 1; }
     switch Sha256::file(tmp) {
         Result::Ok(h): {
@@ -167,9 +175,9 @@ i64 pkg_install(String index, String name, i64 depth) {
     }
     tar_names = "";
     tar_record = true;
-    Busy::start("unpacking " + name);                            // spin: a big package takes a while to put in place
+    if !g_pkg_child { Busy::start("unpacking " + name); }
     bool ok = untar(tmp, root);
-    Busy::done();
+    if !g_pkg_child { Busy::done(); }
     tar_record = false;
     Fs::remove(tmp);
     if !ok { err("cnf: cannot unpack " + name + "\n"); return 1; }
@@ -491,8 +499,12 @@ i64 cmd_pkg(String[] a) {
         bool agreed_before = g_agreed;
         g_agreed = true;
         String[] wants = arr(4);
-        for i in 3..a.len { wants.push(a[i] + ""); }
-        pkg_prefetch(index, wants);                              // the archives come together (the scene combo: the radar over the bars)
+        for i in 3..a.len { if !pkg_installed(a[i]) { wants.push(a[i] + ""); } }
+        if wants.len > 0 {
+            i64 prc = pkg_install_all(index, wants);                // all of them and what they need, at the same time (owner: "clang, all of it, in parallel")
+            g_agreed = agreed_before;
+            return prc;
+        }
         for i in 3..a.len {
             String want = a[i] + "";
             if pkg_installed(want) { jout << "cnf: " << pkg_line(statedir, want + ".list") << " is installed already (cnf unstall " << want << " takes it away)\n"; continue; }

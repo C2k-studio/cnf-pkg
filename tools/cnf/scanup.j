@@ -96,19 +96,16 @@ i64 cmd_prepare(String[] a) {
     String index = pkg_fetch_index();
     if index.len == 0 { if !quiet { err("cnf: the index of the packages could not be read\n"); } return 1; }
     String[] bs = base.split("\n");
-    String[] urls = arr(32);
-    String[] labels = arr(32);
-    g_pre_seen = ",";
-    for i in 0..bs.len {                                                // the archives of what is missing come at the same time (library cgate)
-        String n0 = bs[i].trim() + "";
-        if n0.len > 0 && n0[0] != '#' { pkg_collect(index, n0, urls, labels); }
-    }
-    prefetch(urls, labels, default_bin_dir());
+    String[] missing = arr(32);
     for i in 0..bs.len {
         String n = bs[i].trim() + "";
         if n.len == 0 || n[0] == '#' { continue; }
-        if pkg_installed(n) { ready += 1; continue; }
-        if pkg_install(index, n, 0) == 0 { brought += 1; ready += 1; } else { failed += 1; }
+        if pkg_installed(n) { ready += 1; } else { missing.push(n); }
+    }
+    if missing.len > 0 {
+        i64 irc = pkg_install_all(index, missing);                      // the missing ones and what they need: fetched together, put in place in parallel
+        for i in 0..missing.len { if pkg_installed(missing[i] + "") { brought += 1; ready += 1; } else { failed += 1; } }
+        if irc != 0 && failed == 0 { failed = 1; }
     }
     prefetch_clear(default_bin_dir());
     String[] none = arr(1);
