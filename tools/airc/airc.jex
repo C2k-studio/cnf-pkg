@@ -86,7 +86,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.5.0"; }
+String version() { return "0.5.1"; }
 
 void help() {
     jout << "airc: test the safety of a network or a web server you are allowed to test\n\n";
@@ -289,6 +289,57 @@ void scan_batch(i64[] o, i64[] src, i64[] ports, i64 from, i64 to, i64 ms, i64[]
 
 String json_text(String s) { return "\"" + s + "\""; }
 
+// airc scan ping HOST...: is each host there? (a TCP try on 443, 80, 22; a refusal also means it is there)
+i64 ping_one(i64[] o, i64 port, i64 ms) {
+    i64 fd = Sys::socket_tcp();
+    if fd < 0 { return 0 - 1; }
+    Sys::nonblock(fd);
+    char sa[16];
+    Net::make_addr(@sa, o[0], o[1], o[2], o[3], port);
+    i64 r = Sys::connect(fd, @sa, 16);
+    if r == 0 { Sys::close(fd); return 1; }
+    if r != 0 - 115 { Sys::close(fd); return 0 - 1; }
+    i64^ pf = (i64^)Mem::alloc(16);
+    pf[0] = fd | (4 << 32);
+    char ts[16];
+    i64^ t = (i64^)@ts;
+    t[0] = ms / 1000;
+    t[1] = (ms % 1000) * 1000000;
+    i64 pr = Sys::ppoll(pf, 1, @ts);
+    i64 res = 0 - 1;
+    if pr > 0 {
+        char eb[8];
+        i64 len = 4;
+        for k in 0..8 { eb[k] = 0; }
+        Sys::getsockopt(fd, 1, 4, @eb, @len);
+        i64 e = (eb[0] & 255) | ((eb[1] & 255) << 8);
+        if e == 0 || e == 111 { res = 1; }
+    }
+    Sys::close(fd);
+    return res;
+}
+
+i64 cmd_scan_ping(String[] a) {
+    i64 ms = 1500;
+    if a.len < 2 { jerr << "airc: scan ping HOST...  (is the host there?)\n"; return 2; }
+    i64 bad = 0;
+    for h in 1..a.len {
+        String hn = a[h] + "";
+        if hn.starts_with("-") { continue; }
+        String ip = resolve(hn);
+        if ip.len == 0 { jout << hn << ": not found\n"; bad += 1; continue; }
+        i64[] o = octets_of(ip);
+        i64 t0 = now_ms();
+        bool up = false;
+        i64[] pp = arr(3); pp.push(443); pp.push(80); pp.push(22);
+        for q in 0..pp.len { if !up { if ping_one(o, pp[q], ms) > 0 { up = true; } } }
+        if up { jout << hn << " (" << ip << "): up, " << (now_ms() - t0) << " ms\n"; }
+        else { jout << hn << " (" << ip << "): no answer\n"; bad += 1; }
+    }
+    if bad > 0 { return 1; }
+    return 0;
+}
+
 i64 cmd_scan(String[] a) {
     String spec = top_ports();
     i64 ms = 1000;
@@ -300,6 +351,7 @@ i64 cmd_scan(String[] a) {
     String outfile = "";
     String iface = "";
     String host = "";
+    if a.len > 0 { String first = a[0] + ""; if first == "ping" { return cmd_scan_ping(a); } }
     i64 i = 0;
     while i < a.len {
         String x = a[i] + "";

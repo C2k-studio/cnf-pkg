@@ -1,5 +1,9 @@
 # Changelog (the tool was called jurl until 0.3.x)
 
+## 0.6.4 (unreleased)
+* Added: `cgate get` draws a picture over the bars on a screen (satellite by default); `--look satellite|wave|stream|radar|none` chooses it. Nothing is drawn in a pipe or with -q.
+
+
 ## 0.6.3 (2026-12-15)
 * Library cgate 0.5.0: the download can have the look satellite, wave or stream over its bars (`Cgate::look`); the tool keeps the block of four lines.
 

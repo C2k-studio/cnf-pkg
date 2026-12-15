@@ -1,5 +1,9 @@
 # airc changelog
 
+## 0.5.1 (unreleased)
+* Added: `airc scan ping HOST...` (is the host there? several hosts; up and ms, or no answer).
+
+
 ## 0.5.0 (2026-12-15)
 * **Added: in `airc scan wifi` the names of the networks are listed under the radar and on the radar (the numbers 1 to 9), and `j` opens a box to move through the names and choose one: Enter joins** (a secured network asks for its password in the terminal; the app asks Android, which shows its own question). **Every check has the radar page while it waits**: `airc vuln`, `airc inspect`, `airc site`, `airc sim` (a terminal only). Libraries busy 0.3.0, menu 0.1.1, anim 0.7.2; the command `wifijoin` of the app cmf.
 
