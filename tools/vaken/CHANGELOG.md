@@ -1,5 +1,8 @@
 # vaken changelog
 
+## 0.2.4 (2026-12-15)
+* **Added: a spinner while a model is read** (library busy; a terminal only).
+
 ## 0.2.3 (2026-12-15)
 * **Changed: the name exshell is cmf** (the variable for the app is CMF_API, the texts say cmf); needs the app cmf 0.1.176 or newer (package com.cmf.term).
 

@@ -5,6 +5,7 @@
 //   vaken FILE            the window          vaken --info FILE     what is in the file (no window)
 // Keys: arrows turn, + - size, w solid / wire / both, s spin, r back to the start, q or Esc ends.
 #import <stdlib>
+#import <busy>
 #import <files>
 using stdlib;
 
@@ -67,7 +68,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.2.3"; }
+String version() { return "0.2.4"; }
 
 void help() {
     jout << "vaken: look at a 3D model\n\n";
@@ -658,7 +659,10 @@ String one_decimal(double v) {
 }
 
 i64 cmd_info(String path) {
-    if !load_model(path) { jerr << "vaken: " << g_why << "\n"; return 1; }
+    Busy::start("reading " + path);                                 // spin: a big model takes a while to read (library busy; a terminal only)
+    bool loaded = load_model(path);
+    Busy::done();
+    if !loaded { jerr << "vaken: " << g_why << "\n"; return 1; }
     measure();
     double x0 = g_x[0]; double x1 = g_x[0]; double y0 = g_y[0]; double y1 = g_y[0]; double z0 = g_z[0]; double z1 = g_z[0];
     for i in 0..g_x.len {
@@ -931,7 +935,10 @@ i64 wait_order(i64 patience) {
 }
 
 i64 cmd_show(String path) {
-    if !load_model(path) { jerr << "vaken: " << g_why << "\n"; return 1; }
+    Busy::start("reading " + path);                                 // spin: a big model takes a while to read (library busy; a terminal only)
+    bool loaded = load_model(path);
+    Busy::done();
+    if !loaded { jerr << "vaken: " << g_why << "\n"; return 1; }
     if Env::get("CMF").or("").len == 0 || Sys::isatty(0) != 0 { jerr << "vaken: it needs the terminal of cmf (the app shows the picture)\n"; return 1; }
     measure();
     g_depth = arr(W * H + 1);

@@ -1,5 +1,8 @@
 # exai changelog
 
+## 0.4.5 (2026-12-15)
+* **Added: a spinner while the model looks for faces** (library busy; a terminal only).
+
 ## 0.4.4 (2026-12-15)
 * **Changed: the name exshell is cmf** (the variable for the app is CMF_API, the texts say cmf); needs the app cmf 0.1.176 or newer (package com.cmf.term).
 

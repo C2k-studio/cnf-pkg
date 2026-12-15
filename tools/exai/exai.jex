@@ -2,6 +2,7 @@
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // exai: small AI models on the NPU of the phone. 0.1.0: finds faces in a picture (the network YuNet, MIT licence, model/LICENSE-YuNet).
 #import <stdlib>
+#import <busy>
 #import <files>
 #import <deflate>
 #import <png>
@@ -89,7 +90,7 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String version() { return "0.4.4"; }
+String version() { return "0.4.5"; }
 String model_sum() { return "70759cb94915e70dae724be8b36f807553e5f0ae3cc91ec00afaf9965721e388"; }
 
 i64 wrong(String why) { jerr << "exai: " << why << "\n"; return 2; }
@@ -281,19 +282,24 @@ i64 main() {
         i64 pw = 0;
         i64 ph = 0;
         i64 t0 = Time::mono_ns();
+        Busy::start("looking for faces (the app runs the model)");           // spin: library busy, a terminal only
         String no = faces_by_app(picture, file, side, least, faces, @pw, @ph);
+        Busy::done();
         if no.len > 0 { jerr << "exai: " << no << "\n"; return 1; }
         ms = (Time::mono_ns() - t0) / 1000000;
     } else {
         float^ weights = (float^)Mem::alloc(numbers * 4 + 16);
         NpuNet net;
+        Busy::start("loading the model and looking for faces");              // spin: library busy, a terminal only
         String no = model_build(model, side, weights, @net);
-        if no.len > 0 { jerr << "exai: " << no << "\n"; return 1; }
+        if no.len > 0 { Busy::done(); jerr << "exai: " << no << "\n"; return 1; }
         float^ x = (float^)Mem::alloc(side * side * 12);
         float^ y = (float^)Mem::alloc(net.out_total * 4 + 16);
         double scale = picture_input(im, turn, side, x);
         i64 t0 = Time::mono_ns();
-        if !net.run(x, y) { jerr << "exai: the NPU could not run the model\n"; return 1; }
+        bool ran = net.run(x, y);
+        Busy::done();
+        if !ran { jerr << "exai: the NPU could not run the model\n"; return 1; }
         ms = (Time::mono_ns() - t0) / 1000000;
         Face[] got = best_faces(faces_of(@net, y, side, least));
         for k in 0..got.len { Face f = in_dots(got[k], scale); faces.push(f); }

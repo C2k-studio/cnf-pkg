@@ -22,7 +22,7 @@ discli 0.2.0
 drago 0.3.1
 drive 0.4.2
 du 0.1.2
-exai 0.4.4
+exai 0.4.5
 exlink 0.3.1
 fcode 0.9.12
 fd 0.1.2
@@ -65,7 +65,7 @@ todo 0.1.1
 task 0.6.0
 top 0.6.0
 unzip 0.1.0
-vaken 0.2.3
+vaken 0.2.4
 view 0.1.1
 watch 0.1.1
 wget 0.1.1
