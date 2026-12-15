@@ -88,7 +88,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.5.7"; }
+String version() { return "0.5.8"; }
 
 void help() {
     jout << "airc: look at the network around you, and check what you are allowed to check\n\n";
@@ -505,7 +505,7 @@ i64 cmd_scan(String[] a) {
         if want_time { text = text + "time: " + stg(scan_took) + " ms\n"; }
         if local && found > 0 {
             String oh0 = owner_hint(ports[0]) + "";
-            if oh0.len == 0 { text = text + "(this system does not let a program read who owns a port; only \"a program on this device\" can be said, never which one, unless you have root)\n"; }
+            if oh0.len == 0 { text = text + wrap_words("(this system does not let a program read who owns a port; only \"a program on this device\" can be said, never which one, unless you have root)", Term::cols()) + "\n"; }
         }
     }
     if outfile.len > 0 {
