@@ -1,6 +1,7 @@
-version 0.1.181.190
-code 1797302445
-sha256 f85fff7baea2c18b5639f6ef03fd747bdcf98495898466af4a68e532710bc6b7
-url https://github.com/C2k-studio/CMF-repo/releases/download/app-v0.1.181.190/cmf.apk
-patch 1797302098 78183b52a9dc90d0f9cf4a7d80eab831b26db0f2226fe1e3d785e4ef54085c39 https://github.com/C2k-studio/CMF-repo/releases/download/app-v0.1.181.190/from-1797302098.patch
-patch 1797296383 e431d1991dc1b423c34299385722eb0684a3c3af00cd15d19adc801150dd8dc3 https://github.com/C2k-studio/CMF-repo/releases/download/app-v0.1.181.190/from-1797296383.patch
+version 0.1.182.194
+code 1797307743
+sha256 60d7f88831ff15061f8a578631e85c4b7da9e684a172f5ab372d1021d4a8db1d
+url https://github.com/C2k-studio/CMF-repo/releases/download/app-v0.1.182.194/cmf.apk
+patch 1797302445 4c31e416477836081fce5b800825e4f323a4e3714ce9b13bcfbf294c1492698c https://github.com/C2k-studio/CMF-repo/releases/download/app-v0.1.182.194/from-1797302445.patch
+patch 1797302098 93d29fb55b89a3768cda8c2b0b2f0468c7059a412a1cae1ab1ff43dbf6ed2c0f https://github.com/C2k-studio/CMF-repo/releases/download/app-v0.1.182.194/from-1797302098.patch
+patch 1797296383 9e3c5dd5805ef58126f39e9d18a220c0ad96773371cc8ea5f06fd1c81cecaf20 https://github.com/C2k-studio/CMF-repo/releases/download/app-v0.1.182.194/from-1797296383.patch
