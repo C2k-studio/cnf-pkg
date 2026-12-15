@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.34.1 (2026-12-15)
+* Docs: README describes the animations, the colours of the radar, `CNF_LOOK`, the sounds, `pack/status.txt` and `cnf prepare`.
+
 ## 0.34.0 (2026-12-15)
 * **Changed: a download has its own animation, not the radar** (owner): **satellite** by default (a communication satellite sends packets down a beam to a ground station, the tank fills with the percent), or **wave** (a wave with water that rises), or **stream** (blocks of data through a pipe into a tank): `CNF_LOOK=wave cnf install clang`; `CNF_LOOK=radar` is the old combo, `none` only the bars. The radar stays for the scans (search, scanup, update). The line of the total is cut to the screen. Libraries anim 0.5.0, cgate 0.5.0.
 
