@@ -1,5 +1,8 @@
 # authj changelog
 
+## 0.4.4
+* The standard of the command line (docs: CLI-STANDARD): `--words` and a USAGE page.
+
 ## 0.4.3 (2026-12-15)
 * **Added: `authj --words`** (design 46: the commands, their operands and the flags, one on a line).
 

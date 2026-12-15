@@ -5,7 +5,7 @@ apkj 0.2.1
 ascode 0.7.5
 ask 0.1.2
 at 0.1.2
-authj 0.4.3
+authj 0.4.4
 bc 0.1.2
 cal 0.1.1
 calc 0.3.2

@@ -564,7 +564,7 @@ void show(Account ac, i64 now_s) {
 }
 
 void usage() {
-    jout << "authj 0.4.0: one-time codes for two-step logins (TOTP)\n";
+    jout << "authj 0.4.0: one-time codes for two-step logins (TOTP)\n\nUSAGE\n";
     jout << "  authj add NAME SECRET [--digits 6] [--period 30] [--algo sha1|sha256|sha512]\n";
     jout << "  authj code NAME --raw                   only the digits (for scripts and other programs); AUTHJ_PASS opens a locked vault without asking\n";
     jout << "  authj scan PICTURE                      reads the QR code in a PNG or JPEG picture and keeps the account\n";
@@ -651,7 +651,7 @@ i64 wrong_word(String word, String accounts) {
     return 2;
 }
 
-String authj_version() { return "0.4.3"; }
+String authj_version() { return "0.4.4"; }
 
 i64 main() {
     String[] a = Env::args();
