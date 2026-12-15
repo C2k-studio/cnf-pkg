@@ -1,5 +1,9 @@
 # airc changelog
 
+## 0.5.7
+* **Added: the dots of `airc scan wifi` go where the signal is** (owner: "as real as possible"): the app gives the direction of the phone (`heading`, its compass); for every network the radar keeps the direction in which the phone pointed when the signal was strongest, so turn slowly and the dot moves to the way of the router. It is a rough way (a WiFi scan tells only the strength; a body in front of the antenna weakens the signal). Without a compass the dots stay where they were.
+* **Changed: the warning of `scan` is cut into lines at the spaces by the width of the screen** (the screen of the app cut a long line in the middle of a word). The radar tick follows the speed setting (library anim 0.8.0: `ANIM_SPEED`).
+
 ## 0.5.6
 * The standard of the command line (docs: CLI-STANDARD): `--words` and a USAGE page.
 

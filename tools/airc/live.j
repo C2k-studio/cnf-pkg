@@ -77,7 +77,7 @@ void live_put(String text, i64 lines) {
     jout << text.replace("\n", "\x1b[K\n");
     if g_live_lines > lines { jout << "\x1b[J"; }
     g_live_lines = lines;
-    i64 turn = Time::now_ms() / 1600 + 1;
+    i64 turn = Time::now_ms() / Anim::turn_ms() + 1;
     if turn != g_live_tick_at { g_live_tick_at = turn; if Ex::inside() { live_sound("radar_tick"); } }
 }
 
@@ -196,6 +196,69 @@ void bt_helper_stop(i64 pid, String path) {
     Sys::unlink(part.c());
 }
 
+
+// ---------------------------------------------------------------- the direction of a network (owner 2026-12-15: "the dots go on the radar by the direction of the signal")
+// A WiFi scan tells how strong a signal is, not where it comes from. With the compass of the phone (the command `heading` of the app) the radar keeps, for each network, the direction in which the
+// phone pointed when its signal was strongest: turn slowly, and the dot moves to the way of the router. (A body in front of the antenna weakens the signal: a rough way, not an exact one.)
+// The list is  bssid=weak@degrees|  (weak: the dBm without its minus sign, so the smaller is the stronger; degrees from the north).
+String g_bearing;
+bool g_compass;                       // true when a direction was read (the status says what to do)
+bool g_no_compass;                    // true when the phone has none: not asked again
+
+// the direction of the phone in degrees, -1 when there is none
+i64 heading_now() {
+    if g_no_compass || !Ex::inside() { return 0 - 1; }
+    ExResult hr = Ex::ask1("heading");
+    if !hr.ok { g_no_compass = true; return 0 - 1; }
+    i64 v = whole_of(hr.text + "", 0 - 1);
+    if v >= 0 { g_compass = true; }
+    return v;
+}
+
+// what is kept for a network: "weak@degrees", "" when nothing
+String bearing_get(String bssid) {
+    String[] es = g_bearing.split("|");
+    for i in 0..es.len {
+        String e = es[i] + "";
+        String key = bssid + "=";
+        if e.starts_with(key) { return e.slice(key.len, e.len) + ""; }
+    }
+    return "";
+}
+
+// keeps the direction of this look when the signal is as strong as the best one so far (or the network is new)
+void bearing_put(String bssid, i64 weak, i64 deg) {
+    String[] es = g_bearing.split("|");
+    String key = bssid + "=";
+    String out = "";
+    bool found = false;
+    for i in 0..es.len {
+        String e = es[i] + "";
+        if e.len == 0 { continue; }
+        if e.starts_with(key) {
+            found = true;
+            String[] p = (e.slice(key.len, e.len) + "").split("@");
+            i64 old = whole_of(p[0] + "", 999);
+            if weak <= old { e = key + stg(weak) + "@" + stg(deg); }
+        }
+        out = out + e + "|";
+    }
+    if !found { out = out + key + stg(weak) + "@" + stg(deg) + "|"; }
+    g_bearing = out;
+}
+
+// a new look at the networks: the direction of the phone now goes with every network that was seen
+void bearing_note(String data) {
+    i64 hd = heading_now();
+    if hd < 0 { return; }
+    String[] ls = data.split("\n");
+    for i in 0..ls.len {
+        String[] f = ls[i].split("|");
+        if f.len < 5 { continue; }
+        bearing_put(f[1] + "", wifi_weak(ls[i] + ""), hd);
+    }
+}
+
 i64 cmd_scan_wifi(String[] a) { return cmd_scan_signals(a, false); }
 i64 cmd_scan_bluetooth(String[] a) { return cmd_scan_signals(a, true); }
 
@@ -224,6 +287,8 @@ i64 cmd_scan_signals(String[] a, bool bt) {
     String btpath = "";
     i64 btpid = 0;
     if bt { btpath = bt_file_path(); btpid = bt_helper_start(btpath); }
+    g_bearing = "";
+    if !bt { bearing_note(data); }
     String seen = "|";                                                   // the addresses that were seen, to say what is new
     i64 t0 = Time::now_ms();
     i64 last_read = t0;
@@ -238,7 +303,7 @@ i64 cmd_scan_signals(String[] a, bool bt) {
         i64 now = Time::now_ms();
         if bt {
             if now - last_read > 500 { String fresh_bt = bt_file_read(btpath); if fresh_bt.len > 0 { data = fresh_bt; } last_read = now; }
-        } else if now - last_read > 3000 { data = signal_read(why, bt); last_read = now; }
+        } else if now - last_read > 3000 { data = signal_read(why, bt); last_read = now; bearing_note(data); }
         String[] ls = data.split("\n");
         // sort by signal (strongest first)
         String[] nets = arr(ls.len + 1);
@@ -278,6 +343,8 @@ i64 cmd_scan_signals(String[] a, bool bt) {
             i64 ring = 2 + (0 - dbm - 30) / 7;
             if ring < 2 { ring = 2; } if ring > 9 { ring = 9; }
             i64 ang = whole_of(f[1].replace(":", "").slice(0, 3) + "", 0) % 360;
+            String kept_dir = bearing_get(f[1] + "");
+            if kept_dir.len > 0 { String[] kd = kept_dir.split("@"); if kd.len == 2 { ang = whole_of(kd[1] + "", ang); } }       // where the phone pointed when the signal was strongest
             i64 dx = ring * Anim::sin1000(ang) / 1000;
             i64 dy = 0 - ring * 5 / 10 * Anim::cos1000(ang) / 1000;
             if blips.len > 0 { blips = blips + ";"; }
@@ -297,7 +364,7 @@ i64 cmd_scan_signals(String[] a, bool bt) {
         if log.len > 0 { log = log.slice(0, log.len - 1) + ""; }
         String keys = "q leaves";
         if bt { keys = "arrows choose, p pairs, u unpairs, q leaves"; }
-        if !bt { keys = "arrows choose, j joins, q leaves"; }
+        if !bt { keys = "arrows choose, j joins, q leaves"; if g_compass { keys = "turn slowly: dots go to the signal, j joins, q leaves"; } }
         String status = what + ": " + stg(nets.len) + " " + noun + "   (" + keys + ")";
         if note.len > 0 && now - note_at < 8000 { status = note; }
         String pic = Anim::scanup_fit(now - t0, 23, 11, blips, status, 0, 0, log, live_cols());

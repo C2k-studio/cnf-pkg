@@ -19,6 +19,8 @@ while time.time()-t0<40:
     if words[0]==b'wifi':
         extra=[("NewAfter5s","aa:bb:cc:00:11:66",-55,5240,"[WPA2-PSK-CCMP][ESS]")] if time.time()-t0>5 else []
         c.sendall(('0'+''.join('|'.join(map(str,n))+'\n' for n in nets+extra)).encode())
+    elif words[0]==b'heading':
+        c.sendall(('0'+str(int((time.time()-t0)*40)%360)).encode())             # a phone that turns round slowly
     elif words[0]==b'bluetooth':
         time.sleep(float(os.environ.get('FAKE_BT_DELAY','0')))                # a real scan of the app takes about 4 s
         try: c.sendall(b'0Headset|11:22:33:44:55:66|-52|paired\n(no name)|11:22:33:44:55:77|-80|ble\n')

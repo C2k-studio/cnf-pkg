@@ -88,7 +88,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.5.6"; }
+String version() { return "0.5.7"; }
 
 void help() {
     jout << "airc: look at the network around you, and check what you are allowed to check\n\n";
@@ -383,6 +383,21 @@ bool looks_ports(String x) {
     return x.len > 1 && whole_of(rest, 0 - 1) >= 0;
 }
 
+// text cut into lines of at most `width` letters at the spaces (a long line was wrapped by the screen of the app in the middle of a word)
+String wrap_words(String text, i64 width) {
+    if width < 20 || width > 200 { width = 60; }
+    String[] ws = text.split(" ");
+    String out = "";
+    String line = "";
+    for i in 0..ws.len {
+        String w = ws[i] + "";
+        if line.len > 0 && line.len + 1 + w.len > width - 1 { out = out + line + "\n"; line = ""; }
+        if line.len > 0 { line = line + " "; }
+        line = line + w;
+    }
+    return out + line;
+}
+
 i64 cmd_scan(String[] a) {
     String spec = top_ports();
     i64 ms = 1000;
@@ -437,7 +452,7 @@ i64 cmd_scan(String[] a) {
         if so.len != 4 { jerr << "airc: --interface wants the address of the interface, like 192.168.1.20\n"; return 2; }
         src = so;
     }
-    jerr << "airc: WARNING: do not use this against the law. It is made for learning and for testing what you own or have permission to test. Whatever you do with it is yours alone; the maker is not involved.\n";
+    jerr << wrap_words("airc: WARNING: do not use this against the law. It is made for learning and for testing what you own or have permission to test. Whatever you do with it is yours alone; the maker is not involved.", Term::cols()) << "\n";
     i64[] ports = arr(32);
     if !add_ports(spec, ports) { jerr << "airc: bad ports (use 22,80,8000-8100)\n"; return 2; }
     i64[] state = arr(ports.len);

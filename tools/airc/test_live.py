@@ -38,6 +38,7 @@ expect("q leaves and the list is written", "networks (the last look)" in plain a
 expect("a network that came later is in the list", "NewAfter5s" in plain)
 expect("j opens the box of the names", "Join which WiFi?" in plain)
 req = open(log).read() if os.path.exists(log) else ""
+expect("the compass of the app was asked (the dots go where the signal is strongest)", "b'heading'" in req)
 expect("the join was asked of the app with the name, the password and the security", "b'wifijoin', b'HomeNet', b'hunter22', b'WPA2'" in req)
 widest = 0; wide_line = ""
 for fr in re.split(r"\x1b\[\d+A", s)[:-2]:
