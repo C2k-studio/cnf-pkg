@@ -85,7 +85,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.5.4"; }
+String version() { return "0.5.5"; }
 
 void help() {
     jout << "airc: look at the network around you, and check what you are allowed to check\n\n";
@@ -97,7 +97,7 @@ void help() {
     jout << "  ip, route            the addresses and the ways of this machine\n\n";
     jout << "A HOST\n";
     jout << "  scan HOST            which TCP ports answer         (-p 22,80  --top N  -t MS  -v  -o FILE  --json)\n";
-    jout << "  scan ping HOST...    is each host there?\n";
+    jout << "  scan ping HOST...    is each host there?  (-c COUNT -i SEC: repeat, min/avg/max, loss)\n";
     jout << "  tcp HOST PORT        one TCP connection             dns NAME   look a name up\n";
     jout << "  ssh, scp             a remote shell, a copy\n\n";
     jout << "A WEB SERVER\n";
@@ -314,23 +314,68 @@ i64 ping_one(i64[] o, i64 port, i64 ms) {
 
 i64 cmd_scan_ping(String[] a) {
     i64 ms = 1500;
-    if a.len < 2 { jerr << "airc: scan ping HOST...  (is the host there?)\n"; return 2; }
+    i64 count = 1;
+    i64 gap = 1000;
+    String[] hosts = arr(4);
+    i64 k = 1;
+    while k < a.len {
+        String x = a[k] + "";
+        if x == "-c" && k + 1 < a.len { k += 1; count = whole_of(a[k] + "", 0); if count < 1 || count > 1000 { jerr << "airc: -c COUNT from 1 to 1000\n"; return 2; } }
+        else if x == "-i" && k + 1 < a.len { k += 1; gap = whole_of(a[k] + "", 0) * 1000; if gap < 200 { gap = 200; } }
+        else if x == "-t" && k + 1 < a.len { k += 1; ms = whole_of(a[k] + "", 0); if ms < 1 { jerr << "airc: -t MS\n"; return 2; } }
+        else if x.starts_with("-") && x.len > 1 { wrong_option("airc", x + "", "-c -i -t"); return 2; }
+        else { hosts.push(x); }
+        k += 1;
+    }
+    if hosts.len == 0 { jerr << "airc: scan ping [-c COUNT] [-i SECONDS] [-t MS] HOST...  (is the host there? the time of a TCP connection on 443, 80 or 22)\n"; return 2; }
     i64 bad = 0;
-    for h in 1..a.len {
-        String hn = a[h] + "";
-        if hn.starts_with("-") { continue; }
+    for h in 0..hosts.len {
+        String hn = hosts[h] + "";
         String ip = resolve(hn);
         if ip.len == 0 { jout << hn << ": not found\n"; bad += 1; continue; }
         i64[] o = octets_of(ip);
-        i64 t0 = now_ms();
-        bool up = false;
         i64[] pp = arr(3); pp.push(443); pp.push(80); pp.push(22);
-        for q in 0..pp.len { if !up { if ping_one(o, pp[q], ms) > 0 { up = true; } } }
-        if up { jout << hn << " (" << ip << "): up, " << (now_ms() - t0) << " ms\n"; }
-        else { jout << hn << " (" << ip << "): no answer\n"; bad += 1; }
+        i64 sent = 0;
+        i64 got = 0;
+        i64 sum = 0;
+        i64 lo = 0 - 1;
+        i64 hi = 0;
+        for n in 0..count {
+            i64 t0 = now_ms();
+            bool up = false;
+            for q in 0..pp.len { if !up { if ping_one(o, pp[q], ms) > 0 { up = true; } } }
+            i64 took = now_ms() - t0;
+            sent += 1;
+            if up {
+                got += 1; sum += took;
+                if lo < 0 || took < lo { lo = took; }
+                if took > hi { hi = took; }
+                if count == 1 { jout << hn << " (" << ip << "): up, " << took << " ms\n"; }
+                else { jout << "from " << ip << ": seq=" << (n + 1) << " time=" << took << " ms\n"; }
+            } else if count == 1 { jout << hn << " (" << ip << "): no answer\n"; }
+            else { jout << "no answer from " << ip << ": seq=" << (n + 1) << "\n"; }
+            if n + 1 < count { Time::sleep_ms(gap); }
+        }
+        if count > 1 {
+            i64 lost = (sent - got) * 100 / sent;
+            jout << "--- " << hn << ": " << sent << " tried, " << got << " answered, " << lost << "% lost";
+            if got > 0 { jout << ", time min/avg/max = " << lo << "/" << (sum / got) << "/" << hi << " ms"; }
+            jout << "\n";
+        }
+        if got == 0 { bad += 1; }
     }
     if bad > 0 { return 1; }
     return 0;
+}
+
+// a word that can be a port (25) or ports (22,80 or 8000-8100): after the host it means -p
+bool looks_port(String x) {
+    i64 n = whole_of(x, 0 - 1);
+    return n >= 1 && n <= 65535;
+}
+bool looks_ports(String x) {
+    String rest = x.replace(",", "").replace("-", "");
+    return x.len > 1 && whole_of(rest, 0 - 1) >= 0;
 }
 
 i64 cmd_scan(String[] a) {
@@ -344,6 +389,7 @@ i64 cmd_scan(String[] a) {
     String outfile = "";
     String iface = "";
     String host = "";
+    bool port_given = false;
     if a.len > 0 { String first = a[0] + ""; if first == "ping" { return cmd_scan_ping(a); } }
     i64 i = 0;
     while i < a.len {
@@ -368,7 +414,9 @@ i64 cmd_scan(String[] a) {
         else if x == "-time" { want_time = true; }
         else if x.starts_with("-") && x.len > 1 { wrong_option("airc", x + "", "-p --top -t --threads -v -o --json --service --no-service --interface -n --strict -time --help --version"); return 2; }
         else if host.len == 0 { host = x + ""; }
-        else { jerr << "airc: one host only\n"; return 2; }
+        else if looks_port(x) && !port_given { spec = x + ""; port_given = true; }        // airc scan localhost 8080: a port after the host
+        else if looks_ports(x) { if !port_given { spec = x + ""; port_given = true; } else { jerr << "airc: one host only (ports go in -p, or after the host once)\n"; return 2; } }
+        else { jerr << "airc: one host only (ports go in -p, or after the host once)\n"; return 2; }
         i += 1;
     }
     if host.len == 0 { help(); return 2; }

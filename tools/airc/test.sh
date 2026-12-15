@@ -41,6 +41,12 @@ echo "$out" | grep -q "65002/tcp open" || fail "a port we opened ourselves must 
 kill "$LISTENER" 2>/dev/null || true
 wait "$LISTENER" 2>/dev/null || true
 
+# scan ping: one try, then a count with the statistics
+out=$("$V" scan ping 127.0.0.1) || fail "scan ping rc: $out"
+echo "$out" | grep -q ": up, " || fail "scan ping must say up: $out"
+out=$("$V" scan ping -c 3 -i 0 127.0.0.1) || fail "scan ping -c rc: $out"
+echo "$out" | grep -q "3 tried, 3 answered, 0% lost" || fail "scan ping -c summary: $out"
+"$V" scan ping -c 0 127.0.0.1 2>&1 | grep -q "COUNT from 1 to 1000" || fail "scan ping -c 0 must be refused"
 # sim was removed (owner 2026-12-15); a gone command says what the commands are
 "$V" sim 127.0.0.1 80 2>&1 | grep -q "unknown command\|not a command\|did you mean\|airc: sim" || fail "a removed command must be refused"
 

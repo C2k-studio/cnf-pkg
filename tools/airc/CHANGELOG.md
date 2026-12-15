@@ -1,5 +1,8 @@
 # airc changelog
 
+## 0.5.5
+* **Added: `airc scan ping -c COUNT -i SECONDS -t MS HOST...`**: repeat the check with the time of each try and a summary (tried, answered, loss, min/avg/max).
+
 ## 0.5.4
 * **Changed: `airc --help` is in groups (around you, a host, a web server), one line for each command, flags and examples apart** (it was one dense page). Same words as before.
 
