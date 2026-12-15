@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.4
+* The standard of the command line (docs: CLI-STANDARD): `--words` and a USAGE page.
+
 ## 0.1.3 (2026-12-15)
 * **Added: a spinner while the server answers** (library busy; a terminal only; nothing in a pipe).
 
