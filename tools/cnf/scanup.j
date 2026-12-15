@@ -106,12 +106,20 @@ i64 cmd_prepare(String[] a) {
     String index = pkg_fetch_index();
     if index.len == 0 { if !quiet { err("cnf: the index of the packages could not be read\n"); } return 1; }
     String[] bs = base.split("\n");
+    String[] urls = arr(32);
+    g_pre_seen = ",";
+    for i in 0..bs.len {                                                // the archives of what is missing come at the same time (library cgate)
+        String n0 = bs[i].trim() + "";
+        if n0.len > 0 && n0[0] != '#' { pkg_collect(index, n0, urls); }
+    }
+    prefetch(urls, default_bin_dir());
     for i in 0..bs.len {
         String n = bs[i].trim() + "";
         if n.len == 0 || n[0] == '#' { continue; }
         if pkg_installed(n) { ready += 1; continue; }
         if pkg_install(index, n, 0) == 0 { brought += 1; ready += 1; } else { failed += 1; }
     }
+    prefetch_clear(default_bin_dir());
     String[] none = arr(1);
     pkg_update(index, false, true, none);                              // the newer versions of every package that is there (quiet, like dnf update)
     if failed > 0 { err("cnf: " + stg(failed) + " could not be brought (run  cnf prepare  again)\n"); }

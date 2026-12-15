@@ -18,9 +18,10 @@
 #import "cnfcmd"
 #import "cpk"
 #import "exapi"
+#import "fetchmany"
 #import "scanup"
 
-String ex_version() { return "0.21.3"; }
+String ex_version() { return "0.22.0"; }
 
 i64 fail(String msg) {
     jerr << "cnf: " << msg << "\n";

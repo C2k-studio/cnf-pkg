@@ -618,6 +618,7 @@ i64 cmd_tool(String[] av, i64 at) {
     bool jexcmp_done = false;                                        // the compiler itself was installed (its helpers do not wait for the others)                                              // the tools that could not be installed: told at the end, the others were done
     bool with_libs = false;
     bool with_jex = false;
+    prefetch_tools(wanted, text, dir);                                // several tools: their files come at the same time (library cgate)
     for k in 0..wanted.len {
         String name = wanted[k];
         if name == "jexcmp" { with_jex = true; jout << "cnf: jexcmp is the compiler with its standard library and the command jex (a library you need later: jex install NAME)" << nl; }       // the whole toolchain at once
@@ -749,6 +750,7 @@ i64 cmd_tool(String[] av, i64 at) {
     if with_libs { if install_all_libs() != 0 { rc = 1; } }
     String where = env_or("PREFIX", "");
     if rc == 0 && wanted.len > 0 && where.contains("com.cmf") { jout << "cnf restart  uses the new versions" << nl; offer_command("cnf restart"); }
+    prefetch_clear(dir);
     g_agreed = agreed_before;
     return rc;
 }

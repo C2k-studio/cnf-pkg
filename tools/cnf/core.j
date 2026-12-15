@@ -143,6 +143,8 @@ String download_label(String to) {
 
 bool download_one(String address, String to, bool quiet) {
     String native_err = "";
+    String waiting = prefetched(address);                        // fetched already with the others (fetchmany.j)
+    if waiting.len > 0 && Fs::exists(waiting) { if Fs::rename(waiting, to).is_ok() { return true; } }
     if address.starts_with("http://") || address.starts_with("https://") {
         if to == "-" {
             switch Net::http.try_get(address) {

@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.22.0 (2026-12-15)
+* **Changed: several downloads come at the same time** with the library `cgate` (`Cgate::get_many`, 4 at a time, a bar for each file and one for the whole): `cnf install A B C ...` and `cnf install --all` (the programs and their checksums), and `cnf prepare` (the archives of the system libraries with what they need). The install code is the same: it finds the files waiting in `.pre` (`fetchmany.j`); a file that failed to come is fetched again by the install itself, which says what is wrong. A single download is as before.
+
 ## 0.21.3 (2026-12-15)
 * **Changed: `cnf prepare` brings the system libraries only** (owner: "not the libraries of the language: the app is not tied to a language"). The libraries of the language stay the job of `jex lib install NAME`; `pack/prepare.txt` is gone. `cnf prepare -q` is quiet when all is there.
 
