@@ -9,7 +9,7 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 E="$T/cnf"
 "$E" install > "$T/bare.txt" 2>&1 && { echo "cnf test: bare install must exit 2"; exit 1; }; grep -q "^USAGE" "$T/bare.txt" || { echo "cnf test: bare install shows its page"; exit 1; }
 "$E" --version | grep -q "^cnf " || { echo "cnf test: --version"; exit 1; }
-for c in diroot cpk clean autoremove verify repo checkup history install update unstall search list tools pack doctor setting theme font app restart run info perm; do
+for c in scanup diroot cpk clean autoremove verify repo checkup history install update unstall search list tools pack doctor setting theme font app restart run info perm; do
     "$E" help $c > "$T/h1.txt" 2>&1 || { echo "cnf test: help $c does not exit 0"; exit 1; }
     "$E" $c --help > "$T/h2.txt" 2>&1 || { echo "cnf test: $c --help does not exit 0"; exit 1; }
     cmp -s "$T/h1.txt" "$T/h2.txt" || { echo "cnf test: help $c differs from $c --help"; exit 1; }

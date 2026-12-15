@@ -18,6 +18,7 @@
 #import "cnfcmd"
 #import "cpk"
 #import "exapi"
+#import "scanup"
 
 String ex_version() { return "0.20.0"; }
 
@@ -839,12 +840,13 @@ i64 cmd_app(String[] a) {
 
 // cnf words: every word that may stand after `ex`, one on a line (the shell asks for them, so that its guesses are never behind)
 // the words of ex, parted by spaces (`cnf words` gives them one on a line; a word near a wrong one is guessed from them)
-String ex_words_text() { return "install update upgrade checkup history clean autoremove verify repo cpk diroot unstall uninstall remove list tools search info pkg pack doctor setting settings set app restart run perm help words awake font theme size anim volume keys_bar storage mascot sparkle toast notify copy paste vibrate torch battery open share send pick apk apps launch call tab popup exit api"; }
+String ex_words_text() { return "install update upgrade scanup checkup history clean autoremove verify repo cpk diroot unstall uninstall remove list tools search info pkg pack doctor setting settings set app restart run perm help words awake font theme size anim volume keys_bar storage mascot sparkle toast notify copy paste vibrate torch battery open share send pick apk apps launch call tab popup exit api"; }
 
 // design 46: the words in a form that the shell, the guess and the help read (one line each: cmd / arg / flag). `cnf words` stays: the names, one on a line.
 i64 cmd_words_export() {
     jout << "# cnf " << ex_version() << "\n";
     String[] c = arr(32);
+    c.push("scanup|look at every tool: installed, newest, older (a radar sweeps)|[-a]");
     c.push("install|get a tool or a package|TOOL...");
     c.push("unstall|take a tool away (asks twice)|TOOL...");
     c.push("upgrade|bring everything that has a newer version up to date|TOOL...");
@@ -906,6 +908,7 @@ bool help_page(String c) {
     if c == "unstall" || c == "uninstall" || c == "remove" { jout << "USAGE   cnf unstall NAME\n\nRemoves a tool (it asks y/n first).\nEXAMPLES   cnf unstall mipo\n"; return true; }
     if c == "search" { jout << "USAGE   cnf search WORD\n\nFinds the tools whose name or line of text has the word.\nEXAMPLES   cnf search web\n"; return true; }
     if c == "list" { jout << "USAGE   cnf list\n\nThe tools that are installed, with their versions.\nEXAMPLES   cnf list\n"; return true; }
+    if c == "scanup" { jout << "USAGE   cnf scanup [-a]\n\nLooks at every tool of the list: installed or not, the newest version or older. A radar sweeps while it looks and the log flows below it;\nat the end the result stays on the screen to scroll. -a also lists the tools that are up to date.\nEXAMPLES   cnf scanup      cnf scanup -a\n"; return true; }
     if c == "tools" { jout << "USAGE   cnf tools [GROUP]\n\nAll the tools there are, or those of one group.\nEXAMPLES   cnf tools      cnf tools media\n"; return true; }
     if c == "pack" { jout << "USAGE   cnf pack list | cnf pack install NAME\n\nSets of tools that are installed together.\nEXAMPLES   cnf pack list\n"; return true; }
     if c == "doctor" { jout << "USAGE   cnf doctor\n\nSays what is well and what is not (the folders, the network, the tools that are broken).\nEXAMPLES   cnf doctor\n"; return true; }
@@ -1123,6 +1126,7 @@ i64 main() {
     if a[1] == "install" && a.len >= 3 {
         return do_install(a[2], g_yes);
     }
+    if a[1] == "scanup" { return cmd_scanup(a); }
     if a[1] == "tools" { String grp = ""; if a.len > 2 { grp = a[2] + ""; } return search_all(grp); }                          // everything that can be installed
     if a[1] == "lib" || a[1] == "libs" {                                                                      // the libraries of J2K: jex lib list | install NAME | unstall NAME | installed
         String[] w = arr(a.len + 2);

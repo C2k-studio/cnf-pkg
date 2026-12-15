@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## Unreleased
+* **Added: `cnf scanup`**: looks at every tool of the list (installed or not, the newest or older). On a terminal a radar sweeps while it looks and the last lines of the log flow below it, drawn in place; at the end the result stays to scroll. Not on a terminal: only the result. Uses the library `anim`.
+
 ## 0.20.0 (2026-12-14)
 * **Fixed: a known command without what it needs (`cnf install`) shows its own page and exits 2** (it said "did you mean install").
 * **Added: `cnf --words`** (design 46): the commands, what their words are and the flags, one line each (`cmd`, `arg`, `flag`), for the shell and the guess.
