@@ -41,4 +41,20 @@ rc=0; got=$("$D" sned 123 hi 2>&1) || rc=$?
 case "$got" in *'unknown command "sned"'*'^^^^'*'did you mean:  discli send'*) ;; *) fail "the message of a wrong command: $got" ;; esac
 rc=0; "$D" help nosuch >/dev/null 2>&1 || rc=$?
 [ "$rc" = 2 ] || fail "help of a page that does not exist must exit 2"
+# discli bots FILE: several bots from one file (the file is read and checked before anything runs; no login = exit 1 after a good file)
+printf '# two bots\n123 --name news --prefix !\n456 --name quiz --prefix ? --reply "the answer is 42"\n' > "$T/ok.txt"
+rc=0; out=$("$D" bots "$T/ok.txt" 2>&1) || rc=$?
+[ "$rc" = 1 ] && echo "$out" | grep -q "not logged in" || fail "bots with a good file and no login: $rc $out"
+printf '12x\n' > "$T/b1.txt"; rc=0; out=$("$D" bots "$T/b1.txt" 2>&1) || rc=$?
+[ "$rc" = 2 ] && echo "$out" | grep -q "line 1: the channel needs digits" || fail "bots: a bad channel: $rc $out"
+printf '123\n123 --name again\n' > "$T/b2.txt"; rc=0; out=$("$D" bots "$T/b2.txt" 2>&1) || rc=$?
+[ "$rc" = 2 ] && echo "$out" | grep -q "line 2: the channel 123 is in the file twice" || fail "bots: the same channel twice: $rc $out"
+printf '123 --prefix\n' > "$T/b3.txt"; rc=0; out=$("$D" bots "$T/b3.txt" 2>&1) || rc=$?
+[ "$rc" = 2 ] && echo "$out" | grep -q "needs a value" || fail "bots: an option without a value: $rc $out"
+printf '123 --colour red\n' > "$T/b4.txt"; rc=0; out=$("$D" bots "$T/b4.txt" 2>&1) || rc=$?
+[ "$rc" = 2 ] && echo "$out" | grep -q "unknown option --colour" || fail "bots: an unknown option: $rc $out"
+printf '# nothing\n' > "$T/b5.txt"; rc=0; out=$("$D" bots "$T/b5.txt" 2>&1) || rc=$?
+[ "$rc" = 2 ] && echo "$out" | grep -q "no bot in" || fail "bots: an empty file: $rc $out"
+rc=0; "$D" bots >/dev/null 2>&1 || rc=$?
+[ "$rc" = 2 ] || fail "bots without a file must exit 2"
 echo "discli tests: ok"

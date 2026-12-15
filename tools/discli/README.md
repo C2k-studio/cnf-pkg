@@ -41,3 +41,12 @@ sh test.sh
 ```
 
 License: MPL-2.0 (`LICENSE`).
+
+
+## Several bots at once: `discli bots FILE`
+```
+# bots.txt: one bot a line: CHANNEL_ID [--name NAME] [--prefix X] [--reply TEXT]
+123456789 --name news --prefix !
+987654321 --name quiz --prefix ? --reply "the answer is 42"
+```
+`discli bots bots.txt` listens to all the channels with one login; each bot answers `ping`, `echo TEXT`, `help` (and `reply` with its own text) in its own channel with its own prefix. A mistake in the file says its line and nothing starts.

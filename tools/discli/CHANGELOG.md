@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.0 (2026-12-15)
+* **Added: `discli bots FILE`: several bots at once** (owner: "a function to run various bots"). One file, one bot a line (`CHANNEL_ID [--name NAME] [--prefix X] [--reply TEXT]`, `#` is a comment, a text in "quotes" is one word); one login serves all of them and every bot answers only in its own channel with its own prefix. The file is read and checked first: a mistake says its line and nothing runs (exit 2). `discli help bots`, `discli --words`.
+
 ## 0.2.1 (2026-12-15)
 * **Added: `discli --words`** (design 46: the commands, their operands and the flags, one on a line). The library discord 0.2.4: discli builds with the current compiler again.
 

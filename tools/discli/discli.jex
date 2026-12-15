@@ -6,7 +6,7 @@
 #import <discord>
 using stdlib;
 
-String version() { return "0.2.1"; }
+String version() { return "0.3.0"; }
 
 // ---- the account: ~/.config/discli/config (token = ...), mode 600; DISCLI_TOKEN wins over the file
 String config_dir() {
@@ -112,7 +112,7 @@ String find_token() {
     return file_token();
 }
 
-String commands_text() { return "login logout status send read watch bot help"; }
+String commands_text() { return "login logout status send read watch bot bots help"; }
 
 // the pages (docs/CLI-STANDARD.md): discli help, discli help COMMAND, discli COMMAND --help
 bool help_page(String c) {
@@ -126,6 +126,7 @@ bool help_page(String c) {
     if c == "send" { jout << "USAGE   discli send ID TEXT\n\nSends one message to the channel ID (digits).\nEXAMPLES   discli send 123456789 hello\n"; return true; }
     if c == "read" { jout << "USAGE   discli read ID [-n N]\n\nShows the recent messages of a channel (N from 1 to 100, 20 by default).\nEXAMPLES   discli read 123456789 -n 5\n"; return true; }
     if c == "watch" { jout << "USAGE   discli watch ID\n\nShows the messages of a channel as they come (Ctrl-C stops).\nEXAMPLES   discli watch 123456789\n"; return true; }
+    if c == "bots" { jout << "USAGE   discli bots FILE\n\nRuns SEVERAL bots at once, from one file (one bot a line, # is a comment): the channel, then what it does.\n  CHANNEL_ID [--name NAME] [--prefix X] [--reply TEXT]\nEvery bot answers only in its own channel with its own prefix (1..8 characters, ! by default); one login (one token) serves all of them. Commands of each: ping, echo TEXT, help, reply (the --reply text).\nEXAMPLES   discli bots bots.txt\n   a file:   123456789 --name news --prefix !\n             987654321 --name quiz --prefix ? --reply \"the answer is 42\"\n"; return true; }
     if c == "bot" { jout << "USAGE   discli bot ID [--prefix X] [--reply TEXT]\n\nRuns a bot in the channel. Commands: ping, echo TEXT, help (and reply with --reply).\nEXAMPLES   discli bot 123456789      discli bot 123456789 --prefix ?\n"; return true; }
     return false;
 }
@@ -224,6 +225,100 @@ i64 read_recent(Discord bot, String channel, i64 count) {
     return 1;
 }
 
+// what a bot answers to a command ("" for nothing); the same for one bot and for many
+String answer_for(String command, String prefix, String custom) {
+    if command == "ping" { return "pong"; }
+    if command == "help" { return prefix + "ping, " + prefix + "echo TEXT, " + prefix + "help"; }
+    if command.starts_with("echo ") { return command.slice(5, command.len) + ""; }
+    if custom.len > 0 && command == "reply" { return custom + ""; }
+    return "";
+}
+
+// the bots of a file: lines  CHANNEL_ID [--name NAME] [--prefix X] [--reply TEXT]; a mistake says its line (and nothing runs)
+// the four lists go in step: channels[i], names[i], prefixes[i], replies[i]
+String read_bots(String path, String[] channels, String[] names, String[] prefixes, String[] replies) {
+    Result<String, Error> r = Fs::read_text(path);
+    if !r.is_ok() { return "cannot read " + path; }
+    String[] ls = r.take().split("\n");
+    for i in 0..ls.len {
+        String line = ls[i].trim() + "";
+        if line.len == 0 || line.starts_with("#") { continue; }
+        String where = "line " + stg(i + 1) + ": ";
+        String[] w = arr(8);
+        i64 q = 0;
+        // words; a text in "double quotes" is one word
+        String cur = "";
+        bool inq = false;
+        bool has = false;
+        for k in 0..line.len {
+            char c = line[k];
+            if c == '"' { inq = !inq; has = true; continue; }
+            if c == ' ' && !inq { if has || cur.len > 0 { w.push(cur + ""); cur = ""; has = false; } continue; }
+            cur.push(c);
+            has = true;
+        }
+        if inq { return where + "a quote is not closed"; }
+        if has || cur.len > 0 { w.push(cur + ""); }
+        if w.len == 0 { continue; }
+        String channel = w[0] + "";
+        if !number_id(channel) { return where + "the channel needs digits: " + channel; }
+        String name = channel + "";
+        String prefix = "!";
+        String custom = "";
+        i64 j = 1;
+        while j < w.len {
+            String x = w[j] + "";
+            if j + 1 >= w.len { return where + x + " needs a value"; }
+            if x == "--name" { name = w[j + 1] + ""; }
+            else if x == "--prefix" { prefix = w[j + 1] + ""; if prefix.len == 0 || prefix.len > 8 { return where + "the prefix needs 1..8 characters"; } }
+            else if x == "--reply" { custom = w[j + 1] + ""; }
+            else { return where + "unknown option " + x + " (--name --prefix --reply)"; }
+            j += 2;
+        }
+        for k in 0..channels.len { if channels[k] == channel { return where + "the channel " + channel + " is in the file twice"; } }
+        channels.push(channel);
+        names.push(name);
+        prefixes.push(prefix);
+        replies.push(custom);
+    }
+    if channels.len == 0 { return "no bot in " + path; }
+    return "";
+}
+
+// several bots on one login: every message is answered by the bot of its channel
+i64 live_many(String token, String[] channels, String[] names, String[] prefixes, String[] replies) {
+    Discord bot = Discord::bot(token);
+    switch Gw::connect(token, Gw::intents()) {
+        Result::Ok(gw): {
+            jout << "discli: " << channels.len << " bots listening (Ctrl-C stops)\n";
+            for i in 0..channels.len { jout << "  " << names[i] << "  channel " << channels[i] << "  prefix " << prefixes[i] << "\n"; }
+            while true {
+                DcEvent e = gw.next(1000);
+                if e.kind == "CLOSED" || e.kind == "RECONNECT" || e.kind == "INVALID_SESSION" {
+                    jerr << "discli: gateway disconnected\n";
+                    gw.close();
+                    return 1;
+                }
+                if e.kind != "MESSAGE_CREATE" || e.by_bot { continue; }
+                i64 at = 0 - 1;
+                for i in 0..channels.len { if channels[i] == e.channel { at = i; } }
+                if at < 0 { continue; }
+                jout << names[at] << " " << e.author << ": " << e.text << "\n";
+                String pre = prefixes[at] + "";
+                if !e.text.starts_with(pre) { continue; }
+                String command = e.text.slice(pre.len, e.text.len) + "";
+                String answer = answer_for(command, pre, replies[at] + "");
+                if answer.len > 0 {
+                    i64 rc = send_one(bot, e.channel, answer);
+                    if rc != 0 { gw.close(); return rc; }
+                }
+            }
+        }
+        Result::Err(e): { jerr << "discli: " << e.message << "\n"; return 1; }
+    }
+    return 1;
+}
+
 i64 live(String token, String channel, bool reply, String prefix, String custom) {
     Discord bot = Discord::bot(token);
     switch Gw::connect(token, Gw::intents()) {
@@ -240,11 +335,7 @@ i64 live(String token, String channel, bool reply, String prefix, String custom)
                 jout << e.author << ": " << e.text << "\n";
                 if !reply || !e.text.starts_with(prefix) { continue; }
                 String command = e.text.slice(prefix.len, e.text.len) + "";
-                String answer = "";
-                if command == "ping" { answer = "pong"; }
-                else if command == "help" { answer = prefix + "ping, " + prefix + "echo TEXT, " + prefix + "help"; }
-                else if command.starts_with("echo ") { answer = command.slice(5, command.len) + ""; }
-                else if custom.len > 0 && command == "reply" { answer = custom + ""; }
+                String answer = answer_for(command, prefix, custom);
                 if answer.len > 0 {
                     i64 rc = send_one(bot, channel, answer);
                     if rc != 0 { gw.close(); return rc; }
@@ -271,6 +362,8 @@ i64 main() {
         jout << "cmd   watch      live messages\n";
         jout << "arg   watch      ID\n";
         jout << "cmd   bot        a reply bot\n";
+        jout << "cmd   bots       several bots at once, from a file\n";
+        jout << "arg   bots       FILE\n";
         jout << "arg   bot        ID\n";
         jout << "flag  read   -n  how many messages\n";
         jout << "flag  bot    --prefix  the word that starts a command\n";
@@ -295,6 +388,18 @@ i64 main() {
     if command == "login" { return cmd_login(); }
     if command == "logout" { return cmd_logout(); }
     if command == "status" { return cmd_status(); }
+    if command == "bots" {
+        if a.len != 3 { jerr << "discli: bots needs one file   (discli help bots)\n"; return 2; }
+        String[] bc = arr(8);
+        String[] bn = arr(8);
+        String[] bp = arr(8);
+        String[] br = arr(8);
+        String bad = read_bots(a[2] + "", bc, bn, bp, br);
+        if bad.len > 0 { jerr << "discli: " << bad << "\n"; return 2; }
+        String btoken = find_token();
+        if btoken.len == 0 { jerr << "discli: not logged in (discli login)\n"; return 1; }
+        return live_many(btoken, bc, bn, bp, br);
+    }
     if a.len < 3 { jerr << "discli: " << command << " needs the ID of a channel\n"; return 2; }
     String channel = a[2] + "";
     if !number_id(channel) { jerr << "discli: ID needs digits\n"; return 2; }
