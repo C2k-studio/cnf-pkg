@@ -1,12 +1,12 @@
-# simucli
+# simu-cpu — `simucli`, a CPU simulator for ARM64, ARM32 and x86-64
 
-> Before 0.5.0 this tool was called **simu86**. `cnf install simucli` is the new name; the command `simu86` still works for a few releases (it prints one line that the name changed). The source and the releases are at https://github.com/C2k-studio/simu-cpu.
+*Also known as simu86 and simucli (the old names of the project). Keywords: CPU simulator, emulator, ARM64 / AArch64, ARM32, x86-64, bare metal, kernel and OS development, command line, Termux, Android, Windows PE, Jex.*
 
 > **Learn:** every lesson of the project is on one page, [the learn hub](https://github.com/C2k-studio/Jexcmp/blob/main/docs/LEARN_HUB.md) (one section for each part: the language, the machine and the kernel, the libraries, the tools and the app) · [ศูนย์สารบัญภาษาไทย](https://github.com/C2k-studio/Jexcmp/blob/main/docs/LEARN_HUB.th.md) · [the teaching map](https://github.com/C2k-studio/Jexcmp/blob/main/docs/learn/MAP.md)
 
 **Run a program on a simulated CPU and look inside.** simucli is a command line tool and its engine [**simu**](simu/README.md): step one instruction, read the registers
 and the memory, stop at an address, see in words what a program did, and boot a program on an **empty machine** with no operating system, which is
-the start of writing your own OS. Written in [Jex](https://github.com/C2k-studio/Jexcmp). It runs on an ARM64 Linux system (a phone with Termux or exshell works).
+the start of writing your own OS. Written in [Jex](https://github.com/C2k-studio/Jexcmp). It runs on an ARM64 Linux system (a phone with Termux or exshell works) and on Linux x86-64 (also WSL).
 
 | CPU | now | next |
 |---|---|---|
@@ -55,10 +55,17 @@ simucli> /run
 | `/info` | what is loaded and where it is |
 | `/demo` | a small empty-machine program |
 | `/config`, `/set NAME [VALUE]`, `/defaults` | the settings (`/set ram` alone gives a list to choose from) |
+| `/menu` | a palette of the commands: type to find, Enter (library `menu`) |
 | `/help`, `/exit` | |
 
 The same words work as commands: `simucli [run] PROGRAM [ARGS]`, `simucli boot KERNEL`, `simucli stats PROGRAM`, `simucli demo`, `simucli config`, `simucli set NAME VALUE`, `simucli help`.
 The exit code is the one of the program (139: it used an address with no memory; 132: an instruction that is not simulated yet; 124: the limit).
+
+## Linux folders (distros) and help
+`simucli distro add tiny busybox` makes a small Linux folder (or give a folder or a `.tar` / `.tar.gz` of one), `simucli login tiny` opens its
+shell inside the simulator (x86-64 programs, busybox `sh`), `distro list` shows them, `distro remove tiny` deletes one.
+Help is in the shape of `gh`: `simucli help` lists the commands, `simucli help distro` (or `simucli distro --help`) is the page of one command.
+A wrong word is marked and the nearest command or flag is offered (`simucli distro lsit` → did you mean `list`).
 
 ## Settings
 Kept in `~/.config/simucli/config` (a text file).
@@ -86,7 +93,7 @@ sh test.sh
 ```
 
 ## Install
-In exshell: `cnf install simucli`. Anywhere on Linux ARM64 (a phone with Termux too), from the releases of this repository:
+In exshell: `cnf install simucli`. Anywhere on Linux ARM64 (a phone with Termux too) or Linux x86-64 (a PC, **WSL on Windows** too), from the releases of this repository (the script picks `simucli` or `simucli-linux-x86_64`):
 ```
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/simu-cpu/main/install.sh | sh
 ```

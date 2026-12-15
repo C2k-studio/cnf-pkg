@@ -1,7 +1,10 @@
 # Changelog
 
+## 0.6.7 (2026-12-15)
+* **Added: `/menu`** at the prompt: a palette of the commands (type to find: the letters in order, the best first; Enter). A command that needs nothing more runs at once, the others say how to type them. Uses the library `menu` (CLI-STANDARD section 12). The build needs it: `jex lib install menu`.
+
 ## 0.6.6 (2026-12-14)
-* **Changed: Enter on a row of the command list runs the command at once** (`/pw` + Enter runs `/pwd`), as in Claude Code. A command that takes a value (`/ram`, `/video` ...) still opens the list of its values first.
+* **Changed: Enter on a row of the command list runs it at once** (`/pw` + Enter runs `/pwd`), as the list of Claude Code does. A command that takes a value (`/ram`, `/video` ...) still opens the list of its values first. Before, Enter only typed the command and a second Enter ran it.
 
 ## 0.6.5 (2026-12-13)
 The friend's work, reviewed and merged by the assistant.
@@ -23,7 +26,7 @@ Everything in this version is the friend's work (reviewed and merged by the assi
 * **Added:** the prompt works on x86-64 and Windows programs: `/load`, `/step`, `/regs`, `/mem`, `/break`, `/run`, `/reset`, `/info` (new part `s86_px.j`, over the x86-64 core and siwin). Before, `/load` of a Windows or x86-64 file said "not a program (ELF)".
 
 ## 0.6.1 (2026-12-12)
-* **Added:** the file for Windows 10 / 11 in the release (`simucli-win10_11.exe`).
+* **Added: the file for Windows 10 / 11** (`simucli-win10_11.exe`, `-target win64`) in the release, next to ARM64, ARM32 and x86-64 Linux. Checked on Windows by the owner.
 
 ## 0.6.0 (2026-12-12)
 * **Added: `distro`**: `distro list | add (folder, tar, busybox) | login | remove`, and `login DIR`: the shell of a Linux folder inside the simulator (the calls busybox needs: dup, poll, ids, time, fork, vfork, clone, execve, wait4, pipe, dup2).
@@ -33,6 +36,19 @@ Everything in this version is the friend's work (reviewed and merged by the assi
 * **Added: `run --root DIR`**, file calls of the x86 core on an x86-64 machine; `--ram MB --limit N --regs --stats --boot`.
 * **Fixed:** the x86 core took `0x90` with REX.B (`xchg rax, r8`) for a nop (a variable in busybox `sh` crashed); `pinsrw`, `pextrw`; the arguments of a Windows program were freed too early.
 * **Fixed:** in exshell the installer asks `ex` to install (a copy into the folder of the system asks for root).
+
+## 0.5.1 (2026-12-10)
+* **Fixed: `/load` of a source said nothing when the compiler was missing or the build failed.**
+* **Added: Tab completes file names after `/load`, `/boot`, `/dir`; the history is kept (~/.config/simucli/history); Ctrl-W, Ctrl-K, Ctrl-L.**
+* **Changed:** the repository is called `simu-cpu` (the project; a name that people can find, `simulator` is the name of thousands of projects); the program is still `simucli` and the engine folder is still `simu/`. The old addresses `github.com/C2k-studio/simu86`, `.../simucli` and `.../simulator` lead here.
+
+## 0.5.0 (2026-12-09)
+* **Added: `build-all.sh` and an ARM32 build.** One compiler makes `simucli` (ARM64), `simucli-linux-arm32` and `simucli-linux-x86_64` and checks each (`version`; ARM64 and ARM32 under qemu-user on an x86-64 PC). Seen: the ARM64 and the ARM32 builds boot the `pl011` and `gic` examples with the same output as the x86-64 build and as QEMU. `install.sh` picks `simucli-linux-arm32` on a 32-bit ARM Linux (not run on such a machine). Windows: `simucli-win10_11.exe` waits for the Windows target of the compiler.
+* **Added: simucli installs and runs on Linux x86-64 (also WSL).** `install.sh` takes `x86_64` / `amd64` (the release file is `simucli-linux-x86_64`), `release.sh` names the file by the machine of the build, and `test.sh` runs whole (45 / 0) on x86-64: it builds `simucli` with the compiler of the machine (x86-64 compiler: x86-64 program). It still runs ARM64 programs, and x86-64 Linux and Windows programs, as before. A release has to be built once on each machine (the lines go to one `SHA256SUMS`).
+* **Added (M2): GICv2 as QEMU `virt` has it** (one core, at 0x08000000 distributor and 0x08010000 cpu interface): enable, priority, mask, IAR / EOIR for the virtual timer (INTID 27); TYPER, IIDR and the id registers read as on QEMU. While the distributor is off, the timer interrupt goes straight to the core as before (the old programs are not changed). `examples/gic.jex` (a kernel with a vector table, `wfi`, the handler reads IAR) prints the same line on `qemu-system-aarch64 -M virt` and on simucli. Not yet: other interrupt sources, SGIs, several cores, the priority drop and the binary point rules, level/edge configuration.
+* **Added (M1 of the machine plan): the PL011 serial port as QEMU `virt` has it:** the registers IBRD, FBRD, LCR_H, CR (0x300 after reset), IFLS (0x12), IMSC, RIS, MIS and the identification (PL011 r1p5, PrimeCell) keep or give their values; `examples/pl011.jex` prints them and the output is the same as on `qemu-system-aarch64 -M virt`. Not yet: the interrupt itself (needs the GIC, M2), the receive FIFO flags other than what exists.
+* **Renamed: the tool is now `simucli`** (it will hold the x86 / x86-64 and the ARM64 / ARM32 machines in one tool). The command, the source file (`simucli.jex`), the messages, the help, the docs, the tests and `install.sh` use the new name. The GitHub repository keeps its name for now.
+* **Compatible:** the command `simu86` still works for a few releases (`install.sh` makes a link; it prints one line that the name changed, then does the same); the settings of `~/.config/simu86/config` are still read when the new folder has none (they are saved under `~/.config/simucli` at the next `/set`).
 
 ## 0.4.1 (2026-12-08)
 * **Added: `/set NAME` with no value** shows a numbered list to choose from (`ram`: 64, 128, 256, 512, 1024 MB; `cpu`, `regs`, `base`, `color`, `report`): type a number, or a value of your own, or nothing to keep it. `/set NAME VALUE` works as before.
