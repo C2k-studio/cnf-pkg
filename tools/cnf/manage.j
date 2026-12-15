@@ -619,8 +619,10 @@ i64 cmd_tool(String[] av, i64 at) {
     bool with_libs = false;
     bool with_jex = false;
     prefetch_tools(wanted, text, dir);                                // several tools: their files come at the same time (library cgate)
+    if wanted.len >= 2 { pic_start(); }
     for k in 0..wanted.len {
         String name = wanted[k];
+        if wanted.len >= 2 { pic_show(name + "", k, wanted.len); }          // the picture of the install (library anim), between the items
         if name == "jexcmp" { with_jex = true; jout << "cnf: jexcmp is the compiler with its standard library and the command jex (a library you need later: jex install NAME)" << nl; }       // the whole toolchain at once
         bool known = false;
         String[] ls = text.split("\n");
@@ -722,6 +724,7 @@ i64 cmd_tool(String[] av, i64 at) {
         history_add(dir, how, name, ver, before);
         Fs::write_text(dir + "/." + name + ".version", ver);
         jout << "installed " << shown_name(name) << " " << ver << nl;
+        pic_dot(name + "", "g");
         if name == "jexcmp" {
             jexcmp_done = true;
             drop_old_compiler(dir);
@@ -750,6 +753,7 @@ i64 cmd_tool(String[] av, i64 at) {
     if with_libs { if install_all_libs() != 0 { rc = 1; } }
     String where = env_or("PREFIX", "");
     if rc == 0 && wanted.len > 0 && where.contains("com.cmf") { jout << "cnf restart  uses the new versions" << nl; offer_command("cnf restart"); }
+    pic_erase();
     prefetch_clear(dir);
     g_agreed = agreed_before;
     return rc;

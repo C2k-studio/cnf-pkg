@@ -3,6 +3,8 @@
 // fetchmany.j: several downloads at the same time with the library cgate (Cgate::get_many: a bar for each file and one for the whole). The files wait in the folder `.pre` of
 // the tools; download_one takes a file from there when the address was fetched already, so the install code does not change: it asks for its files one by one as before.
 
+#import <anim>
+
 String g_pre_index;                    // lines  address TAB file
 bool g_pre_ready;
 
@@ -78,4 +80,72 @@ void pkg_collect(String index, String name, String[] urls) {
     String[] deps = f[3].split(",");
     for i in 0..deps.len { if deps[i].len > 0 { pkg_collect(index, deps[i] + "", urls); } }
     urls.push(f[1] + "");
+}
+
+// ---- the picture of an install (library anim, like cnf scanup): a radar sweeps, a green dot for each tool that is in place, a bar and the name that is next; it is drawn
+// between the items, over its last picture, and taken away before the install writes its own lines, so those stay on the screen. Not on a terminal: nothing.
+i64 g_pic_lines;
+i64 g_pic_t0;
+String g_pic_blips;
+
+bool pic_live() {
+    String nc = env_or("NO_COLOR", "");
+    return Sys::isatty(1) == 0 && nc == "";
+}
+
+void pic_erase() {
+    if g_pic_lines > 0 { jout << "\x1b[" << stg(g_pic_lines) << "A\x1b[J"; g_pic_lines = 0; }
+}
+
+// the first picture of a run
+void pic_start() { pic_erase(); g_pic_t0 = Time::now_ms(); g_pic_blips = ""; }
+
+// a dot for a tool that is in place (the place follows from its name: the same on every run)
+void pic_dot(String name, String colour_word) {
+    i64 hv = 7;
+    for ci in 0..name.len { hv = (hv * 31 + (name[ci] & 255)) % 100000; }
+    i64 ring = 3 + hv % 8;
+    i64 ang = (hv / 8) % 360;
+    i64 bdx = (ring * Anim::sin1000(ang)) / 1000;
+    i64 bdy = 0 - (ring * 5 / 10 * Anim::cos1000(ang)) / 1000;
+    if g_pic_blips.len > 0 { g_pic_blips = g_pic_blips + ";"; }
+    g_pic_blips = g_pic_blips + stg(bdx) + " " + stg(bdy) + " " + colour_word;
+}
+
+// three frames of the sweep with the name that is next; ends with the picture taken away
+void pic_show(String next, i64 done, i64 total) {
+    if !pic_live() { return; }
+    for f in 0..3 {
+        pic_erase();
+        i64 t = Time::now_ms() - g_pic_t0;
+        jout << Anim::radar_color(t, 1600, 23, 11, g_pic_blips) << "\n";
+        jout << "  " << Anim::spinner("braille", t) << " " << next << "  " << Anim::bar(done, total, 20) << " " << stg(done) << "/" << stg(total) << "\n";
+        g_pic_lines = 12;
+        Time::sleep_ms(70);
+    }
+    pic_erase();
+}
+
+// cnf search WORD: the radar looks through the list (a frame for every few entries): a green dot for each one that fits, the count and the name it is at; taken away before the result is written
+void search_picture(String[] ls, String word) {
+    if !pic_live() { return; }
+    pic_start();
+    i64 hits = 0;
+    i64 total = ls.len;
+    for i in 0..ls.len {
+        String[] p = ls[i].split("|");
+        if ls[i].len == 0 || p.len < 2 { continue; }
+        String low = ls[i].lower();
+        if low.contains(word) { hits += 1; pic_dot(p[0] + "", "g"); }
+        if i % 5 == 4 || i + 1 == total {
+            pic_erase();
+            i64 t = Time::now_ms() - g_pic_t0;
+            jout << Anim::radar_color(t, 1600, 23, 11, g_pic_blips) << "\n";
+            jout << "  " << Anim::spinner("braille", t) << " looking for " << word << "  " << Anim::bar(i + 1, total, 20) << "  found: " << stg(hits) << "\n";
+            g_pic_lines = 12;
+            Time::sleep_ms(45);
+        }
+    }
+    Time::sleep_ms(250);
+    pic_erase();
 }

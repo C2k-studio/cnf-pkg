@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.23.0 (2026-12-15)
+* **Added: the install has a picture** (library anim, like `cnf scanup`): when several tools or libraries are installed, a radar sweeps between the items, a green dot for each one in place, a bar and the name that is next; it is taken away before each line of the install, so those stay. **`cnf search WORD` has one too**: the radar looks through the list, a green dot for each entry that fits, the count of what was found; then the result. On a terminal only (not on a pipe, not with NO_COLOR).
+
 ## 0.22.1 (2026-12-15)
 * **Changed: `cnf scanup` has a radar in colour with a dot for every tool** (green: installed and the newest, yellow: older, grey: not installed; the place of a dot follows from the name, so it is the same on every run). Library anim 0.2.0.
 

@@ -21,7 +21,7 @@
 #import "fetchmany"
 #import "scanup"
 
-String ex_version() { return "0.22.1"; }
+String ex_version() { return "0.23.0"; }
 
 i64 fail(String msg) {
     jerr << "cnf: " << msg << "\n";
@@ -420,6 +420,7 @@ i64 search_all(String word) {
         Result::Ok(t): {
             String[] ls = t.split("\n");
             bool by_group = word.len == 0 || is_group(word);
+            if !by_group { search_picture(ls, word.lower() + ""); }          // the animation of the search (a terminal only)
             if by_group {
                 String[] groups = tool_groups();
                 for gi in 0..groups.len {
