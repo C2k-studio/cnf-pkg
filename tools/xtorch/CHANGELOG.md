@@ -1,5 +1,8 @@
 # neuron changelog
 
+## 0.6.3 (2026-12-15)
+* **Added: the animation of `xtorch train`** on a terminal: a spinner, the bar of the round, the loss and a sparkline of the loss of the last looks (libraries anim and viz); on a pipe the lines are as before.
+
 ## 0.6.2 (2026-12-13)
 * **Added:** a wrong option or command is marked with `^`, the word that was meant is named and the valid words are listed (exit 2); help pages where the tool has commands (docs/CLI-STANDARD.md).
 

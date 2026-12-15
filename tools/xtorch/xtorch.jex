@@ -17,6 +17,8 @@
 #import <math>
 #import <xtorch>
 #import <llama>
+#import <anim>
+#import <viz>
 
 // ---- the standard of docs/CLI-STANDARD.md: a wrong command is marked with the word that was meant
 i64 typo_cost(String a, String b) {
@@ -77,7 +79,7 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String xtorch_version() { return "0.6.2"; }
+String xtorch_version() { return "0.6.3"; }
 
 i64 fail(String msg) {
     jerr << "xtorch: " << msg << "\n";
@@ -405,6 +407,8 @@ i64 do_train(String[] a) {
     for j in 0..k { ctx.push(0); }
     i64 space = word_of(m, 32);
     i64 started = Time::now_ms();
+    bool live = Sys::isatty(1) == 0;                                        // the animation only on a terminal
+    String hist = "";
     for e in 0..epochs {
         double total = 0.0;
         i64 n = 0;
@@ -416,10 +420,19 @@ i64 do_train(String[] a) {
             total += lm_learn(m, ctx, word_of(m, text[at]), rate);
             n += 1;
             if at % 5000 == 4999 {
-                jout << "\r  round " << e + 1 << "  " << at * 100 / text.len << " %   loss " << total / (double)n << "   " << (Time::now_ms() - started) / 1000 << " s   ";
+                if live {                                           // the animation: a spinner, the bar of the round, the loss and its line of the last looks (libraries anim, viz)
+                    i64 lv = (i64)(total / (double)n * 1000.0);
+                    hist = hist + " " + stg(lv);
+                    String[] hw = hist.trim().split(" ");
+                    if hw.len > 30 { String cut = ""; for hi in hw.len - 30..hw.len { cut = cut + " " + hw[hi]; } hist = cut.trim() + ""; }
+                    i64 el = Time::now_ms() - started;
+                    jout << "\r  " << Anim::spinner("braille", el) << " round " << e + 1 << "/" << epochs << "  " << Anim::bar(at, text.len, 16) << " " << at * 100 / text.len << "%   loss " << total / (double)n << "  " << Viz::spark(hist, 24) << "  " << el / 1000 << " s\x1b[K";
+                } else {
+                    jout << "\r  round " << e + 1 << "  " << at * 100 / text.len << " %   loss " << total / (double)n << "   " << (Time::now_ms() - started) / 1000 << " s   ";
+                }
             }
         }
-        jout << "\rround " << e + 1 << " of " << epochs << ": loss " << total / (double)n << "   (" << (Time::now_ms() - started) / 1000 << " s)                    \n";
+        jout << "\rround " << e + 1 << " of " << epochs << ": loss " << total / (double)n << "   (" << (Time::now_ms() - started) / 1000 << " s)\x1b[K\n";
         if !lm_save(m, out) { return fail("cannot write " + out); }
         rate = rate * 0.9;                                    // a little slower every round
     }
