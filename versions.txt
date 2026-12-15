@@ -1,4 +1,4 @@
-airc 0.5.9
+airc 0.5.10
 airn 0.1.6
 alarm 0.1.2
 apkj 0.2.1

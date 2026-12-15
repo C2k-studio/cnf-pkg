@@ -1,5 +1,8 @@
 # airc changelog
 
+## 0.5.10
+* **Fixed: the radar page is never wider than the screen** (library anim 0.8.2): zoomed in a long way (10 to 14 columns) the radar of 23 columns wrapped and the page was eaten ("ugr"); it narrows to the screen now.
+
 ## 0.5.9
 * **Fixed: the status line of the scan picture is no longer cut at half of the screen** (library anim 0.8.1): `cnf upgrade` showed "urg", the hint of the WiFi radar "turn slow". More of it shows, the bar only takes what is left.
 
