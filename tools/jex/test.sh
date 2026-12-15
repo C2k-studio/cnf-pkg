@@ -3,6 +3,7 @@
 set -eu
 cd "$(dirname "$0")"; sh build.sh >/dev/null
 [ "$(./_out/jex --version)" = "jex $(cat VERSION)" ] || { echo "jex test: --version differs from VERSION"; exit 1; }
+./_out/jex --words | head -1 | grep -q "^# jex $(cat VERSION)$" && ./_out/jex --words | grep -q "^cmd   install " || { echo "jex test: --words (design 46)"; exit 1; }
 long=$(./_out/jex help | awk 'length($0) > 38' | wc -l)
 [ "$long" = 0 ] || { echo "jex test: a line of help is longer than 38 characters"; exit 1; }
 J="$PWD/_out/jex"

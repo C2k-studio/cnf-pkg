@@ -84,7 +84,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.3.2"; }
+String version() { return "0.3.3"; }
 
 void help() {
     jout << "airc: test the safety of a network or a web server you are allowed to test\n\n";
@@ -1010,6 +1010,40 @@ i64 hand_over(String tool, String[] rest, String hint) {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len >= 2 && a[1] == "--words" {                       // design 46: the words of the tool, one on a line (cmd, arg, flag) for the guess, the help and the shell
+        jout << "# airc " << version() << "\n";
+        jout << "cmd   scan       the TCP ports that answer\n";
+        jout << "arg   scan       HOST\n";
+        jout << "cmd   vuln       plain checks of a web server: TLS, headers\n";
+        jout << "arg   vuln       URL\n";
+        jout << "cmd   sim        a safe load test (private or loopback only)\n";
+        jout << "arg   sim        HOST PORT\n";
+        jout << "cmd   inspect    the way, headers, title, links of a page\n";
+        jout << "arg   inspect    URL\n";
+        jout << "cmd   site       check a site of yours: headers, cookies, CORS, links\n";
+        jout << "arg   site       URL\n";
+        jout << "cmd   dns        ask a name server (dig)\n";
+        jout << "cmd   tcp        talk over a TCP connection (nc)\n";
+        jout << "cmd   ip         the addresses of this machine\n";
+        jout << "cmd   route      the routes\n";
+        jout << "cmd   ssh        a remote shell\n";
+        jout << "cmd   scp        copy over ssh\n";
+        jout << "flag  scan   -p --ports   the ports: 22,80,8000-8100 | all | full\n";
+        jout << "flag  scan   --top        the N most common ports\n";
+        jout << "flag  scan   -t           the wait for each port, in ms\n";
+        jout << "flag  scan   --threads    how many at the same time\n";
+        jout << "flag  scan   -v           say more\n";
+        jout << "flag  scan   -o           write the result to a file\n";
+        jout << "flag  scan   --json       the result as JSON\n";
+        jout << "flag  scan   --service    name the service of an open port\n";
+        jout << "flag  scan   --no-service do not\n";
+        jout << "flag  scan   --interface  the address of the interface to use\n";
+        jout << "flag  sim    -n           the number of connections\n";
+        jout << "flag  sim    --threads    how many at the same time\n";
+        jout << "flag  site   --strict     the checks that are only advice fail too\n";
+        jout << "flag  -time               print how long it took, at the end\n";
+        return 0;
+    }
     if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "airc " << version() << "\n"; return 0; }
     if a.len < 2 || a[1] == "--help" || a[1] == "-h" || a[1] == "help" { help(); return 0; }
     String cmd = a[1] + "";

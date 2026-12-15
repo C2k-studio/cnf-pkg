@@ -1,5 +1,5 @@
-airc 0.3.2
-airn 0.1.4
+airc 0.3.3
+airn 0.1.5
 alarm 0.1.2
 apkj 0.2.1
 ascode 0.7.5
@@ -34,7 +34,7 @@ imgj 0.2.3
 jash 0.1.2
 jbox 0.17.6
 jene 0.2.3
-jex 0.2.7
+jex 0.2.8
 jexcmp 1.2.49.5
 jgit 0.5.4
 jpty 0.1.5
@@ -44,7 +44,7 @@ jurl 0.5.0
 jvp4 0.3.2
 jx86 0.7.3
 less 0.1.1
-makej 0.12.8
+makej 0.12.9
 mipo 0.4.3
 mixsf 0.1.1
 mujic 0.15.2

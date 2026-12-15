@@ -81,7 +81,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.4"; }
+String version() { return "0.1.5"; }
 
 void help() {
     jout << "airn: the work of the web (the browser is airn, the checks are airc)\n\n";
@@ -887,6 +887,26 @@ i64 hand_over(String tool, String[] rest, String hint) {
 i64 main() {
     String[] a = Env::args();
     if a.len < 2 || a[1] == "--help" || a[1] == "-h" || a[1] == "help" { help(); return 0; }
+    if a.len >= 2 && a[1] == "--words" {                       // design 46: the words of the tool, one on a line (cmd, arg, flag) for the guess, the help and the shell
+        jout << "# airn " << version() << "\n";
+        jout << "cmd   get        the answer of a server\n";
+        jout << "arg   get        URL\n";
+        jout << "cmd   post       send data\n";
+        jout << "arg   post       URL DATA\n";
+        jout << "cmd   serve      show a folder or a file to a browser\n";
+        jout << "arg   serve      [FOLDER|FILE] [HOST] [PORT]\n";
+        jout << "cmd   log        what airn did\n";
+        jout << "cmd   download   save a file (cgate)\n";
+        jout << "arg   download   URL\n";
+        jout << "flag  get    -i          the head too\n";
+        jout << "flag  get    -H          a header like Name: value (more than one)\n";
+        jout << "flag  get    --no-follow do not follow redirects\n";
+        jout << "flag  post   --json      the data is JSON\n";
+        jout << "flag  log    -n          the last N lines\n";
+        jout << "flag  --log              a line of JSON for each request (or AIRN_LOG)\n";
+        jout << "flag  -v                 say each request on the screen\n";
+        return 0;
+    }
     if a[1] == "--version" || a[1] == "-V" { jout << "airn " << version() << "\n"; return 0; }
     String cmd = a[1] + "";
     g_log = Env::get("AIRN_LOG").or("");

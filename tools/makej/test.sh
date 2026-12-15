@@ -22,6 +22,7 @@ sleep 1.1                                   # a build in the same second as the 
 export PATH="$(dirname "$(command -v "$JCMP")"):$PATH" MAKEJ_HOME="$T/.home" JCMP_LIB="${JCMP_LIB:-}"
 cd "$T"
 [ "$("$OLDPWD/dist/makej" --version)" = "makej $(cat "$OLDPWD/VERSION")" ] || { echo "version"; exit 1; }
+"$OLDPWD/dist/makej" --words | head -1 | grep -q "^# makej $(cat "$OLDPWD/VERSION")$" && "$OLDPWD/dist/makej" --words | grep -q "^cmd   build\|^cmd   list " || { echo "makej --words"; exit 1; }
 MKJ="$OLDPWD/dist/makej"
 out=$("$MKJ" run 2>&1); echo "$out" | grep "hello from makej" >/dev/null || { echo "run: $out"; exit 1; }
 sleep 1.1

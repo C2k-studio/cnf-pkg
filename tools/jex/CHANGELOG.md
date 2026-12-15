@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.8 (2026-12-15)
+* **Added: `jex --words`** (design 46: the commands, their operands and the flags, one on a line: `cmd`, `arg`, `flag`), so that the shell and the guess know the words of the tool.
+
 ## 0.2.7 (2026-12-14)
 * **Changed:** hands the work of the compiler and the libraries to `cnf` (the command `ex` is gone).
 

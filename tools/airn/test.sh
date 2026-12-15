@@ -5,6 +5,7 @@ cd "$(dirname "$0")"; sh build.sh >/dev/null
 CLI_DIR="$PWD"
 M="$PWD/_out/airn"; F="$PWD/fake_app.py"
 [ "$("$M" --version)" = "airn $(cat VERSION)" ] || { echo "airn test: --version differs from VERSION"; exit 1; }
+"$M" --words | head -1 | grep -q "^# airn $(cat VERSION)$" && "$M" --words | grep -q "^cmd   get " || { echo "airn test: --words (design 46)"; exit 1; }
 "$M" --help >/dev/null || { echo "airn test: --help"; exit 1; }
 T=$(mktemp -d); trap 'kill $SPID $SERVEPID 2>/dev/null || true; rm -rf "$T"' EXIT
 SPID=

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.5 (2026-12-15)
+* **Added: `airn --words`** (design 46: the commands, their operands and the flags, one on a line: `cmd`, `arg`, `flag`), so that the shell and the guess know the words of the tool.
+
 ## 0.1.4 (2026-12-15)
 * **Added: a spinner while the first request waits** (library busy; a terminal only; nothing in a pipe; a load test draws none).
 

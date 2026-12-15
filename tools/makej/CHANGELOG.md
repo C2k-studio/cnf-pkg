@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.12.9 (2026-12-15)
+* **Added: `makej --words`** (design 46: the commands, their operands and the flags, one on a line: `cmd`, `arg`, `flag`), so that the shell and the guess know the words of the tool.
+
 ## 0.12.8 (2026-12-15)
 * **Added: a spinner on a step that runs** (`running NAME 12 s`): the bars of the build already followed the screen; a step has no percent, so it turns a spinner instead (the frames are copied into the library: a build file needs no other library).
 

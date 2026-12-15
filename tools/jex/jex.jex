@@ -21,7 +21,7 @@ String env_or(String name, String fallback) {
     return fallback;
 }
 
-String jex_version() { return "0.2.7"; }
+String jex_version() { return "0.2.8"; }
 
 i64 usage() {
     jout << "jex: the command of the language\n\n";
@@ -149,6 +149,20 @@ i64 wrong_command(String word) {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len >= 2 && a[1] == "--words" {                       // design 46: the words of the tool, one on a line (cmd, arg, flag) for the guess, the help and the shell
+        jout << "# jex " << jex_version() << "\n";
+        jout << "cmd   install    fetch a library\n";
+        jout << "arg   install    NAME\n";
+        jout << "cmd   remove     remove a library\n";
+        jout << "arg   remove     NAME\n";
+        jout << "cmd   list       the libraries\n";
+        jout << "cmd   installed  the ones here\n";
+        jout << "cmd   lib        library commands (lib update: fetch the newer versions)\n";
+        jout << "cmd   update     the compiler and its Library\n";
+        jout << "cmd   doctor     is it whole\n";
+        jout << "flag  --version  the version\n";
+        return 0;
+    }
     if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "jex " << jex_version() << "\n"; return 0; }
     if a.len >= 3 && a[1] == "help" {
         if help_page(a[2] + "") { return 0; }

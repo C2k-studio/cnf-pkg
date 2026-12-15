@@ -11,6 +11,7 @@ trap 'rm -f "$PWD/mark2" "$PWD/mark4" "$PWD/mark8"' EXIT
 wait_mark() { n=0; while [ $n -lt 50 ] && [ ! -e "$1" ]; do n=$((n+1)); sleep 0.1; done; [ -e "$1" ] || fail "the test server for $1 never started"; }
 
 [ "$("$V" --version)" = "airc $(cat VERSION)" ] || fail "--version differs from VERSION"
+"$V" --words | head -1 | grep -q "^# airc $(cat VERSION)$" && "$V" --words | grep -q "^cmd   scan " && "$V" --words | grep -q "^flag  scan " || fail "--words (design 46)"
 "$V" --help | grep -q "airc scan" || fail "--help has no scan"
 "$V" --help | grep -q "airc sim" || fail "--help has no sim"
 "$V" --help | grep -q "airc vuln" || fail "--help has no vuln"

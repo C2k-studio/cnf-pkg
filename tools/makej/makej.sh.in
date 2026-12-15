@@ -4,6 +4,33 @@
 # This file is the whole tool: the library of makej is inside it and is written to a cache folder at the first run.
 MAKEJ_VERSION=@VERSION@
 case "${1:-}" in --version|-version) echo "makej $MAKEJ_VERSION"; exit 0 ;; esac
+case "${1:-}" in --words)      # design 46: the words of the tool, one on a line (cmd, arg, flag)
+  echo "# makej $MAKEJ_VERSION"
+  while IFS='|' read -r wn wd; do
+    printf 'cmd   %-10s %s\n' "$wn" "$wd"
+  done <<'WORDS'
+list|the targets of the build file
+clean|remove the folder of the results
+install|build, then copy the results to a folder
+run|build and run the program
+test|run the tests of the project
+doc|the documents of a library
+init|start a project (asks, or -pro -tool -lib -game -apk -ai)
+kinds|the kinds of project init can make
+doctor|what is installed and what is missing
+apk|make an Android package
+pack|make a package
+linux|make a package for Linux
+dist|make the package of distribution
+targets|the systems it can make for
+WORDS
+  echo "arg   run        [ARGS]"
+  echo "flag  -v                  say more"
+  echo "flag  -n                  only show what would be done"
+  echo "flag  -j                  many jobs (no N: all cores)"
+  echo "flag  --version           the version"
+  echo "flag  --help              the page of help"
+  exit 0 ;; esac
 # the help pages (docs/CLI-STANDARD.md): makej help, makej help COMMAND, makej COMMAND --help
 makej_page() {
     case "$1" in
