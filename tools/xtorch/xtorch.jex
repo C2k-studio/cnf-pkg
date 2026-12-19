@@ -79,7 +79,7 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String xtorch_version() { return "0.6.4"; }
+String xtorch_version() { return "0.6.5"; }
 
 i64 fail(String msg) {
     jerr << "xtorch: " << msg << "\n";
@@ -1165,11 +1165,31 @@ i64 llama_bench(String[] a) {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# xtorch " << xtorch_version() << "\n";
+        jout << "cmd   train      learn a text\n";
+        jout << "arg   train      DATA.txt -o MODEL.jw [-k 8] [-d 12] [-h 96] [-e 5] [-r 0.05]\n";
+        jout << "cmd   run        write on from a start\n";
+        jout << "arg   run        MODEL.jw \"start\" [-n 200] [-t 0.8]\n";
+        jout << "cmd   chat       talk with the model (no file: the assistant)\n";
+        jout << "arg   chat       [MODEL.jw]\n";
+        jout << "cmd   install    make it the assistant of this phone\n";
+        jout << "arg   install    MODEL.jw\n";
+        jout << "cmd   eval       how many questions that were never learned are answered right\n";
+        jout << "arg   eval       MODEL.jw TEST.txt\n";
+        jout << "cmd   info       xtorch ask MODEL.jw X1 X2 ...   (a numeric model)\n";
+        jout << "arg   info       MODEL.jw\n";
+        jout << "arg   xtorch   gpt train FILE|FOLDER [size=small|tiny|medium|large] [steps=2000] [minutes=0] [batch=8] [lr=0.003] [out=model.gpt] [resume=1]   a GPT (attention), byte by byte\n";
+        jout << "arg   xtorch   gpt write MODEL \"start\" [n=200] [temp=0.8] [topk=20] [seed=1]   xtorch gpt info MODEL\n";
+        jout << "cmd   llama      run a GGUF model (Llama family)      xtorch bench MODEL.gguf\n";
+        jout << "arg   llama      MODEL.gguf \"start\" [n=100] [temp=0.8] [topk=40] [topp=0.95]\n";
+        return 0;
+    }
     String me = program_name();
     if me == "xr" || me == "xaiorin" { return xr_main(a); }
     if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "xtorch " << xtorch_version() << "\n"; return 0; }
     if a.len < 2 || a[1] == "--help" || a[1] == "-h" || a[1] == "help" {
-        jout << "xtorch: small AI models, trained and run on the phone, all in J2K\n";
+        jout << "xtorch: small AI models, trained and run on the phone, all in J2K\n\nUSAGE\n";
         jout << "  xtorch train DATA.txt -o MODEL.jw [-k 8] [-d 12] [-h 96] [-e 5] [-r 0.05]   learn a text\n";
         jout << "  xtorch run MODEL.jw \"start\" [-n 200] [-t 0.8]       write on from a start\n";
         jout << "  xtorch chat [MODEL.jw]                              talk with the model (no file: the assistant)\n";

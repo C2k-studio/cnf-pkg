@@ -1,5 +1,8 @@
 # neuron changelog
 
+## 0.6.5
+* The standard of the command line (docs: CLI-STANDARD): `--words` (commands, arguments, flags) and a USAGE page.
+
 ## 0.6.4
 * Built again with the libraries that were fixed (see the CHANGELOG of the library).
 
