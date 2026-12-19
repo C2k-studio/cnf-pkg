@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.5
+* The standard of the command line (docs: CLI-STANDARD): `--words` (commands, arguments, flags) and a USAGE page.
+
 ## 0.1.4 (2026-12-13)
 * **Added: a wrong command** is marked with `^`, the word that was meant is named, the commands are listed, exit 2 (docs/CLI-STANDARD.md); `test_cli.sh`.
 

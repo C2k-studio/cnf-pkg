@@ -43,7 +43,7 @@ makej 0.12.9
 mipo 0.4.3
 mixsf 0.1.2
 mujic 0.15.2
-multi 0.1.4
+multi 0.1.5
 nc 0.1.5
 note 0.1.2
 python 3.14.0.3
