@@ -778,7 +778,7 @@ i64 wrong_word(String word, String accounts) {
     return 2;
 }
 
-String authj_version() { return "0.4.4"; }
+String authj_version() { return "0.4.5"; }
 
 i64 main() {
     String[] a = Env::args();

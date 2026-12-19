@@ -1,6 +1,6 @@
 # authj changelog
 
-## Unreleased
+## 0.4.5
 * **Added: `authj sync setup supabase URL`** — the locked vault (AUTHJ1: your passphrase never leaves the phone) in ONE row of your own Supabase project, with row level security: only the user who is logged in (an email and a password made in Supabase Authentication) can read or write his row. `authj sync` works as with GitHub (what is there comes in, what is only here goes up, two devices meet); `authj sync help supabase` prints the SQL and the five steps. The anon key, the email and the password are asked once and kept locked with your passphrase; an address that is not https (except 127.0.0.1) is refused. Tests with a pretend Supabase (`fake_supabase.py`): login, a wrong password, two devices, another user does not see the row, nothing in the clear.
 
 ## 0.4.4
