@@ -1,0 +1,442 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// prof: run a program and show which functions use the time (a sampling profiler on ptrace, Linux ARM64).   (designed by the AI at the owner's order 2026-12-19, adjustable)
+#import <stdlib>
+
+String prof_version() { return "0.1.0"; }
+
+// symbols: every module has a slice [m_first, m_first + m_count) of the flat arrays, sorted by address
+String[] m_path;
+i64[] m_first;
+i64[] m_count;
+i64[] sym_addr;
+i64[] sym_size;
+String[] sym_name;
+// regions of the address space of the program (from /proc/PID/maps)
+i64[] r_start;
+i64[] r_end;
+i64[] r_mod;
+i64[] r_bias;
+String[] r_path;
+// the answer: how many samples for each function
+String[] k_name;
+String[] k_mod;
+i64[] k_n;
+char^ g_buf;
+i64^ g_regs;
+i64^ g_iov;
+i64 g_pid;
+String g_map;           // a label file of jexcmp (-xmap) for the program itself
+String g_prog;
+
+// ---------------------------------------------------------------- small helpers
+i64 hex_val(String s) {
+    i64 v = 0;
+    for i = 0 < s.len; i++ {
+        i64 c = s[i] & 255;
+        i64 d = -1;
+        if c >= 48 && c <= 57 { d = c - 48; }
+        if c >= 97 && c <= 102 { d = c - 87; }
+        if c >= 65 && c <= 70 { d = c - 55; }
+        if d < 0 { return v; }
+        v = v * 16 + d;
+    }
+    return v;
+}
+
+String read_file(String path) {
+    String r = "";
+    i64 fd = Sys::open_read(path.c());
+    if fd < 0 { return r; }
+    while true {
+        i64 n = Sys::read(fd, g_buf, 65535);
+        if n <= 0 { break; }
+        g_buf[n] = 0;
+        r.append(g_buf);
+    }
+    Sys::close(fd);
+    return r;
+}
+
+String base_name(String p) {
+    i64 k = p.len - 1;
+    while k >= 0 && p[k] != '/' { k -= 1; }
+    return p.slice(k + 1, p.len);
+}
+
+i64 rd16(char^ d, i64 o) { return (d[o] & 255) | ((d[o + 1] & 255) << 8); }
+i64 rd32(char^ d, i64 o) { return rd16(d, o) | (rd16(d, o + 2) << 16); }
+i64 rd64(char^ d, i64 o) { return rd32(d, o) | (rd32(d, o + 4) << 32); }
+
+void sort_slice(i64 lo, i64 hi) {
+    i64 gap = (hi - lo) / 2;
+    while gap > 0 {
+        for i = lo + gap < hi; i++ {
+            i64 a = sym_addr[i]; i64 sz = sym_size[i]; String nm = sym_name[i] + "";
+            i64 j = i;
+            while j >= lo + gap && sym_addr[j - gap] > a {
+                sym_addr[j] = sym_addr[j - gap]; sym_size[j] = sym_size[j - gap]; sym_name[j] = sym_name[j - gap] + "";
+                j -= gap;
+            }
+            sym_addr[j] = a; sym_size[j] = sz; sym_name[j] = nm;
+        }
+        gap = gap / 2;
+    }
+}
+
+// ---------------------------------------------------------------- modules
+// symbols of an ELF file (.symtab, or .dynsym when there is no .symtab; functions only). Returns the number of symbols
+i64 load_elf(char^ d, i64 n, bool want_dyn) {
+    if n < 64 || d[0] != 127 || d[1] != 'E' { return 0; }
+    i64 shoff = rd64(d, 40);
+    i64 shent = rd16(d, 58);
+    i64 shnum = rd16(d, 60);
+    if shoff == 0 || shoff + shnum * shent > n { return 0; }
+    i64 want = 2;
+    if want_dyn { want = 11; }
+    i64 got = 0;
+    for s = 0 < shnum; s++ {
+        i64 h = shoff + s * shent;
+        if rd32(d, h + 4) == want {
+            i64 off = rd64(d, h + 24);
+            i64 size = rd64(d, h + 32);
+            i64 link = rd32(d, h + 40);
+            i64 lh = shoff + link * shent;
+            i64 stroff = rd64(d, lh + 24);
+            i64 strsize = rd64(d, lh + 32);
+            if off + size > n || stroff + strsize > n { return got; }
+            i64 cnt = size / 24;
+            for k = 0 < cnt; k++ {
+                i64 e = off + k * 24;
+                i64 info = d[e + 4] & 15;
+                i64 shndx = rd16(d, e + 6);
+                i64 val = rd64(d, e + 8);
+                if (info == 2 || info == 10) && shndx != 0 && val != 0 {
+                    i64 nm = stroff + rd32(d, e);
+                    String raw = "";
+                    raw.append((char^)@d[nm]);
+                    sym_addr.push(val); sym_size.push(rd64(d, e + 16)); sym_name.push(raw);
+                    got += 1;
+                }
+            }
+            return got;
+        }
+    }
+    return got;
+}
+
+i64 module_of(String path) {
+    for i = 0 < m_path.len; i++ { if m_path[i] == path { return i; } }
+    i64 first = sym_addr.len;
+    i64 got = 0;
+    if path == g_prog && g_map.len > 0 {
+        String txt = read_file(g_map);
+        String[] lines = txt.split("\n");
+        for i = 0 < lines.len; i++ {
+            String[] f = lines[i].split(" ");
+            if f.len == 2 {
+                String nm = f[1] + "";
+                bool lab = nm.len > 1 && nm[0] == 'L' && nm[1] >= '0' && nm[1] <= '9';
+                if !lab { sym_addr.push(hex_val(f[0] + "")); sym_size.push(0); sym_name.push(nm); got += 1; }
+            }
+        }
+    } else if path.len > 0 && path[0] == '/' {
+        i64 fd = Sys::open_read(path.c());
+        if fd >= 0 {
+            i64 size = Sys::call(62, fd, 0, 2, 0, 0, 0);
+            if size > 0 && size < 400000000 {
+                char^ d = (char^)Mem::alloc(size + 8);
+                Sys::call(62, fd, 0, 0, 0, 0, 0);
+                i64 have = 0;
+                while have < size {
+                    i64 r = Sys::read(fd, (void^)@d[have], size - have);
+                    if r <= 0 { break; }
+                    have += r;
+                }
+                got = load_elf(d, have, false);
+                if got == 0 { got = load_elf(d, have, true); }
+                Mem::free((void^)d);
+            }
+            Sys::close(fd);
+        }
+    }
+    sort_slice(first, first + got);
+    m_path.push(path); m_first.push(first); m_count.push(got);
+    return m_path.len - 1;
+}
+
+// read /proc/PID/maps again: the regions with a file behind them
+void maps_refresh() {
+    String txt = read_file("/proc/" + stg(g_pid) + "/maps");
+    String[] lines = txt.split("\n");
+    r_start = arr(64); r_end = arr(64); r_mod = arr(64); r_bias = arr(64); r_path = arr(64);
+    for i = 0 < lines.len; i++ {
+        String[] f = lines[i].split(" ");
+        if f.len >= 6 {
+            String[] range = f[0].split("-");
+            String path = "";
+            for k = 5 < f.len; k++ { if f[k].len > 0 { path = f[k] + ""; } }
+            i64 st = hex_val(range[0] + "");
+            i64 en = hex_val(range[1] + "");
+            i64 off = hex_val(f[2] + "");
+            if path.len > 0 {
+                r_start.push(st); r_end.push(en); r_mod.push(0); r_bias.push(st - off); r_path.push(path);
+            }
+        }
+    }
+}
+
+// the name of the function that holds pc, and the module (in g_mod_name)
+String g_mod_name;
+String name_of(i64 pc) {
+    i64 r = -1;
+    for pass = 0 < 2; pass++ {
+        for i = 0 < r_start.len; i++ { if pc >= r_start[i] && pc < r_end[i] { r = i; } }
+        if r >= 0 { break; }
+        if pass == 0 { maps_refresh(); }
+    }
+    if r < 0 { g_mod_name = "?"; return "[unknown]"; }
+    String path = r_path[r] + "";
+    g_mod_name = base_name(path);
+    i64 mi = module_of(path);
+    i64 bias = r_bias[r];
+    if path == g_prog && g_map.len > 0 { bias = 0; }
+    i64 rel = pc - bias;
+    i64 lo = m_first[mi];
+    i64 hi = lo + m_count[mi];
+    if hi == lo { return "[no symbols]"; }
+    i64 a = lo; i64 b = hi - 1; i64 best = -1;
+    while a <= b {
+        i64 mid = (a + b) / 2;
+        if sym_addr[mid] <= rel { best = mid; a = mid + 1; } else { b = mid - 1; }
+    }
+    if best < 0 { return "[before the first symbol]"; }
+    if sym_size[best] > 0 && rel >= sym_addr[best] + sym_size[best] { return "[no symbol]"; }
+    return sym_name[best] + "";
+}
+
+void count_sample(String name, String mod) {
+    for i = 0 < k_name.len; i++ {
+        if k_name[i] == name && k_mod[i] == mod { k_n[i] = k_n[i] + 1; return; }
+    }
+    k_name.push(name + ""); k_mod.push(mod + ""); k_n.push(1);
+}
+
+// ---------------------------------------------------------------- the report
+String lpad(String s, i64 w) {
+    String r = s + "";
+    while r.len < w { r = " " + r; }
+    return r;
+}
+
+String rpad(String s, i64 w) {
+    String r = s + "";
+    while r.len < w { r = r + " "; }
+    return r;
+}
+
+String json_text(String s) {
+    String r = "\"";
+    for i = 0 < s.len; i++ {
+        i64 c = s[i] & 255;
+        if c == 34 { r = r + "\\\""; }
+        else if c == 92 { r = r + "\\\\"; }
+        else if c < 32 { r = r + " "; }
+        else { r = r + s.slice(i, i + 1); }
+    }
+    return r + "\"";
+}
+
+void report(i64 total, i64 every_ms, i64 top, bool json) {
+    // the rows by count, biggest first
+    i64 n = k_name.len;
+    i64[] order = arr(n + 1);
+    for i = 0 < n; i++ { order.push(i); }
+    for i = 1 < n; i++ {
+        i64 v = order[i];
+        i64 j = i;
+        while j > 0 && k_n[order[j - 1]] < k_n[v] { order[j] = order[j - 1]; j -= 1; }
+        order[j] = v;
+    }
+    if json {
+        String j = "{\"samples\":" + stg(total) + ",\"every_ms\":" + stg(every_ms) + ",\"functions\":[";
+        for i = 0 < n; i++ {
+            if i >= top { break; }
+            i64 x = order[i];
+            if i > 0 { j = j + ","; }
+            j = j + "{\"name\":" + json_text(k_name[x] + "") + ",\"module\":" + json_text(k_mod[x] + "") + ",\"samples\":" + stg(k_n[x]) + "}";
+        }
+        jout << j << "]}\n";
+        return;
+    }
+    jerr << "\nprof: " << total << " samples, one every " << every_ms << " ms (about " << (total * every_ms / 1000) << "." << ((total * every_ms / 100) % 10) << " s of running)\n\n";
+    if total == 0 { jerr << "no samples: the program ended before the first one\n"; return; }
+    jerr << "     %  samples  " << rpad("", 20) << "  function (module)\n";
+    i64 most = k_n[order[0]];
+    for i = 0 < n; i++ {
+        if i >= top { break; }
+        i64 x = order[i];
+        i64 pct = k_n[x] * 1000 / total;
+        i64 w = k_n[x] * 20 / most;
+        String bar = "";
+        for b = 0 < w; b++ { bar = bar + "█"; }
+        i64 pad = 20 - w;
+        for b = 0 < pad; b++ { bar = bar + " "; }
+        jerr << lpad(stg(pct / 10) + "." + stg(pct % 10), 6) << " " << lpad(stg(k_n[x]), 8) << "  " << bar << "  " << k_name[x] << " (" << k_mod[x] << ")\n";
+    }
+    if n > top { jerr << "... " << (n - top) << " more (--top N shows more)\n"; }
+}
+
+// ---------------------------------------------------------------- the run
+String find_program(String p) {
+    if p.find("/") >= 0 { return p; }
+    i64 ne = 0;
+    String path = "";
+    while Sys::arg(Sys::argc() + 1 + ne) != null {
+        String e = "";
+        e.append((char^)Sys::arg(Sys::argc() + 1 + ne));
+        if e.starts_with("PATH=") { path = e.slice(5, e.len); }
+        ne += 1;
+    }
+    String[] dirs = path.split(":");
+    for i = 0 < dirs.len; i++ {
+        String cand = dirs[i] + "/" + p;
+        if Sys::access(cand.c()) == 0 { return cand; }
+    }
+    return p;
+}
+
+String real_path(String p) {
+    char b[1024];
+    String cwl = "/proc/self/cwd";
+    i64 n = Sys::readlink(cwl.c(), (char^)@b, 1000);
+    if p.len > 0 && p[0] == '/' { return p; }
+    if n <= 0 { return p; }
+    b[n] = 0;
+    String cwd = "";
+    cwd.append((char^)@b);
+    String r = p + "";
+    if r.starts_with("./") { r = r.slice(2, r.len); }
+    return cwd + "/" + r;
+}
+
+i64 run(String[] a, i64 first, i64 every_ms, i64 top, bool json) {
+    String prog = find_program(a[first] + "");
+    g_prog = real_path(prog + "");
+    if g_map.len == 0 {
+        String guess = g_prog + ".map";
+        if Sys::access(guess.c()) == 0 { g_map = guess; }
+    }
+    i64 pid = Sys::fork();
+    if pid < 0 { jerr << "prof: cannot start a process\n"; return 1; }
+    if pid == 0 {
+        Sys::call(117, 0, 0, 0, 0, 0, 0);                                   // PTRACE_TRACEME
+        i64 n = a.len - first;
+        i64^ av = (i64^)Mem::alloc(8 * (n + 1));
+        for k in 0..n { av[k] = (i64)a[first + k].c(); }
+        av[n] = 0;
+        i64 ne = 0;
+        while Sys::arg(Sys::argc() + 1 + ne) != null { ne += 1; }
+        i64^ envp = (i64^)Mem::alloc(8 * (ne + 1));
+        for k in 0..ne { envp[k] = (i64)Sys::arg(Sys::argc() + 1 + k); }
+        envp[ne] = 0;
+        Sys::execve(prog.c(), av, envp);
+        jerr << "prof: cannot run " << a[first] << "\n";
+        Sys::exit(127);
+    }
+    g_pid = pid;
+    i64 status = 0;
+    Sys::wait(pid, @status);                                                 // the stop at the end of exec
+    if (status & 127) == 0 { return (status >> 8) & 255; }
+    Sys::call(117, 16896, pid, 0, 1048576, 0, 0);                              // PTRACE_SETOPTIONS: EXITKILL
+    maps_refresh();
+    i64 total = 0;
+    i64 result = 0;
+    i64 sig = 0;
+    bool alive = true;
+    while alive {
+        Sys::call(117, 7, pid, 0, sig, 0, 0);                                // PTRACE_CONT
+        sig = 0;
+        Sys::sleep_ms(every_ms);
+        Sys::kill(pid, 19);                                                  // SIGSTOP: look where it is
+        bool stopped = false;
+        while !stopped {
+            status = 0;
+            if Sys::wait(pid, @status) < 0 { alive = false; break; }
+            if (status & 255) == 127 {
+                i64 s = (status >> 8) & 255;
+                if s == 19 { stopped = true; }
+                else { Sys::call(117, 7, pid, 0, s, 0, 0); }                    // another signal: the program gets it
+            } else {
+                if (status & 127) == 0 { result = (status >> 8) & 255; } else { result = 128 + (status & 127); }
+                alive = false;
+                break;
+            }
+        }
+        if !alive { break; }
+        g_iov[0] = (i64)g_regs;
+        g_iov[1] = 320;
+        if Sys::call(117, 16900, pid, 1, (i64)g_iov, 0, 0) == 0 {           // PTRACE_GETREGSET, NT_PRSTATUS
+            String nm = name_of(g_regs[32]);
+            count_sample(nm + "", g_mod_name + "");
+            total += 1;
+        }
+    }
+    report(total, every_ms, top, json);
+    return result;
+}
+
+// ---------------------------------------------------------------- help and words
+void usage() {
+    jout << "prof " << prof_version() << ": run a program and show which functions use the time\n\nUSAGE\n";
+    jout << "  prof [OPTIONS] PROGRAM [ARGS...]\n\nOPTIONS\n";
+    jout << "  --every MS      look at the program every MS milliseconds (default 5)\n";
+    jout << "  --top N         show the N biggest functions (default 20)\n";
+    jout << "  --map FILE      the label file of a program made by jexcmp (jexcmp x.jex -o x -xmap x.map); PROGRAM.map is used when it is there\n";
+    jout << "  --json          the table as JSON (on the output)\n";
+    jout << "  --words         the words of this tool for the shell\n";
+    jout << "EXAMPLES\n  prof ./busy\n  prof --every 2 --top 10 python3 script.py\n";
+    jout << "The table goes to the error output; the program's own output is not touched. Function level only (no source lines); a program without symbols shows [no symbols]. Only the first process is looked at.\n";
+}
+
+void words() {
+    jout << "# prof " << prof_version() << "\n";
+    jout << "arg   prof       PROGRAM\n";
+    jout << "flag  --every    milliseconds between two looks\nflag  --top      how many functions to show\nflag  --map      label file of a jexcmp program\nflag  --json     the table as JSON\nflag  --version  the version\nflag  --help     this help\n";
+}
+
+i64 bad_option(String o) {
+    jerr << "prof: unknown option \"" << o << "\"\n\n  prof " << o << "\nsee: prof --help\n";
+    return 2;
+}
+
+i64 main() {
+    String[] a = Env::args();
+    g_buf = (char^)Mem::alloc(65536);
+    g_regs = (i64^)Mem::alloc(40 * 8);
+    g_iov = (i64^)Mem::alloc(16);
+    g_map = ""; g_prog = ""; g_mod_name = ""; g_pid = 0;
+    m_path = arr(16); m_first = arr(16); m_count = arr(16);
+    sym_addr = arr(4096); sym_size = arr(4096); sym_name = arr(4096);
+    r_start = arr(8); r_end = arr(8); r_mod = arr(8); r_bias = arr(8); r_path = arr(8);
+    k_name = arr(64); k_mod = arr(64); k_n = arr(64);
+    i64 every = 5;
+    i64 top = 20;
+    bool json = false;
+    i64 i = 1;
+    while i < a.len {
+        String o = a[i] + "";
+        if o == "--version" || o == "-V" { jout << "prof " << prof_version() << "\n"; return 0; }
+        if o == "--words" { words(); return 0; }
+        if o == "--help" || o == "-h" || o == "help" { usage(); return 0; }
+        if o == "--json" { json = true; i += 1; }
+        else if o == "--every" { if i + 1 >= a.len { jerr << "prof: --every needs a number\n"; return 2; } every = a[i + 1].to_int(); if every < 1 { jerr << "prof: --every needs a number of 1 or more\n"; return 2; } i += 2; }
+        else if o == "--top" { if i + 1 >= a.len { jerr << "prof: --top needs a number\n"; return 2; } top = a[i + 1].to_int(); if top < 1 { top = 1; } i += 2; }
+        else if o == "--map" { if i + 1 >= a.len { jerr << "prof: --map needs a file\n"; return 2; } g_map = a[i + 1] + ""; i += 2; }
+        else if o == "--" { i += 1; break; }
+        else if o.starts_with("-") { return bad_option(o); }
+        else { break; }
+    }
+    if i >= a.len { usage(); return 2; }
+    return run(a, i, every, top, json);
+}

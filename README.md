@@ -71,6 +71,7 @@ The app cmf can be asked for things of the phone (notes, notifications, windows,
 | [du](tools/du/README.md) | says how much room folders and files take |
 | [hash](tools/hash/README.md) | makes and checks checksums |
 | [trace](tools/trace/README.md) | shows every system call a program makes |
+| [prof](tools/prof/README.md) | shows which functions of a program use the time |
 | [jexcmp](tools/jexcmp/README.md) | the Jex compiler with its standard libraries |
 | [jx86](tools/jx86/README.md) | (moved to simucli: `cnf install simucli`; `simucli run PROG` runs an x86-64 or arm64 program) runs a static Linux program made for another CPU |
 | [simucli](tools/simucli/README.md) | run a program on a simulated ARM64, ARM32 or x86-64 CPU and look inside: step, registers, memory; boot a bare program on an empty machine (`simucli demo`). It was called simu86 before 0.5.0 (`simu86` still works for a few releases). Source and releases: [github.com/C2k-studio/simu-cpu](https://github.com/C2k-studio/simu-cpu) |

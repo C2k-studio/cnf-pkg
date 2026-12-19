@@ -73,3 +73,4 @@ authcli|Your keys, tokens and two-step codes in one locked vault, like gh auth: 
 data|Tables and numbers in csv, tsv and json files or a pipe: show, where, sort, sum, stats, group, convert|code
 sci|Numbers with units, constants and conversions: calc with units, convert, const, base, stats|code
 trace|Run a program and show every system call it makes (ptrace): decoded arguments, results, time, summary, filter, JSON|code
+prof|Run a program and show which functions use the time (sampling profiler on ptrace, ELF symbols and jexcmp label files)|code
