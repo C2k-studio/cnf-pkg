@@ -64,10 +64,11 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.1"; }
+String version() { return "0.1.2"; }
 
 void help() {
     jout << "denoise: take the wind, the hum and the hiss out of a recording (WAV)\n\n";
+    jout << "USAGE\n";
     jout << "  denoise voice.wav -o clean.wav                  the usual: wind below 100 Hz cut, steady noise 12 dB lower\n";
     jout << "  --wind HZ        cut everything below HZ (the rumble of wind; 100 default, 150 stronger, 0 = off)\n";
     jout << "  --hum 50|60      cut the hum of the mains (50 or 60 Hz and its higher tones)\n";
@@ -299,6 +300,16 @@ void reduce_channel(double[] x, i64 n, double[] prof, double db, double[] win) {
 
 i64 main() {
     String[] av = Env::args();
+    if av.len == 2 && av[1] == "--words" {
+        jout << "# denoise " << version() << "\n";
+        jout << "arg   denoise  voice.wav -o clean.wav   the usual: wind below 100 Hz cut, steady noise 12 dB lower\n";
+        jout << "flag  denoise  --wind  cut everything below HZ (the rumble of wind; 100 default, 150 stronger, 0 = off)\n";
+        jout << "flag  denoise  --hum  50|60      cut the hum of the mains (50 or 60 Hz and its higher tones)\n";
+        jout << "flag  denoise  --reduce  make steady noise (hiss, a fan, wind that does not stop) DB quieter (12 default, 0 = off)\n";
+        jout << "flag  denoise  --profile  S,L    the noise alone is at the second S, L seconds long (else the quietest tenth of the sound is used)\n";
+        jout << "flag  denoise  -o  the new file (16 bit WAV, the same rate and channels)\n";
+        return 0;
+    }
     String in_path = "";
     String out_path = "";
     double wind = 100.0;

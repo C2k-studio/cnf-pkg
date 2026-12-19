@@ -16,7 +16,7 @@ cmsize 0.1.2
 cnf 0.35.8
 cnflink 0.4.1
 column 0.1.2
-denoise 0.1.1
+denoise 0.1.2
 dig 0.1.5
 discli 0.3.0
 drago 0.3.1
