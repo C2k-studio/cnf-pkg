@@ -34,6 +34,8 @@ i64 usage() {
     jout << "  lib update     fetch the newer\n                 versions\n";
     jout << "  update         the compiler\n                 and its Library\n";
     jout << "  doctor         is it whole\n";
+    jout << "  fmt [FILE...]  format the code (-c check)\n";
+    jout << "  lint FILE      the warnings of a build\n";
     jout << "  --version      the version\n\n";
     jout << "Tools and apps: cnf install NAME\n";
     return 0;
@@ -65,6 +67,74 @@ bool has_compiler() {
     va.push("--version");
     Result<String, Error> r = Proc::output("jexcmp", va);
     return r.is_ok();
+}
+
+// ---- fmt and lint: thin words over the compiler (jexcmp fmt, the warnings of a build)
+String[] source_files(String[] a, i64 from) {
+    String[] out = arr(8);
+    for i = from < a.len; i++ { String x = a[i] + ""; if !x.starts_with("-") { out.push(x); } }
+    return out;
+}
+
+// jex fmt [-c|-p] [FILE...]   (no file: every .jex and .j of this folder)
+i64 cmd_fmt(String[] a) {
+    String[] va = arr(8);
+    va.push("fmt");
+    bool any = false;
+    for i = 2 < a.len; i++ { String x = a[i] + ""; va.push(x); if !x.starts_with("-") { any = true; } }
+    if !any {
+        String[] la = arr(2);
+        la.push("-c");
+        la.push("ls *.jex *.j 2>/dev/null");
+        Result<String, Error> ls = Proc::output("sh", la);
+        String names = "";
+        if ls.is_ok() { names = ls.take(); }
+        String[] fl = names.split("\n");
+        for i in 0..fl.len { String f = fl[i] + ""; if f.len > 0 { va.push(f); any = true; } }
+        if !any { jerr << "jex fmt: no .jex or .j file here; name the files:  jex fmt FILE...\n"; return 2; }
+    }
+    Result<i64, Error> r = Proc::run("jexcmp", va);
+    if r.is_err() { jerr << "jex fmt: the compiler jexcmp is not here (jex update brings it)\n"; return 1; }
+    return r.take();
+}
+
+// jex lint FILE [--strict]   the warnings of a build, counted by kind, then each one; the program is not kept
+i64 cmd_lint(String[] a) {
+    bool strict = false;
+    String file = "";
+    for i = 2 < a.len; i++ {
+        String x = a[i] + "";
+        if x == "--strict" { strict = true; }
+        else if !x.starts_with("-") && file.len == 0 { file = x; }
+        else { jerr << "jex lint: unknown option \"" << x << "\"\nsee: jex help lint\n"; return 2; }
+    }
+    if file.len == 0 { jerr << "jex lint: name the file:  jex lint FILE.jex [--strict]\n"; return 2; }
+    String[] sa = arr(4);
+    sa.push("-c");
+    sa.push("o=`mktemp`; jexcmp \"$0\" -o \"$o\" 2>&1; rm -f \"$o\"");
+    sa.push(file);
+    Result<String, Error> r = Proc::output("sh", sa);
+    if r.is_err() { jerr << "jex lint: the compiler jexcmp is not here (jex update brings it)\n"; return 1; }
+    String text = r.take();
+    String[] ls = text.split("\n");
+    i64 warn = 0;
+    i64 errs = 0;
+    String kinds = "";
+    for i in 0..ls.len {
+        String l = ls[i] + "";
+        if l.contains(": warning: ") {
+            warn += 1;
+            i64 p = 0 - 1;
+            for j = 0 < l.len; j++ { if l[l.len - 1 - j] == '[' { p = l.len - 1 - j; break; } }
+            if p >= 0 { String k = l.slice(p + 1, l.len - 1); if !kinds.contains(" " + k + " ") { kinds = kinds + " " + k + " "; } }
+        }
+        if l.contains(": error: ") { errs += 1; }
+        if l.contains(": warning: ") || l.contains(": error: ") { jout << l << "\n"; }
+    }
+    jout << "\n" << file << ": " << errs << " errors, " << warn << " warnings\n";
+    if errs > 0 { return 1; }
+    if strict && warn > 0 { return 1; }
+    return 0;
 }
 
 i64 doctor() {
@@ -124,7 +194,7 @@ String nearest_word(String w, String words) {
     return best;
 }
 
-String jex_commands() { return "install remove list installed lib update doctor help"; }
+String jex_commands() { return "install remove list installed lib update doctor fmt lint help"; }
 
 bool help_page(String c) {
     if c == "install" { jout << "USAGE   jex install NAME...\n\nFetches one or more libraries from the index (checked by their SHA-256).\nEXAMPLES   jex install png      jex install png tilemap\n"; return true; }
@@ -133,6 +203,8 @@ bool help_page(String c) {
     if c == "installed" { jout << "USAGE   jex installed\n\nThe libraries that are here.\nEXAMPLES   jex installed\n"; return true; }
     if c == "lib" { jout << "USAGE   jex lib update | jex lib list | jex lib install NAME\n\nThe same words as the short commands, and  lib update : every library that is here is fetched again, a newer one replaces the older.\nEXAMPLES   jex lib update\n"; return true; }
     if c == "update" { jout << "USAGE   jex update\n\nGets a newer compiler and its Library (the work is done by  cnf update jexcmp ).\nEXAMPLES   jex update\n"; return true; }
+    if c == "fmt" { jout << "USAGE   jex fmt [-c|-p] [FILE...]\n\nThe formatter of the compiler (white space only). No file: every .jex and .j of this folder. -c only checks (exit 1 if a file would change), -p prints.\n"; return true; }
+    if c == "lint" { jout << "USAGE   jex lint FILE.jex [--strict]\n\nThe warnings and errors of a build, each with its place, and a count. The program is not kept. --strict: exit 1 when there is any warning.\n"; return true; }
     if c == "doctor" { jout << "USAGE   jex doctor\n\nSays if the compiler and the folder of the libraries are there. Exit 0: whole, 1: something is missing.\nEXAMPLES   jex doctor\n"; return true; }
     return false;
 }
@@ -160,6 +232,8 @@ i64 main() {
         jout << "cmd   lib        library commands (lib update: fetch the newer versions)\n";
         jout << "cmd   update     the compiler and its Library\n";
         jout << "cmd   doctor     is it whole\n";
+        jout << "cmd   fmt        format the files (-c check, -p print)\n";
+        jout << "cmd   lint       the warnings of a build, counted\n";
         jout << "flag  --version  the version\n";
         return 0;
     }
@@ -191,5 +265,7 @@ i64 main() {
         return u.take();
     }
     if a[1] == "doctor" { return doctor(); }
+    if a[1] == "fmt" { return cmd_fmt(a); }
+    if a[1] == "lint" { return cmd_lint(a); }
     return wrong_command(a[1] + "");
 }
