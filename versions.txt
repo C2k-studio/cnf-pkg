@@ -22,7 +22,7 @@ discli 0.3.0
 drago 0.3.2
 drive 0.4.3
 du 0.1.3
-exai 0.4.7
+exai 0.4.8
 fcode 0.9.13
 fd 0.1.3
 fedcpk 0.1.1
