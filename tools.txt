@@ -17,7 +17,7 @@ apkj|Builds an Android apk of a Jex app with no Android tools (zip, binary manif
 cmsize|Compress and make archives: cmsize pack | open | list for .zip .tar .tar.gz .gz and our own .char (replaces zipj, unj, tarj, gzj)|basics
 zipj|Old name of cmsize (zip files: zipj, unj); kept for three releases|basics
 tarj|Old name of cmsize (tar and gzip: tarj, gzj); kept for three releases|basics
-authj|One-time codes for two-step logins (TOTP like Google Authenticator) for GitHub and other sites; a vault locked with a passphrase|security
+authj|Old name of authcli (one-time codes for two-step logins); kept for three releases, use authcli|basics
 cnflink|Links the terminal to the apps of the phone: open links, share, install an apk (-ins), call, start apps, notifications (-viw -snd -sh -cll -ap -aps -ntf); was jearlink|basics
 cam|The camera of the phone: film, photo and QR codes in one screen, full screen or in a window (-popup)|media
 mujic|A music player for the terminal: your songs, free songs to fetch, synced lyrics (mujic)|media
@@ -69,3 +69,4 @@ compass|The compass of the phone on a radar: the letters N E S W turn as the pho
 format|Format Jex code (the formatter of the compiler): check, print or write the files|code
 lint|The warnings and errors of a Jex build, counted; --strict fails on a warning|code
 config|Show, get or set a setting of the build file (makej)|code
+authcli|Your keys, tokens and two-step codes in one locked vault, like gh auth: login, add (a paste box), edit, get, code, history, sync|basics

@@ -1,0 +1,1425 @@
+#import <stdlib>
+#import <files>
+#import <crypto>
+#import <deflate>
+#import <web>
+#import <png>
+using stdlib;
+#import "jpeg"
+#import "qr"
+#import <exapi>
+// authcli 0.1.0 -- (was authj) your keys, tokens and two-step codes in one locked vault: authcli auth login, add, edit, get, list, history. One-time codes (TOTP, RFC 6238).  Old note: one-time codes for two-step logins (TOTP, RFC 6238: the codes of Google Authenticator, GitHub, GitLab ...).   (license: MPL-2.0)
+//   authcli add NAME SECRET [--digits 6] [--period 30] [--algo sha1]    keep an account (SECRET is the base32 text the site shows)
+//   authcli add-uri 'otpauth://totp/GitHub:me?secret=ABC...&issuer=GitHub'   the same from the text of a QR code
+//   authcli scan PICTURE                                                 reads the QR code of a picture (PNG or JPEG) and keeps the account
+//   authcli code [NAME]                                                  the code now, and the seconds it lasts (no NAME: all accounts)
+//   authcli list      authcli remove NAME      authcli now SECRET            a code without keeping the secret
+//   authcli auth password                                                       set, change or remove the passphrase that locks the file
+// The accounts live in ~/.authcli/vault (mode 600). With a passphrase the whole file is locked: key = PBKDF2-HMAC-SHA256 (50 000 rounds),
+// cipher = HMAC-SHA256 in counter mode, then an HMAC-SHA256 over everything (a wrong passphrase or a changed file is refused).
+// The passphrase comes from the environment AUTHCLI_PASS, or is asked without an echo.
+
+// ---------- SHA-1 (FIPS 180-4) and HMAC (RFC 2104)
+
+i64 rotl(i64 x, i64 n) { return ((x << n) | (x >> (32 - n))) & 4294967295; }
+
+// the 20 bytes of the SHA-1 of data
+String sha1(String data) {
+    String m = data + "";
+    i64 ml = data.len * 8;
+    m.push((char)128);
+    while m.len % 64 != 56 { m.push((char)0); }
+    for i in 0..8 { m.push((char)((ml >> (56 - 8 * i)) & 255)); }
+    i64 h0 = 1732584193; i64 h1 = 4023233417; i64 h2 = 2562383102; i64 h3 = 271733878; i64 h4 = 3285377520;
+    i64 w[80];
+    i64 blocks = m.len / 64;
+    for b in 0..blocks {
+        for t in 0..16 {
+            i64 o = b * 64 + t * 4;
+            w[t] = ((m[o] & 255) << 24) | ((m[o + 1] & 255) << 16) | ((m[o + 2] & 255) << 8) | (m[o + 3] & 255);
+        }
+        for t in 16..80 { w[t] = rotl(w[t - 3] xor w[t - 8] xor w[t - 14] xor w[t - 16], 1); }
+        i64 a = h0; i64 bb = h1; i64 c = h2; i64 d = h3; i64 e = h4;
+        for t in 0..80 {
+            i64 f = 0; i64 k = 0;
+            if t < 20 { f = (bb & c) | ((bb xor 4294967295) & d); k = 1518500249; }
+            else if t < 40 { f = bb xor c xor d; k = 1859775393; }
+            else if t < 60 { f = (bb & c) | (bb & d) | (c & d); k = 2400959708; }
+            else { f = bb xor c xor d; k = 3395469782; }
+            i64 tmp = (rotl(a, 5) + f + e + k + w[t]) & 4294967295;
+            e = d; d = c; c = rotl(bb, 30); bb = a; a = tmp;
+        }
+        h0 = (h0 + a) & 4294967295; h1 = (h1 + bb) & 4294967295; h2 = (h2 + c) & 4294967295; h3 = (h3 + d) & 4294967295; h4 = (h4 + e) & 4294967295;
+    }
+    String out = "";
+    i64 hs[5];
+    hs[0] = h0; hs[1] = h1; hs[2] = h2; hs[3] = h3; hs[4] = h4;
+    for i in 0..5 { for j in 0..4 { out.push((char)((hs[i] >> (24 - 8 * j)) & 255)); } }
+    return out;
+}
+
+// HMAC with SHA-1, SHA-256 or SHA-512 (algo 1, 256, 512); the answer is a String of bytes
+String hmac(i64 algo, String key, String msg) {
+    if algo == 1 {
+        String k = key + "";
+        if k.len > 64 { k = sha1(k); }
+        while k.len < 64 { k.push((char)0); }
+        String ipad = ""; String opad = "";
+        for i in 0..64 { ipad.push((char)((k[i] & 255) xor 54)); opad.push((char)((k[i] & 255) xor 92)); }
+        return sha1(opad + sha1(ipad + msg));
+    }
+    i64 hs = Crypto::hash_size(algo);
+    char out[64];
+    String kk = key + "";
+    String mm = msg + "";
+    char kz[1];
+    kz[0] = 0;
+    char^ kp = kk.c();
+    char^ mp = mm.c();
+    if kk.len == 0 { kp = (char^)@kz; }
+    if mm.len == 0 { mp = (char^)@kz; }
+    Crypto::hmac(algo, kp, kk.len, mp, mm.len, (char^)@out);
+    String r = "";
+    for i in 0..hs { r.push(out[i]); }
+    return r;
+}
+
+// ---------- base32 (RFC 4648), the code
+
+i64 b32(char c) {
+    if c >= 'A' && c <= 'Z' { return c - 'A'; }
+    if c >= 'a' && c <= 'z' { return c - 'a'; }
+    if c >= '2' && c <= '7' { return c - '2' + 26; }
+    return 0 - 1;
+}
+
+// the bytes of a base32 text (spaces, hyphens and = are skipped); "" when a letter is wrong
+String base32_decode(String s) {
+    String out = "";
+    i64 buf = 0; i64 bits = 0;
+    for i in 0..s.len {
+        char c = s[i];
+        if c == ' ' || c == '-' || c == '=' { continue; }
+        i64 v = b32(c);
+        if v < 0 { return ""; }
+        buf = (buf << 5) | v; bits += 5;
+        if bits >= 8 { bits -= 8; out.push((char)((buf >> bits) & 255)); buf = buf & ((1 << bits) - 1); }
+    }
+    return out;
+}
+
+i64 pow10(i64 n) { i64 r = 1; for i in 0..n { r *= 10; } return r; }
+
+// the code of the counter (HOTP, RFC 4226)
+String hotp(String key, i64 counter, i64 digits, i64 algo) {
+    String msg = "";
+    for i in 0..8 { msg.push((char)((counter >> (56 - 8 * i)) & 255)); }
+    String h = hmac(algo, key, msg);
+    i64 off = h[h.len - 1] & 15;
+    i64 bin = ((h[off] & 127) << 24) | ((h[off + 1] & 255) << 16) | ((h[off + 2] & 255) << 8) | (h[off + 3] & 255);
+    i64 code = bin % pow10(digits);
+    String s = stg(code);
+    while s.len < digits { s = "0" + s; }
+    return s;
+}
+
+i64 algo_of(String name) {
+    String n = name.lower();
+    if n == "sha256" { return 256; }
+    if n == "sha512" { return 512; }
+    return 1;
+}
+
+// ---------- the file: accounts, locked with a passphrase
+
+struct Account {
+    String name;
+    String secret;                  // the code: base32 for a two-step key, any text for a token / password / note
+    i64 digits;
+    i64 period;
+    String algo;
+    String kind;                    // totp | token | password | note
+    String desc;                    // the description (one line)
+    i64 created;                    // seconds
+    i64 updated;
+}
+
+// the account of the vault (who the vault belongs to): set by  authcli auth login
+String g_pname;
+String g_pmail;
+i64 g_pcreated;
+
+String hex_of(String s) {
+    String r = "";
+    String d = "0123456789abcdef";
+    for i in 0..s.len { i64 b = s[i] & 255; r.push(d[b >> 4]); r.push(d[b & 15]); }
+    return r;
+}
+
+String random_bytes(i64 n) {
+    String r = "";
+    char b[64];
+    i64 fd = Sys::open_read("/dev/urandom");
+    if fd >= 0 {
+        i64 got = Sys::read(fd, @b, n);
+        Sys::close(fd);
+        for i in 0..got { r.push(b[i]); }
+    }
+    return r;
+}
+
+// PBKDF2-HMAC-SHA256 (RFC 8018): 32 bytes
+String pbkdf2(String pass, String salt, i64 rounds) {
+    String u = hmac(256, pass, salt + "\x00\x00\x00\x01");
+    String t = u + "";
+    for r in 1..rounds {
+        u = hmac(256, pass, u);
+        for i in 0..32 { t[i] = (char)((t[i] & 255) xor (u[i] & 255)); }
+    }
+    return t;
+}
+
+// a stream of bytes from HMAC-SHA256(key, nonce || counter)
+String xor_stream(String key, String nonce, String data) {
+    String out = "";
+    i64 pos = 0;
+    i64 ctr = 0;
+    while pos < data.len {
+        String blk = hmac(256, key, nonce + stg(ctr));
+        for i in 0..32 {
+            if pos >= data.len { break; }
+            out.push((char)((data[pos] & 255) xor (blk[i] & 255)));
+            pos += 1;
+        }
+        ctr += 1;
+    }
+    return out;
+}
+
+// a line typed without being shown (a passphrase, a token)
+String read_hidden(String prompt) {
+    jerr << prompt;
+    bool tty = Term::raw_keys();                          // no echo, no line editing (the keys of the signals still work)
+    String pw = "";
+    char b[2];
+    i64 n = Sys::read(0, @b, 1);
+    while n > 0 && b[0] != 10 && b[0] != 13 {
+        if b[0] == 127 || b[0] == 8 { if pw.len > 0 { pw = pw.slice(0, pw.len - 1); } }
+        else { pw.push(b[0]); }
+        n = Sys::read(0, @b, 1);
+    }
+    if tty { Term::raw_off(); }
+    jerr << "\n";
+    return pw;
+}
+
+String session_path() { return vault_dir() + "/session"; }
+
+// an open session (authcli auth login): the file holds the time it ends (0 = until logout) and the passphrase; mode 600, the same folder as the vault
+String g_sess_pass;
+bool session_pass() {
+    Result<String, Error> r = Fs::read_text(session_path());
+    if r.is_err() { return false; }
+    String t = r.take();
+    i64 nl = t.find("\n");
+    if nl < 0 { return false; }
+    i64 until = t.slice(0, nl).to_int();
+    if until > 0 && Time::now_ms() / 1000 > until { Fs::remove(session_path()); return false; }
+    g_sess_pass = t.slice(nl + 1, t.len) + "";
+    return true;
+}
+
+String ask_passphrase(String prompt) {
+    Option<String> e = Env::get("AUTHCLI_PASS");
+    if e.is_some() { return e.unwrap(); }
+    Option<String> e2 = Env::get("AUTHJ_PASS");
+    if e2.is_some() { return e2.unwrap(); }
+    if prompt.starts_with("Passphrase") && session_pass() { return g_sess_pass; }
+    return read_hidden(prompt);
+}
+
+String vault_dir() {
+    Option<String> h = Env::get("AUTHCLI_DIR");
+    if h.is_some() { return h.unwrap(); }
+    Option<String> home = Env::get("HOME");
+    String base = "/tmp";
+    if home.is_some() { base = home.unwrap(); }
+    return base + "/.authcli";
+}
+
+// the first run after authj: the vault of ~/.authj is copied here (the old folder stays as it is)
+void migrate_old_vault() {
+    if Env::get("AUTHCLI_DIR").is_some() { return; }
+    if Fs::exists(vault_path()) { return; }
+    String home = Env::get("HOME").or("");
+    if home.len == 0 { return; }
+    String old = home + "/.authj/vault";
+    if !Fs::exists(old) { return; }
+    Result<String, Error> r = Fs::read_bytes(old);
+    if r.is_err() { return; }
+    Sys::mkdir(vault_dir().c(), 448);
+    String oldtext = r.take();
+    Result<i64, Error> wo = Fs::write_text(vault_path(), oldtext);
+    String vpath = vault_path();
+    if wo.is_ok() { Sys::chmod(vpath.c(), MODE_PRIVATE); jerr << "authcli: the vault of authj was copied to ~/.authcli (the old one stays)\n"; }
+}
+
+String vault_path() { return vault_dir() + "/vault"; }
+
+String one_line(String t) { return t.replace("\t", " ").replace("\n", " ").replace("\r", " "); }
+
+// the secret may hold several lines: they are kept with \\n in the file
+String esc(String t) { return t.replace("\\", "\\\\").replace("\t", "\\t").replace("\n", "\\n").replace("\r", ""); }
+String unesc(String t) {
+    String r = "";
+    i64 i = 0;
+    while i < t.len {
+        if t[i] == '\\' && i + 1 < t.len {
+            char c = t[i + 1];
+            if c == 'n' { r.push(10); } else if c == 't' { r.push(9); } else { r.push(c); }
+            i += 2;
+        } else { r.push(t[i]); i += 1; }
+    }
+    return r;
+}
+
+String text_of(Account[] a) {
+    String s = "";
+    if g_pname.len > 0 || g_pmail.len > 0 { s += "@profile\t" + one_line(g_pname) + "\t" + one_line(g_pmail) + "\t" + stg(g_pcreated) + "\n"; }
+    for i in 0..a.len {
+        s += a[i].name + "\t" + esc(a[i].secret) + "\t" + stg(a[i].digits) + "\t" + stg(a[i].period) + "\t" + a[i].algo + "\t" + a[i].kind + "\t" + one_line(a[i].desc) + "\t" + stg(a[i].created) + "\t" + stg(a[i].updated) + "\n";
+    }
+    return s;
+}
+
+Account[] parse_accounts(String text) {
+    Account[] out = arr(4);
+    String[] lines = text.split("\n");
+    for i in 0..lines.len {
+        if lines[i].len == 0 { continue; }
+        String[] f = lines[i].split("\t");
+        if f[0] == "@profile" { if f.len >= 4 { g_pname = f[1] + ""; g_pmail = f[2] + ""; g_pcreated = f[3].to_int(); } continue; }
+        if f.len < 5 { continue; }
+        Account ac;
+        ac.name = f[0] + ""; ac.secret = unesc(f[1] + ""); ac.digits = f[2].to_int(); ac.period = f[3].to_int(); ac.algo = f[4] + "";
+        ac.kind = "totp"; ac.desc = ""; ac.created = 0; ac.updated = 0;                      // an old vault of authj: all of its accounts are two-step keys
+        if f.len >= 9 { ac.kind = f[5] + ""; ac.desc = f[6] + ""; ac.created = f[7].to_int(); ac.updated = f[8].to_int(); }
+        out.push(ac);
+    }
+    return out;
+}
+
+String g_pass;                    // the passphrase in use (empty = the file is not locked); set in main
+bool g_have_pass = false;
+
+// reads the accounts; ok = false when the file is locked and the passphrase is wrong
+Account[] load_accounts(bool^ ok) {
+    ok[0] = true;
+    Account[] none = arr(4);
+    Result<String, Error> r = Fs::read_bytes(vault_path());
+    if r.is_err() { return none; }
+    String d = r.take();
+    String magic = "";
+    if d.len >= 6 { magic = d.slice(0, 6); }
+    if magic == "AUTHJ1" {
+        if d.len < 6 + 16 + 16 + 32 { jerr << "authcli: the vault is damaged\n"; ok[0] = false; return none; }
+        String salt = d.slice(6, 22);
+        String nonce = d.slice(22, 38);
+        String ct = d.slice(38, d.len - 32);
+        String mac = d.slice(d.len - 32, d.len);
+        if !g_have_pass { g_pass = ask_passphrase("Passphrase: "); g_have_pass = true; }
+        String key = pbkdf2(g_pass, salt, 50000);
+        String ke = hmac(256, key, "enc");
+        String km = hmac(256, key, "mac");
+        String want = hmac(256, km, salt + nonce + ct);
+        i64 diff = 0;
+        for i in 0..mac.len { diff = diff | ((want[i] & 255) xor (mac[i] & 255)); }
+        if diff != 0 { jerr << "authcli: the passphrase is wrong (or the vault was changed)\n"; ok[0] = false; return none; }
+        return parse_accounts(xor_stream(ke, nonce, ct));
+    }
+    return parse_accounts(d);
+}
+
+bool save_accounts(Account[] a) {
+    String text = text_of(a);
+    String data = text;
+    if g_pass.len > 0 {
+        String salt = random_bytes(16);
+        String nonce = random_bytes(16);
+        String key = pbkdf2(g_pass, salt, 50000);
+        String ke = hmac(256, key, "enc");
+        String km = hmac(256, key, "mac");
+        String ct = xor_stream(ke, nonce, text);
+        data = "AUTHJ1" + salt + nonce + ct + hmac(256, km, salt + nonce + ct);
+    }
+    String dir = vault_dir();
+    Sys::mkdir(dir.c(), 448);
+    Result<i64, Error> w = Fs::write_text(vault_path(), data);
+    if w.is_err() { jerr << "authcli: cannot write " << vault_path() << "\n"; return false; }
+    Sys::chmod(vault_path().c(), MODE_PRIVATE);
+    return true;
+}
+
+// ---------- sync, export, import: the accounts leave this device only as the locked vault (AUTHJ1: PBKDF2, encrypt then MAC)
+
+// the locked form of a text with a passphrase
+String seal(String text, String pass) {
+    String salt = random_bytes(16);
+    String nonce = random_bytes(16);
+    String key = pbkdf2(pass, salt, 50000);
+    String ke = hmac(256, key, "enc");
+    String km = hmac(256, key, "mac");
+    String ct = xor_stream(ke, nonce, text);
+    return "AUTHJ1" + salt + nonce + ct + hmac(256, km, salt + nonce + ct);
+}
+
+// the text of a locked file; ok[0] false when it is not a vault, is damaged, or the passphrase is another
+String unseal(String d, String pass, bool^ ok) {
+    ok[0] = false;
+    if d.len < 6 + 16 + 16 + 32 { return ""; }
+    String magic = d.slice(0, 6);
+    if !(magic == "AUTHJ1") { return ""; }
+    String salt = d.slice(6, 22);
+    String nonce = d.slice(22, 38);
+    String ct = d.slice(38, d.len - 32);
+    String mac = d.slice(d.len - 32, d.len);
+    String key = pbkdf2(pass, salt, 50000);
+    String ke = hmac(256, key, "enc");
+    String km = hmac(256, key, "mac");
+    String want = hmac(256, km, salt + nonce + ct);
+    i64 diff = 0;
+    for i in 0..mac.len { diff = diff | ((want[i] & 255) xor (mac[i] & 255)); }
+    if diff != 0 { return ""; }
+    ok[0] = true;
+    return xor_stream(ke, nonce, ct);
+}
+
+// the accounts of two lists as one: an account that is in both stays one; the same name with another secret is kept as  NAME (imported)
+Account[] merge(Account[] mine, Account[] other, i64^ added) {
+    Account[] out = arr(8);
+    for i in 0..mine.len { out.push(mine[i]); }
+    added[0] = 0;
+    for k in 0..other.len {
+        bool same = false;
+        bool clash = false;
+        for i in 0..out.len {
+            if out[i].secret == other[k].secret { same = true; }
+            if out[i].name == other[k].name { clash = true; }
+        }
+        if same { continue; }
+        Account x = other[k];
+        if clash { x.name = other[k].name + " (imported)"; }
+        bool again = false;
+        for i in 0..out.len { if out[i].name == x.name { again = true; } }
+        if again { continue; }
+        out.push(x);
+        added[0] += 1;
+    }
+    return out;
+}
+
+// the accounts of this list that the other list does not have
+i64 missing_in(Account[] list, Account[] other) {
+    i64 n = 0;
+    for k in 0..list.len {
+        bool has = false;
+        for i in 0..other.len { if other[i].secret == list[k].secret { has = true; } }
+        if !has { n += 1; }
+    }
+    return n;
+}
+
+// a vault is locked before it leaves the device: with an unlocked vault that has accounts it says so; with none, the passphrase is asked (the same on every device)
+bool need_lock(Account[] accts) {
+    if g_pass.len > 0 { return true; }
+    if accts.len > 0 { jerr << "authcli: lock the vault first (authcli auth password): the secrets must not leave this device unlocked\n"; return false; }
+    String p = ask_passphrase("Passphrase of the vault (the same on every device): ");
+    if p.len == 0 { jerr << "authcli: a passphrase is needed\n"; return false; }
+    g_pass = p + "";
+    g_have_pass = true;
+    return true;
+}
+
+String sync_path() { return vault_dir() + "/sync.cfg"; }
+
+// the way to GitHub; AUTHCLI_GITHUB_API names another address (the tests)
+String gh_api() { return Env::get("AUTHCLI_GITHUB_API").or("https://api.github.com"); }
+i64 gh_status;
+String gh_body;
+
+void gh_do(String method, String path, String token, String body) {
+    String headers = "Authorization: Bearer " + token + "\r\nAccept: application/vnd.github+json\r\nUser-Agent: authcli\r\nX-GitHub-Api-Version: 2022-11-28";
+    if body.len > 0 { headers = headers + "\r\nContent-Type: application/json"; }
+    String url = gh_api() + path;
+    switch Web::request(method, url, headers, body) {
+        Result::Ok(r): { gh_status = r.status; gh_body = r.body + ""; }
+        Result::Err(e): { gh_status = 0; gh_body = e.message + ""; }
+    }
+}
+
+// what GitHub said about a failure, in words
+String gh_why() {
+    if gh_status == 0 { return "no answer from GitHub (" + gh_body + ")"; }
+    if gh_status == 401 { return "GitHub said 401 (is the token right? it needs the right to read and write the contents of the repository)"; }
+    if gh_status == 403 { return "GitHub said 403 (the token may not do this, or too many requests)"; }
+    if gh_status == 404 { return "GitHub said 404 (no such repository, or the token cannot see it)"; }
+    if gh_status == 409 { return "GitHub said 409 (the copy changed meanwhile: run authcli sync again)"; }
+    return "GitHub said " + stg(gh_status);
+}
+
+
+// ---------- sync with SUPABASE (owner, 2026-12-19: "put the keys up to Supabase"): the same locked vault (AUTHJ1), kept in ONE row of a table with row level security: only the person who is logged in
+// (Supabase Auth, an email and a password) can read or write his row. The row holds nothing but the locked text; the passphrase never leaves this device.
+i64 sb_status;
+String sb_body;
+
+String jq(String t) { return "\"" + t.replace("\\", "\\\\").replace("\"", "\\\"") + "\""; }
+
+void sb_do(String method, String url, String headers, String body) {
+    switch Web::request(method, url, headers, body) {
+        Result::Ok(r): { sb_status = r.status; sb_body = r.body + ""; }
+        Result::Err(e): { sb_status = 0; sb_body = e.message + ""; }
+    }
+}
+
+String sb_why() {
+    if sb_status == 0 { return "no answer from Supabase (" + sb_body + ")"; }
+    if sb_status == 400 || sb_status == 401 { return "Supabase said " + stg(sb_status) + " (the email or the password or the key is not right)"; }
+    if sb_status == 404 { return "Supabase said 404 (the table authj_vault is not there: run the SQL of  authcli sync help supabase )"; }
+    return "Supabase said " + stg(sb_status);
+}
+
+// the access token of the person ("" when the login fails; sb_status says why)
+String sb_login(String base, String anon, String email, String pw) {
+    String headers = "apikey: " + anon + "\r\nContent-Type: application/json";
+    sb_do("POST", base + "/auth/v1/token?grant_type=password", headers, "{\"email\":" + jq(email) + ",\"password\":" + jq(pw) + "}");
+    if sb_status != 200 { return ""; }
+    Result<JsonDoc, Error> pj = Json::parse(sb_body);
+    switch pj {
+        Result::Ok(d): { i64 tn = d.get(0, "access_token"); if tn >= 0 { return d.text(tn) + ""; } }
+        Result::Err(e): { }
+    }
+    sb_status = 0; sb_body = "the answer of the login is not JSON";
+    return "";
+}
+
+bool sb_url_ok(String u) {
+    if u.starts_with("https://") { return true; }
+    return u.starts_with("http://127.0.0.1") || u.starts_with("http://localhost");
+}
+
+i64 sync_supabase_setup(String[] a, Account[] accts) {
+    if a.len < 5 { jerr << "authcli: authcli sync setup supabase URL   (the address of the project, like https://abcd.supabase.co)\n"; return 2; }
+    String base = a[4] + "";
+    while base.ends_with("/") { base = base.slice(0, base.len - 1) + ""; }
+    if !sb_url_ok(base) { jerr << "authcli: the address must be https:// (a key and a password do not travel in the clear)\n"; return 2; }
+    if !need_lock(accts) { return 1; }
+    String anon = Env::get("AUTHCLI_SUPABASE_KEY").or("");
+    if anon.len == 0 { anon = read_hidden("the anon (public) key of the project: "); }
+    String email = Env::get("AUTHCLI_SUPABASE_EMAIL").or("");
+    if email.len == 0 { jerr << "the email of the user you made in Supabase (Authentication): "; String typed = read_line_text(); email = typed.trim() + ""; }
+    String pw = Env::get("AUTHCLI_SUPABASE_PASSWORD").or("");
+    if pw.len == 0 { pw = read_hidden("the password of that user (it stays here, locked with your passphrase): "); }
+    if anon.len == 0 || email.len == 0 || pw.len == 0 { jerr << "authcli: the key, the email and the password are all needed\n"; return 1; }
+    String tok = sb_login(base, anon, email, pw);
+    if tok.len == 0 { jerr << "authcli: " << sb_why() << "\n"; return 1; }
+    String cfg = seal("supabase\t" + base + "\t" + anon + "\t" + email + "\t" + pw + "\n", g_pass);
+    Sys::mkdir(vault_dir().c(), 448);
+    if Fs::write_text(sync_path(), cfg).is_err() { jerr << "authcli: cannot write " << sync_path() << "\n"; return 1; }
+    Sys::chmod(sync_path().c(), MODE_PRIVATE);
+    jout << "sync is set: Supabase " << base << " (the user " << email << ")   now: authcli sync\n";
+    return 0;
+}
+
+// a line typed and shown (an email)
+String read_line_text() {
+    String t = "";
+    char b[2];
+    i64 n = Sys::read(0, @b, 1);
+    while n > 0 && b[0] != 10 && b[0] != 13 { t.push(b[0]); n = Sys::read(0, @b, 1); }
+    return t;
+}
+
+// the two ways, with Supabase: what is there comes in, what is only here goes up
+i64 sync_supabase(Account[] accts, String[] cf) {
+    String base = cf[1] + "";
+    String anon = cf[2] + "";
+    String tok = sb_login(base, anon, cf[3] + "", cf[4] + "");
+    if tok.len == 0 { jerr << "authcli: " << sb_why() << "\n"; return 1; }
+    String headers = "apikey: " + anon + "\r\nAuthorization: Bearer " + tok + "\r\nContent-Type: application/json";
+    String where = base + "/rest/v1/authj_vault";
+    sb_do("GET", where + "?select=data", headers, "");
+    if sb_status != 200 { jerr << "authcli: " << sb_why() << "\n"; return 1; }
+    Account[] remote = arr(4);
+    bool exists = false;
+    Result<JsonDoc, Error> jr = Json::parse(sb_body);
+    switch jr {
+        Result::Ok(d): {
+            if d.len(0) > 0 {
+                i64 e0 = d.at(0, 0);
+                i64 dn = d.get(e0, "data");
+                if dn >= 0 {
+                    exists = true;
+                    Result<String, Error> dec = Base64::decode(d.text(dn) + "");
+                    if dec.is_err() { jerr << "authcli: the copy in Supabase is not readable\n"; return 1; }
+                    bool rok = false;
+                    String rtext = unseal(dec.take(), g_pass, @rok);
+                    if !rok { jerr << "authcli: the copy in Supabase is not locked with this passphrase (or is damaged): nothing was changed\n"; return 1; }
+                    remote = parse_accounts(rtext);
+                }
+            }
+        }
+        Result::Err(e): { jerr << "authcli: Supabase gave something that is not JSON\n"; return 1; }
+    }
+    i64 added = 0;
+    Account[] merged = merge(accts, remote, @added);
+    if added > 0 { if !save_accounts(merged) { return 1; } }
+    i64 up = missing_in(merged, remote);
+    if merged.len == 0 { jout << "nothing to sync: no accounts yet\n"; return 0; }
+    if up > 0 || !exists {
+        String body = "{\"data\":\"" + Base64::encode(seal(text_of(merged), g_pass)) + "\"}";
+        String up_headers = headers + "\r\nPrefer: resolution=merge-duplicates,return=minimal";
+        sb_do("POST", where + "?on_conflict=user_id", up_headers, body);
+        if sb_status != 200 && sb_status != 201 && sb_status != 204 { jerr << "authcli: " << sb_why() << "\n"; return 1; }
+    }
+    jout << "sync: pulled " << added << ", pushed " << up << " (" << merged.len << " accounts, Supabase)\n";
+    return 0;
+}
+
+String supabase_sql() { return "create table if not exists authj_vault (\n  user_id uuid primary key default auth.uid(),\n  data text not null,\n  updated_at timestamptz not null default now()\n);\nalter table authj_vault enable row level security;\ncreate policy \"own row\" on authj_vault for all using (auth.uid() = user_id) with check (auth.uid() = user_id);\n"; }
+
+i64 cmd_sync(String[] a, Account[] accts) {
+    String sub = "";
+    if a.len > 2 { sub = a[2] + ""; }
+    if sub == "off" {
+        Fs::remove(sync_path());
+        jout << "sync is off (the copy in GitHub stays where it is)\n";
+        return 0;
+    }
+    if sub == "help" && a.len > 3 && a[3] == "supabase" {
+        jout << "Supabase: a locked copy of the vault in one row of your own project (nothing but the locked text; the passphrase stays here).\n\n1. In the SQL editor of the project run:\n\n" << supabase_sql() << "\n2. Authentication > Users > Add user: an email and a password (confirm it).\n3. Settings > API: the Project URL and the anon public key.\n4. Here:  authcli sync setup supabase https://YOURPROJECT.supabase.co   (it asks the key, the email, the password)\n5. authcli sync\n";
+        return 0;
+    }
+    if sub == "setup" && a.len > 3 && a[3] == "supabase" { return sync_supabase_setup(a, accts); }
+    if sub == "setup" {
+        if a.len < 5 || !(a[3] == "github") { jerr << "authcli: authcli sync setup github USER/REPO [--path FILE]\n"; return 2; }
+        String repo = a[4] + "";
+        if repo.find("/") < 1 || repo.contains(" ") || repo.starts_with("/") || repo.ends_with("/") { jerr << "authcli: the repository is written USER/REPO\n"; return 2; }
+        String path = opt(a, "--path", "authj.vault");
+        if !need_lock(accts) { return 1; }
+        String token = Env::get("AUTHCLI_TOKEN").or("");
+        if token.len == 0 { token = read_hidden("GitHub token (it stays here, locked with your passphrase): "); }
+        if token.len == 0 { jerr << "authcli: a token is needed\n"; return 1; }
+        gh_do("GET", "/repos/" + repo, token, "");
+        if gh_status != 200 { jerr << "authcli: " << gh_why() << "\n"; return 1; }
+        bool isprivate = false;
+        Result<JsonDoc, Error> pj = Json::parse(gh_body);
+        switch pj {
+            Result::Ok(d): { i64 pn = d.get(0, "private"); if pn >= 0 { isprivate = d.boolean(pn); } }
+            Result::Err(e): { }
+        }
+        if !isprivate { jerr << "authcli: the repository " << repo << " is public (or not told to be private): refused. Make it private first: the file is locked, but it is not for everybody\n"; return 1; }
+        String cfg = seal(repo + "\t" + path + "\t" + token + "\n", g_pass);
+        Sys::mkdir(vault_dir().c(), 448);
+        if Fs::write_text(sync_path(), cfg).is_err() { jerr << "authcli: cannot write " << sync_path() << "\n"; return 1; }
+        Sys::chmod(sync_path().c(), MODE_PRIVATE);
+        jout << "sync is set: " << repo << " (private), the file " << path << "   now: authcli sync\n";
+        return 0;
+    }
+    if sub.len > 0 { jerr << "authcli: authcli sync [setup github USER/REPO | setup supabase URL | help supabase | off]\n"; return 2; }
+    // the two ways: what is in GitHub comes in, what is only here goes up
+    if !need_lock(accts) { return 1; }
+    Result<String, Error> cr = Fs::read_bytes(sync_path());
+    if cr.is_err() { jerr << "authcli: sync is not set: authcli sync setup github USER/REPO\n"; return 1; }
+    bool cok = false;
+    String ctext = unseal(cr.take(), g_pass, @cok);
+    if !cok { jerr << "authcli: this passphrase does not open the sync setup (or the file is damaged)\n"; return 1; }
+    String[] cf = ctext.trim().split("\t");
+    if cf.len < 3 { jerr << "authcli: the sync setup is damaged: authcli sync off, then setup again\n"; return 1; }
+    if cf[0] == "supabase" && cf.len >= 5 { return sync_supabase(accts, cf); }
+    String repo = cf[0] + "";
+    String path = cf[1] + "";
+    String token = cf[2] + "";
+    String where = "/repos/" + repo + "/contents/" + path;
+    gh_do("GET", where, token, "");
+    Account[] remote = arr(4);
+    String sha = "";
+    bool exists = false;
+    if gh_status == 200 {
+        exists = true;
+        String content = "";
+        Result<JsonDoc, Error> jr = Json::parse(gh_body);
+        switch jr {
+            Result::Ok(d): {
+                i64 sn = d.get(0, "sha");
+                i64 cn = d.get(0, "content");
+                if sn >= 0 { sha = d.text(sn) + ""; }
+                if cn >= 0 { content = d.text(cn) + ""; }
+            }
+            Result::Err(e): { jerr << "authcli: GitHub gave something that is not JSON\n"; return 1; }
+        }
+        String clean = "";
+        for i in 0..content.len { if content[i] != '\n' && content[i] != '\r' { clean.push(content[i]); } }
+        Result<String, Error> dec = Base64::decode(clean);
+        if dec.is_err() { jerr << "authcli: the copy in GitHub is not readable\n"; return 1; }
+        bool rok = false;
+        String rtext = unseal(dec.take(), g_pass, @rok);
+        if !rok { jerr << "authcli: the copy in GitHub is not locked with this passphrase (or is damaged): nothing was changed\n"; return 1; }
+        remote = parse_accounts(rtext);
+    } else if gh_status != 404 { jerr << "authcli: " << gh_why() << "\n"; return 1; }
+    i64 added = 0;
+    Account[] merged = merge(accts, remote, @added);
+    if added > 0 { if !save_accounts(merged) { return 1; } }
+    i64 up = missing_in(merged, remote);
+    if merged.len == 0 { jout << "nothing to sync: no accounts yet\n"; return 0; }
+    if up > 0 || !exists {
+        String body = "{\"message\":\"authcli sync\",\"content\":\"" + Base64::encode(seal(text_of(merged), g_pass)) + "\"";
+        if exists { body = body + ",\"sha\":\"" + sha + "\""; }
+        body = body + "}";
+        gh_do("PUT", where, token, body);
+        if gh_status != 200 && gh_status != 201 { jerr << "authcli: " << gh_why() << "\n"; return 1; }
+    }
+    jout << "sync: pulled " << added << ", pushed " << up << " (" << merged.len << " accounts, " << repo << ")\n";
+    return 0;
+}
+
+i64 cmd_export(String[] a, Account[] accts) {
+    if a.len < 3 { jerr << "authcli: authcli export FILE\n"; return 2; }
+    if g_pass.len == 0 { jerr << "authcli: lock the vault first (authcli auth password): a file with your secrets must be locked\n"; return 1; }
+    Sys::mkdir(vault_dir().c(), 448);
+    if Fs::write_text(a[2], seal(text_of(accts), g_pass)).is_err() { jerr << "authcli: cannot write " << a[2] << "\n"; return 1; }
+    Sys::chmod(a[2].c(), MODE_PRIVATE);
+    jout << "exported " << accts.len << " accounts to " << a[2] << " (locked: send it where you like, for example  cnf share " << a[2] << " )\n";
+    return 0;
+}
+
+i64 cmd_import(String[] a, Account[] accts) {
+    if a.len < 3 { jerr << "authcli: authcli import FILE\n"; return 2; }
+    Result<String, Error> rd = Fs::read_bytes(a[2]);
+    if rd.is_err() { jerr << "authcli: cannot read " << a[2] << "\n"; return 1; }
+    String d = rd.take();
+    bool ok = false;
+    String text = "";
+    if g_pass.len > 0 { text = unseal(d, g_pass, @ok); }
+    if !ok {
+        String p = Env::get("AUTHCLI_IMPORT_PASS").or("");
+        if p.len == 0 { p = read_hidden("Passphrase of that file: "); }
+        text = unseal(d, p, @ok);
+    }
+    if !ok { jerr << "authcli: the passphrase is wrong, or " << a[2] << " is not a locked vault of authcli\n"; return 1; }
+    i64 added = 0;
+    Account[] merged = merge(accts, parse_accounts(text), @added);
+    if added == 0 { jout << "nothing new in " << a[2] << "\n"; return 0; }
+    if !save_accounts(merged) { return 1; }
+    jout << "imported " << added << " new (" << merged.len << " accounts now)\n";
+    return 0;
+}
+
+// ---------- commands
+
+String opt(String[] a, String name, String dflt) {
+    for i in 0..a.len { if a[i] == name && i + 1 < a.len { return a[i + 1]; } }
+    return dflt;
+}
+
+i64 opt_int(String[] a, String name, i64 dflt) {
+    String v = opt(a, name, "");
+    if v.len == 0 { return dflt; }
+    return v.to_int();
+}
+
+i64 hexv(char c) {
+    if c >= '0' && c <= '9' { return c - '0'; }
+    if c >= 'a' && c <= 'f' { return c - 'a' + 10; }
+    if c >= 'A' && c <= 'F' { return c - 'A' + 10; }
+    return 0;
+}
+
+String url_decode(String s) {
+    String r = "";
+    i64 i = 0;
+    while i < s.len {
+        if s[i] == '%' && i + 2 < s.len + 0 { r.push((char)(hexv(s[i + 1]) * 16 + hexv(s[i + 2]))); i += 3; }
+        else if s[i] == '+' { r.push(' '); i += 1; }
+        else { r.push(s[i]); i += 1; }
+    }
+    return r;
+}
+
+// ---------------------------------------------------------------- authcli: the commands (gh style: authcli auth login, add, edit, get, list, history ...)
+String authcli_version() { return "0.1.0"; }
+
+bool g_raw = false;               // --raw: only the digits of a code, one for each line
+bool g_yes = false;
+bool g_json = false;
+
+bool has_flag(String[] a, String f) { for i in 0..a.len { if a[i] == f { return true; } } return false; }
+
+// ---- the history: one line each, never a code: SECONDS ACTION NAME PROGRAM
+String history_path() { return vault_dir() + "/history"; }
+
+// the name of the program that started this one (/proc/self/stat: pid (name) state ppid ...)
+String parent_name() {
+    Result<String, Error> r = Fs::read_text("/proc/self/stat");
+    if r.is_err() { return "-"; }
+    String t = r.take();
+    i64 close = -1;
+    for i = 0 < t.len; i++ { if t[t.len - 1 - i] == ')' { close = t.len - 1 - i; break; } }
+    if close < 0 { return "-"; }
+    String[] f = t.slice(close + 2, t.len).split(" ");
+    if f.len < 2 { return "-"; }
+    Result<String, Error> c = Fs::read_text("/proc/" + (f[1] + "") + "/comm");
+    if c.is_err() { return "-"; }
+    String nm = c.take().trim();
+    if nm.len == 0 { return "-"; }
+    return nm + "";
+}
+
+String pick(bool c, String yes, String no) { if c { return yes; } return no; }
+
+void history_add(String action, String name) {
+    Sys::mkdir(vault_dir().c(), 448);
+    String old = "";
+    Result<String, Error> r = Fs::read_text(history_path());
+    if r.is_ok() { old = r.take(); }
+    String line = stg(Time::now_ms() / 1000) + "\t" + action + "\t" + one_line(name) + "\t" + one_line(parent_name()) + "\n";
+    String all = old + line;
+    String[] ls = all.split("\n");
+    if ls.len > 1001 {                                                          // 1000 lines are kept
+        String keep = "";
+        for i = ls.len - 1001 < ls.len; i++ { if (ls[i] + "").len > 0 { keep = keep + ls[i] + "\n"; } }
+        all = keep;
+    }
+    if Fs::write_text(history_path(), all).is_ok() { Sys::chmod(history_path().c(), MODE_PRIVATE); }
+}
+
+String date_text(i64 s) {
+    if s <= 0 { return "-"; }
+    Date d;
+    d.set_unix(s);
+    return d.text();
+}
+
+// ---- the paste box: where the code is put (not shown: dots); several lines are fine, an empty line ends; a pipe is read whole
+String paste_box(String title, String name, String kind) {
+    bool screen = Sys::isatty(0) == 0;                                 // (isatty gives 0 for a terminal)
+    if !screen {                                                      // a pipe or a file: everything that comes
+        String all = "";
+        char b[1];
+        i64 n = Sys::read(0, @b, 1);
+        while n > 0 { all.push(b[0]); n = Sys::read(0, @b, 1); }
+        return all.trim();
+    }
+    String bar = "";
+    for i in 0..44 { bar = bar + "─"; }
+    jerr << "┌ " << title << " " << bar.slice(0, 3 * (40 - title.len)) << "┐\n";
+    jerr << "│ " << name << "  (" << kind << ")\n";
+    jerr << "│ paste the code here; an empty line ends it, Ctrl-C cancels\n";
+    String all = "";
+    i64 lines = 0;
+    while true {
+        String l = read_hidden("│ ");
+        if l.len == 0 { break; }
+        all = all + l + "\n";
+        lines += 1;
+        jerr << "│   " << l.len << " characters kept\n";
+    }
+    jerr << "└" << bar << "─────┘\n";
+    return all.trim();
+}
+
+bool looks_base32(String s) {
+    String t = s.upper().replace(" ", "").replace("=", "");
+    if t.len < 16 { return false; }
+    for i in 0..t.len { char c = t[i]; if !((c >= 'A' && c <= 'Z') || (c >= '2' && c <= '7')) { return false; } }
+    return true;
+}
+
+// the fields of an otpauth:// address into the account
+bool fill_from_uri(Account^ acp, String u) {
+    i64 q = u.find("?");
+    String path = u; String query = "";
+    if q >= 0 { path = u.slice(0, q); query = u.slice(q + 1, u.len); }
+    i64 sl = path.find("//");
+    String label = path;
+    if sl >= 0 { String rest = path.slice(sl + 2, path.len); i64 s2 = rest.find("/"); if s2 >= 0 { label = rest.slice(s2 + 1, rest.len); } }
+    String nm = url_decode(label);
+    if acp[0].name.len == 0 { acp[0].name = nm; }
+    String[] kv = query.split("&");
+    for i in 0..kv.len {
+        i64 e = kv[i].find("=");
+        if e < 0 { continue; }
+        String k = kv[i].slice(0, e);
+        String v = url_decode(kv[i].slice(e + 1, kv[i].len));
+        if k == "secret" { acp[0].secret = v.upper(); }
+        else if k == "digits" { acp[0].digits = v.to_int(); }
+        else if k == "period" { acp[0].period = v.to_int(); }
+        else if k == "algorithm" { acp[0].algo = v.lower(); }
+    }
+    return acp[0].secret.len > 0;
+}
+
+void show(Account ac, i64 now_s) {
+    String key = base32_decode(ac.secret);
+    i64 ctr = now_s / ac.period;
+    String code = hotp(key, ctr, ac.digits, algo_of(ac.algo));
+    i64 left = ac.period - now_s % ac.period;
+    if g_raw { jout << code << "\n"; return; }
+    jout << code << "  " << left << "s  " << ac.name << "\n";
+}
+
+i64 index_of(Account[] accts, String name) {
+    for i in 0..accts.len { if accts[i].name == name { return i; } }
+    return 0 - 1;
+}
+
+String names_text(Account[] accts) {
+    String n = "";
+    for i in 0..accts.len { if i > 0 { n = n + " "; } n = n + accts[i].name; }
+    return n;
+}
+
+String mask(String s) {
+    if s.len <= 8 { return "****"; }
+    return s.slice(0, 4) + "****" + s.slice(s.len - 4, s.len);
+}
+
+String json_str(String s) { return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\""; }
+
+// ---- authcli auth ...
+bool vault_exists() { return Fs::exists(vault_path()); }
+
+bool save_session(i64 minutes, bool stay) {
+    i64 until = 0;
+    if !stay { until = Time::now_ms() / 1000 + minutes * 60; }
+    Sys::mkdir(vault_dir().c(), 448);
+    if !Fs::write_text(session_path(), stg(until) + "\n" + g_pass).is_ok() { return false; }
+    Sys::chmod(session_path().c(), MODE_PRIVATE);
+    return true;
+}
+
+i64 cmd_auth(String[] a) {
+    String sub = "status";
+    if a.len >= 3 { sub = a[2] + ""; }
+    i64 minutes = opt_int(a, "--minutes", 15);
+    bool stay = has_flag(a, "--stay");
+    if sub == "login" {
+        migrate_old_vault();
+        if !vault_exists() {                                              // the first time: the name, the email, the password
+            jerr << "authcli: a new vault. Who is it for?\n";
+            jerr << "Name: ";
+            String nm = Input::line().trim();
+            jerr << "Email: ";
+            String em = Input::line().trim();
+            if nm.len == 0 || em.len == 0 { jerr << "authcli: the name and the email are needed\n"; return 1; }
+            String p1 = "";
+            if !has_flag(a, "--no-password") {
+                p1 = ask_passphrase("Set a password (it locks the vault): ");
+                if p1.len < 4 { jerr << "authcli: the password needs at least 4 characters (or --no-password)\n"; return 1; }
+                Option<String> envp = Env::get("AUTHCLI_PASS");
+                if envp.is_none() { String p2 = ask_passphrase("Again: "); if p1 != p2 { jerr << "authcli: the two are not the same\n"; return 1; } }
+            }
+            g_pname = nm + ""; g_pmail = em + ""; g_pcreated = Time::now_ms() / 1000;
+            g_pass = p1 + ""; g_have_pass = true;
+            Account[] none = arr(4);
+            if !save_accounts(none) { return 1; }
+            if p1.len > 0 { save_session(minutes, stay); }
+            history_add("login", g_pname);
+            jout << "logged in as " << g_pname << " <" << g_pmail << ">; the vault is made" << pick(p1.len > 0, "", " (not locked)") << "\n";
+            return 0;
+        }
+        bool ok = true;
+        Account[] accts = load_accounts(@ok);
+        if !ok { return 1; }
+        if g_pass.len > 0 { save_session(minutes, stay); }
+        history_add("login", g_pname);
+        String until = "for " + stg(minutes) + " minutes";
+        if stay { until = "until  authcli auth logout"; }
+        if g_pass.len == 0 { until = "(the vault has no password)"; }
+        jout << "logged in as " << g_pname << " <" << g_pmail << ">  " << until << "\n";
+        return 0;
+    }
+    if sub == "logout" {
+        Fs::remove(session_path());
+        history_add("logout", "-");
+        jout << "logged out (the vault is locked again)\n";
+        return 0;
+    }
+    if sub == "status" {
+        bool ok = true;
+        Account[] accts = load_accounts(@ok);
+        if !ok { return 1; }
+        String sp = "";
+        bool inses = session_pass();
+        String sync = "off";
+        if Fs::exists(sync_path()) { sync = "on"; }
+        if g_json {
+            jout << "{\"name\":" << json_str(g_pname) << ",\"email\":" << json_str(g_pmail) << ",\"locked\":" << pick(g_pass.len > 0, "true", "false") << ",\"session\":" << pick(inses, "true", "false") << ",\"keys\":" << accts.len << ",\"sync\":\"" << sync << "\"}\n";
+            return 0;
+        }
+        if g_pname.len == 0 { jout << "not logged in yet: authcli auth login\n"; return 0; }
+        jout << "name      " << g_pname << "\nemail     " << g_pmail << "\nvault     " << vault_path() << pick(g_pass.len > 0, "  (locked)", "  (not locked)") << "\n";
+        jout << "session   " << pick(inses, "open", "closed (authcli auth login)") << "\nkeys      " << accts.len << "\nsync      " << sync << "\n";
+        return 0;
+    }
+    if sub == "password" {
+        bool ok = true;
+        Account[] accts = load_accounts(@ok);
+        if !ok { return 1; }
+        String p1 = ask_passphrase("New password (empty: no lock): ");
+        Option<String> envp = Env::get("AUTHCLI_PASS");
+        if p1.len > 0 && envp.is_none() { String p2 = ask_passphrase("Again: "); if p1 != p2 { jerr << "authcli: the two are not the same\n"; return 1; } }
+        g_pass = p1 + ""; g_have_pass = true;
+        if !save_accounts(accts) { return 1; }
+        Fs::remove(session_path());
+        history_add("password", "-");
+        if p1.len > 0 { jout << "the vault is locked with the new password (log in again: authcli auth login)\n"; } else { jout << "the vault is not locked\n"; }
+        return 0;
+    }
+    if sub == "forget" {
+        if !vault_exists() { jout << "there is no vault\n"; return 0; }
+        jerr << "This throws the vault away: the keys in it are gone (the old file is kept as vault.old).\nType FORGET to do it: ";
+        String w = Input::line().trim();
+        if w != "FORGET" { jout << "nothing was done\n"; return 1; }
+        Result<String, Error> r = Fs::read_bytes(vault_path());
+        if r.is_ok() { Fs::write_text(vault_dir() + "/vault.old", r.take()); Sys::chmod((vault_dir() + "/vault.old").c(), MODE_PRIVATE); }
+        Fs::remove(vault_path());
+        Fs::remove(session_path());
+        history_add("forget", "-");
+        jout << "the vault is gone (vault.old keeps the old file). Start again: authcli auth login\n";
+        return 0;
+    }
+    jerr << "authcli: auth: unknown word \"" << sub << "\"\n\nwords: login logout status password forget\nsee: authcli help auth\n";
+    return 2;
+}
+
+// ---- add, edit, get, code, list, remove, history
+i64 cmd_add(String[] a, Account[] accts, i64 now_s) {
+    String name = "";
+    String code = "";
+    String from_file = opt(a, "--from-file", "");
+    String scan = opt(a, "--scan", "");
+    String uri = opt(a, "--uri", "");
+    for i = 2 < a.len; i++ {
+        String x = a[i] + "";
+        if x.starts_with("--") { if x == "--raw" || x == "--yes" || x == "--json" { continue; } i += 1; continue; }
+        if name.len == 0 { name = x; } else if code.len == 0 { code = x; }
+    }
+    if scan.len > 0 {
+        Result<String, Error> rd = Fs::read_bytes(scan);
+        if rd.is_err() { jerr << "authcli: cannot read " << scan << "\n"; return 1; }
+        String bytes = rd.take();
+        bool pok = false;
+        Image im;
+        im.w = 0; im.h = 0; im.px = "";
+        if bytes.len > 4 && (bytes[0] & 255) == 255 && (bytes[1] & 255) == 216 { im = Jpeg::decode(bytes, @pok); if !pok { jerr << "authcli: " << Jpeg::error() << "\n"; return 1; } }
+        else { im = Png::decode(bytes, @pok); if !pok { jerr << "authcli: " << scan << " is not a PNG or JPEG picture\n"; return 1; } }
+        bool good = false;
+        String text = Qr::scan(im.px, im.w, im.h, @good);
+        if !good { jerr << "authcli: no QR code read in " << scan << " (" << Qr::error() << ")\n"; return 1; }
+        uri = text + "";
+    }
+    Account ac;
+    ac.name = name + ""; ac.secret = ""; ac.digits = opt_int(a, "--digits", 6); ac.period = opt_int(a, "--period", 30); ac.algo = opt(a, "--algo", "sha1");
+    ac.kind = opt(a, "--kind", ""); ac.desc = opt(a, "--description", ""); ac.created = Time::now_ms() / 1000; ac.updated = ac.created;
+    if uri.len > 0 {
+        if !uri.starts_with("otpauth://") { jerr << "authcli: the address is not an otpauth:// address of a two-step login\n"; return 1; }
+        Account[] box = arr(1);
+        box.push(ac);
+        if !fill_from_uri(@box[0], uri) { jerr << "authcli: the address holds no secret\n"; return 1; }
+        ac = box[0];
+        ac.kind = "totp";
+        if ac.name.len == 0 { ac.name = "account"; }
+    } else {
+        if ac.name.len == 0 { jerr << "authcli: add: missing NAME\nTry 'authcli help add' for more information.\n"; return 2; }
+        if code.len == 0 && from_file.len > 0 {
+            Result<String, Error> rf = Fs::read_text(from_file);
+            if rf.is_err() { jerr << "authcli: cannot read " << from_file << "\n"; return 1; }
+            code = rf.take().trim() + "";
+        }
+        if code.len == 0 { code = paste_box("Paste the code", ac.name, pick(ac.kind.len > 0, ac.kind, "key")); }
+        if code.len == 0 { jerr << "authcli: nothing was pasted, nothing is kept\n"; return 1; }
+        if code.starts_with("otpauth://") {
+            Account[] box = arr(1);
+            box.push(ac);
+            if fill_from_uri(@box[0], code) { ac = box[0]; ac.kind = "totp"; }
+        } else {
+            ac.secret = code + "";
+            if ac.kind.len == 0 { if looks_base32(code) { ac.kind = "totp"; } else { ac.kind = "token"; } }
+            if ac.kind == "totp" { ac.secret = code.upper().replace(" ", ""); }
+        }
+    }
+    if ac.kind.len == 0 { ac.kind = "token"; }
+    if ac.kind != "totp" && ac.kind != "token" && ac.kind != "password" && ac.kind != "note" { jerr << "authcli: the kind is totp, token, password or note\n"; return 2; }
+    if ac.kind == "totp" {
+        if base32_decode(ac.secret).len == 0 { jerr << "authcli: the secret is not base32 text (letters A-Z and digits 2-7)\n"; return 1; }
+        if ac.digits < 6 || ac.digits > 10 || ac.period < 1 { jerr << "authcli: digits must be 6..10, period at least 1\n"; return 1; }
+    }
+    Account[] out = arr(4);
+    bool replaced = false;
+    for i in 0..accts.len { if accts[i].name != ac.name { out.push(accts[i]); } else { replaced = true; ac.created = accts[i].created; } }
+    out.push(ac);
+    if !save_accounts(out) { return 1; }
+    history_add(pick(replaced, "replace", "add"), ac.name);
+    jout << "kept " << ac.name << "  (" << ac.kind << ")\n";
+    if ac.kind == "totp" { show(ac, now_s); }
+    return 0;
+}
+
+i64 cmd_edit(String[] a, Account[] accts) {
+    String name = "";
+    for i = 2 < a.len; i++ { String x = a[i] + ""; if x.starts_with("--") { if x == "--code" || x == "--yes" { continue; } i += 1; continue; } if name.len == 0 { name = x; } }
+    if name.len == 0 { jerr << "authcli: edit: missing NAME\nTry 'authcli help edit' for more information.\n"; return 2; }
+    i64 at = index_of(accts, name);
+    if at < 0 { jerr << "authcli: no key named " << name << " (authcli list)\n"; return 1; }
+    Account ac = accts[at];
+    String nn = opt(a, "--name", "");
+    String nd = opt(a, "--description", "\x01");
+    String nk = opt(a, "--kind", "");
+    bool recode = has_flag(a, "--code");
+    if nn.len == 0 && nd == "\x01" && nk.len == 0 && !recode { jerr << "authcli: edit: nothing to change (--name, --description, --kind, --code)\nTry 'authcli help edit' for more information.\n"; return 2; }
+    String what = "";
+    if nn.len > 0 {
+        if index_of(accts, nn) >= 0 && nn != name { jerr << "authcli: there is a key named " << nn << " already\n"; return 1; }
+        ac.name = nn + ""; what = what + " name";
+    }
+    if nd != "\x01" { ac.desc = nd + ""; what = what + " description"; }
+    if nk.len > 0 {
+        if nk != "totp" && nk != "token" && nk != "password" && nk != "note" { jerr << "authcli: the kind is totp, token, password or note\n"; return 2; }
+        ac.kind = nk + ""; what = what + " kind";
+    }
+    if recode {
+        String code = paste_box("Paste the new code", ac.name, ac.kind);
+        if code.len == 0 { jerr << "authcli: nothing was pasted, nothing is changed\n"; return 1; }
+        ac.secret = code + "";
+        if ac.kind == "totp" { ac.secret = code.upper().replace(" ", ""); if base32_decode(ac.secret).len == 0 { jerr << "authcli: the secret is not base32 text\n"; return 1; } }
+        what = what + " code";
+    }
+    ac.updated = Time::now_ms() / 1000;
+    Account[] out = arr(4);
+    for i in 0..accts.len { if i == at { out.push(ac); } else { out.push(accts[i]); } }
+    if !save_accounts(out) { return 1; }
+    history_add("edit" + what, name + pick(nn.len > 0, " -> " + nn, ""));
+    jout << "changed " << ac.name << ":" << what << "\n";
+    return 0;
+}
+
+i64 cmd_list(Account[] accts) {
+    if g_json {
+        jout << "[";
+        for i in 0..accts.len {
+            if i > 0 { jout << ","; }
+            jout << "{\"name\":" << json_str(accts[i].name) << ",\"kind\":\"" << accts[i].kind << "\",\"description\":" << json_str(accts[i].desc) << ",\"created\":" << accts[i].created << ",\"updated\":" << accts[i].updated << "}";
+        }
+        jout << "]\n";
+        return 0;
+    }
+    if accts.len == 0 { jout << "no keys yet: authcli add NAME\n"; return 0; }
+    for i in 0..accts.len {
+        Account c = accts[i];
+        String d = c.desc;
+        jout << c.name << "  [" << c.kind << "]  " << date_text(c.created) << pick(d.len > 0, "  " + d, "") << "\n";
+    }
+    return 0;
+}
+
+i64 cmd_get(String[] a, Account[] accts) {
+    String name = "";
+    for i = 2 < a.len; i++ { String x = a[i] + ""; if !x.starts_with("--") && name.len == 0 { name = x; } }
+    if name.len == 0 { jerr << "authcli: get: missing NAME\nTry 'authcli help get' for more information.\n"; return 2; }
+    i64 at = index_of(accts, name);
+    if at < 0 { jerr << "authcli: no key named " << name << " (authcli list)\n"; return 1; }
+    String code = accts[at].secret;
+    if has_flag(a, "--copy") {
+        if !Ex::inside() { jerr << "authcli: --copy needs the app cmf (it holds the clipboard)\n"; return 1; }
+        if !Ex::copy(code) { jerr << "authcli: the app did not take the text\n"; return 1; }
+        history_add("copy", name);
+        jout << "copied " << name << " to the clipboard\n";
+        return 0;
+    }
+    bool show_it = has_flag(a, "--show");
+    if Sys::isatty(1) == 0 && !show_it { jerr << "authcli: the code is not printed on a screen (--show, or --copy, or  authcli get " << name << " | ...)\n"; return 1; }
+    history_add("get", name);
+    jout << code << "\n";
+    return 0;
+}
+
+i64 cmd_code(String[] a, Account[] accts, i64 now_s) {
+    String want = "";
+    for i = 2 < a.len; i++ { String x = a[i] + ""; if !x.starts_with("--") && want.len == 0 { want = x; } }
+    bool any = false;
+    bool exact = false;
+    for i in 0..accts.len { if accts[i].name == want { exact = true; } }
+    for i in 0..accts.len {
+        if accts[i].kind != "totp" { continue; }
+        String nl = accts[i].name.lower();
+        String wl = want.lower();
+        bool hit = want.len == 0 || accts[i].name == want;
+        if !exact && nl.contains(wl) { hit = true; }
+        if hit { show(accts[i], now_s); any = true; }
+    }
+    if !any { jerr << "authcli: no two-step key named " << want << " (authcli list)\n"; return 1; }
+    if want.len > 0 { history_add("code", want); }
+    return 0;
+}
+
+i64 cmd_remove(String[] a, Account[] accts) {
+    String name = "";
+    for i = 2 < a.len; i++ { String x = a[i] + ""; if !x.starts_with("--") && name.len == 0 { name = x; } }
+    if name.len == 0 { jerr << "authcli: remove: missing NAME\nTry 'authcli help remove' for more information.\n"; return 2; }
+    i64 at = index_of(accts, name);
+    if at < 0 { jerr << "authcli: no key named " << name << "\n"; return 1; }
+    if !g_yes && Sys::isatty(0) == 0 {
+        jerr << "Remove " << name << "? [y/n] ";
+        String ans = Input::line().trim();
+        if ans != "y" && ans != "Y" && ans != "yes" { jout << "nothing was removed\n"; return 1; }
+    }
+    Account[] out = arr(4);
+    for i in 0..accts.len { if i != at { out.push(accts[i]); } }
+    if !save_accounts(out) { return 1; }
+    history_add("remove", name);
+    jout << "removed " << name << "\n";
+    return 0;
+}
+
+i64 cmd_history(String[] a) {
+    i64 n = opt_int(a, "-n", 20);
+    String only = opt(a, "--name", "");
+    Result<String, Error> r = Fs::read_text(history_path());
+    String text = "";
+    if r.is_ok() { text = r.take(); }
+    String[] ls = text.split("\n");
+    String[] rows = arr(16);
+    for i in 0..ls.len {
+        String l = ls[i] + "";
+        if l.len == 0 { continue; }
+        String[] f = l.split("\t");
+        if f.len < 4 { continue; }
+        String fname = f[2] + "";
+        if only.len > 0 && fname != only { continue; }
+        rows.push(l);
+    }
+    i64 from = 0;
+    if rows.len > n { from = rows.len - n; }
+    if g_json { jout << "["; }
+    for i = from < rows.len; i++ {
+        String[] f = (rows[i] + "").split("\t");
+        if g_json {
+            if i > from { jout << ","; }
+            jout << "{\"time\":" << f[0] << ",\"action\":" << json_str(f[1] + "") << ",\"name\":" << json_str(f[2] + "") << ",\"program\":" << json_str(f[3] + "") << "}";
+        } else { jout << date_text((f[0] + "").to_int()) << "  " << f[1] << "  " << f[2] << "  (" << f[3] << ")\n"; }
+    }
+    if g_json { jout << "]\n"; }
+    else if rows.len == 0 { jout << "no history yet\n"; }
+    return 0;
+}
+
+// ---- the standard of docs/CLI-STANDARD.md: pages, --words, a wrong word marked with the word that was meant
+// ---- the standard of docs/CLI-STANDARD.md: pages, a wrong word marked with the word that was meant
+i64 typo_cost(String a, String b) {
+    i64 d[1681];
+    i64 n = a.len; i64 m = b.len;
+    if n > 40 || m > 40 { return 99; }
+    for i = 0 < n + 1; i++ { d[i * 41] = i; }
+    for j = 0 < m + 1; j++ { d[j] = j; }
+    for i = 1 < n + 1; i++ {
+        for j = 1 < m + 1; j++ {
+            i64 sub = 1; if a[i - 1] == b[j - 1] { sub = 0; }
+            i64 v = d[(i - 1) * 41 + j - 1] + sub;
+            i64 u = d[(i - 1) * 41 + j] + 1; if u < v { v = u; }
+            i64 l = d[i * 41 + j - 1] + 1; if l < v { v = l; }
+            if i > 1 && j > 1 {
+                if a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] { i64 tr = d[(i - 2) * 41 + j - 2] + 1; if tr < v { v = tr; } }
+            }
+            d[i * 41 + j] = v;
+        }
+    }
+    return d[n * 41 + m];
+}
+
+String nearest_word(String w, String words) {
+    String best = "";
+    i64 cost = 99;
+    String one = "";
+    for i = 0 < words.len + 1; i++ {
+        bool end = i == words.len;
+        if !end { end = words[i] == ' '; }
+        if end {
+            if one.len > 0 {
+                i64 c = typo_cost(w + "", one + "");
+                bool starts = false;
+                if w.len >= 2 { starts = one.starts_with(w + ""); }
+                if starts { c = 1; }
+                if c < cost { cost = c; best = one + ""; }
+            }
+            one = "";
+        } else { one = one + words[i]; }
+    }
+    i64 most = 2; if w.len <= 3 { most = 1; }
+    if cost > most { return ""; }
+    return best;
+}
+
+
+String authcli_commands() { return "auth add edit get code list remove history export import sync help"; }
+
+bool help_page(String c) {
+    if c == "add-uri" { jout << "USAGE   authcli add-uri 'otpauth://totp/...'   (the same as  authcli add --uri ADDRESS)\n\nKeeps the two-step key that an otpauth address holds.\nEXAMPLES   authcli add-uri 'otpauth://totp/me?secret=JBSWY3DPEHPK3PXP'\n"; return true; }
+    if c == "scan" { jout << "USAGE   authcli scan PICTURE   (the same as  authcli add --scan PICTURE)\n\nReads the QR code in a PNG or JPEG picture and keeps the key.\nEXAMPLES   authcli scan qr.png\n"; return true; }
+    if c == "passwd" { jout << "USAGE   authcli passwd   (the same as  authcli auth password)\n\nSets, changes or removes the password of the vault (empty = no lock).\nEXAMPLES   authcli passwd\n"; return true; }
+    if c == "now" { jout << "USAGE   authcli now SECRET\n\nThe six digits for a secret without keeping the secret.\nEXAMPLES   authcli now JBSWY3DPEHPK3PXP\n"; return true; }
+    if c == "auth" { jout << "USAGE   authcli auth login [--stay] [--minutes N] [--no-password]\n        authcli auth logout | status [--json] | password | forget\n\nThe account of the vault. login: the first time it asks the name, the email and a password (the password locks the vault); later it asks the password and opens a session (15 minutes; --stay: until logout) so that the commands do not ask again. status: who, whether the session is open, how many keys. password: change it. forget: the way out of a lost password (type FORGET; the old file is kept as vault.old; the keys are gone).\nEXAMPLES   authcli auth login      authcli auth status\n"; return true; }
+    if c == "add" { jout << "USAGE   authcli add NAME [--kind totp|token|password|note] [--description TEXT] [--from-file FILE]\n        authcli add NAME --scan PICTURE | --uri 'otpauth://...'\n\nKeeps a key. It shows a paste box for the code (nothing is echoed; several lines are fine; an empty line ends it); a pipe is read whole. A base32 secret or an otpauth address is a two-step key (the six digits: authcli code NAME). The old form  add NAME SECRET  still works.\nEXAMPLES   authcli add github-token --description 'for gh'      authcli add bank --scan qr.png\n"; return true; }
+    if c == "edit" { jout << "USAGE   authcli edit NAME [--name NEW] [--description TEXT] [--kind KIND] [--code]\n\nChanges a key: its name, its description, its kind, or (--code) a new code in the paste box. Every change is in the history.\nEXAMPLES   authcli edit github-token --name gh --description 'my github key'\n"; return true; }
+    if c == "get" { jout << "USAGE   authcli get NAME [--show] [--copy]\n\nPrints the code of a key for a script ( TOKEN=$(authcli get NAME) ). On a screen it refuses unless --show; --copy puts it on the clipboard of the app cmf instead.\nEXAMPLES   authcli get github-token --copy\n"; return true; }
+    if c == "code" { jout << "USAGE   authcli code [NAME] [--raw]\n\nThe six digits of a two-step key now, and the seconds they last (no NAME: all of them; part of a name is enough). --raw: only the digits.\nEXAMPLES   authcli code github\n"; return true; }
+    if c == "list" { jout << "USAGE   authcli list [--json]\n\nThe keys: name, kind, date, description (never the code).\nEXAMPLES   authcli list\n"; return true; }
+    if c == "remove" { jout << "USAGE   authcli remove NAME [--yes]\n\nForgets a key (asks first on a screen).\nEXAMPLES   authcli remove old-key --yes\n"; return true; }
+    if c == "history" { jout << "USAGE   authcli history [-n N] [--name NAME] [--json]\n\nWhat was done (login, add, edit, get, copy, remove ...), when, to which key and by which program. A code is never in it. The last 1000 lines are kept.\nEXAMPLES   authcli history -n 5\n"; return true; }
+    if c == "export" { jout << "USAGE   authcli export FILE\n\nWrites the locked vault to a file (send it with  cnf share FILE ). The vault must have a password.\nEXAMPLES   authcli export backup.vault\n"; return true; }
+    if c == "import" { jout << "USAGE   authcli import FILE\n\nReads a locked vault file (also one of authj) and joins its keys to yours.\nEXAMPLES   authcli import backup.vault\n"; return true; }
+    if c == "sync" { jout << "USAGE   authcli sync setup github USER/REPO | authcli sync setup supabase URL | authcli sync | authcli sync help supabase | authcli sync off\n\nA locked copy in a PRIVATE repository of GitHub, or in a Supabase project of yours (a token or a key is asked once); sync brings in what is there and sends what is only here.\nEXAMPLES   authcli sync setup github me/vault      authcli sync\n"; return true; }
+    return false;
+}
+
+void usage() {
+    jout << "authcli " << authcli_version() << ": your keys, tokens and two-step codes in one locked vault\n\nUSAGE\n";
+    jout << "  authcli auth login | logout | status | password | forget\n";
+    jout << "  authcli add NAME [--kind K] [--description TEXT]    a paste box takes the code\n";
+    jout << "  authcli edit NAME [--name N] [--description T] [--code]\n";
+    jout << "  authcli get NAME [--show|--copy]     authcli code [NAME]     authcli list     authcli remove NAME\n";
+    jout << "  authcli history [-n N]\n";
+    jout << "  authcli export FILE | import FILE | sync ...\n";
+    jout << "More: authcli help COMMAND   (the vault is ~/.authcli/vault; AUTHCLI_DIR changes it)\n";
+}
+
+i64 wrong_word(String word, String names) {
+    jerr << "authcli: \"" << word << "\" is not a command\n\n  authcli " << word << "\n          ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    String near = nearest_word(word + "", authcli_commands() + " " + names);
+    if near.len > 0 { jerr << "\ndid you mean:  authcli " << near << "\n"; }
+    jerr << "\ncommands: " << authcli_commands() << "\nsee: authcli help\n";
+    return 2;
+}
+
+void words() {
+    jout << "# authcli " << authcli_version() << "\n";
+    jout << "cmd   auth       the account of the vault: login logout status password forget\n";
+    jout << "arg   auth       login | logout | status | password | forget\n";
+    jout << "cmd   add        keep a key (a paste box takes the code)\n";
+    jout << "arg   add        NAME\n";
+    jout << "cmd   edit       rename, describe, recode a key\n";
+    jout << "arg   edit       NAME\n";
+    jout << "cmd   get        the code of a key, for a script\n";
+    jout << "arg   get        NAME\n";
+    jout << "cmd   code       the six digits of a two-step key\n";
+    jout << "arg   code       [NAME]\n";
+    jout << "cmd   list       the keys\n";
+    jout << "cmd   remove     forget a key\n";
+    jout << "arg   remove     NAME\n";
+    jout << "cmd   history    what was done\n";
+    jout << "cmd   export     the locked vault to a file\n";
+    jout << "arg   export     FILE\n";
+    jout << "cmd   import     a locked vault from a file\n";
+    jout << "arg   import     FILE\n";
+    jout << "cmd   sync       the locked copy in a private repository\n";
+    jout << "flag  add    --kind          totp token password note\n";
+    jout << "flag  add    --description   one line\n";
+    jout << "flag  add    --scan          a picture with a QR code\n";
+    jout << "flag  add    --uri           an otpauth:// address\n";
+    jout << "flag  add    --from-file     read the code from a file\n";
+    jout << "flag  edit   --name          the new name\n";
+    jout << "flag  edit   --description   the new description\n";
+    jout << "flag  edit   --code          a new code in the paste box\n";
+    jout << "flag  get    --show          print on a screen\n";
+    jout << "flag  get    --copy          to the clipboard of the app\n";
+    jout << "flag  code   --raw           only the digits\n";
+    jout << "flag  list   --json          as JSON\n";
+    jout << "flag  history -n             how many lines\n";
+    jout << "flag  remove --yes           do not ask\n";
+    jout << "flag  auth   --stay          keep the session until logout\n";
+}
+
+i64 main() {
+    String[] a = Env::args();
+    if a.len >= 2 && a[1] == "--words" { words(); return 0; }
+    if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "authcli " << authcli_version() << "\n"; return 0; }
+    if a.len >= 3 && a[1] == "help" {
+        if help_page(a[2] + "") { return 0; }
+        jerr << "authcli: no help page \"" << a[2] << "\"\npages: " << authcli_commands() << "\nsee: authcli help\n";
+        return 2;
+    }
+    if a.len >= 3 && (a[2] == "--help" || a[2] == "-h") { String hc = a[1] + ""; if help_page(hc) { return 0; } }
+    if a.len >= 4 && a[1] == "sync" && a[2] == "help" { /* the page of a service: below, no vault is opened */ }
+    if a.len < 2 || a[1] == "help" || a[1] == "--help" || a[1] == "-h" { usage(); return 0; }
+    String cmd = a[1];
+    g_pass = "";
+    g_pname = ""; g_pmail = ""; g_pcreated = 0; g_sess_pass = "";
+    g_raw = has_flag(a, "--raw");
+    bool y1 = has_flag(a, "--yes");
+    bool y2 = has_flag(a, "-y");
+    g_yes = y1 || y2;
+    g_json = has_flag(a, "--json");
+    i64 now_s = Time::now_ms() / 1000;
+    Option<String> forced = Env::get("AUTHCLI_NOW");                  // a fixed time (for tests)
+    if forced.is_some() { String fs = forced.unwrap(); now_s = fs.to_int(); }
+    // the old words of authj stay: they are said in new words
+    if cmd == "passwd" { String[] na = arr(4); na.push(a[0] + ""); na.push("auth"); na.push("password"); a = na; cmd = "auth"; }
+    if cmd == "scan" && a.len >= 3 { String[] na = arr(6); na.push(a[0] + ""); na.push("add"); na.push(""); na.push("--scan"); na.push(a[2] + ""); a = na; cmd = "add"; }
+    if cmd == "add-uri" && a.len >= 3 { String[] na = arr(6); na.push(a[0] + ""); na.push("add"); na.push(""); na.push("--uri"); na.push(a[2] + ""); a = na; cmd = "add"; }
+    if cmd == "now" {
+        if a.len < 3 { jerr << "authcli: now: missing SECRET\n"; return 2; }
+        String key = base32_decode(a[2]);
+        if key.len == 0 { jerr << "authcli: the secret is not base32 text\n"; return 1; }
+        Account ac;
+        ac.name = "now"; ac.secret = a[2] + ""; ac.digits = opt_int(a, "--digits", 6); ac.period = opt_int(a, "--period", 30); ac.algo = opt(a, "--algo", "sha1");
+        ac.kind = "totp"; ac.desc = ""; ac.created = 0; ac.updated = 0;
+        show(ac, now_s);
+        return 0;
+    }
+    if cmd == "sync" && a.len >= 3 && a[2] == "help" {                // the help of a service never opens the vault
+        Account[] none = arr(1);
+        return cmd_sync(a, none);
+    }
+    if cmd == "auth" { migrate_old_vault(); return cmd_auth(a); }
+    bool known = false;
+    String[] cl = authcli_commands().split(" ");
+    for i in 0..cl.len { if cl[i] == cmd { known = true; } }
+    if !known {
+        // a name of a two-step key is a short way to its code (authcli github), as it was in authj
+        migrate_old_vault();
+        if !vault_exists() || cmd.starts_with("-") { return wrong_word(cmd + "", ""); }
+        bool ok0 = true;
+        Account[] have = load_accounts(@ok0);
+        if !ok0 { return 1; }
+        bool shown = false;
+        bool exact0 = false;
+        for i in 0..have.len { if have[i].name == cmd && have[i].kind == "totp" { exact0 = true; } }
+        String cl0 = cmd.lower();
+        for i in 0..have.len {
+            String nl0 = have[i].name.lower();
+            bool hit0 = have[i].name == cmd;
+            if !exact0 && nl0.contains(cl0) { hit0 = true; }
+            if have[i].kind == "totp" && hit0 { show(have[i], now_s); shown = true; }
+        }
+        if shown { return 0; }
+        return wrong_word(cmd + "", names_text(have));
+    }
+    migrate_old_vault();
+    bool ok = true;
+    Account[] accts = load_accounts(@ok);
+    if !ok { return 1; }
+    if cmd == "list" { return cmd_list(accts); }
+    if cmd == "add" { return cmd_add(a, accts, now_s); }
+    if cmd == "edit" { return cmd_edit(a, accts); }
+    if cmd == "get" { return cmd_get(a, accts); }
+    if cmd == "code" { return cmd_code(a, accts, now_s); }
+    if cmd == "remove" { return cmd_remove(a, accts); }
+    if cmd == "history" { return cmd_history(a); }
+    if cmd == "sync" { i64 sr = cmd_sync(a, accts); history_add("sync", "-"); return sr; }
+    if cmd == "export" { return cmd_export(a, accts); }
+    if cmd == "import" { return cmd_import(a, accts); }
+    usage();
+    return 1;
+}

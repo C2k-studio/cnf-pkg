@@ -1,0 +1,16 @@
+# authcli
+
+Your keys, tokens and two-step codes in one locked vault (was **authj**). A CLI in the style of `gh`:
+
+```
+authcli auth login            # first time: name, email, a password; later: opens a session (15 min)
+authcli add NAME              # a paste box takes the code (a token, a secret, a note; a base32 secret is a two-step key)
+authcli edit NAME --name N --description "text"
+authcli get NAME --copy       # to the clipboard of the app cmf; in a script:  TOKEN=$(authcli get NAME)
+authcli code [NAME]           # the six digits of a two-step key
+authcli list [--json]    authcli remove NAME    authcli history [-n N]
+authcli auth forget           # the way out of a lost password (the keys are gone)
+authcli sync setup github|supabase ...     authcli export FILE | import FILE
+```
+
+The vault is `~/.authcli/vault` (the vault of `~/.authj` is copied the first time). The history has no code in it. The help pages never open the vault. `authcli help COMMAND`, `authcli --words`.
