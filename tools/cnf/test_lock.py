@@ -33,6 +33,7 @@ def expect(name, ok):
     if not ok: print("FAIL", name); bad += 1
 expect("the radar is drawn over itself", len(re.findall(r"\x1b\[\d+A", s)) > 5)
 expect("the target is locked", "TARGET LOCKED" in plain)
+expect("a ring (the letter O) is on the dot, in green", "\x1b[92m" in s or "\x1b[1;92m" in s)
 expect("the question is red", "\x1b[91m" in s and "[y/n]" in plain)
 expect("no satellite", "satellite" not in plain.lower() and "READY" not in plain)
 expect("y installs", os.path.exists(os.path.join(fx, "bin/zz")))

@@ -400,7 +400,7 @@ bool scan_ask(String question, i64 found) {
 }
 
 // THE QUESTION WITH THE RADAR THAT LOCKS ON (owner, 2026-12-19: "no satellite in the download: the radar turns; when the target is found it locks on; a RED warning asks whether to install;
-// y: a progress bar and a spinner, and the end"). The radar sweeps; after a moment the target is LOCKED (a red X on the radar, the sound target_lock, the words TARGET LOCKED); under it the list
+// y: a progress bar and a spinner, and the end"). The radar sweeps; after a moment the target is LOCKED (a RING on every dot, green: it can be installed, red: broken; the sound target_lock; the words TARGET LOCKED); under it the list
 // (`above`) and the question in red [y/n]. y goes on, n / Esc / Enter does not. Without a terminal, with -y, or when the screen cannot be used: the plain question. The picture is taken
 // away when it is answered; writing the list and the answer is the job of the caller (scan_ask) or of this function.
 bool satellite_ask(String question, String above) { return lock_ask(question, above); }
@@ -427,9 +427,11 @@ bool lock_ask(String question, String above) {
         String status = "  looking for the target...";
         if t > 1400 {
             if !locked { locked = true; if Sfx::real() { Sfx::play("target_lock"); } }
-            if blips.len > 0 { blips = blips + ";"; }
-            blips = blips + "5 -2 r X";                                   // the red X: the target is locked
-            status = "  \x1b[1;91mTARGET LOCKED\x1b[0m";
+            bool[] reds = arr(1);
+            String ringed = pic_blips_locked(reds);
+            if ringed.len > 0 { blips = ringed; }                         // a ring on every dot: green it can be installed, red it is broken
+            if reds.len > 0 { status = "  \x1b[1;91mTARGET LOCKED: broken\x1b[0m   (green ring: can be installed, red ring: broken)"; }
+            else { status = "  \x1b[1;92mTARGET LOCKED\x1b[0m   (green ring: it can be installed)"; }
         }
         String radar = Anim::scanup_fit(t, 23, 11, blips, "", 0, 0, "", cw);
         String[] rl = radar.split("\n");
@@ -445,6 +447,31 @@ bool lock_ask(String question, String above) {
     Term::raw_off();
     pic_erase();
     return yes;
+}
+
+// the blips when the target is LOCKED (owner, 2026-12-19: "not a cross: a circle on the radar, by colour: green found, red broken; green on the dot means it can be installed"):
+// every dot gets a ring (the letter O) in green (it can be installed) or red (it is broken or obsolete)
+String pic_blips_locked(bool[] any_red) {
+    pic_init();
+    String[] es = g_pic_list.split(";");
+    String out = "";
+    for i in 0..es.len {
+        String[] p = (es[i] + "").split(":");
+        if p.len < 2 { continue; }
+        String name = p[0] + "";
+        i64 hv = 7;
+        for ci in 0..name.len { hv = (hv * 31 + (name[ci] & 255)) % 100000; }
+        i64 ring = 3 + hv % 8;
+        i64 ang = (hv / 8) % 360;
+        i64 bdx = (ring * Anim::sin1000(ang)) / 1000;
+        i64 bdy = 0 - (ring * 5 / 10 * Anim::cos1000(ang)) / 1000;
+        String colour = "g";
+        String want = p[1] + "";
+        if want == "r" { colour = "r"; any_red.push(true); }
+        if out.len > 0 { out = out + ";"; }
+        out = out + stg(bdx) + " " + stg(bdy) + " " + colour + " O";
+    }
+    return out;
 }
 
 // the key of the colours of the map (green new, white normal, red bug or obsolete, yellow an older version is installed)
