@@ -1,6 +1,6 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
-## Unreleased
+## 0.35.17
 * **Fixed: pieces of the radar were left on the screen after `cnf search` / `cnf scanup`.** To tell the version of a tool cnf runs it (`--version`), and what a tool writes to the error output (xxd, "CANNOT LINK EXECUTABLE", a usage page of unzip) went to the screen in the middle of the picture, so the next frame did not start where the last one did. The tool is now run with its error output and its keyboard closed. A test in a pty with a noisy tool (`test_noisy.py`: it fails on the old cnf).
 * **Changed: after the answer y the screen is not cleared** (owner: "smooth"): the list and the red question go, the radar stays where it is and the radar of the download is drawn over it. The trail of the bar is `#` (library cgate 0.6.2).
 
