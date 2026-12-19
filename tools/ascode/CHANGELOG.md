@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.8
 * **Fixed: a program that waits for the app ends when the session dies** (the terminal is closed) instead of hanging (library exapi 0.1.5: a request to the app watches the terminal). `tools/_gh/check_ctrlc.py` checks Ctrl-C and a dead session on 16 commands: all end within 3 s and leave no process behind.
 
 ## 0.7.7
