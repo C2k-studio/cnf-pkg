@@ -1,8 +1,5 @@
 # Changelog
 
-## Unreleased
-* **Added: `jex fmt [-c|-p] [FILE...]`** (the formatter of the compiler; no file: every .jex and .j of the folder) and **`jex lint FILE [--strict]`** (the warnings and errors of a build with their places and a count; the program is not kept; `--strict` exits 1 on a warning). First of the `jex GROUP` commands of the wish list; config, debug, prof and trace follow.
-
 ## 0.2.9
 * The standard of the command line (docs: CLI-STANDARD): `--words` and a USAGE page.
 

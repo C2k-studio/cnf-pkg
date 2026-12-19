@@ -31,15 +31,4 @@ rc=0; got=$("$J" instll 2>&1) || rc=$?
 case "$got" in *'unknown command "instll"'*'^^^^^^'*'did you mean:  jex install'*) ;; *) echo "jex test: the message of a wrong command: $got"; exit 1 ;; esac
 rc=0; "$J" help nosuch >/dev/null 2>&1 || rc=$?
 [ "$rc" = 2 ] || { echo "jex test: help of a page that does not exist must exit 2"; exit 1; }
-# fmt and lint (they call the compiler: skip when it is not on the PATH)
-if command -v jexcmp >/dev/null 2>&1; then
-  D=$(mktemp -d); printf 'i64 main() {   \n\n\n\n    i64 unused = 1;\n    return 0;\t\n}\n' > "$D/a.jex"
-  ( cd "$D"
-    rc=0; "$J" fmt -c a.jex >/dev/null 2>&1 || rc=$?; [ "$rc" = 1 ] || { echo "jex test: fmt -c must say 1 for a file that would change (got $rc)"; exit 1; }
-    "$J" fmt >/dev/null 2>&1; "$J" fmt -c || { echo "jex test: fmt must leave a formatted file"; exit 1; }
-    out=$("$J" lint a.jex); echo "$out" | grep -q "0 errors, 1 warnings" || { echo "jex test: lint count: $out"; exit 1; }
-    rc=0; "$J" lint a.jex --strict >/dev/null || rc=$?; [ "$rc" = 1 ] || { echo "jex test: lint --strict must fail on a warning"; exit 1; }
-    rc=0; "$J" lint >/dev/null 2>&1 || rc=$?; [ "$rc" = 2 ] || { echo "jex test: lint with no file must exit 2"; exit 1; } )
-  rm -rf "$D"
-fi
 echo "jex test: ok"
