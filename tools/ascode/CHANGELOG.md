@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.6
+* Built again with the libraries that were fixed (see the CHANGELOG of the library).
+
 ## 0.7.5 (2026-12-15)
 * **Added: a spinner "thinking" while the assistant answers** (library busy; a terminal only; nothing in a pipe).
 
