@@ -400,6 +400,127 @@ String gh_why() {
     return "GitHub said " + stg(gh_status);
 }
 
+
+// ---------- sync with SUPABASE (owner, 2026-12-19: "put the keys up to Supabase"): the same locked vault (AUTHJ1), kept in ONE row of a table with row level security: only the person who is logged in
+// (Supabase Auth, an email and a password) can read or write his row. The row holds nothing but the locked text; the passphrase never leaves this device.
+i64 sb_status;
+String sb_body;
+
+String jq(String t) { return "\"" + t.replace("\\", "\\\\").replace("\"", "\\\"") + "\""; }
+
+void sb_do(String method, String url, String headers, String body) {
+    switch Web::request(method, url, headers, body) {
+        Result::Ok(r): { sb_status = r.status; sb_body = r.body + ""; }
+        Result::Err(e): { sb_status = 0; sb_body = e.message + ""; }
+    }
+}
+
+String sb_why() {
+    if sb_status == 0 { return "no answer from Supabase (" + sb_body + ")"; }
+    if sb_status == 400 || sb_status == 401 { return "Supabase said " + stg(sb_status) + " (the email or the password or the key is not right)"; }
+    if sb_status == 404 { return "Supabase said 404 (the table authj_vault is not there: run the SQL of  authj sync help supabase )"; }
+    return "Supabase said " + stg(sb_status);
+}
+
+// the access token of the person ("" when the login fails; sb_status says why)
+String sb_login(String base, String anon, String email, String pw) {
+    String headers = "apikey: " + anon + "\r\nContent-Type: application/json";
+    sb_do("POST", base + "/auth/v1/token?grant_type=password", headers, "{\"email\":" + jq(email) + ",\"password\":" + jq(pw) + "}");
+    if sb_status != 200 { return ""; }
+    Result<JsonDoc, Error> pj = Json::parse(sb_body);
+    switch pj {
+        Result::Ok(d): { i64 tn = d.get(0, "access_token"); if tn >= 0 { return d.text(tn) + ""; } }
+        Result::Err(e): { }
+    }
+    sb_status = 0; sb_body = "the answer of the login is not JSON";
+    return "";
+}
+
+bool sb_url_ok(String u) {
+    if u.starts_with("https://") { return true; }
+    return u.starts_with("http://127.0.0.1") || u.starts_with("http://localhost");
+}
+
+i64 sync_supabase_setup(String[] a, Account[] accts) {
+    if a.len < 5 { jerr << "authj: authj sync setup supabase URL   (the address of the project, like https://abcd.supabase.co)\n"; return 2; }
+    String base = a[4] + "";
+    while base.ends_with("/") { base = base.slice(0, base.len - 1) + ""; }
+    if !sb_url_ok(base) { jerr << "authj: the address must be https:// (a key and a password do not travel in the clear)\n"; return 2; }
+    if !need_lock(accts) { return 1; }
+    String anon = Env::get("AUTHJ_SUPABASE_KEY").or("");
+    if anon.len == 0 { anon = read_hidden("the anon (public) key of the project: "); }
+    String email = Env::get("AUTHJ_SUPABASE_EMAIL").or("");
+    if email.len == 0 { jerr << "the email of the user you made in Supabase (Authentication): "; String typed = read_line_text(); email = typed.trim() + ""; }
+    String pw = Env::get("AUTHJ_SUPABASE_PASSWORD").or("");
+    if pw.len == 0 { pw = read_hidden("the password of that user (it stays here, locked with your passphrase): "); }
+    if anon.len == 0 || email.len == 0 || pw.len == 0 { jerr << "authj: the key, the email and the password are all needed\n"; return 1; }
+    String tok = sb_login(base, anon, email, pw);
+    if tok.len == 0 { jerr << "authj: " << sb_why() << "\n"; return 1; }
+    String cfg = seal("supabase\t" + base + "\t" + anon + "\t" + email + "\t" + pw + "\n", g_pass);
+    Sys::mkdir(vault_dir().c(), 448);
+    if Fs::write_text(sync_path(), cfg).is_err() { jerr << "authj: cannot write " << sync_path() << "\n"; return 1; }
+    Sys::chmod(sync_path().c(), MODE_PRIVATE);
+    jout << "sync is set: Supabase " << base << " (the user " << email << ")   now: authj sync\n";
+    return 0;
+}
+
+// a line typed and shown (an email)
+String read_line_text() {
+    String t = "";
+    char b[2];
+    i64 n = Sys::read(0, @b, 1);
+    while n > 0 && b[0] != 10 && b[0] != 13 { t.push(b[0]); n = Sys::read(0, @b, 1); }
+    return t;
+}
+
+// the two ways, with Supabase: what is there comes in, what is only here goes up
+i64 sync_supabase(Account[] accts, String[] cf) {
+    String base = cf[1] + "";
+    String anon = cf[2] + "";
+    String tok = sb_login(base, anon, cf[3] + "", cf[4] + "");
+    if tok.len == 0 { jerr << "authj: " << sb_why() << "\n"; return 1; }
+    String headers = "apikey: " + anon + "\r\nAuthorization: Bearer " + tok + "\r\nContent-Type: application/json";
+    String where = base + "/rest/v1/authj_vault";
+    sb_do("GET", where + "?select=data", headers, "");
+    if sb_status != 200 { jerr << "authj: " << sb_why() << "\n"; return 1; }
+    Account[] remote = arr(4);
+    bool exists = false;
+    Result<JsonDoc, Error> jr = Json::parse(sb_body);
+    switch jr {
+        Result::Ok(d): {
+            if d.len(0) > 0 {
+                i64 e0 = d.at(0, 0);
+                i64 dn = d.get(e0, "data");
+                if dn >= 0 {
+                    exists = true;
+                    Result<String, Error> dec = Base64::decode(d.text(dn) + "");
+                    if dec.is_err() { jerr << "authj: the copy in Supabase is not readable\n"; return 1; }
+                    bool rok = false;
+                    String rtext = unseal(dec.take(), g_pass, @rok);
+                    if !rok { jerr << "authj: the copy in Supabase is not locked with this passphrase (or is damaged): nothing was changed\n"; return 1; }
+                    remote = parse_accounts(rtext);
+                }
+            }
+        }
+        Result::Err(e): { jerr << "authj: Supabase gave something that is not JSON\n"; return 1; }
+    }
+    i64 added = 0;
+    Account[] merged = merge(accts, remote, @added);
+    if added > 0 { if !save_accounts(merged) { return 1; } }
+    i64 up = missing_in(merged, remote);
+    if merged.len == 0 { jout << "nothing to sync: no accounts yet\n"; return 0; }
+    if up > 0 || !exists {
+        String body = "{\"data\":\"" + Base64::encode(seal(text_of(merged), g_pass)) + "\"}";
+        String up_headers = headers + "\r\nPrefer: resolution=merge-duplicates,return=minimal";
+        sb_do("POST", where + "?on_conflict=user_id", up_headers, body);
+        if sb_status != 200 && sb_status != 201 && sb_status != 204 { jerr << "authj: " << sb_why() << "\n"; return 1; }
+    }
+    jout << "sync: pulled " << added << ", pushed " << up << " (" << merged.len << " accounts, Supabase)\n";
+    return 0;
+}
+
+String supabase_sql() { return "create table if not exists authj_vault (\n  user_id uuid primary key default auth.uid(),\n  data text not null,\n  updated_at timestamptz not null default now()\n);\nalter table authj_vault enable row level security;\ncreate policy \"own row\" on authj_vault for all using (auth.uid() = user_id) with check (auth.uid() = user_id);\n"; }
+
 i64 cmd_sync(String[] a, Account[] accts) {
     String sub = "";
     if a.len > 2 { sub = a[2] + ""; }
@@ -408,6 +529,11 @@ i64 cmd_sync(String[] a, Account[] accts) {
         jout << "sync is off (the copy in GitHub stays where it is)\n";
         return 0;
     }
+    if sub == "help" && a.len > 3 && a[3] == "supabase" {
+        jout << "Supabase: a locked copy of the vault in one row of your own project (nothing but the locked text; the passphrase stays here).\n\n1. In the SQL editor of the project run:\n\n" << supabase_sql() << "\n2. Authentication > Users > Add user: an email and a password (confirm it).\n3. Settings > API: the Project URL and the anon public key.\n4. Here:  authj sync setup supabase https://YOURPROJECT.supabase.co   (it asks the key, the email, the password)\n5. authj sync\n";
+        return 0;
+    }
+    if sub == "setup" && a.len > 3 && a[3] == "supabase" { return sync_supabase_setup(a, accts); }
     if sub == "setup" {
         if a.len < 5 || !(a[3] == "github") { jerr << "authj: authj sync setup github USER/REPO [--path FILE]\n"; return 2; }
         String repo = a[4] + "";
@@ -433,7 +559,7 @@ i64 cmd_sync(String[] a, Account[] accts) {
         jout << "sync is set: " << repo << " (private), the file " << path << "   now: authj sync\n";
         return 0;
     }
-    if sub.len > 0 { jerr << "authj: authj sync [setup github USER/REPO | off]\n"; return 2; }
+    if sub.len > 0 { jerr << "authj: authj sync [setup github USER/REPO | setup supabase URL | help supabase | off]\n"; return 2; }
     // the two ways: what is in GitHub comes in, what is only here goes up
     if !need_lock(accts) { return 1; }
     Result<String, Error> cr = Fs::read_bytes(sync_path());
@@ -443,6 +569,7 @@ i64 cmd_sync(String[] a, Account[] accts) {
     if !cok { jerr << "authj: this passphrase does not open the sync setup (or the file is damaged)\n"; return 1; }
     String[] cf = ctext.trim().split("\t");
     if cf.len < 3 { jerr << "authj: the sync setup is damaged: authj sync off, then setup again\n"; return 1; }
+    if cf[0] == "supabase" && cf.len >= 5 { return sync_supabase(accts, cf); }
     String repo = cf[0] + "";
     String path = cf[1] + "";
     String token = cf[2] + "";
@@ -635,7 +762,7 @@ bool help_page(String c) {
     if c == "passwd" { jout << "USAGE   authj passwd\n\nSets, changes or removes the passphrase of the vault (empty = no lock).\nEXAMPLES   authj passwd\n"; return true; }
     if c == "export" { jout << "USAGE   authj export FILE\n\nWrites the locked vault to a file (send it with  cnf share FILE ). The vault must have a passphrase.\nEXAMPLES   authj export backup.vault\n"; return true; }
     if c == "import" { jout << "USAGE   authj import FILE\n\nReads a locked vault file and joins its accounts to yours.\nEXAMPLES   authj import backup.vault\n"; return true; }
-    if c == "sync" { jout << "USAGE   authj sync setup github USER/REPO | authj sync | authj sync off\n\nA locked copy in a PRIVATE repository of GitHub (a token is asked once); sync brings in what is there and sends what is only here.\nEXAMPLES   authj sync setup github me/vault      authj sync\n"; return true; }
+    if c == "sync" { jout << "USAGE   authj sync setup github USER/REPO | authj sync setup supabase URL | authj sync | authj sync help supabase | authj sync off\n\nA locked copy in a PRIVATE repository of GitHub (a token is asked once); sync brings in what is there and sends what is only here.\nEXAMPLES   authj sync setup github me/vault      authj sync\n"; return true; }
     return false;
 }
 

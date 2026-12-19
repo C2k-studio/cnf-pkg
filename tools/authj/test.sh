@@ -119,6 +119,39 @@ rc=0; out=$(AUTHJ_PASS=other-pass "$A" sync 2>&1) || rc=$?; [ $rc = 1 ] && echo 
 # sync off forgets the setup
 export AUTHJ_DIR="$SY/b"; "$A" sync off > /dev/null && [ ! -e "$SY/b/sync.cfg" ] || fail "sync off"
 rc=0; "$A" sync >/dev/null 2>&1 || rc=$?; [ $rc = 1 ] || fail "sync without a setup ($rc)"
+# ---- sync with SUPABASE (a pretend Supabase: fake_supabase.py): the same locked vault in one row of a table
+SB="$T/supa"; mkdir -p "$SB/srv"
+python3 -I fake_supabase.py "$SB/srv" > "$SB/port" &
+SPID=$!; trap 'kill $GPID $SPID 2>/dev/null || true; rm -rf "$T"' EXIT
+i=0; while [ ! -s "$SB/port" ]; do i=$((i+1)); [ $i -lt 100 ] || { echo "authj test: no pretend Supabase"; exit 1; }; sleep 0.05; done
+SURL="http://127.0.0.1:$(cat "$SB/port")"
+export AUTHJ_SUPABASE_KEY=anon-key-123 AUTHJ_SUPABASE_EMAIL=me@example.org AUTHJ_SUPABASE_PASSWORD=good-pass
+export AUTHJ_DIR="$SB/a"; "$A" add github $SECRET > /dev/null
+"$A" sync help supabase | grep -q "create policy" || fail "the help of supabase has the SQL"
+rc=0; out=$("$A" sync setup supabase "$SURL" 2>&1) || rc=$?; [ $rc = 1 ] && echo "$out" | grep -q "passwd" || fail "an unlocked vault must not be synced to Supabase: $out"
+"$A" passwd > /dev/null
+rc=0; out=$("$A" sync setup supabase http://example.org 2>&1) || rc=$?; [ $rc = 2 ] && echo "$out" | grep -q "https" || fail "an address that is not https is refused: $out"
+rc=0; out=$(AUTHJ_SUPABASE_PASSWORD=wrong "$A" sync setup supabase "$SURL" 2>&1) || rc=$?; [ $rc = 1 ] && echo "$out" | grep -q "400" || fail "a wrong password is said: $out"
+rc=0; out=$(AUTHJ_SUPABASE_KEY=bad "$A" sync setup supabase "$SURL" 2>&1) || rc=$?; [ $rc = 1 ] || fail "a wrong key fails: $out"
+"$A" sync setup supabase "$SURL" > /dev/null || fail "setup supabase"
+grep -q "good-pass\|anon-key" "$SB/a/sync.cfg" && fail "the key and the password must not be in the clear"
+out=$("$A" sync 2>&1) || fail "the first sync with Supabase: $out"; echo "$out" | grep -qi "pushed" || fail "the first sync pushes: $out"
+head -c 6 "$SB/srv/stored" | grep -q "AUTHJ1" || fail "what Supabase holds is the locked vault"
+grep -q "$SECRET\|github" "$SB/srv/stored" && fail "the secret or the name is in the clear in Supabase"
+export AUTHJ_DIR="$SB/b"
+"$A" sync setup supabase "$SURL" > /dev/null || fail "setup on B"
+out=$("$A" sync 2>&1) || fail "sync on B: $out"
+[ "$(AUTHJ_NOW=59 "$A" code github --raw)" = "$(AUTHJ_DIR="$SB/a" AUTHJ_NOW=59 "$A" code github --raw)" ] || fail "the same code on B (Supabase)"
+"$A" add gitlab MFRGGZDFMZTWQ2LK > /dev/null; "$A" sync > /dev/null || fail "B pushes gitlab (Supabase)"
+export AUTHJ_DIR="$SB/a"; "$A" sync > /dev/null || fail "A pulls (Supabase)"
+"$A" list | grep -q "^gitlab" || fail "gitlab came to A (Supabase)"
+# another user of the same project does not see this row
+export AUTHJ_DIR="$SB/o" AUTHJ_SUPABASE_EMAIL=other@example.org AUTHJ_SUPABASE_PASSWORD=other-pass
+"$A" add mine $SECRET > /dev/null; "$A" passwd > /dev/null
+"$A" sync setup supabase "$SURL" > /dev/null || fail "setup of another user"
+"$A" sync > /dev/null || fail "another user syncs"
+"$A" list | grep -q "^github\|^gitlab" && fail "another user must not see the accounts of the first one"
+unset AUTHJ_SUPABASE_KEY AUTHJ_SUPABASE_EMAIL AUTHJ_SUPABASE_PASSWORD
 # ---- export and import (the other way: the file goes where you like: cnf share FILE)
 export AUTHJ_DIR="$SY/e1"; "$A" add keep $SECRET > /dev/null
 rc=0; "$A" export "$SY/x.vault" >/dev/null 2>&1 || rc=$?; [ $rc = 1 ] || fail "an unlocked vault must not be exported ($rc)"
