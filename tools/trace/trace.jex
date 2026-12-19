@@ -1,0 +1,571 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// trace: run a program and show every system call it makes (ptrace, Linux ARM64).   (designed by the AI at the owner's order 2026-12-19, adjustable)
+#import <stdlib>
+
+String trace_version() { return "0.1.0"; }
+
+String SYS_NAMES;
+String SIGS;
+String ERRNOS;
+String PRINT;
+String[] sn;            // the name of system call number N ("" when not known)
+String[] sg;            // its argument letters ("-" for none, "" when not known)
+i64 g_fd;
+bool g_json;
+bool g_sum;
+bool g_filter;
+String g_filter_names;
+i64[] c_n;              // summary: calls, errors, nanoseconds, by number
+i64[] c_e;
+i64[] c_t;
+i64 g_pid;
+char^ g_buf;            // bytes read from the traced program
+i64^ g_regs;            // 40 registers
+i64^ g_iov;
+bool g_more;
+
+void tables_init() {
+    SYS_NAMES = "";
+    SYS_NAMES = SYS_NAMES + "0:io_setup 1:io_destroy 2:io_submit 3:io_cancel 4:io_getevents 5:setxattr 6:lsetxattr 7:fsetxattr 8:getxattr 9:lgetxattr 10:fgetxattr 11:listxattr 12:llistxattr 13:flistxattr 14:re";
+    SYS_NAMES = SYS_NAMES + "movexattr 15:lremovexattr 16:fremovexattr 17:getcwd 18:lookup_dcookie 19:eventfd2 20:epoll_create1 21:epoll_ctl 22:epoll_pwait 23:dup 24:dup3 25:fcntl 26:inotify_init1 27:inotify_a";
+    SYS_NAMES = SYS_NAMES + "dd_watch 28:inotify_rm_watch 29:ioctl 30:ioprio_set 31:ioprio_get 32:flock 33:mknodat 34:mkdirat 35:unlinkat 36:symlinkat 37:linkat 38:renameat 39:umount2 40:mount 41:pivot_root 42";
+    SYS_NAMES = SYS_NAMES + ":nfsservctl 43:statfs 44:fstatfs 45:truncate 46:ftruncate 47:fallocate 48:faccessat 49:chdir 50:fchdir 51:chroot 52:fchmod 53:fchmodat 54:fchownat 55:fchown 56:openat 57:close 58:v";
+    SYS_NAMES = SYS_NAMES + "hangup 59:pipe2 60:quotactl 61:getdents64 62:lseek 63:read 64:write 65:readv 66:writev 67:pread64 68:pwrite64 69:preadv 70:pwritev 71:sendfile 72:pselect6 73:ppoll 74:signalfd4 75:";
+    SYS_NAMES = SYS_NAMES + "vmsplice 76:splice 77:tee 78:readlinkat 79:newfstatat 80:fstat 81:sync 82:fsync 83:fdatasync 84:sync_file_range 85:timerfd_create 86:timerfd_settime 87:timerfd_gettime 88:utimensat 89";
+    SYS_NAMES = SYS_NAMES + ":acct 90:capget 91:capset 92:personality 93:exit 94:exit_group 95:waitid 96:set_tid_address 97:unshare 98:futex 99:set_robust_list 100:get_robust_list 101:nanosleep 102:getitimer 1";
+    SYS_NAMES = SYS_NAMES + "03:setitimer 104:kexec_load 105:init_module 106:delete_module 107:timer_create 108:timer_gettime 109:timer_getoverrun 110:timer_settime 111:timer_delete 112:clock_settime 113:clock";
+    SYS_NAMES = SYS_NAMES + "_gettime 114:clock_getres 115:clock_nanosleep 116:syslog 117:ptrace 118:sched_setparam 119:sched_setscheduler 120:sched_getscheduler 121:sched_getparam 122:sched_setaffinity 123:sc";
+    SYS_NAMES = SYS_NAMES + "hed_getaffinity 124:sched_yield 125:sched_get_priority_max 126:sched_get_priority_min 127:sched_rr_get_interval 128:restart_syscall 129:kill 130:tkill 131:tgkill 132:sigaltstack 13";
+    SYS_NAMES = SYS_NAMES + "3:rt_sigsuspend 134:rt_sigaction 135:rt_sigprocmask 136:rt_sigpending 137:rt_sigtimedwait 138:rt_sigqueueinfo 139:rt_sigreturn 140:setpriority 141:getpriority 142:reboot 143:setreg";
+    SYS_NAMES = SYS_NAMES + "id 144:setgid 145:setreuid 146:setuid 147:setresuid 148:getresuid 149:setresgid 150:getresgid 151:setfsuid 152:setfsgid 153:times 154:setpgid 155:getpgid 156:getsid 157:setsid 158:";
+    SYS_NAMES = SYS_NAMES + "getgroups 159:setgroups 160:uname 161:sethostname 162:setdomainname 163:getrlimit 164:setrlimit 165:getrusage 166:umask 167:prctl 168:getcpu 169:gettimeofday 170:settimeofday 171:a";
+    SYS_NAMES = SYS_NAMES + "djtimex 172:getpid 173:getppid 174:getuid 175:geteuid 176:getgid 177:getegid 178:gettid 179:sysinfo 180:mq_open 181:mq_unlink 182:mq_timedsend 183:mq_timedreceive 184:mq_notify 185";
+    SYS_NAMES = SYS_NAMES + ":mq_getsetattr 186:msgget 187:msgctl 188:msgrcv 189:msgsnd 190:semget 191:semctl 192:semtimedop 193:semop 194:shmget 195:shmctl 196:shmat 197:shmdt 198:socket 199:socketpair 200:bi";
+    SYS_NAMES = SYS_NAMES + "nd 201:listen 202:accept 203:connect 204:getsockname 205:getpeername 206:sendto 207:recvfrom 208:setsockopt 209:getsockopt 210:shutdown 211:sendmsg 212:recvmsg 213:readahead 214:br";
+    SYS_NAMES = SYS_NAMES + "k 215:munmap 216:mremap 217:add_key 218:request_key 219:keyctl 220:clone 221:execve 222:mmap 223:fadvise64 224:swapon 225:swapoff 226:mprotect 227:msync 228:mlock 229:munlock 230:m";
+    SYS_NAMES = SYS_NAMES + "lockall 231:munlockall 232:mincore 233:madvise 234:remap_file_pages 235:mbind 236:get_mempolicy 237:set_mempolicy 238:migrate_pages 239:move_pages 240:rt_tgsigqueueinfo 241:perf_ev";
+    SYS_NAMES = SYS_NAMES + "ent_open 242:accept4 243:recvmmsg 244:arch_specific_syscall 260:wait4 261:prlimit64 262:fanotify_init 263:fanotify_mark 264:name_to_handle_at 265:open_by_handle_at 266:clock_adjtim";
+    SYS_NAMES = SYS_NAMES + "e 267:syncfs 268:setns 269:sendmmsg 270:process_vm_readv 271:process_vm_writev 272:kcmp 273:finit_module 274:sched_setattr 275:sched_getattr 276:renameat2 277:seccomp 278:getrandom";
+    SYS_NAMES = SYS_NAMES + " 279:memfd_create 280:bpf 281:execveat 282:userfaultfd 283:membarrier 284:mlock2 285:copy_file_range 286:preadv2 287:pwritev2 288:pkey_mprotect 289:pkey_alloc 290:pkey_free 291:sta";
+    SYS_NAMES = SYS_NAMES + "tx 292:io_pgetevents 293:rseq 294:kexec_file_load 403:clock_gettime64 404:clock_settime64 405:clock_adjtime64 406:clock_getres_time64 407:clock_nanosleep_time64 408:timer_gettime64";
+    SYS_NAMES = SYS_NAMES + " 409:timer_settime64 410:timerfd_gettime64 411:timerfd_settime64 412:utimensat_time64 413:pselect6_time64 414:ppoll_time64 416:io_pgetevents_time64 417:recvmmsg_time64 418:mq_timed";
+    SYS_NAMES = SYS_NAMES + "send_time64 419:mq_timedreceive_time64 420:semtimedop_time64 421:rt_sigtimedwait_time64 422:futex_time64 423:sched_rr_get_interval_time64 424:pidfd_send_signal 425:io_uring_setup 4";
+    SYS_NAMES = SYS_NAMES + "26:io_uring_enter 427:io_uring_register 428:open_tree 429:move_mount 430:fsopen 431:fsconfig 432:fsmount 433:fspick 434:pidfd_open 435:clone3 436:close_range 437:openat2 438:pidfd_";
+    SYS_NAMES = SYS_NAMES + "getfd 439:faccessat2 440:process_madvise 441:epoll_pwait2 442:mount_setattr 443:quotactl_fd 444:landlock_create_ruleset 445:landlock_add_rule 446:landlock_restrict_self 447:memfd_s";
+    SYS_NAMES = SYS_NAMES + "ecret 448:process_mrelease 449:futex_waitv 450:set_mempolicy_home_node 451:cachestat 452:fchmodat2 453:map_shadow_stack 454:futex_wake 455:futex_wait 456:futex_requeue 457:statmoun";
+    SYS_NAMES = SYS_NAMES + "t 458:listmount 459:lsm_get_self_attr 460:lsm_set_self_attr 461:lsm_list_modules 462:mseal 463:setxattrat 464:getxattrat 465:listxattrat 466:removexattrat 467:open_tree_attr 468:fi";
+    SYS_NAMES = SYS_NAMES + "le_getattr 469:file_setattr 470:listns";
+    SIGS = "";
+    SIGS = SIGS + "openat=eso close=f read=fBz write=fbz pread64=fBzd pwrite64=fbzd lseek=fdd fstat=fp newfstatat=espx mmap=pzmMfd munmap=pz mprotect=pzm mremap=pzzxp brk=p execve=spp exit=d exit_gro";
+    SIGS = SIGS + "up=d getdents64=fpz ioctl=fxx faccessat=esd faccessat2=esdx readlinkat=espz unlinkat=esx mkdirat=esx renameat=eses renameat2=esesx clone=xppp wait4=dpxp kill=dd tgkill=ddd rt_sigac";
+    SIGS = SIGS + "tion=dppz rt_sigprocmask=dppz sigaltstack=pp futex=pdxppx nanosleep=pp clock_gettime=dp clock_nanosleep=ddpp socket=ddd connect=fpd bind=fpd listen=fd accept=fpp accept4=fppx sendt";
+    SIGS = SIGS + "o=fbzxpd recvfrom=fBzxpp sendmsg=fpx recvmsg=fpx shutdown=fd setsockopt=fddpd getsockopt=fddpp getsockname=fpp getpeername=fpp getrandom=pzx dup=f dup3=ffx pipe2=px fcntl=fdx ppoll";
+    SIGS = SIGS + "=pdppz epoll_pwait=fpddp epoll_ctl=fdfp epoll_create1=x getcwd=pz chdir=s fchdir=f statx=esxxp prlimit64=ddpp set_tid_address=p set_robust_list=pz uname=p madvise=pzd prctl=dxxxx f";
+    SIGS = SIGS + "truncate=fd fsync=f flock=fd writev=fpd readv=fpd getpid=- getppid=- gettid=- getuid=- geteuid=- getgid=- getegid=- setsid=- sched_yield=- rt_sigreturn=- umask=x fchmodat=esx statf";
+    SIGS = SIGS + "s=sp fstatfs=fp getrlimit=dp setrlimit=dp sysinfo=p gettimeofday=pp ptrace=dddp symlinkat=ses utimensat=espx mknodat=esxx sendfile=ffpz eventfd2=dx timerfd_create=dx pselect6=dpppp";
+    SIGS = SIGS + " socketpair=dddp";
+    ERRNOS = "";
+    ERRNOS = ERRNOS + "1:EPERM:Operation not permitted;2:ENOENT:No such file or directory;3:ESRCH:No such process;4:EINTR:Interrupted system call;5:EIO:Input/output error;6:ENXIO:No such device or addres";
+    ERRNOS = ERRNOS + "s;7:E2BIG:Argument list too long;8:ENOEXEC:Exec format error;9:EBADF:Bad file descriptor;10:ECHILD:No child processes;11:EAGAIN:Resource temporarily unavailable;12:ENOMEM:Cannot al";
+    ERRNOS = ERRNOS + "locate memory;13:EACCES:Permission denied;14:EFAULT:Bad address;16:EBUSY:Device or resource busy;17:EEXIST:File exists;18:EXDEV:Invalid cross-device link;19:ENODEV:No such device;2";
+    ERRNOS = ERRNOS + "0:ENOTDIR:Not a directory;21:EISDIR:Is a directory;22:EINVAL:Invalid argument;23:ENFILE:Too many open files in system;24:EMFILE:Too many open files;25:ENOTTY:Inappropriate ioctl fo";
+    ERRNOS = ERRNOS + "r device;26:ETXTBSY:Text file busy;27:EFBIG:File too large;28:ENOSPC:No space left on device;29:ESPIPE:Illegal seek;30:EROFS:Read-only file system;31:EMLINK:Too many links;32:EPIPE";
+    ERRNOS = ERRNOS + ":Broken pipe;33:EDOM:Numerical argument out of domain;34:ERANGE:Numerical result out of range;36:ENAMETOOLONG:File name too long;38:ENOSYS:Function not implemented;39:ENOTEMPTY:Dir";
+    ERRNOS = ERRNOS + "ectory not empty;40:ELOOP:Too many levels of symbolic links;95:EOPNOTSUPP:Operation not supported;98:EADDRINUSE:Address already in use;104:ECONNRESET:Connection reset by peer;110:E";
+    ERRNOS = ERRNOS + "TIMEDOUT:Connection timed out;111:ECONNREFUSED:Connection refused;115:EINPROGRESS:Operation now in progress";
+    PRINT = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
+    sn = arr(512); sg = arr(512);
+    for i = 0 < 512; i++ { sn.push(""); sg.push(""); }
+    String[] parts = SYS_NAMES.split(" ");
+    for i = 0 < parts.len; i++ {
+        i64 c = parts[i].find(":");
+        if c > 0 { sn[parts[i].slice(0, c).to_int()] = parts[i].slice(c + 1, parts[i].len); }
+    }
+    String[] ss = SIGS.split(" ");
+    for i = 0 < ss.len; i++ {
+        i64 q = ss[i].find("=");
+        if q > 0 {
+            String nm = ss[i].slice(0, q);
+            for k = 0 < 512; k++ { if sn[k] == nm { sg[k] = ss[i].slice(q + 1, ss[i].len); } }
+        }
+    }
+    c_n = arr(512); c_e = arr(512); c_t = arr(512);
+    for i = 0 < 512; i++ { c_n.push(0); c_e.push(0); c_t.push(0); }
+}
+
+// ---------------------------------------------------------------- text of values
+String hex_text(i64 v) {
+    if v == 0 { return "0x0"; }
+    String r = "";
+    i64 x = v;
+    i64 k = 0;
+    while k < 16 && x != 0 {
+        i64 d = x & 15;
+        r = "0123456789abcdef".slice(d, d + 1) + r;
+        x = (x >> 4) & 1152921504606846975;
+        k += 1;
+    }
+    return "0x" + r;
+}
+
+i64 as_int(i64 v) {
+    i64 x = v & 4294967295;
+    if x >= 2147483648 { x = x - 4294967296; }
+    return x;
+}
+
+String lpad(String s, i64 w) {
+    String r = s + "";
+    while r.len < w { r = " " + r; }
+    return r;
+}
+
+String zpad(i64 v, i64 w) {
+    String r = stg(v);
+    while r.len < w { r = "0" + r; }
+    return r;
+}
+
+// the bytes at addr of the traced program go to g_buf; the number read, or -1 when the address cannot be read. g_more: there was more than max
+i64 read_bytes(i64 addr, i64 max, bool stop_zero) {
+    g_more = false;
+    if addr == 0 { return -1; }
+    i64 got = 0;
+    i64 w = 0;
+    while got <= max {
+        if Sys::call(117, 2, g_pid, addr + got, (i64)@w, 0, 0) != 0 {
+            if got == 0 { return -1; }
+            return got;
+        }
+        for b = 0 < 8; b++ {
+            i64 ch = (w >> (b * 8)) & 255;
+            if stop_zero && ch == 0 { return got; }
+            if got >= max { g_more = true; return got; }
+            g_buf[got] = ch;
+            got += 1;
+        }
+    }
+    return got;
+}
+
+String quote_buf(i64 n, bool more) {
+    String r = "\"";
+    for i = 0 < n; i++ {
+        i64 c = g_buf[i] & 255;
+        if c == 10 { r = r + "\\n"; }
+        else if c == 9 { r = r + "\\t"; }
+        else if c == 13 { r = r + "\\r"; }
+        else if c == 34 { r = r + "\\\""; }
+        else if c == 92 { r = r + "\\\\"; }
+        else if c >= 32 && c < 127 { r = r + PRINT.slice(c - 32, c - 31); }
+        else { r = r + "\\x" + "0123456789abcdef".slice(c >> 4, (c >> 4) + 1) + "0123456789abcdef".slice(c & 15, (c & 15) + 1); }
+    }
+    r = r + "\"";
+    if more { r = r + "..."; }
+    return r;
+}
+
+String flags_open(i64 f) {
+    i64 acc = f & 3;
+    String r = "O_RDONLY";
+    if acc == 1 { r = "O_WRONLY"; }
+    if acc == 2 { r = "O_RDWR"; }
+    if (f & 64) != 0 { r = r + "|O_CREAT"; }
+    if (f & 128) != 0 { r = r + "|O_EXCL"; }
+    if (f & 512) != 0 { r = r + "|O_TRUNC"; }
+    if (f & 1024) != 0 { r = r + "|O_APPEND"; }
+    if (f & 2048) != 0 { r = r + "|O_NONBLOCK"; }
+    if (f & 16384) != 0 { r = r + "|O_DIRECTORY"; }
+    if (f & 32768) != 0 { r = r + "|O_NOFOLLOW"; }
+    if (f & 524288) != 0 { r = r + "|O_CLOEXEC"; }
+    return r;
+}
+
+String flags_prot(i64 f) {
+    if f == 0 { return "PROT_NONE"; }
+    String r = "";
+    if (f & 1) != 0 { r = "PROT_READ"; }
+    if (f & 2) != 0 { if r.len > 0 { r = r + "|"; } r = r + "PROT_WRITE"; }
+    if (f & 4) != 0 { if r.len > 0 { r = r + "|"; } r = r + "PROT_EXEC"; }
+    return r;
+}
+
+String flags_map(i64 f) {
+    String r = "MAP_PRIVATE";
+    if (f & 3) == 1 { r = "MAP_SHARED"; }
+    if (f & 16) != 0 { r = r + "|MAP_FIXED"; }
+    if (f & 32) != 0 { r = r + "|MAP_ANONYMOUS"; }
+    return r;
+}
+
+// one argument: letter is its kind (see SIGS), v its value, next the value after it (the length of a buffer), ret the result (for a buffer the call fills)
+String arg_text(String letter, i64 v, i64 next, i64 ret) {
+    if letter == "d" { return stg(as_int(v)); }
+    if letter == "f" { return stg(as_int(v)); }
+    if letter == "z" { return stg(v); }
+    if letter == "e" { if as_int(v) == -100 { return "AT_FDCWD"; } return stg(as_int(v)); }
+    if letter == "o" { return flags_open(v); }
+    if letter == "m" { return flags_prot(v); }
+    if letter == "M" { return flags_map(v); }
+    if letter == "x" || letter == "S" { return hex_text(v); }
+    if letter == "p" { if v == 0 { return "NULL"; } return hex_text(v); }
+    if letter == "s" {
+        i64 n = read_bytes(v, 60, true);
+        if n < 0 { if v == 0 { return "NULL"; } return hex_text(v); }
+        return quote_buf(n, g_more);
+    }
+    if letter == "b" {
+        i64 want = next; if want > 32 { want = 32; }
+        i64 n = read_bytes(v, want, false);
+        if n < 0 { return hex_text(v); }
+        bool more = next > 32;
+        return quote_buf(n, more);
+    }
+    if letter == "B" {
+        if ret <= 0 { return hex_text(v); }
+        i64 want = ret; if want > 32 { want = 32; }
+        i64 n = read_bytes(v, want, false);
+        if n < 0 { return hex_text(v); }
+        bool more = ret > 32;
+        return quote_buf(n, more);
+    }
+    return hex_text(v);
+}
+
+String errno_text(i64 e, bool with_msg) {
+    String[] items = ERRNOS.split(";");
+    for i = 0 < items.len; i++ {
+        String[] f = items[i].split(":");
+        if f.len == 3 {
+            if f[0].to_int() == e {
+                if with_msg { return f[1] + " (" + f[2] + ")"; }
+                return f[1];
+            }
+        }
+    }
+    return "E" + stg(e);
+}
+
+String signal_name(i64 s) {
+    String[] items = "1:SIGHUP 2:SIGINT 3:SIGQUIT 4:SIGILL 5:SIGTRAP 6:SIGABRT 7:SIGBUS 8:SIGFPE 9:SIGKILL 10:SIGUSR1 11:SIGSEGV 12:SIGUSR2 13:SIGPIPE 14:SIGALRM 15:SIGTERM 17:SIGCHLD 18:SIGCONT 19:SIGSTOP 20:SIGTSTP".split(" ");
+    for i = 0 < items.len; i++ {
+        String[] f = items[i].split(":");
+        if f[0].to_int() == s { return f[1]; }
+    }
+    return "SIG" + stg(s);
+}
+
+String json_text(String s) {
+    String r = "\"";
+    for i = 0 < s.len; i++ {
+        i64 c = s[i] & 255;
+        if c == 34 { r = r + "\\\""; }
+        else if c == 92 { r = r + "\\\\"; }
+        else if c < 32 { r = r + " "; }
+        else { r = r + s.slice(i, i + 1); }
+    }
+    return r + "\"";
+}
+
+void out(String s) {
+    Sys::write(g_fd, s.c(), s.len);
+}
+
+i64 now_ns() {
+    i64 ts[2];
+    Sys::clock_gettime(1, @ts);
+    return ts[0] * 1000000000 + ts[1];
+}
+
+String secs_text(i64 ns) {
+    return stg(ns / 1000000000) + "." + zpad((ns / 1000) % 1000000, 6);
+}
+
+// ---------------------------------------------------------------- the filter
+String group_names(String g) {
+    if g == "file" { return "openat close read write pread64 pwrite64 lseek fstat newfstatat statx faccessat faccessat2 readlinkat unlinkat mkdirat renameat renameat2 getdents64 chdir fchdir getcwd ftruncate fsync readv writev fcntl dup dup3 pipe2 ioctl flock statfs fstatfs symlinkat utimensat fchmodat mknodat sendfile"; }
+    if g == "net" { return "socket bind listen accept accept4 connect sendto recvfrom sendmsg recvmsg shutdown setsockopt getsockopt getsockname getpeername socketpair"; }
+    if g == "proc" { return "clone execve exit exit_group wait4 kill tgkill getpid getppid gettid prctl ptrace setsid"; }
+    if g == "mem" { return "mmap munmap mprotect mremap brk madvise"; }
+    if g == "signal" { return "rt_sigaction rt_sigprocmask rt_sigreturn sigaltstack kill tgkill"; }
+    if g == "time" { return "clock_gettime clock_nanosleep nanosleep gettimeofday timerfd_create"; }
+    return g;
+}
+
+void filter_set(String spec) {
+    g_filter = true;
+    g_filter_names = " ";
+    String[] items = spec.split(",");
+    for i = 0 < items.len; i++ { g_filter_names = g_filter_names + group_names(items[i] + "") + " "; }
+}
+
+bool shown(String name) {
+    if !g_filter { return true; }
+    String key = " " + name + " ";
+    return g_filter_names.find(key) >= 0;
+}
+
+// ---------------------------------------------------------------- one call
+String[] e_txt;
+i64 e_nr;
+i64 e_t0;
+i64^ e_a;
+String e_sig;
+
+i64 arg_count(String sig) {
+    if sig == "-" { return 0; }
+    if sig.len == 0 { return 3; }
+    return sig.len;
+}
+
+void call_entry(i64 nr) {
+    e_nr = nr;
+    e_t0 = now_ns();
+    for i = 0 < 6; i++ { e_a[i] = g_regs[i]; }
+    e_sig = "";
+    if nr >= 0 && nr < 512 { e_sig = sg[nr] + ""; }
+    e_txt = arr(8);
+    i64 n = arg_count(e_sig);
+    String sig = e_sig + "";
+    for i = 0 < n; i++ {
+        String letter = "x";
+        if sig.len > 0 && sig != "-" { letter = sig.slice(i, i + 1); }
+        i64 nxt = 0;
+        if i + 1 < 6 { nxt = e_a[i + 1]; }
+        if letter == "B" { e_txt.push("?"); } else { e_txt.push(arg_text(letter + "", e_a[i], nxt, 0)); }
+    }
+}
+
+String ret_text(String name, i64 ret) {
+    if name == "mmap" || name == "brk" || name == "mremap" { return hex_text(ret); }
+    return stg(ret);
+}
+
+void call_exit(i64 ret, bool unfinished) {
+    i64 dt = now_ns() - e_t0;
+    String name = "";
+    if e_nr >= 0 && e_nr < 512 { name = sn[e_nr] + ""; }
+    if name.len == 0 { name = "syscall_" + stg(e_nr); }
+    bool err = ret < 0 && ret >= -4095;
+    if e_nr >= 0 && e_nr < 512 {
+        c_n[e_nr] = c_n[e_nr] + 1;
+        c_t[e_nr] = c_t[e_nr] + dt;
+        if err { c_e[e_nr] = c_e[e_nr] + 1; }
+    }
+    if g_sum { return; }
+    if !shown(name + "") { return; }
+    String sig = e_sig + "";
+    i64 n = arg_count(sig);
+    for i = 0 < n; i++ {
+        if sig.len > 0 && sig != "-" {
+            if sig.slice(i, i + 1) == "B" && !unfinished {
+                i64 nxt = 0;
+                e_txt[i] = arg_text("B", e_a[i], nxt, ret);
+            }
+        }
+    }
+    String rt = "?";
+    String en = "";
+    if !unfinished {
+        if err { rt = "-1"; en = errno_text(0 - ret, false); } else { rt = ret_text(name + "", ret); }
+    }
+    if g_json {
+        String j = "{\"call\":" + json_text(name + "") + ",\"args\":[";
+        for i = 0 < e_txt.len; i++ {
+            if i > 0 { j = j + ","; }
+            j = j + json_text(e_txt[i] + "");
+        }
+        j = j + "],\"ret\":";
+        if unfinished { j = j + "null"; } else { j = j + stg(ret); }
+        j = j + ",\"errno\":" + json_text(en + "") + ",\"ns\":" + stg(dt) + "}\n";
+        out(j);
+        return;
+    }
+    String line = name + "(";
+    for i = 0 < e_txt.len; i++ {
+        if i > 0 { line = line + ", "; }
+        line = line + e_txt[i];
+    }
+    line = line + ") = " + rt;
+    if err { line = line + " " + errno_text(0 - ret, true); }
+    line = line + " <" + secs_text(dt) + ">\n";
+    out(line);
+}
+
+// ---------------------------------------------------------------- the summary
+void summary() {
+    i64 total = 0;
+    i64 calls = 0;
+    i64 errs = 0;
+    for i = 0 < 512; i++ { total += c_t[i]; calls += c_n[i]; errs += c_e[i]; }
+    if calls == 0 { out("no system calls\n"); return; }
+    out("% time     seconds  usecs/call     calls    errors syscall\n");
+    out("------ ----------- ----------- --------- --------- ----------------\n");
+    i64 shown_n = 0;
+    while shown_n < 512 {
+        i64 best = -1;
+        for i = 0 < 512; i++ {
+            if c_n[i] > 0 {
+                if best < 0 { best = i; } else { if c_t[i] > c_t[best] { best = i; } }
+            }
+        }
+        if best < 0 { break; }
+        i64 pct = 0;
+        if total > 0 { pct = c_t[best] * 10000 / total; }
+        String errc = "";
+        if c_e[best] > 0 { errc = stg(c_e[best]); }
+        String nm = sn[best] + "";
+        if nm.len == 0 { nm = "syscall_" + stg(best); }
+        out(lpad(stg(pct / 100) + "." + zpad(pct % 100, 2), 6) + " " + lpad(secs_text(c_t[best]), 11) + " " + lpad(stg(c_t[best] / 1000 / c_n[best]), 11) + " " + lpad(stg(c_n[best]), 9) + " " + lpad(errc, 9) + " " + nm + "\n");
+        c_n[best] = 0 - c_n[best];
+        shown_n += 1;
+    }
+    out("------ ----------- ----------- --------- --------- ----------------\n");
+    out(lpad("100.00", 6) + " " + lpad(secs_text(total), 11) + " " + lpad("", 11) + " " + lpad(stg(calls), 9) + " " + lpad(stg(errs), 9) + " total\n");
+}
+
+// ---------------------------------------------------------------- the program to run
+String find_program(String p) {
+    if p.find("/") >= 0 { return p; }
+    i64 ne = 0;
+    String path = "";
+    while Sys::arg(Sys::argc() + 1 + ne) != null {
+        String e = "";
+        e.append((char^)Sys::arg(Sys::argc() + 1 + ne));
+        if e.starts_with("PATH=") { path = e.slice(5, e.len); }
+        ne += 1;
+    }
+    String[] dirs = path.split(":");
+    for i = 0 < dirs.len; i++ {
+        String cand = dirs[i] + "/" + p;
+        if Sys::access(cand.c()) == 0 { return cand; }
+    }
+    return p;
+}
+
+i64 run(String[] a, i64 first) {
+    String prog = find_program(a[first] + "");
+    i64 pid = Sys::fork();
+    if pid < 0 { jerr << "trace: cannot start a process\n"; return 1; }
+    if pid == 0 {
+        Sys::call(117, 0, 0, 0, 0, 0, 0);                                   // PTRACE_TRACEME
+        i64 n = a.len - first;
+        i64^ av = (i64^)Mem::alloc(8 * (n + 1));
+        for k in 0..n { av[k] = (i64)a[first + k].c(); }
+        av[n] = 0;
+        i64 ne = 0;
+        while Sys::arg(Sys::argc() + 1 + ne) != null { ne += 1; }
+        i64^ envp = (i64^)Mem::alloc(8 * (ne + 1));
+        for k in 0..ne { envp[k] = (i64)Sys::arg(Sys::argc() + 1 + k); }
+        envp[ne] = 0;
+        Sys::execve(prog.c(), av, envp);
+        jerr << "trace: cannot run " << a[first] << "\n";
+        Sys::exit(127);
+    }
+    g_pid = pid;
+    i64 status = 0;
+    Sys::wait(pid, @status);                                                 // the stop at the end of exec
+    if (status & 127) == 0 {
+        i64 code = (status >> 8) & 255;
+        if code == 127 { return 127; }
+        return code;
+    }
+    Sys::call(117, 16896, pid, 0, 1048577, 0, 0);                              // PTRACE_SETOPTIONS: TRACESYSGOOD (1) + EXITKILL (0x100000)
+    bool inside = false;
+    i64 sig = 0;
+    i64 result = 0;
+    while true {
+        if Sys::call(117, 24, pid, 0, sig, 0, 0) != 0 { break; }              // PTRACE_SYSCALL
+        sig = 0;
+        status = 0;
+        if Sys::wait(pid, @status) < 0 { break; }
+        if (status & 255) == 127 {
+            i64 s = (status >> 8) & 255;
+            if s == 133 {                                                    // SIGTRAP | 0x80: the stop of a system call
+                g_iov[0] = (i64)g_regs;
+                g_iov[1] = 320;
+                Sys::call(117, 16900, pid, 1, (i64)g_iov, 0, 0);               // PTRACE_GETREGSET, NT_PRSTATUS
+                if !inside { call_entry(g_regs[8]); inside = true; }
+                else { call_exit(g_regs[0], false); inside = false; }
+            } else if s != 5 {
+                sig = s;
+                if !g_sum && !g_json { out("--- " + signal_name(s) + " ---\n"); }
+            }
+        } else {
+            if inside { call_exit(0, true); }
+            if (status & 127) == 0 {
+                result = (status >> 8) & 255;
+                if !g_sum && !g_json { out("+++ exited with " + stg(result) + " +++\n"); }
+            } else {
+                result = 128 + (status & 127);
+                if !g_sum && !g_json { out("+++ killed by " + signal_name(status & 127) + " +++\n"); }
+            }
+            break;
+        }
+    }
+    if g_sum { summary(); }
+    return result;
+}
+
+// ---------------------------------------------------------------- help and words
+void usage() {
+    jout << "trace " << trace_version() << ": run a program and show every system call it makes\n\nUSAGE\n";
+    jout << "  trace [OPTIONS] PROGRAM [ARGS...]\n\nOPTIONS\n";
+    jout << "  --summary, -c      only a table: how many calls, errors and time for each system call\n";
+    jout << "  --filter LIST      show only these calls: names, or the groups file net proc mem signal time (a comma list)\n";
+    jout << "  --json             one JSON object for each call\n";
+    jout << "  -o FILE            write the trace to FILE (it goes to the error output otherwise)\n";
+    jout << "  --words            the words of this tool for the shell\n";
+    jout << "EXAMPLES\n  trace ls /tmp\n  trace --filter file cat a.txt\n  trace --summary make\n";
+    jout << "The program runs as usual; its own output is not touched. Children that it starts are not followed yet.\n";
+}
+
+void words() {
+    jout << "# trace " << trace_version() << "\n";
+    jout << "arg   trace      PROGRAM\n";
+    jout << "flag  --summary  only a table of the calls\nflag  -c         the same\nflag  --filter   show only some calls (names or groups: file net proc mem signal time)\nflag  --json     one JSON object for each call\nflag  -o         write the trace to this file\nflag  --version  the version\nflag  --help     this help\n";
+}
+
+i64 bad_option(String o) {
+    jerr << "trace: unknown option \"" << o << "\"\n\n  trace " << o << "\n";
+    jerr << "see: trace --help\n";
+    return 2;
+}
+
+i64 main() {
+    String[] a = Env::args();
+    g_fd = 2; g_json = false; g_sum = false; g_filter = false; g_filter_names = "";
+    SYS_NAMES = "";
+    SYS_NAMES = SYS_NAMES + ""; SIGS = ""; ERRNOS = ""; PRINT = "";
+    g_buf = (char^)Mem::alloc(256);
+    g_regs = (i64^)Mem::alloc(40 * 8);
+    g_iov = (i64^)Mem::alloc(16);
+    e_a = (i64^)Mem::alloc(6 * 8);
+    e_sig = "";
+    e_nr = 0; e_t0 = 0;
+    g_pid = 0;
+    tables_init();
+    i64 i = 1;
+    String outfile = "";
+    while i < a.len {
+        String o = a[i] + "";
+        if o == "--version" || o == "-V" { jout << "trace " << trace_version() << "\n"; return 0; }
+        if o == "--words" { words(); return 0; }
+        if o == "--help" || o == "-h" || o == "help" { usage(); return 0; }
+        if o == "--summary" || o == "-c" { g_sum = true; i += 1; }
+        else if o == "--json" { g_json = true; i += 1; }
+        else if o == "--filter" { if i + 1 >= a.len { jerr << "trace: --filter needs a list\n"; return 2; } filter_set(a[i + 1] + ""); i += 2; }
+        else if o == "-o" { if i + 1 >= a.len { jerr << "trace: -o needs a file\n"; return 2; } outfile = a[i + 1] + ""; i += 2; }
+        else if o == "--" { i += 1; break; }
+        else if o.starts_with("-") { return bad_option(o); }
+        else { break; }
+    }
+    if i >= a.len { usage(); return 2; }
+    if outfile.len > 0 {
+        g_fd = Sys::open_write(outfile.c());
+        if g_fd < 0 { jerr << "trace: cannot write " << outfile << "\n"; return 1; }
+    }
+    i64 rc = run(a, i);
+    return rc;
+}
