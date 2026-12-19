@@ -2,10 +2,10 @@
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // ex: the commands of the system, one program (it was two: ex of the app for the settings, and jc for the tools).
 //   cnf install NAME | update [-n] | unstall NAME | tools | search WORD | list | pack ...           tools and programs (one set of words)
-//   cnf info FILE.jc | install FILE.jc [-y] | run ID|FILE.jc [args] | list | perm ID [NAME on|off]  programs in a .jc file
+//   cnf info FILE.cpk | install FILE.cpk [-y] | run ID|FILE.cpk [args] | list | perm ID [NAME on|off]  programs in a .cpk file
 //   cnf setting | set KEY [VALUE] | theme NAME | font NAME | size N | awake on|off                  the settings of cmf
 // The libraries of the language are the job of jex; building a project is the job of makej. `jc` is the old name (the same program).
-// A .jc is a zip file: manifest.toml (name, id, version, type, entry, permissions = ["files", "network", ...]), the program (entry) and assets/.
+// A .cpk (the old name .jc works too) is a zip file: manifest.toml (name, id, version, type, entry, permissions = ["files", "network", ...]), the program (entry) and assets/.
 // A program started by ex finds JC_ASSETS (its assets folder), JC_HOME (its own folder) and JC_PERMS (the permissions it has, with commas).
 #import <stdlib>
 #import <deflate>
@@ -23,7 +23,7 @@
 #import "status"
 #import "scanup"
 
-String ex_version() { return "0.35.7"; }
+String ex_version() { return "0.35.8"; }
 
 i64 fail(String msg) {
     jerr << "cnf: " << msg << "\n";
@@ -71,7 +71,7 @@ String read_package(String path, bool^ ok) {
     Result<String, Error> r = Fs::read_bytes(path);
     if !r.is_ok() { fail("cannot read " + path); return ""; }
     String z = r.take();
-    if !zip_list(z) { fail(path + " is not a .jc package (not a zip file)"); return ""; }
+    if !zip_list(z) { fail(path + " is not a .cpk package (not a zip file)"); return ""; }
     ok[0] = true;
     return z;
 }
@@ -172,7 +172,7 @@ i64 do_install(String path, bool yes) {
         String a = Input::line().trim();
         if a == "n" || a == "N" || a == "no" { jout << "not installed\n"; return 1; }
     } else if !yes && !same_or_less && asked.len > 0 {
-        return fail("this package asks for permissions and there is no terminal to ask; use  cnf install -y FILE.jc  to give them");
+        return fail("this package asks for permissions and there is no terminal to ask; use  cnf install -y FILE.cpk  to give them");
     }
     String dir = app_dir(id);
     Dir::make_all(dir);
@@ -206,10 +206,10 @@ bool installed(String id) {
 }
 
 i64 do_run(String[] a) {
-    if a.len < 3 { return fail("usage: cnf run ID|FILE.jc [arguments]"); }
+    if a.len < 3 { return fail("usage: cnf run ID|FILE.cpk [arguments]"); }
     String what = a[2];
     String id = what;
-    if what.ends_with(".jc") {
+    if is_cpk_name(what) {
         bool ok = false;
         String z = read_package(what, @ok);
         if !ok { return 1; }
@@ -217,7 +217,7 @@ i64 do_run(String[] a) {
         id = manifest_value(m, "id");
         if !installed(id) { if do_install(what, false) != 0 { return 1; } }
     }
-    if !installed(id) { return fail("no program '" + id + "' is installed (cnf list; cnf install FILE.jc)"); }
+    if !installed(id) { return fail("no program '" + id + "' is installed (cnf list; cnf install FILE.cpk)"); }
     Result<String, Error> mr = Fs::read_text(app_dir(id) + "/manifest.toml");
     if !mr.is_ok() { return fail("cannot read the manifest of " + id); }
     String entry = manifest_value(mr.take(), "entry");
@@ -237,7 +237,7 @@ i64 do_run(String[] a) {
     return r.take();
 }
 
-bool g_listed_any;                       // cnf list: something was listed before the programs of .jc packages
+bool g_listed_any;                       // cnf list: something was listed before the programs of .cpk packages
 
 i64 do_list() {
     String root = jc_home() + "/apps";
@@ -303,8 +303,11 @@ i64 run_other(String prog, String[] words) {              // another program of 
     return r.take();
 }
 
-bool is_package_name(String what) {                        // FILE.jc or a path: a package; NAME: a tool; ID.with.dots: the store
-    return what.ends_with(".jc") || what.contains("/") || Fs::exists(what);
+// a package file: the name .cpk (owner, 2026-12-19: ".jc is .cpk"); the old name .jc still works (it is the same zip file for now)
+bool is_cpk_name(String what) { return what.ends_with(".cpk") || what.ends_with(".jc"); }
+
+bool is_package_name(String what) {                        // FILE.cpk or a path: a package; NAME: a tool; ID.with.dots: the store
+    return is_cpk_name(what) || what.contains("/") || Fs::exists(what);
 }
 
 // `cnf` alone, as `pkg` does it: the few things to know first, one line each (the whole list is `cnf help`)
@@ -342,9 +345,9 @@ i64 usage() {
     jout << "  pack list     sets of tools\n";
     jout << "  doctor        is all well\n";
     jout << "  (install, update, unstall ask\n   y/n first; -y does not ask)\n\n";
-    jout << "Programs in a .jc file:\n";
-    jout << "  info FILE.jc  what is in it\n";
-    jout << "  install FILE.jc [-y]\n";
+    jout << "Programs in a .cpk file:\n";
+    jout << "  info FILE.cpk  what is in it\n";
+    jout << "  install FILE.cpk [-y]\n";
     jout << "  run ID        start it\n";
     jout << "  perm ID       permissions\n\n";
     jout << "The app (cmf):\n";
@@ -472,7 +475,7 @@ i64 search_all(String word) {
     return 0;
 }
 
-// cnf list: what is installed here: tools, programs of packages, and the .jc programs
+// cnf list: what is installed here: tools, programs of packages, and the .cpk programs
 i64 list_installed() {
     String dir = default_bin_dir();
     String me = self_path();
@@ -904,7 +907,7 @@ i64 cmd_words() {
 
 // the page of one command (cnf help COMMAND, ex COMMAND --help): USAGE, what it does, examples; false when there is no such page
 bool help_page(String c) {
-    if c == "install" { jout << "USAGE   cnf install NAME [-y]\n        cnf install --all [-y]\n        cnf install FILE.jc [-y]\n\nGets a tool (or the program of a .jc file) and puts it where the shell finds it. It asks y/n first; -y does not ask. --all (-a): every tool of the list that is not here yet (not the old names).\nEXAMPLES   cnf install mipo      cnf install jexcmp -y\n"; return true; }
+    if c == "install" { jout << "USAGE   cnf install NAME [-y]\n        cnf install --all [-y]\n        cnf install FILE.cpk [-y]\n\nGets a tool (or the program of a .cpk file) and puts it where the shell finds it. It asks y/n first; -y does not ask. --all (-a): every tool of the list that is not here yet (not the old names).\nEXAMPLES   cnf install mipo      cnf install jexcmp -y\n"; return true; }
     if c == "history" { jout << "USAGE   cnf history\n        cnf history undo\n\nWhat cnf did (install, upgrade, unstall of tools), one line each. undo takes the last step back (an install is unstalled, an unstall is installed again; an upgrade cannot be taken back yet).\nEXAMPLES   cnf history      cnf history undo\n"; return true; }
     if c == "clean" { jout << "USAGE   cnf clean all [-y]\n\nRemoves the leftovers of cnf: downloads that stopped, the cached lists. It lists them and asks first.\nEXAMPLES   cnf clean all\n"; return true; }
     if c == "autoremove" { jout << "USAGE   cnf autoremove [-y]\n\nRemoves the version markers of tools that are not there any more. It lists them and asks first.\nEXAMPLES   cnf autoremove\n"; return true; }
@@ -927,8 +930,8 @@ bool help_page(String c) {
     if c == "font" { jout << "USAGE   cnf font NAME\n\nThe letters of the app.\nEXAMPLES   cnf font mono\n"; return true; }
     if c == "app" { jout << "USAGE   cnf app update\n\nGets a new version of the app (cmf).\nEXAMPLES   cnf app update\n"; return true; }
     if c == "restart" { jout << "USAGE   cnf restart\n\nA new shell with what was updated.\nEXAMPLES   cnf restart\n"; return true; }
-    if c == "run" { jout << "USAGE   cnf run ID|FILE.jc [arguments]\n\nStarts a program of a .jc file.\nEXAMPLES   cnf run notes\n"; return true; }
-    if c == "info" { jout << "USAGE   cnf info FILE.jc\n\nWhat is in a .jc file.\nEXAMPLES   cnf info game.jc\n"; return true; }
+    if c == "run" { jout << "USAGE   cnf run ID|FILE.cpk [arguments]\n\nStarts a program of a .cpk file.\nEXAMPLES   cnf run notes\n"; return true; }
+    if c == "info" { jout << "USAGE   cnf info FILE.cpk\n\nWhat is in a .cpk file.\nEXAMPLES   cnf info game.cpk\n"; return true; }
     if c == "perm" { jout << "USAGE   cnf perm ID [NAME on|off]\n\nThe permissions of a program: see them, or change one.\nEXAMPLES   cnf perm notes      cnf perm notes camera on\n"; return true; }
     return false;
 }

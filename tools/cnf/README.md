@@ -16,7 +16,7 @@ cnf update             looks first (the same animation: the radar keeps spinning
 cnf list               what is installed
 cnf unstall NAME       remove a tool
 cnf search [WORD]      find one: the radar scans the whole list (every tool is a dot), then says what it found, with NEW / BUG / OLD under the tool
-cnf run FILE.jc        a program in a .jc file (asks for its permissions once)
+cnf run FILE.cpk        a program in a .cpk file (asks for its permissions once)
 cnf setting            the settings of the app: the screen; cnf setting list shows every key;
                       cnf setting theme shows one; cnf setting theme black changes it
 cnf awake on           keep the sessions running in the background
@@ -78,7 +78,7 @@ cnf update
 | `cnf unstall NAME` | remove a tool (`cnf unstall -y NAME` also its settings) | `cnf unstall nc` |
 | `cnf search WORD` | find a tool or program | `cnf search zip` |
 | `cnf doctor` | is everything in place, and what to do | `cnf doctor` |
-| `cnf run FILE.jc` / `cnf info FILE.jc` | run or look at a program in a `.jc` file | `cnf run game.jc` |
+| `cnf run FILE.cpk` / `cnf info FILE.cpk` | run or look at a program in a `.jc` file | `cnf run game.jc` |
 | `cnf perm ID NAME on|off` | the permissions of an installed program | `cnf perm game.x audio off` |
 | `cnf pack list` / `cnf pack install NAME` | a list of tools installed together | `cnf pack list` |
 | `ex` | the first help: the basics and the settings | `ex` |

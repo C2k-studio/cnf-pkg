@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.35.8
+* **Changed: a package file is a `.cpk`** (`cnf info FILE.cpk`, `cnf install FILE.cpk`, `cnf run ID|FILE.cpk`; owner: ".jc is .cpk"). The old name `.jc` still works. The file is the same zip file as before; the binary format of design 45 comes later.
+
 ## 0.35.7
 * **Added: the end of an install, an upgrade or an update is heard** in Termux and other terminals too (library animsfx 0.4.0: a player of the machine plays the sound; the app cmf as before; the bell where nothing else is). The tick of the radar and the first hit of a search sound only where a sound can really be heard.
 
