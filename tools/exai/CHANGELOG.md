@@ -1,5 +1,8 @@
 # exai changelog
 
+## 0.4.6
+* **Changed: the tool uses the library `exapi` (`#import <exapi>`) instead of its own copy of exapi.j** (the copy clashed with the library once a library such as busy imports it).
+
 ## 0.4.5 (2026-12-15)
 * **Added: a spinner while the model looks for faces** (library busy; a terminal only).
 
