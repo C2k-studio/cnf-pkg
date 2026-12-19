@@ -1,5 +1,8 @@
 # Changelog (the tool was called jurl until 0.3.x)
 
+## Unreleased
+* **Changed: `cgate get` shows only the bars and a spinner by default** (the satellite was the default look; `--look satellite` brings it back).
+
 ## 0.6.6
 * Built again with the libraries that were fixed (see the CHANGELOG of the library).
 

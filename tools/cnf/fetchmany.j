@@ -51,7 +51,7 @@ void prefetch(String[] urls0, String[] labels0, String dir) {
     String[] tos = arr(urls.len + 1);
     for i in 0..urls.len { tos.push(d + "/" + labels[i]); }          // the name on the bar is the name of the tool
     Cgate::label("fetching " + stg(urls.len) + " files");
-    Cgate::look(download_look());                                       // what moves over the bars: satellite (the default), wave, stream, radar (library anim + cgate)
+    Cgate::look(download_look());                                       // what moves over the bars: none (the default: a progress bar and a spinner), satellite, wave, stream, radar (library anim + cgate)
     Cgate::get_many(urls, tos, 4, false);
     for i in 0..urls.len {
         if Fs::exists(tos[i] + "") { g_pre_index = g_pre_index + urls[i] + "\t" + tos[i] + "\n"; }
@@ -399,10 +399,13 @@ bool scan_ask(String question, i64 found) {
     return yes;
 }
 
-// THE QUESTION WITH THE PAGE THAT PREPARES THE SATELLITE (owner, 2026-12-15): while the person has not answered, the satellite unfolds its panels, warms up its dish and aligns the beam
-// (Anim::satellite_ready); under it the list (`above`) and the question; y goes on (and the satellite carries the files), n / Esc / Enter does not. Without a terminal, with -y, or when the
-// screen cannot be used: the plain question. The picture is taken away when it is answered; writing the list and the answer is the job of the caller (scan_ask) or of this function.
-bool satellite_ask(String question, String above) {
+// THE QUESTION WITH THE RADAR THAT LOCKS ON (owner, 2026-12-19: "no satellite in the download: the radar turns; when the target is found it locks on; a RED warning asks whether to install;
+// y: a progress bar and a spinner, and the end"). The radar sweeps; after a moment the target is LOCKED (a red X on the radar, the sound target_lock, the words TARGET LOCKED); under it the list
+// (`above`) and the question in red [y/n]. y goes on, n / Esc / Enter does not. Without a terminal, with -y, or when the screen cannot be used: the plain question. The picture is taken
+// away when it is answered; writing the list and the answer is the job of the caller (scan_ask) or of this function.
+bool satellite_ask(String question, String above) { return lock_ask(question, above); }
+
+bool lock_ask(String question, String above) {
     if g_yes || g_agreed || Sys::isatty(0) != 0 || !pic_live() { return person_agrees(question); }
     if !Term::raw_on() { return person_agrees(question); }
     i64 t0 = Time::now_ms();
@@ -413,14 +416,27 @@ bool satellite_ask(String question, String above) {
     if from < 0 { from = 0; }
     String list = "";
     for i in from..n { list = list + Anim::fit("  " + ls[i], pic_cols() - 1) + "\n"; }
-    i64 lines = 7 + (n - from) + 1;
-    i64 sw = pic_cols() - 1;
-    if sw > 36 { sw = 36; }
+    i64 lines = 11 + 1 + (n - from) + 1;
+    bool locked = false;
     bool yes = false;
     bool decided = false;
     while !decided {
         i64 t = Time::now_ms() - t0;
-        String pic = Anim::satellite_ready(t, sw, 7, "press y to go on") + "\n" + list + Anim::fit("  " + question + " [y/n] ", pic_cols() - 1) + "\n";
+        i64 cw = pic_cols();
+        String blips = pic_blips();
+        String status = "  looking for the target...";
+        if t > 1400 {
+            if !locked { locked = true; if Sfx::real() { Sfx::play("target_lock"); } }
+            if blips.len > 0 { blips = blips + ";"; }
+            blips = blips + "5 -2 r X";                                   // the red X: the target is locked
+            status = "  \x1b[1;91mTARGET LOCKED\x1b[0m";
+        }
+        String radar = Anim::scanup_fit(t, 23, 11, blips, "", 0, 0, "", cw);
+        String[] rl = radar.split("\n");
+        String pic = "";
+        for i in 0..11 { pic = pic + rl[i] + "\n"; }
+        pic = pic + Anim::fit(status, cw + 12) + "\n" + list;
+        pic = pic + "\x1b[91m" + Anim::fit("  " + question + " [y/n] ", cw - 1) + "\x1b[0m\n";          // the warning is red
         pic_put(pic, lines);
         i64 k = key_poll(70);
         if k == 'y' || k == 'Y' { yes = true; decided = true; }
@@ -437,12 +453,12 @@ String map_legend() {
     return "new / normal / bug or obsolete / older version installed";
 }
 
-// the look of a download (owner, 2026-12-15): satellite (default), wave, stream, radar (the combo) or none (only the bars); CNF_LOOK chooses
+// the look of a download (owner, 2026-12-19: no satellite by default): none (default: the bars and a spinner), satellite, wave, stream, radar (the combo) or none (only the bars); CNF_LOOK chooses
 String download_look() {
     if !pic_live() { return "none"; }
-    String l = env_or("CNF_LOOK", "satellite");
+    String l = env_or("CNF_LOOK", "none");
     if l == "satellite" || l == "wave" || l == "stream" || l == "radar" || l == "none" { return l; }
     String known = Anim::scenes() + "";
     if known.contains(l) { return l; }                                   // any scene of the library anim: rocket, orbit, fireworks, ecg, helix ...
-    return "satellite";
+    return "none";
 }

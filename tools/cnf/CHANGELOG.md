@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## Unreleased
+* **Changed: the question before an install is on the radar that LOCKS ON** (owner: "no satellite in the download"): the radar turns, after a moment TARGET LOCKED (a red X on the radar, the sound `target_lock`), the question is written in RED `[y/n]`; y: the bars with a spinner (library cgate 0.5.2), and the end. The satellite is no longer the default look of a download (`CNF_LOOK=satellite` brings it back). A test in a pty (`test_lock.py`).
+
 ## 0.35.8
 * **Changed: a package file is a `.cpk`** (`cnf info FILE.cpk`, `cnf install FILE.cpk`, `cnf run ID|FILE.cpk`; owner: ".jc is .cpk"). The old name `.jc` still works. The file is the same zip file as before; the binary format of design 45 comes later.
 

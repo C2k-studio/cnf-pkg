@@ -508,7 +508,7 @@ i64 main() {
         jout << "flag  -r --retry N       try again N times\n";
         jout << "flag  -x --exec          make the file executable\n";
         jout << "flag  -q --quiet         no bar\n";
-        jout << "flag  --look NAME        the picture over the bars: satellite (default) wave stream radar none\n";
+        jout << "flag  --look NAME        the picture over the bars: none (default: bars and a spinner) satellite wave stream radar\n";
         jout << "flag  -X --method M      request: the method\n";
         jout << "flag  -H --header TEXT   request: a header\n";
         jout << "flag  -d --data DATA     request: the body\n";
@@ -549,7 +549,7 @@ i64 main() {
         bool quiet = false;
         String dir = "";
         String[] addrs = arr(8);
-        String lookname = "satellite";                      // the picture over the bars (a screen only): --look NAME (satellite wave stream radar none, or any scene of anim)
+        String lookname = "none";                      // the picture over the bars (a screen only): --look NAME (none = only the bars and a spinner (default), satellite, wave, stream, radar, or any scene of anim)
         for i in 2..av.len {
             String a = av[i] + "";
             if a == "-q" { quiet = true; }

@@ -16,6 +16,7 @@ printf 'zz|a test tool|basics\n' > "$FX/raw/tools.txt"; printf 'zz 0.0.1\n' > "$
 cp "$E" "$FX/bin/cnf"
 out=$( cd "$FX/bin" && JCMPTOOLS_RAW="file://$FX/raw" JCMPTOOLS_DL="file://$FX/dl" ./cnf install zz -y 2>&1 ) || { echo "cnf test: install of one tool: $out"; exit 1; }
 echo "$out" | grep -q "installed zz 0.0.1" && [ -x "$FX/bin/zz" ] || { echo "cnf test: install of one tool did not install: $out"; exit 1; }
+python3 test_lock.py "$E" || { echo "cnf test: the radar that locks on, the red question, the install"; exit 1; }
 "$E" --version | grep -q "^cnf " || { echo "cnf test: --version"; exit 1; }
 for c in prepare scanup diroot cpk clean autoremove verify repo checkup history install update unstall search list tools pack doctor setting theme font app restart run info perm; do
     "$E" help $c > "$T/h1.txt" 2>&1 || { echo "cnf test: help $c does not exit 0"; exit 1; }
