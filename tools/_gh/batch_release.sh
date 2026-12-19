@@ -8,7 +8,7 @@ for t in "$@"; do
   old=$(cat VERSION)
   new=$(python3 -c "import sys; a=sys.argv[1].split('.'); a[-1]=str(int(a[-1])+1); print('.'.join(a))" "$old")
   changed=0
-  for f in *.jex *.j; do [ -f "$f" ] || continue; if grep -q "return \"$old\"" "$f"; then sed -i "s/return \"$old\"/return \"$new\"/" "$f"; changed=1; fi; done
+  for f in *.jex *.j; do [ -f "$f" ] || continue; if grep -q "return \"$old\"" "$f"; then sed -i "s/return \"$old\"/return \"$new\"/" "$f"; changed=1; fi; if grep -q "\"$t $old\\\\n\"" "$f"; then sed -i "s/\"$t $old\\\\n\"/\"$t $new\\\\n\"/" "$f"; changed=1; fi; done
   if [ $changed = 0 ]; then echo "$t: version string $old not found in the source: skipped"; continue; fi
   echo $new > VERSION; echo $new > LATEST
   if head -3 CHANGELOG.md | grep -q '^## Unreleased'; then sed -i "0,/^## Unreleased/s//## $new/" CHANGELOG.md
