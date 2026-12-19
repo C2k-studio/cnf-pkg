@@ -4,6 +4,13 @@
 // last lines of the log flow below it (drawn in place); at the end the whole result stays on the screen to scroll. Not on a terminal: only the result.
 #import <anim>
 
+// a number written as text ("49404681") as a number; 0 when it is not one
+i64 whole_text(String t) {
+    i64 v = 0;
+    switch Num::parse_int(t) { Result::Ok(x): { v = x; } Result::Err(e): { } }
+    return v;
+}
+
 // one line of the result: "ok NAME VERSION", "old NAME HAVE -> NEWEST", "new NAME NEWEST"
 String scanup_line(String name, String have, String newest) {
     if have == "" { return "new  " + name + " " + newest + "  (not installed)"; }
@@ -59,6 +66,29 @@ i64 cmd_scanup(String[] a) {
         if line.starts_with("old") && bw == "w" { bw = "y"; }               // an older version of a normal tool is installed: yellow (update)
         pic_dot(name, bw);
     }
+    // the PACKAGES of cnf-pkg that bring programs (clang, rust, python, git ...): looked at like the tools (owner, 2026-12-19: scanup and search must find them)
+    String pindex = pkg_fetch_index();
+    String[] pk = pkg_programs(pindex);
+    i64 tools_count = total;
+    total = total + pk.len;
+    for q in 0..pk.len {
+        String[] pf = (pk[q] + "").split("|");
+        String pname = pf[0] + "";
+        scan_draw(pname, tools_count + q, total);
+        String phave = pkg_version_here(pname);
+        String pnew = pf[1] + "";
+        String pline = "";
+        String size_note = "  (package, download " + human_size(whole_text(pf[2] + "")) + ")";
+        if phave == "" { pline = "new  " + pname + " " + pnew + size_note + "  (not installed)"; }
+        else if phave == pnew { pline = "ok   " + pname + " " + phave + "  (package)"; }
+        else { pline = "old  " + pname + " " + phave + " -> " + pnew + size_note; }
+        String pst = tool_state(pname, "");
+        results.push(pline + state_tag(pst));
+        scan_say(pline);
+        String pdot = state_dot(pst);
+        if pline.starts_with("old") && pdot == "w" { pdot = "y"; }
+        pic_dot(pname, pdot);
+    }
     scan_draw("the end", total, total);
     if g_scan_live { Time::sleep_ms(300); }
     scan_end_quiet();                                                    // the picture goes, the "ting" sounds, the result is written next
@@ -71,7 +101,7 @@ i64 cmd_scanup(String[] a) {
         if !r.starts_with("ok") || a.len > 2 { jout << r << "\n"; }
     }
     jout << map_legend() << "\n";
-    jout << stg(total) << " tools: " << stg(ok) << " up to date, " << stg(old) << " older than the newest, " << stg(fresh) << " not installed\n";
+    jout << stg(total) << " tools and packages: " << stg(ok) << " up to date, " << stg(old) << " older than the newest, " << stg(fresh) << " not installed\n";
     if old > 0 { jout << "cnf update  brings the older ones up to date\n"; }
     return 0;
 }

@@ -45,6 +45,47 @@ String pkg_fetch_index() {
     return fetched;
 }
 
+
+// the packages of the index that bring programs (git clang python rust ...), not the libraries that others need: one line each  "name|version|download size|size on the disk"
+String[] pkg_programs(String index) {
+    String[] out = arr(16);
+    Result<JsonDoc, Error> pj = Json::parse(index);
+    switch pj {
+        Result::Ok(d): {
+            i64 n = d.len(0);
+            for i in 0..n {
+                i64 e = d.at(0, i);
+                i64 nn = d.get(e, "name");
+                i64 bn = d.get(e, "bin");
+                if nn < 0 || bn < 0 { continue; }
+                if d.len(bn) == 0 { continue; }
+                String ver = "";
+                i64 vn = d.get(e, "version");
+                if vn >= 0 { ver = d.text(vn) + ""; }
+                i64 size = 0;
+                i64 un = d.get(e, "size");
+                if un >= 0 { size = d.integer(un); }
+                i64 unpacked = 0;
+                i64 pn = d.get(e, "unpacked");
+                if pn >= 0 { unpacked = d.integer(pn); }
+                out.push(d.text(nn) + "|" + ver + "|" + stg(size) + "|" + stg(unpacked));
+            }
+        }
+        Result::Err(e): { }
+    }
+    return out;
+}
+
+// the version of an installed package ("" when it is not installed): the first line of its list file is  NAME VERSION
+String pkg_version_here(String name) {
+    if !pkg_installed(name) { return ""; }
+    String raw = pkg_line(pkg_state(), name + ".list");
+    String l = raw.replace("  ", " ") + "";
+    String[] w = l.trim().split(" ");
+    if w.len >= 2 { return w[1] + ""; }
+    return "installed";
+}
+
 // the size of a file for people: 1.4 MB, 120 MB, 800 KB
 String human_size(i64 n) {
     if n >= 10485760 { return stg((n + 524288) / 1048576) + " MB"; }

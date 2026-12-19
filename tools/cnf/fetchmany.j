@@ -196,8 +196,17 @@ void pic_show(String next, i64 done, i64 total) {
 
 // cnf search WORD: the SAME animation as cnf scanup (radar, a dot for each tool, the status and the log under it): the entries that fit are the log; then the picture goes, a "ting" sounds
 // and the result is written (the log is not written twice)
-void search_picture(String[] ls, String word, bool as_group) {
+void search_picture(String[] ls0, String word, bool as_group) {
     if !pic_live() { return; }
+    String[] ls = arr(ls0.len + 64);                                         // a copy: the packages are added here, not to the list of the caller
+    for c0 in 0..ls0.len { ls.push(ls0[c0] + ""); }
+    if !as_group && word.len > 0 {                                          // the packages of cnf-pkg (clang, rust, python ...) are searched too: lines  name|description|packages
+        String[] pk = pkg_programs(pkg_fetch_index());
+        for q in 0..pk.len {
+            String[] pf = (pk[q] + "").split("|");
+            ls.push(pf[0] + "|package " + pf[1] + ", download " + human_size(whole_text(pf[2] + "")) + "|packages");
+        }
+    }
     scan_begin();
     g_scan_hit_sound = false;
     i64 total = ls.len;

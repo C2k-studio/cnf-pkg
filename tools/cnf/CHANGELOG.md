@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## Unreleased
+* **Added: `cnf scanup` and `cnf search` look at the PACKAGES of cnf-pkg too** (clang, rust, python, nodejs, git ... every package that brings a program): the radar has a dot for each, the log says new / ok / old with the version and the size of the download (`new  rust 1.100.1  (package, download 250 MB)  (not installed)`); a library that only others need is not listed. The summary says "tools and packages". A test (`test_pkgscan.py`, a local list and a local server).
+
 ## 0.35.15
 * **Changed: after the answer y the radar does NOT go away: it goes on turning during the download** (a dot for each file: grey waits, yellow comes, green is done) with the bars (and the spinner) under it, and goes when the download is finished; then the lines of what was installed stay. `CNF_LOOK=none` is only the bars. (Library cgate 0.6.1.)
 
