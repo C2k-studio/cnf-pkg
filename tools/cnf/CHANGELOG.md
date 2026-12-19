@@ -1,6 +1,6 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
-## Unreleased
+## 0.35.14
 * **Added: `cnf scanbug [NAME...]`** tests the installed tools (`--version`, `--help`, `--words` must answer and must not crash) on a radar and writes the result in a log of its own (`~/.local/share/cnf/bugs.log`); **`cnf report TOOL "text"`** writes a bug that a person saw into the same log and prints the text of an issue and the command that sends it (nothing is sent by cnf). `cnf scanup`, `cnf search` and the radar tell a tool that failed here (or was reported) red: BUG. A new version of the tool starts clean. A test in `test_bugs.py`.
 
 ## 0.35.13
