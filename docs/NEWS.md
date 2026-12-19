@@ -2,6 +2,12 @@
 
 [ภาษาไทย](th/NEWS.md)
 
+## 2026-12-19
+* **New tools (released):** `authcli` 0.1.0 (was `authj`: keys, tokens and two-step codes in one locked vault, in the style of `gh`: `auth login`, `add` with a paste box, `edit`, `history`, `sync` to GitHub or Supabase), `data` 0.1.0 (CSV and JSON tables in the terminal), `sci` 0.1.0 (calculator with units, `convert`, `const`, `base`, `stats`), and `format`, `lint`, `config` 0.1.0 (they were part of `jex`; `jex` is now only the library manager).
+* **`task` 0.6.x:** `task mem`, `cpu`, `power`, `thermal`, `uptime`, `disk` (the last four ask the app cmf); the live screen is smooth (one write for a frame) and its charts are right. **`jpty` 0.1.6:** Ctrl-C pressed again and again ends a program that does not stop (the third press INT, the fifth TERM, the seventh KILL).
+* **`cnf` 0.35.20:** `cnf install nginx` (and lua, sqlite, bash) builds from a recipe on the phone, with the number of jobs, the logs of a failure, a source cache and a self test; the lesson is [BUILD-A-PACKAGE](BUILD-A-PACKAGE.md).
+* **Sources, not released yet:** `trace` 0.1.0 (every system call of a program, with `--summary`, `--filter`, `--json`, follows processes and threads), `prof` 0.1.0 (which functions use the time: a sampling profiler, ELF symbols or the `-xmap` file of jexcmp), `task service` (the programs that run on their own), `data join`, `authcli sync test` and `--signup` (an easier way to Supabase), and in `cnf` one radar from the question to the download with the log under it; on a screen with fewer than 26 lines there is no radar any more (it left a trail of pictures).
+
 ## 2026-12-09
 * **`simucli` 0.5.0 (was `simu86`):** the tool is renamed (`cnf install simucli`; the command `simu86` still works for a few releases) and it now runs ARM64, ARM32 and x86-64 machines; the ARM64 `virt` machine is closer to QEMU (the PL011 serial port, a GICv2 interrupt controller with the timer). Source and releases: [github.com/C2k-studio/simu-cpu](https://github.com/C2k-studio/simu-cpu).
 * **New tools:** `redev` 0.1.1 (apply to register a tool of yours: a form in the terminal; see [REGISTER.md](../REGISTER.md)), `discli` 0.1.0 (a draft: send, read, watch, a bot for Discord; not yet in the list of tools).

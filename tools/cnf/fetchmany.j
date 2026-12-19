@@ -103,7 +103,10 @@ void pkg_collect(String index, String name, String[] urls, String[] labels) {
 
 bool pic_live() {
     String nc = env_or("NO_COLOR", "");
-    return Sys::isatty(1) == 0 && nc == "";
+    if Sys::isatty(1) != 0 || nc != "" { return false; }
+    i64 rows = Term::rows();
+    if rows > 0 && rows < 26 { return false; }                      // a screen with few lines (the keyboard is up): the radar page (up to 22 lines) would scroll and every frame would stay on the screen (owner, 2026-12-19: a long trail of radars); only the bars then
+    return true;
 }
 
 void pic_erase() {

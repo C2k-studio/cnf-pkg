@@ -8,8 +8,16 @@ W="${TMPDIR:-/tmp}/trace_test.$$"
 mkdir -p "$W"; trap 'rm -rf "$W"' EXIT
 fail() { echo "trace test: $1"; exit 1; }
 # the trace of a run, with the program's own output going into a pipe (cat uses write then, not copy_file_range)
-tr() { "$T" "$@" 2>"$W/e" | cat >"$W/o" || true; cat "$W/e"; }
+# a trace that does not end in 30 s is a failure, except where this shell is itself traced (proot): its own ptrace emulation can lose the stops of the program, and then the test is skipped, not failed
+traced() { grep -q '^TracerPid:[[:space:]]*[1-9]' /proc/self/status; }
+tr() {
+    ( timeout 30 "$T" "$@" 2>"$W/e"; echo $? >"$W/rc" ) | cat >"$W/o" || true
+    if [ "$(cat "$W/rc")" = 124 ]; then if traced; then echo "trace test: skipped (this shell is traced by proot and it lost the stops of the program)" >&2; touch "$W/skip"; else echo "trace test: trace did not end in 30 s: $*" >&2; touch "$W/hang"; fi; fi
+    cat "$W/e"
+}
+guard() { rc=0; timeout 30 "$T" "$@" >/dev/null 2>&1 || rc=$?; if [ "$rc" = 124 ]; then if traced; then echo "trace test: skipped (this shell is traced by proot and it lost the stops of the program)"; exit 0; fi; fail "trace did not end in 30 s: $*"; fi; }
 echo hello > "$W/a.txt"
+guard true
 [ "$("$T" --version)" = "trace $(cat VERSION)" ] || fail "--version differs from VERSION"
 "$T" --help | grep -q "^USAGE" || fail "--help"
 "$T" --words | grep -q "^flag  --filter" || fail "--words"
@@ -35,4 +43,6 @@ rc=0; "$T" nosuchprogram_x >/dev/null 2>&1 || rc=$?; [ "$rc" = 127 ] || fail "a 
 tr sh -c '/bin/true; /bin/true' | grep -q "^\[pid [0-9]*\] execve(" || fail "a child process is followed (its lines start with [pid N])"
 tr sh -c '/bin/true; /bin/true' | grep -c "+++ exited" | grep -q "^2$" || fail "both processes end with an exit line"
 python3 -I test_ctrlc.py || fail "ctrl-c"
+[ ! -f "$W/hang" ] || fail "a trace did not end in 30 s"
+if [ -f "$W/skip" ]; then echo "trace test: skipped in part (this shell is traced by proot)"; exit 0; fi
 echo "trace test: ok"

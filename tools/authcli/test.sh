@@ -153,6 +153,16 @@ export AUTHCLI_DIR="$SB/o" AUTHCLI_SUPABASE_EMAIL=other@example.org AUTHCLI_SUPA
 "$A" sync setup supabase "$SURL" > /dev/null || fail "setup of another user"
 "$A" sync > /dev/null || fail "another user syncs"
 "$A" list | grep -q "^github\|^gitlab" && fail "another user must not see the accounts of the first one"
+# sync test says every step; a user that is not there is made with --signup (no dashboard); the address may come from AUTHCLI_SUPABASE_URL
+export AUTHCLI_DIR="$SB/a" AUTHCLI_SUPABASE_EMAIL=me@example.org AUTHCLI_SUPABASE_PASSWORD=good-pass
+"$A" sync test | grep -q "^ok    login of me@example.org" || fail "sync test: the login step"
+"$A" sync test | grep -q "^sync is ready" || fail "sync test: ready"
+export AUTHCLI_DIR="$SB/n" AUTHCLI_SUPABASE_EMAIL=new@example.org AUTHCLI_SUPABASE_PASSWORD=new-pass-1
+"$A" add nn $SECRET > /dev/null; "$A" passwd > /dev/null
+rc=0; out=$("$A" sync setup supabase "$SURL" 2>&1) || rc=$?; [ $rc = 1 ] && echo "$out" | grep -q "400" || fail "a user that is not there is refused without --signup: $out"
+out=$(AUTHCLI_SUPABASE_URL="$SURL" "$A" sync setup supabase --signup 2>&1) || fail "setup with --signup and the address from the variable: $out"
+echo "$out" | grep -q "is made in Supabase" || fail "the sign up is told: $out"
+"$A" sync test | grep -q "^sync is ready" || fail "sync test after the sign up"
 unset AUTHCLI_SUPABASE_KEY AUTHCLI_SUPABASE_EMAIL AUTHCLI_SUPABASE_PASSWORD
 # ---- export and import (the other way: the file goes where you like: cnf share FILE)
 export AUTHCLI_DIR="$SY/e1"; "$A" add keep $SECRET > /dev/null

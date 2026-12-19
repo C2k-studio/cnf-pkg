@@ -24,6 +24,11 @@ class H(http.server.BaseHTTPRequestHandler):
             if not u or u[0] != d.get('password'): return self.send(400, {'error': 'invalid_grant', 'error_description': 'Invalid login credentials'})
             t = 'tok-' + u[1]; TOKENS[t] = u[1]
             return self.send(200, {'access_token': t, 'token_type': 'bearer', 'refresh_token': 'r'})
+        if self.path.startswith('/auth/v1/signup'):
+            if self.headers.get('apikey') != ANON: return self.send(401, {'message': 'Invalid API key'})
+            if d.get('email') in USERS: return self.send(422, {'msg': 'User already registered'})
+            USERS[d['email']] = (d['password'], 'uuid-' + d['email'])
+            return self.send(200, {'id': 'uuid-' + d['email']})
         if self.path.startswith('/rest/v1/authj_vault'):
             u = self.user()
             if not u: return
@@ -32,6 +37,7 @@ class H(http.server.BaseHTTPRequestHandler):
             return self.send(201)
         self.send(404, {'message': 'not found'})
     def do_GET(self):
+        if self.path.startswith('/auth/v1/settings'): return self.send(200, {'external': {}})
         if self.path.startswith('/rest/v1/authj_vault'):
             u = self.user()
             if not u: return

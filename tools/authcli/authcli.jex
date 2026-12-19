@@ -509,8 +509,9 @@ bool sb_url_ok(String u) {
 }
 
 i64 sync_supabase_setup(String[] a, Account[] accts) {
-    if a.len < 5 { jerr << "authcli: authcli sync setup supabase URL   (the address of the project, like https://abcd.supabase.co)\n"; return 2; }
-    String base = a[4] + "";
+    String base = Env::get("AUTHCLI_SUPABASE_URL").or("");                  // the address: after the word supabase, or the variable (set it once in the shell)
+    for ai in 4..a.len { String cand = a[ai] + ""; if !cand.starts_with("--") { base = cand; break; } }
+    if base.len == 0 { jerr << "authcli: authcli sync setup supabase URL [--signup]   (the address of the project, like https://abcd.supabase.co; or set AUTHCLI_SUPABASE_URL)\n"; return 2; }
     while base.ends_with("/") { base = base.slice(0, base.len - 1) + ""; }
     if !sb_url_ok(base) { jerr << "authcli: the address must be https:// (a key and a password do not travel in the clear)\n"; return 2; }
     if !need_lock(accts) { return 1; }
@@ -522,7 +523,17 @@ i64 sync_supabase_setup(String[] a, Account[] accts) {
     if pw.len == 0 { pw = read_hidden("the password of that user (it stays here, locked with your passphrase): "); }
     if anon.len == 0 || email.len == 0 || pw.len == 0 { jerr << "authcli: the key, the email and the password are all needed\n"; return 1; }
     String tok = sb_login(base, anon, email, pw);
+    bool want_signup = has_flag(a, "--signup");
+    if tok.len == 0 && sb_status == 400 && want_signup {                  // the user is not there yet: make it (Supabase Auth sign up), no dashboard needed
+        sb_do("POST", base + "/auth/v1/signup", "apikey: " + anon + "\r\nContent-Type: application/json", "{\"email\":" + jq(email) + ",\"password\":" + jq(pw) + "}");
+        if sb_status != 200 && sb_status != 201 { jerr << "authcli: the sign up failed: " << sb_why() << "\n"; return 1; }
+        jerr << "the user " << email << " is made in Supabase\n";
+        tok = sb_login(base, anon, email, pw);
+        if tok.len == 0 { jerr << "authcli: Supabase wants the email confirmed first: open the mail it sent, press the link, then run the same command again (or turn off  Confirm email  in Authentication > Providers > Email)\n"; return 1; }
+    }
     if tok.len == 0 { jerr << "authcli: " << sb_why() << "\n"; return 1; }
+    sb_do("GET", base + "/rest/v1/authj_vault?select=data", "apikey: " + anon + "\r\nAuthorization: Bearer " + tok, "");
+    if sb_status == 404 { jerr << "authcli: the login works, but the table is not there yet: run the SQL of  authcli sync help supabase  in the SQL editor (then  authcli sync test )\n"; }
     String cfg = seal("supabase\t" + base + "\t" + anon + "\t" + email + "\t" + pw + "\n", g_pass);
     Sys::mkdir(vault_dir().c(), 448);
     if Fs::write_text(sync_path(), cfg).is_err() { jerr << "authcli: cannot write " << sync_path() << "\n"; return 1; }
@@ -588,6 +599,31 @@ i64 sync_supabase(Account[] accts, String[] cf) {
 
 String supabase_sql() { return "create table if not exists authj_vault (\n  user_id uuid primary key default auth.uid(),\n  data text not null,\n  updated_at timestamptz not null default now()\n);\nalter table authj_vault enable row level security;\ncreate policy \"own row\" on authj_vault for all using (auth.uid() = user_id) with check (auth.uid() = user_id);\n"; }
 
+// authcli sync test: every step on its own, so that the first one that is wrong is the one that is told (the address, the key, the user, the table, the row)
+i64 sync_test() {
+    bool cok = false;
+    Result<String, Error> cr = Fs::read_bytes(sync_path());
+    if cr.is_err() { jerr << "authcli: sync is not set: authcli sync setup supabase URL\n"; return 1; }
+    Account[] none = arr(1);
+    if !need_lock(none) { return 1; }
+    String ctext = unseal(cr.take(), g_pass, @cok);
+    if !cok { jerr << "authcli: this passphrase does not open the sync setup\n"; return 1; }
+    String[] cf = ctext.trim().split("\t");
+    if cf[0] != "supabase" || cf.len < 5 { jerr << "authcli: sync is set for GitHub, not Supabase (the test is for Supabase)\n"; return 1; }
+    String base = cf[1] + "";
+    sb_do("GET", base + "/auth/v1/settings", "apikey: " + cf[2], "");
+    if sb_status == 0 { jerr << "FAIL  the project does not answer: " << sb_body << "\n"; return 1; }
+    jout << "ok    the project answers (" << base << ")\n";
+    String tok = sb_login(base, cf[2] + "", cf[3] + "", cf[4] + "");
+    if tok.len == 0 { jerr << "FAIL  login of " << cf[3] << ": " << sb_why() << "\n"; return 1; }
+    jout << "ok    login of " << cf[3] << "\n";
+    sb_do("GET", base + "/rest/v1/authj_vault?select=data", "apikey: " + cf[2] + "\r\nAuthorization: Bearer " + tok, "");
+    if sb_status != 200 { jerr << "FAIL  the table: " << sb_why() << "\n"; return 1; }
+    jout << "ok    the table authj_vault answers\n";
+    jout << "sync is ready: authcli sync\n";
+    return 0;
+}
+
 i64 cmd_sync(String[] a, Account[] accts) {
     String sub = "";
     if a.len > 2 { sub = a[2] + ""; }
@@ -601,6 +637,7 @@ i64 cmd_sync(String[] a, Account[] accts) {
         return 0;
     }
     if sub == "setup" && a.len > 3 && a[3] == "supabase" { return sync_supabase_setup(a, accts); }
+    if sub == "test" { return sync_test(); }
     if sub == "setup" {
         if a.len < 5 || !(a[3] == "github") { jerr << "authcli: authcli sync setup github USER/REPO [--path FILE]\n"; return 2; }
         String repo = a[4] + "";
@@ -626,7 +663,7 @@ i64 cmd_sync(String[] a, Account[] accts) {
         jout << "sync is set: " << repo << " (private), the file " << path << "   now: authcli sync\n";
         return 0;
     }
-    if sub.len > 0 { jerr << "authcli: authcli sync [setup github USER/REPO | setup supabase URL | help supabase | off]\n"; return 2; }
+    if sub.len > 0 { jerr << "authcli: authcli sync [setup github USER/REPO | setup supabase URL [--signup] | test | help supabase | off]\n"; return 2; }
     // the two ways: what is in GitHub comes in, what is only here goes up
     if !need_lock(accts) { return 1; }
     Result<String, Error> cr = Fs::read_bytes(sync_path());
@@ -1278,7 +1315,7 @@ bool help_page(String c) {
     if c == "history" { jout << "USAGE   authcli history [-n N] [--name NAME] [--json]\n\nWhat was done (login, add, edit, get, copy, remove ...), when, to which key and by which program. A code is never in it. The last 1000 lines are kept.\nEXAMPLES   authcli history -n 5\n"; return true; }
     if c == "export" { jout << "USAGE   authcli export FILE\n\nWrites the locked vault to a file (send it with  cnf share FILE ). The vault must have a password.\nEXAMPLES   authcli export backup.vault\n"; return true; }
     if c == "import" { jout << "USAGE   authcli import FILE\n\nReads a locked vault file (also one of authj) and joins its keys to yours.\nEXAMPLES   authcli import backup.vault\n"; return true; }
-    if c == "sync" { jout << "USAGE   authcli sync setup github USER/REPO | authcli sync setup supabase URL | authcli sync | authcli sync help supabase | authcli sync off\n\nA locked copy in a PRIVATE repository of GitHub, or in a Supabase project of yours (a token or a key is asked once); sync brings in what is there and sends what is only here.\nEXAMPLES   authcli sync setup github me/vault      authcli sync\n"; return true; }
+    if c == "sync" { jout << "USAGE   authcli sync setup github USER/REPO | authcli sync setup supabase URL [--signup] | authcli sync test | authcli sync | authcli sync help supabase | authcli sync off\n\nA locked copy in a PRIVATE repository of GitHub, or in a Supabase project of yours (a token or a key is asked once); sync brings in what is there and sends what is only here.\nEXAMPLES   authcli sync setup github me/vault      authcli sync\n"; return true; }
     return false;
 }
 
