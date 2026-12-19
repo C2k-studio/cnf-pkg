@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## Unreleased
+* **Changed: the bar of a download is a sliding marker `[   <>   ]`** with a shaded trail (library cgate 0.6.0): plain, the percent and the speed say how far it is; a finished file is a full green bar.
+
 ## 0.35.12
 * **Fixed: the radar shows exactly the tools that will be brought** (owner: "as many tools to download as there are, that many dots"): before the question the dots are the tools to install (a green ring: it can be installed, a red ring: broken), not what the search had looked at. A test with two tools (two rings).
 
