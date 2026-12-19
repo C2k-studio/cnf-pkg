@@ -1,6 +1,7 @@
 # nginx: the web server of its authors (BSD-2-Clause), built here from the source. The paths of the machine are baked in at build time, so this recipe is meant to run
 # on the phone that will use it (cnf build nginx); the prefix is the one of the compiler that builds it.
 # needs: clang make zlib pcre2 openssl libcrypt python
+# test: nginx -v
 # upstream: html-link https://nginx.org/download/ nginx-([0-9.]+)\.tar\.gz
 NAME=nginx; VER=1.26.2
 . "$(dirname "$0")/lib.sh"
@@ -17,7 +18,7 @@ OPENSSL=""; [ -f "$P/include/openssl/ssl.h" ] && OPENSSL="--with-http_ssl_module
   --http-fastcgi-temp-path="$P/var/lib/nginx/fastcgi" --http-uwsgi-temp-path="$P/var/lib/nginx/uwsgi" --http-scgi-temp-path="$P/var/lib/nginx/scgi" \
   --with-cc="$W/bin/clang" --with-cc-opt="-O2 -I$P/include" --with-ld-opt="-L$P/lib -Wl,-rpath,$P/lib -lcrypt" \
   $OPENSSL --with-http_gzip_static_module --with-http_stub_status_module --with-http_realip_module >"$W/configure.log" 2>&1 || { tail -12 "$W/configure.log"; exit 1; }
-make -j4 >"$W/make.log" 2>&1 || { tail -12 "$W/make.log"; exit 1; }
+make -j$JOBS >"$W/make.log" 2>&1 || { tail -12 "$W/make.log"; exit 1; }
 make install DESTDIR="$W/tree" >"$W/install.log" 2>&1 || { tail -8 "$W/install.log"; exit 1; }
 mv "$W/tree$P" "$W/tree/usr"
 mkdir -p "$W/tree/usr/share/doc/nginx" "$W/tree/usr/var/log/nginx" "$W/tree/usr/var/lib/nginx" "$W/tree/usr/var/run"

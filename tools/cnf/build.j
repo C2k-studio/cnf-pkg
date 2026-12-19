@@ -6,15 +6,18 @@
 
 String build_base() { return tools_raw() + "/pkg"; }
 
-// the text of the "# needs:" line of a recipe, "" when it has none
-String recipe_needs(String text) {
+// the text of a header line of a recipe ("# needs: a b", "# test: lua -v"), "" when it has none
+String recipe_line(String text, String key) {
     String[] ls = text.split("\n");
+    String want = "# " + key + ":";
     for i in 0..ls.len {
         String l = ls[i] + "";
-        if l.starts_with("# needs:") { return l.slice(8, l.len).trim(); }
+        if l.starts_with(want) { return l.slice(want.len, l.len).trim() + ""; }
     }
     return "";
 }
+
+String recipe_needs(String text) { return recipe_line(text, "needs"); }
 
 // is there a recipe for NAME (a few bytes are fetched)?
 bool recipe_exists(String name) {
@@ -60,9 +63,17 @@ i64 cmd_build(String name) {
     jout << "cnf: building " << name << " from its source (a few minutes; Ctrl-C stops it)\n";
     String[] sa = arr(4);
     sa.push("-c");
-    sa.push("PREFIX='" + root + "/usr' sh '" + rec + "' '" + dist + "'");
+    String logdir = root + "/usr/var/log/cnf-build/" + name;                      // AUTO: the logs of a build that failed are kept here
+    String runlog = work + "/run.txt";
+    sa.push("CNF_LOGDIR='" + logdir + "' PREFIX='" + root + "/usr' sh '" + rec + "' '" + dist + "' > '" + runlog + "' 2>&1; rc=$?; grep -v '^{\"name\"' '" + runlog + "'; exit $rc");          // the line of the index that the recipe prints is not for the person
     Result<i64, Error> rr = Proc::run("sh", sa);
-    if rr.is_err() || rr.take() != 0 { err("cnf: the build of " + name + " failed (the lines above say where)\n"); Dir::remove(work); return 1; }
+    bool built = rr.is_ok();
+    if built { built = rr.take() == 0; }
+    if !built {
+        err("cnf: the build of " + name + " failed (the lines above say where)\n  the full logs: " + logdir + "\n  report it with:  cnf report\n");
+        Dir::remove(work);
+        return 1;
+    }
     // the archive that the recipe made: NAME-VERSION-ARCH.tar.gz
     String[] la = arr(4);
     la.push("-c");
@@ -84,6 +95,23 @@ i64 cmd_build(String name) {
     Result<i64, Error> wr = Fs::write_bytes(pkg_state() + "/" + name + ".list", ver + "\n" + tar_names);
     Dir::remove(work);
     if !wr.is_ok() { err("cnf: cannot write the list of " + name + "\n"); return 1; }
-    jout << "cnf: " << name << " " << ver << " is built and installed\n";
+    // AUTO: a recipe can say  # test: COMMAND  : it is tried at once; a program that was built wrong is taken away again (it is not left half done)
+    String check = recipe_line(text, "test");
+    if check.len > 0 {
+        String[] ta = arr(4);
+        ta.push("-c");
+        ta.push("PATH='" + root + "/usr/bin':\"$PATH\" " + check + " >/dev/null 2>&1");
+        Result<i64, Error> tr = Proc::run("sh", ta);
+        bool good = tr.is_ok();
+        if good { good = tr.take() == 0; }
+        if !good {
+            pkg_remove(name);
+            err("cnf: " + name + " was built but does not run (" + check + " failed): it was taken away again\n  the recipe may need a fix:  cnf report\n");
+            return 1;
+        }
+    }
+    jout << "cnf: " << name << " " << ver << " is built and installed" << pick_text(check.len > 0, " (and it runs)", "") << "\n";
     return 0;
 }
+
+String pick_text(bool c, String yes, String no) { if c { return yes; } return no; }

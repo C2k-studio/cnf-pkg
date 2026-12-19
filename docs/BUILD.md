@@ -76,3 +76,5 @@ Before it: write what changed in `tools/NAME/CHANGELOG.md` under a heading `## U
 | `cannot find library <busy>` | set `J2K_PATH` to `~/Jcmp-libs/libs` |
 | `the tests fail` (release.sh) | read the last lines: `tail $TMPDIR/NAME_test.txt` |
 | `defined twice` | a tool has its own copy of a library file: use `#import <name>` |
+
+See also **[BUILD-A-PACKAGE.md](BUILD-A-PACKAGE.md)**: a lesson on `cnf build`, how a recipe is made, and the automatic parts (jobs, logs, the source cache, the self test).

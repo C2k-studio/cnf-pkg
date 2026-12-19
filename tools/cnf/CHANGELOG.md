@@ -1,7 +1,7 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
 ## 0.35.19
-* **Added: `cnf build NAME`, and `cnf install NAME` builds by itself** when there is no ready package but a recipe exists (nginx first): it asks y/n, installs what the recipe needs (clang, make, zlib, pcre2, openssl, libcrypt, python), fetches the source of the authors, builds it with the paths of THIS phone and installs the result like a package (`cnf unstall nginx` takes it away). Tried: nginx 1.26.2 built in about 5 minutes and answered HTTP 200.
+* **Added: `cnf build NAME`, and `cnf install NAME` builds by itself** when there is no ready package but a recipe exists (nginx first): it asks y/n, installs what the recipe needs (clang, make, zlib, pcre2, openssl, libcrypt, python), fetches the source of the authors, builds it with the paths of THIS phone and installs the result like a package (`cnf unstall nginx` takes it away). Tried: nginx 1.26.2 built in about 5 minutes and answered HTTP 200. **Automatic parts:** the jobs follow the cores of the phone; the logs of a build that failed are kept in usr/var/log/cnf-build/NAME; the work folder is cleaned; the source is cached (~/.cache/cnf-src); a recipe line `# test: COMMAND` is tried after the install and a program that does not run is taken away again. Lesson: docs/BUILD-A-PACKAGE.md (cnf-pkg).
 * **Fixed: `cnf install nginx` said "cannot read nginx" when a folder called nginx was in the current folder** (any file or folder with the name of a tool was taken for a package file). A bare name is always a tool now; a package file is `FILE.cpk` or a path to a file. A link (`cnf install https://...`) said "cannot read" or nothing: it says that a link is not a name and what to do.
 
 ## 0.35.18

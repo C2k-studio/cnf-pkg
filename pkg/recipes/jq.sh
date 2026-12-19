@@ -5,7 +5,7 @@ NAME=jq; VER=1.8.2
 : > "$DIST/$NAME.source"
 cd "$W"; fetch "https://github.com/jqlang/jq/releases/download/jq-$VER/jq-$VER.tar.gz" src.tgz; untgz src.tgz; cd jq-$VER
 ./configure --prefix=/usr --disable-docs --disable-maintainer-mode --with-oniguruma=builtin --enable-static --disable-shared CC="$W/bin/clang" >"$W/configure.log" 2>&1 || { tail -8 "$W/configure.log"; exit 1; }
-make -j4 >"$W/make.log" 2>&1 || { tail -8 "$W/make.log"; exit 1; }
+make -j$JOBS >"$W/make.log" 2>&1 || { tail -8 "$W/make.log"; exit 1; }
 mkdir -p "$W/tree/usr/bin" "$W/tree/usr/share/doc/jq"
 cp jq "$W/tree/usr/bin/jq"
 cp COPYING "$W/tree/usr/share/doc/jq/copyright"

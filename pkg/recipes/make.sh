@@ -5,7 +5,7 @@ NAME=make; VER=4.4.1
 : > "$DIST/$NAME.source"
 cd "$W"; fetch "https://ftp.gnu.org/gnu/make/make-$VER.tar.gz" src.tgz; tar xzf src.tgz; cd make-$VER
 ./configure --prefix=/usr --disable-nls --without-guile CC="$W/bin/clang" CFLAGS="-O2" >"$W/configure.log" 2>&1 || { tail -5 "$W/configure.log"; exit 1; }
-make -j4 >"$W/make.log" 2>&1 || { tail -5 "$W/make.log"; exit 1; }
+make -j$JOBS >"$W/make.log" 2>&1 || { tail -5 "$W/make.log"; exit 1; }
 mkdir -p "$W/tree/usr/bin" "$W/tree/usr/share/doc/make"
 cp make "$W/tree/usr/bin/make"
 cp COPYING "$W/tree/usr/share/doc/make/copyright"
