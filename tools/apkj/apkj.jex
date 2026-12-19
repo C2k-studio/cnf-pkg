@@ -12,7 +12,7 @@
 //   apkj selftest                           sign and check some messages
 //   apkj --version
 
-String apkj_version() { return "0.2.1"; }
+String apkj_version() { return "0.2.2"; }
 
 i64 do_zip(String[] a) {
     if a.len < 4 { jerr << "usage: apkj zip OUT.zip [-z] NAME=FILE...\n"; return 2; }
@@ -282,13 +282,23 @@ i64 do_selftest() {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# apkj " << apkj_version() << "\n";
+        jout << "cmd   build      make the apk\n";
+        jout << "arg   build      ...\n";
+        jout << "cmd   zip        \n";
+        jout << "arg   zip        OUT.zip [-z] NAME=FILE...\n";
+        jout << "arg   apkj     key | manifest | selftest\n";
+        jout << "arg   apkj     --version\n";
+        return 0;
+    }
     if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "apkj " << apkj_version() << "\n"; return 0; }
     if a.len > 1 && a[1] == "selftest" { return do_selftest(); }
     if a.len > 1 && a[1] == "key" { return do_key(a); }
     if a.len > 1 && a[1] == "build" { return do_build(a); }
     if a.len > 1 && a[1] == "zip" { return do_zip(a); }
     if a.len > 1 && a[1] == "manifest" { return do_manifest(a); }
-    String page = "apkj: the apk of a J2K program (made by J2K alone)\n  apkj build ...             make the apk\n  apkj zip OUT.zip [-z] NAME=FILE...\n  apkj key | manifest | selftest\n  apkj --version\n";
+    String page = "apkj: the apk of a J2K program (made by J2K alone)\n  apkj build ...             make the apk\n  apkj zip OUT.zip [-z] NAME=FILE...\n  apkj key | manifest | selftest\n  apkj --version\n\nUSAGE\n";
     if a.len < 2 || a[1] == "help" || a[1] == "--help" || a[1] == "-h" { jout << page; return 0; }
     jerr << "apkj: unknown command \"" << a[1] << "\"\ncommands: build zip key manifest selftest   (apkj --help)\n";       // the standard: a wrong word exits 2
     return 2;

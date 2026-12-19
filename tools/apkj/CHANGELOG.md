@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.2
+* The standard of the command line (docs: CLI-STANDARD): `--words` (commands, arguments, flags) and a USAGE page.
+
 ## 0.2.1 (2026-12-15)
 * **Fixed (the standard): an unknown command says so and exits 2** (imgj said the usage and exited 1; apkj exited 2 even for --help: --help / -h / help print the page and exit 0).
 
