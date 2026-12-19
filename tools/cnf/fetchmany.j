@@ -51,7 +51,7 @@ void prefetch(String[] urls0, String[] labels0, String dir) {
     String[] tos = arr(urls.len + 1);
     for i in 0..urls.len { tos.push(d + "/" + labels[i]); }          // the name on the bar is the name of the tool
     Cgate::label("fetching " + stg(urls.len) + " files");
-    Cgate::look(download_look());                                       // what moves over the bars: none (the default: a progress bar and a spinner), satellite, wave, stream, radar (library anim + cgate)
+    Cgate::look(download_look());                                       // what moves over the bars: radar (the default: the radar turns, a dot for each file, the bars under it), none (only the bars and a spinner), satellite, wave, stream, radar (library anim + cgate)
     Cgate::get_many(urls, tos, 4, false);
     for i in 0..urls.len {
         if Fs::exists(tos[i] + "") { g_pre_index = g_pre_index + urls[i] + "\t" + tos[i] + "\n"; }
@@ -483,9 +483,9 @@ String map_legend() {
 // the look of a download (owner, 2026-12-19: no satellite by default): none (default: the bars and a spinner), satellite, wave, stream, radar (the combo) or none (only the bars); CNF_LOOK chooses
 String download_look() {
     if !pic_live() { return "none"; }
-    String l = env_or("CNF_LOOK", "none");
+    String l = env_or("CNF_LOOK", "radar");
     if l == "satellite" || l == "wave" || l == "stream" || l == "radar" || l == "none" { return l; }
     String known = Anim::scenes() + "";
     if known.contains(l) { return l; }                                   // any scene of the library anim: rocket, orbit, fireworks, ecg, helix ...
-    return "none";
+    return "radar";
 }

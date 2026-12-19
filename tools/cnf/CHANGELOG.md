@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## Unreleased
+* **Changed: after the answer y the radar does NOT go away: it goes on turning during the download** (a dot for each file: grey waits, yellow comes, green is done) with the bars (and the spinner) under it, and goes when the download is finished; then the lines of what was installed stay. `CNF_LOOK=none` is only the bars. (Library cgate 0.6.1.)
+
 ## 0.35.14
 * **Added: `cnf scanbug [NAME...]`** tests the installed tools (`--version`, `--help`, `--words` must answer and must not crash) on a radar and writes the result in a log of its own (`~/.local/share/cnf/bugs.log`); **`cnf report TOOL "text"`** writes a bug that a person saw into the same log and prints the text of an issue and the command that sends it (nothing is sent by cnf). `cnf scanup`, `cnf search` and the radar tell a tool that failed here (or was reported) red: BUG. A new version of the tool starts clean. A test in `test_bugs.py`.
 
