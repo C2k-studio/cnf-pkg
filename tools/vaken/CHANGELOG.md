@@ -1,5 +1,8 @@
 # vaken changelog
 
+## 0.2.6
+* Built again with the libraries that were fixed (see the CHANGELOG of the library).
+
 ## 0.2.5 (2026-12-15)
 * **Added: glTF / GLB triangle strips (mode 5) and fans (mode 6)** (they were "the glTF has no triangles"). **Fixed: the help said OBJ, STL, PLY only; it says GLB and glTF too** (and that a Draco or meshopt file is told, not read). Tested with interleaved buffers, 32-bit indices, node hierarchy with rotation, strips and fans.
 
