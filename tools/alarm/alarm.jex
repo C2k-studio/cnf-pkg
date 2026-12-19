@@ -5,10 +5,11 @@
 #import <exapi>
 using stdlib;
 
-String version() { return "0.1.3"; }
+String version() { return "0.1.4"; }
 
 void help() {
     jout << "alarm: a timer and an alarm clock\n\n";
+    jout << "USAGE\n";
     jout << "  alarm 10m tea         in 10 minutes\n";
     jout << "  alarm 1h30m break     units: s m h d\n";
     jout << "  alarm 07:30 wake up   at the next 07:30\n";
@@ -201,6 +202,16 @@ i64 do_set(String[] a) {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# alarm " << version() << "\n";
+        jout << "arg   alarm    10m tea   in 10 minutes\n";
+        jout << "arg   alarm    1h30m break   units: s m h d\n";
+        jout << "arg   alarm    07:30 wake up   at the next 07:30\n";
+        jout << "cmd   ls         the alarms that wait\n";
+        jout << "cmd   cancel     stop one or all\n";
+        jout << "arg   cancel     N|all\n";
+        return 0;
+    }
     if a.len < 2 || a[1] == "help" || a[1] == "--help" || a[1] == "-h" { help(); return 0; }
     if a[1] == "--version" || a[1] == "-V" || a[1] == "version" { jout << "alarm " << version() << "\n"; return 0; }
     if a[1] == "ls" || a[1] == "list" { return do_ls(); }
