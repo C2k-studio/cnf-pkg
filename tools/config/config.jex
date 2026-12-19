@@ -1,6 +1,6 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// configj: show, get or set a setting of the build file (makej) (a separate small tool, owner 2026-12-19: not mixed into jex or makej; the name follows makej, zipj, tarj: chosen by the AI, adjustable)
+// config: show, get or set a setting of the build file (makej) (a separate small tool, owner 2026-12-19: not mixed into jex or makej; plain name, no j: owner 2026-12-19)
 #import <stdlib>
 
 String tool_version() { return "0.1.0"; }
@@ -112,19 +112,27 @@ void insert_in_section(String[] kept, String line) {
 }
 
 i64 cmd_config(String[] a) {
-    String f = config_file();
-    if f.len == 0 { jerr << "configj: no build file (makej) in this folder; makej init writes one\n"; return 1; }
-    Result<String, Error> rt = Fs::read_text(f);
-    if rt.is_err() { jerr << "configj: cannot read " << f << "\n"; return 1; }
-    String text = rt.take();
-    String[] ls = text.split("\n");
     String sub = "show";
     if a.len >= 3 { sub = a[2] + ""; }
+    if sub != "show" && sub != "list" && sub != "get" && sub != "set" {
+        jerr << "config: unknown word \"" << sub << "\"\n\n  config " << sub << "\n         ";
+        for i = 0 < sub.len; i++ { jerr << "^"; }
+        jerr << "\n";
+        String near = nearest_word(sub + "", "show get set");
+        if near.len > 0 { jerr << "\ndid you mean:  config " << near << "\n"; }
+        jerr << "\nwords: show get set\nsee: config --help\n";
+        return 2;
+    }
+    String f = config_file();
+    if f.len == 0 { jerr << "config: no build file (makej) in this folder; makej init writes one\n"; return 1; }
+    Result<String, Error> rt = Fs::read_text(f);
+    if rt.is_err() { jerr << "config: cannot read " << f << "\n"; return 1; }
+    String text = rt.take();
+    String[] ls = text.split("\n");
     if sub == "show" || sub == "list" { return config_show(ls); }
-    if sub != "get" && sub != "set" { jerr << "configj: unknown word \"" << sub << "\"\nwords: show get set\nsee: configj --help\n"; return 2; }
-    if a.len < 4 { jerr << "configj " << sub << ": name the key, like  program.hello.flags\nsee: configj --help\n"; return 2; }
+    if a.len < 4 { jerr << "config " << sub << ": name the key, like  program.hello.flags\nsee: config --help\n"; return 2; }
     String[] sk = arr(2);
-    if !split_key(a[3] + "", sk) { jerr << "configj: a key is SECTION.NAME, like  makej.out  or  program.hello.main\n"; return 2; }
+    if !split_key(a[3] + "", sk) { jerr << "config: a key is SECTION.NAME, like  makej.out  or  program.hello.main\n"; return 2; }
     String want_section = sk[0] + "";
     String want_key = sk[1] + "";
     String section = "";
@@ -135,10 +143,10 @@ i64 cmd_config(String[] a) {
             String kk = toml_key(l);
             if section == want_section && kk == want_key { jout << toml_value(l) << "\n"; return 0; }
         }
-        jerr << "configj: " << a[3] << " is not set\n";
+        jerr << "config: " << a[3] << " is not set\n";
         return 1;
     }
-    if a.len < 5 { jerr << "configj set: name the value:  configj set " << a[3] << " VALUE\n"; return 2; }
+    if a.len < 5 { jerr << "config set: name the value:  config set " << a[3] << " VALUE\n"; return 2; }
     String val = a[4] + "";
     String newline = want_key + " = \"" + val + "\"";
     if val == "true" || val == "false" || (val.len > 0 && val[0] >= '0' && val[0] <= '9') { newline = want_key + " = " + val; }
@@ -169,7 +177,7 @@ i64 cmd_config(String[] a) {
         kept.push(""); kept.push("[" + want_section + "]"); kept.push(newline);
     }
     for i in 0..kept.len { String k = kept[i] + ""; if i + 1 == kept.len && k.len == 0 { continue; } out = out + k + "\n"; }
-    if !Fs::write_text(f, out).is_ok() { jerr << "configj: cannot write " << f << "\n"; return 1; }
+    if !Fs::write_text(f, out).is_ok() { jerr << "config: cannot write " << f << "\n"; return 1; }
     jout << a[3] << " = " << val << "\n";
     return 0;
 }
@@ -188,14 +196,14 @@ String[] shifted(String[] a) {
 i64 main() {
     String[] a = Env::args();
     if a.len >= 2 && a[1] == "--words" {
-        jout << "# configj " << tool_version() << "\n";
+        jout << "# config " << tool_version() << "\n";
         jout << "cmd   show         every setting\n";
         jout << "cmd   get          one setting: get SECTION.KEY\n";
         jout << "cmd   set          change one: set SECTION.KEY VALUE\n";
         jout << "flag  --version    the version\n";
         return 0;
     }
-    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "configj " << tool_version() << "\n"; return 0; }
-    if a.len >= 2 && (a[1] == "--help" || a[1] == "-h" || a[1] == "help") { jout << "USAGE   configj [show|get KEY|set KEY VALUE]\n\nThe build file of the project (makej, a simple TOML). show lists every setting as SECTION.KEY = value; get prints one; set changes one (the section and the key are made when they are not there). The file is written back as it was, only that line changes.\nEXAMPLES   configj get makej.out      configj set program.hello.flags -O\n"; return 0; }
+    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "config " << tool_version() << "\n"; return 0; }
+    if a.len >= 2 && (a[1] == "--help" || a[1] == "-h" || a[1] == "help") { jout << "USAGE   config [show|get KEY|set KEY VALUE]\n\nThe build file of the project (makej, a simple TOML). show lists every setting as SECTION.KEY = value; get prints one; set changes one (the section and the key are made when they are not there). The file is written back as it was, only that line changes.\nEXAMPLES   config get makej.out      config set program.hello.flags -O\n"; return 0; }
     return cmd_config(shifted(a));
 }
