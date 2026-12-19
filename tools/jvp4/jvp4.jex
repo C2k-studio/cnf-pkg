@@ -5,7 +5,7 @@
 //   jvp4 play FILE      in cmf: a film or a song in a floating window (pause | resume | stop); our own decoders come step by step
 #import <stdlib>
 #import <native>
-#import "exapi"
+#import <exapi>
 #import "player"
 
 i64 fail(String msg) {
@@ -315,7 +315,7 @@ bool pa_flag(String[] a, String w) {
 
 i64 main() {
     String[] a = Env::args();
-    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "jvp4 0.3.2\n"; return 0; }
+    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "jvp4 0.3.3\n"; return 0; }
     if a.len < 2 || a[1] == "--help" || a[1] == "-h" {
         jout << "jvp4: a video player made only of J2K.   jvp4 info FILE   what is in a video file (mp4 / mov);   jvp4 play FILE   a film (a window of the app) or a song (a window with a bar and buttons; --no-window: no window)\n";
         jout << "  next: jvp4 play FILE (own decoders: H.264, AAC), see the plan docs/jvp4-plan.md\n";
