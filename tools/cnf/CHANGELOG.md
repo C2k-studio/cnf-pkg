@@ -1,6 +1,6 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
-## Unreleased
+## 0.35.15
 * **Changed: after the answer y the radar does NOT go away: it goes on turning during the download** (a dot for each file: grey waits, yellow comes, green is done) with the bars (and the spinner) under it, and goes when the download is finished; then the lines of what was installed stay. `CNF_LOOK=none` is only the bars. (Library cgate 0.6.1.)
 
 ## 0.35.14
