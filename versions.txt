@@ -17,7 +17,7 @@ cnf 0.35.18
 cnflink 0.4.2
 column 0.1.2
 denoise 0.1.2
-dig 0.1.5
+dig 0.1.6
 discli 0.3.0
 drago 0.3.2
 drive 0.4.3
