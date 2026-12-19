@@ -1,0 +1,45 @@
+# The tests of the tools on every push: each tools/NAME/test.sh on a real ARM64 Linux machine (the programs of jexcmp are ARM64 programs).
+# The first runs only REPORT (continue-on-error): when the list of tests that need the phone (the app, Termux paths) is known they become a gate.
+name: test the tools
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      tools:
+        description: "tools to test, space separated (empty = all)"
+        required: false
+        default: ""
+jobs:
+  standard:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh check-standard.sh || true
+      - run: python3 tools/check_consistency.py || true
+  tools:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: the compiler and the libraries
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s -- jexcmp --dir "$HOME/jbin"
+          git clone --depth 1 https://github.com/C2k-studio/Jcmp-libs.git "$HOME/Jcmp-libs"
+          echo "$HOME/jbin" >> "$GITHUB_PATH"
+          echo "J2K_PATH=$HOME/Jcmp-libs/libs" >> "$GITHUB_ENV"
+          sudo apt-get install -y python3 >/dev/null
+      - name: test.sh of every tool (a failure is listed, the run goes on)
+        run: |
+          ls "$HOME/jbin" | head
+          todo="${{ github.event.inputs.tools }}"
+          [ -n "$todo" ] || todo=$(ls tools | grep -v '^_')
+          failed=""
+          for t in $todo; do
+            [ -f "tools/$t/test.sh" ] || continue
+            if timeout 600 sh "tools/$t/test.sh" > "/tmp/test_$t.txt" 2>&1; then echo "ok    $t"; else echo "FAIL  $t"; tail -3 "/tmp/test_$t.txt"; failed="$failed $t"; fi
+          done
+          echo "failed:$failed"
+          echo "failed:$failed" >> "$GITHUB_STEP_SUMMARY"
