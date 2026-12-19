@@ -29,7 +29,7 @@ fedcpk 0.1.1
 files 0.1.2
 hash 0.1.2
 image 0.3.3
-jash 0.1.2
+jash 0.1.3
 jbox 0.17.6
 jene 0.2.3
 jex 0.2.9
