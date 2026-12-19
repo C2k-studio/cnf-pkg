@@ -1,6 +1,6 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
-## Unreleased
+## 0.35.11
 * **Changed: the lock-on is a RING on every dot, not a cross** (owner): green ring = it can be installed, red ring = broken or obsolete; the words say TARGET LOCKED (red when something is broken).
 
 ## 0.35.10
