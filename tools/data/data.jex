@@ -553,7 +553,51 @@ i64 run(String cmd, String[] a) {
         g_out_format = to;
     }
     if has_flag(a, "--csv-out") { g_out_format = "csv"; }
-    // a first positional word that is a command argument, not a file: the commands whose first argument comes before the file are not used; FILE is always first
+    if cmd == "join" {
+        if pos.len < 2 { jerr << "data: join: two files, like  data join A.csv B.csv --on id\n"; return 2; }
+        String on = opt(a, "--on", "");
+        if on.len == 0 { jerr << "data: join: name the column both files have:  --on id\n"; return 2; }
+        if !load_input(pos[0] + "", force) { return 1; }
+        i64 ka = col_index(on);
+        if ka < 0 { jerr << "data: no column named " << on << " in " << pos[0] << "\n"; return 1; }
+        String[] acols = clone(g_cols); String[] acells = clone(g_cells); i64 anc = g_nc; i64 anr = g_nr;
+        if !load_input(pos[1] + "", force) { return 1; }
+        i64 kb = col_index(on);
+        if kb < 0 { jerr << "data: no column named " << on << " in " << pos[1] << "\n"; return 1; }
+        String[] ncols = arr(8);
+        for i in 0..anc { ncols.push(acols[i] + ""); }
+        for j in 0..g_nc {
+            if j == kb { continue; }
+            String nm = g_cols[j] + "";
+            bool dup = false;
+            for i in 0..anc { if (acols[i] + "") == nm { dup = true; } }
+            if dup { nm = nm + "_2"; }
+            ncols.push(nm + "");
+        }
+        bool left = has_flag(a, "--left");
+        String[] ncells = arr(64);
+        i64 nrows = 0;
+        for r in 0..anr {
+            String key = acells[r * anc + ka] + "";
+            bool found = false;
+            for q in 0..g_nr {
+                if cell(q, kb) != key { continue; }
+                found = true;
+                for i in 0..anc { ncells.push(acells[r * anc + i] + ""); }
+                for j in 0..g_nc { if j != kb { ncells.push(cell(q, j)); } }
+                nrows += 1;
+            }
+            if !found && left {
+                for i in 0..anc { ncells.push(acells[r * anc + i] + ""); }
+                for j in 0..g_nc { if j != kb { ncells.push(""); } }
+                nrows += 1;
+            }
+        }
+        g_cols = clone(ncols); g_nc = ncols.len; g_cells = clone(ncells); g_nr = nrows;
+        print_table(0, g_nr);
+        return 0;
+    }
+    // FILE is always the first word after the command
     if !load_input(file, force) { return 1; }
     i64 n = opt_int(a, "-n", 10);
     if cmd == "show" { print_table(0, g_nr); return 0; }
@@ -679,7 +723,7 @@ i64 run(String cmd, String[] a) {
     return 2;
 }
 
-String data_commands() { return "show head tail cols count where pick sort top uniq sum avg min max median stats group convert help"; }
+String data_commands() { return "show head tail cols count where pick sort top uniq sum avg min max median stats group join convert help"; }
 
 bool help_page(String c) {
     if c == "show" { jout << "USAGE   data show [FILE] [--json]\n\nThe table in aligned columns (numbers to the right; a wide table has its widest columns cut to the screen). The input is a csv, tsv, json array of objects or json lines, found by itself; no FILE: the input of the pipe.\nEXAMPLES   data show sales.csv      cat sales.csv | data show\n"; return true; }
@@ -695,7 +739,8 @@ bool help_page(String c) {
     if c == "sum" || c == "avg" || c == "min" || c == "max" || c == "median" { jout << "USAGE   data " << c << " FILE COL\n\nThe " << c << " of the numbers of a column (the cells that are not numbers are left out).\nEXAMPLES   data " << c << " sales.csv price\n"; return true; }
     if c == "stats" { jout << "USAGE   data stats FILE COL [--json]\n\ncount, sum, mean, median, min, max and the standard deviation of a column.\nEXAMPLES   data stats sales.csv price\n"; return true; }
     if c == "group" { jout << "USAGE   data group FILE COL [--sum COL | --avg COL | --min COL | --max COL]\n\nOne row for each value of COL with how many rows it has, and optionally the sum / avg / min / max of another column.\nEXAMPLES   data group sales.csv kind --sum price\n"; return true; }
-    if c == "convert" { jout << "USAGE   data convert FILE --to json|csv|tsv|table\n\nThe same table in another form (on the output; use > FILE to keep it).\nEXAMPLES   data convert sales.csv --to json\n"; return true; }
+    if c == "join" { jout << "USAGE   data join A B --on COL [--left]\n\nThe rows of A with the columns of B whose COL is the same (a column both files have; the other columns of B follow, a name that is in A too gets _2). --left keeps the rows of A that B does not have.\nEXAMPLES   data join orders.csv people.csv --on id\n"; return true; }
+    if c == "convert" { jout << "USAGE   data join A B --on COL [--left]      data convert FILE --to json|csv|tsv|table\n\nThe same table in another form (on the output; use > FILE to keep it).\nEXAMPLES   data convert sales.csv --to json\n"; return true; }
     return false;
 }
 
@@ -723,9 +768,9 @@ void words() {
     jout << "cmd   show       the table\ncmd   head       the first rows\ncmd   tail       the last rows\ncmd   cols       the columns and their kinds\ncmd   count      the number of rows\n";
     jout << "cmd   where      the rows that match a condition\ncmd   pick       only some columns\ncmd   sort       by a column\ncmd   top        the biggest rows of a column\ncmd   uniq       the different values of a column\n";
     jout << "cmd   sum        the sum of a column\ncmd   avg        the mean\ncmd   min        the smallest\ncmd   max        the biggest\ncmd   median     the median\ncmd   stats      count sum mean median min max stddev\n";
-    jout << "cmd   group      count and total for each value\ncmd   convert    csv json tsv table\n";
+    jout << "cmd   group      count and total for each value\ncmd   join       two tables by a column\ncmd   convert    csv json tsv table\n";
     jout << "arg   show       [FILE]\narg   where      FILE CONDITION\narg   pick       FILE COL,COL\narg   sort       FILE COL\narg   sum        FILE COL\narg   group      FILE COL\narg   convert    FILE\n";
-    jout << "flag  --json     the output as JSON\nflag  --desc     sort: the biggest first\nflag  -n         how many rows\nflag  --to       convert: json csv tsv table\nflag  --sum      group: the sum of a column\nflag  --csv      the input is csv\nflag  --tsv      the input is tsv\nflag  --version  the version\n";
+    jout << "flag  --json     the output as JSON\nflag  --desc     sort: the biggest first\nflag  -n         how many rows\nflag  --to       convert: json csv tsv table\nflag  --sum      group: the sum of a column\nflag  --on       join: the column both have\nflag  --left     join: keep the rows without a partner\nflag  --csv      the input is csv\nflag  --tsv      the input is tsv\nflag  --version  the version\n";
 }
 
 i64 main() {
