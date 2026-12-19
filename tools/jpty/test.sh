@@ -19,3 +19,4 @@ printf 'exit 3\n' | _out/jpty "$SHELL_BIN" >/dev/null
 [ $? = 3 ] || { echo "jpty test: exit code"; exit 1; }
 echo "jpty test: ok"
 sh "$CLI_DIR/test_cli.sh" || exit 1
+python3 "$CLI_DIR/test_ctrlc.py" || exit 1

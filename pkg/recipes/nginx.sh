@@ -1,5 +1,6 @@
 # nginx: the web server of its authors (BSD-2-Clause), built here from the source. The paths of the machine are baked in at build time, so this recipe is meant to run
 # on the phone that will use it (cnf build nginx); the prefix is the one of the compiler that builds it.
+# needs: clang make zlib pcre2 openssl libcrypt python
 # upstream: html-link https://nginx.org/download/ nginx-([0-9.]+)\.tar\.gz
 NAME=nginx; VER=1.26.2
 . "$(dirname "$0")/lib.sh"

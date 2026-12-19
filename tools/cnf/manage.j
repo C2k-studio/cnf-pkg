@@ -645,6 +645,16 @@ i64 cmd_tool(String[] av, i64 at) {
             g_pkg_quiet_missing = true;                                  // the package lookup does not say "nothing called" itself: the one message below does
             i64 pkrc = cmd_pkg(pw);
             g_pkg_quiet_missing = false;
+            String rname = name + "";
+            if pkrc != 0 && recipe_exists(rname) {                       // no ready package, but a recipe: build it here (it asks first: it takes minutes)
+                if person_agrees("cnf: there is no ready package of " + name + ", but it can be built from its source here (a few minutes). Build it?") {
+                    pkrc = cmd_build(name + "");
+                    if pkrc == 0 { continue; }
+                    rc = 1;
+                    failed = failed + " " + name;
+                    continue;
+                }
+            }
             if pkrc != 0 {
                 String[] tn = arr(16);
                 for i in 0..ls.len { String[] tw = ls[i].split("|"); if tw.len > 0 { tn.push(tw[0] + ""); } }

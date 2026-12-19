@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+* **Added: Ctrl-C pressed again and again ends a program that does not stop** (owner, 2026-12-19: "I press it again and again and nothing happens"): the first press is the terminal's own (SIGINT to the group in front); the 3rd press within 3 seconds sends SIGINT to that group again, the 5th SIGTERM, the 7th SIGKILL, each with a line that says so. The shell's own group is never killed (the session stays). Test: test_ctrlc.py.
+
 ## 0.1.5 (2026-12-13)
 * **Added: a wrong option** is marked with `^`, the word that was meant is named, the options are listed, exit 2 (docs/CLI-STANDARD.md); `test_cli.sh`.
 

@@ -20,6 +20,7 @@
 #import "cnfcmd"
 #import "cpk"
 #import "fetchmany"
+#import "build"
 #import "status"
 #import "scanup"
 #import "bugs"
@@ -855,7 +856,7 @@ i64 cmd_app(String[] a) {
 
 // cnf words: every word that may stand after `ex`, one on a line (the shell asks for them, so that its guesses are never behind)
 // the words of ex, parted by spaces (`cnf words` gives them one on a line; a word near a wrong one is guessed from them)
-String ex_words_text() { return "install update upgrade prepare scanup scanbug report checkup history clean autoremove verify repo cpk diroot unstall uninstall remove list tools search info pkg pack doctor setting settings set app restart run perm help words awake font theme size anim volume keys_bar storage mascot sparkle toast notify copy paste vibrate torch battery open share send pick apk apps launch call tab popup exit api"; }
+String ex_words_text() { return "install update upgrade prepare build scanup scanbug report checkup history clean autoremove verify repo cpk diroot unstall uninstall remove list tools search info pkg pack doctor setting settings set app restart run perm help words awake font theme size anim volume keys_bar storage mascot sparkle toast notify copy paste vibrate torch battery open share send pick apk apps launch call tab popup exit api"; }
 
 // design 46: the words in a form that the shell, the guess and the help read (one line each: cmd / arg / flag). `cnf words` stays: the names, one on a line.
 i64 cmd_words_export() {
@@ -863,6 +864,7 @@ i64 cmd_words_export() {
     String[] c = arr(32);
     c.push("prepare|bring the system libraries and keep them new (the app does it at the first start and daily)|[-q]");
     c.push("scanup|look at every tool: installed, newest, older (a radar sweeps)|[-a]");
+    c.push("build|build a package here from its source (nginx ...)|NAME");
     c.push("scanbug|test the installed tools for bugs; the result goes to a log of its own|[NAME...]");
     c.push("report|tell a bug of a tool (it goes to the log; the text of an issue is written, nothing is sent)|TOOL TEXT");
     c.push("install|get a tool or a package|TOOL...");
@@ -913,6 +915,7 @@ i64 cmd_words() {
 
 // the page of one command (cnf help COMMAND, ex COMMAND --help): USAGE, what it does, examples; false when there is no such page
 bool help_page(String c) {
+    if c == "build" { jout << "USAGE   cnf build NAME\n\nBuilds a package on this phone from its recipe when there is no ready archive (nginx ...): fetches the recipe, installs what it needs (clang, make, the libraries), builds the source of its authors with the paths of this phone, and installs the result like any package (cnf unstall NAME takes it away). cnf install NAME offers this by itself.\n"; return true; }
     if c == "install" { jout << "USAGE   cnf install NAME [-y]\n        cnf install --all [-y]\n        cnf install FILE.cpk [-y]\n\nGets a tool (or the program of a .cpk file) and puts it where the shell finds it. It asks y/n first; -y does not ask. --all (-a): every tool of the list that is not here yet (not the old names).\nEXAMPLES   cnf install mipo      cnf install jexcmp -y\n"; return true; }
     if c == "history" { jout << "USAGE   cnf history\n        cnf history undo\n\nWhat cnf did (install, upgrade, unstall of tools), one line each. undo takes the last step back (an install is unstalled, an unstall is installed again; an upgrade cannot be taken back yet).\nEXAMPLES   cnf history      cnf history undo\n"; return true; }
     if c == "clean" { jout << "USAGE   cnf clean all [-y]\n\nRemoves the leftovers of cnf: downloads that stopped, the cached lists. It lists them and asks first.\nEXAMPLES   cnf clean all\n"; return true; }
@@ -1166,6 +1169,10 @@ i64 cnf_main() {
     }
     if a[1] == "install" && a.len >= 3 {
         return do_install(a[2], g_yes);
+    }
+    if a[1] == "build" {
+        if a.len < 3 { jerr << "cnf: build: missing operand\nTry 'cnf help build' for more information.\n"; return 2; }
+        return cmd_build(a[2] + "");
     }
     if a[1] == "scanup" { return cmd_scanup(a); }
     if a[1] == "scanbug" { return cmd_scanbug(a); }

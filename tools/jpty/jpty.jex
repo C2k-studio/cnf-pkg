@@ -135,6 +135,8 @@ i64 main() {
     char pfd[16];
     i64^ q = (i64^)@pfd;                                                                 // two struct pollfd: fd (32 bits), events, revents (16 bits each)
     bool open_in = true;
+    i64 cc_count = 0;                                                                    // Ctrl-C pressed again and again: the program in front does not stop (it ignores or blocks the signal): the third press asks it harder
+    i64 cc_first = 0;
     i64 plen = 0;                                                                        // bytes of a size message kept from the last read: it may come in two pieces
     while true {
         i64 fd0 = 4294967295;
@@ -197,6 +199,28 @@ i64 main() {
                         buf[out] = buf[at];
                         out += 1;
                         at += 1;
+                    }
+                }
+                for k in 0..out {                                                                  // Ctrl-C (byte 3) in the typing
+                    if buf[k] == 3 {
+                        i64 now = Time::now_ms();
+                        if cc_count == 0 || now - cc_first > 3000 { cc_count = 0; cc_first = now; }
+                        cc_count += 1;
+                        if cc_count >= 3 {
+                            // the terminal gives SIGINT to the group in front by itself (the first press); when it keeps being pressed the group in front is told again, then asked to end, then ended
+                            i64 pg = 0;
+                            syscall(29, master, 21519, (i64)@pg, 0, 0, 0);                            // ioctl TIOCGPGRP: the group in front
+                            if pg > 1 && pg != pid {                                                  // never the shell's own group (the session would end)
+                                i64 sig = 2;
+                                if cc_count >= 5 { sig = 15; }
+                                if cc_count >= 7 { sig = 9; }
+                                Sys::kill_group(pg, sig);
+                                if cc_count == 3 || cc_count == 5 || cc_count == 7 {
+                                    String note = "\r\n[jpty: Ctrl-C pressed again: the program in front is sent signal " + stg(sig) + "]\r\n";
+                                    wr(1, (char^)note.c(), note.len);
+                                }
+                            }
+                        }
                     }
                 }
                 if out > 0 { wr(master, @buf, out); }

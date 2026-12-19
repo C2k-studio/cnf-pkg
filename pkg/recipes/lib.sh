@@ -13,6 +13,6 @@ PATH="$W/bin:$PATH"; export PATH
 cc() { "$W/bin/clang" "$@"; }
 cxx() { "$W/bin/clang++" "$@"; }
 # fetch URL FILE : the source (https only)
-fetch() { curl -fsSL "$1" -o "$2" || { echo "recipe: cannot fetch $1"; exit 1; }; echo "$(sha256sum "$2" | cut -d' ' -f1)  $(basename "$1")" >> "$DIST/$NAME.source"; }
+fetch() { { command -v curl >/dev/null 2>&1 && curl -fsSL "$1" -o "$2"; } || python3 -I -c "import urllib.request,sys; open(sys.argv[2],'wb').write(urllib.request.urlopen(sys.argv[1], timeout=120).read())" "$1" "$2" || { echo "recipe: cannot fetch $1"; exit 1; }; echo "$(sha256sum "$2" | cut -d' ' -f1)  $(basename "$1")" >> "$DIST/$NAME.source"; }
 # untgz FILE : unpack here (python's tarfile copies a hard link where the system does not allow one)
 untgz() { python3 -I -c "import tarfile,sys; tarfile.open(sys.argv[1]).extractall('.')" "$1"; }
