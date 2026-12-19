@@ -1,7 +1,8 @@
 # Changelog
 
 ## Unreleased
-* **Added: `jex fmt [-c|-p] [FILE...]`** (the formatter of the compiler; no file: every .jex and .j of the folder) and **`jex lint FILE [--strict]`** (the warnings and errors of a build with their places and a count; the program is not kept; `--strict` exits 1 on a warning). First of the `jex GROUP` commands of the wish list; config, debug, prof and trace follow.
+* **Added: `jex config [show]`, `jex config get SECTION.KEY`, `jex config set SECTION.KEY VALUE`**: the build file of the project (`makej`, a TOML): the section and the key are made when they are not there, only that line changes. Designed by the AI at the owner's request, adjustable. Debug, prof and trace follow.
+* **Added: `jex fmt [-c|-p] [FILE...]`** (the formatter of the compiler; no file: every .jex and .j of the folder) and **`jex lint FILE [--strict]`** (the warnings and errors of a build with their places and a count; the program is not kept; `--strict` exits 1 on a warning). First of the `jex GROUP` commands of the wish list. 
 
 ## 0.2.9
 * The standard of the command line (docs: CLI-STANDARD): `--words` and a USAGE page.

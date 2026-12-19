@@ -42,4 +42,16 @@ if command -v jexcmp >/dev/null 2>&1; then
     rc=0; "$J" lint >/dev/null 2>&1 || rc=$?; [ "$rc" = 2 ] || { echo "jex test: lint with no file must exit 2"; exit 1; } )
   rm -rf "$D"
 fi
+# config: show, get, set (a new key, a changed key, a new section)
+D=$(mktemp -d); printf '[makej]\nout = "_out"\n\n[program.hello]\nmain = "src/hello.jex"\n' > "$D/makej"
+( cd "$D"
+  [ "$("$J" config get makej.out)" = "_out" ] || { echo "jex test: config get"; exit 1; }
+  "$J" config set program.hello.flags -O >/dev/null; [ "$("$J" config get program.hello.flags)" = "-O" ] || { echo "jex test: config set a new key"; exit 1; }
+  "$J" config set makej.out build >/dev/null; [ "$("$J" config get makej.out)" = "build" ] || { echo "jex test: config set a changed key"; exit 1; }
+  "$J" config set step.test.run "sh t.sh" >/dev/null; [ "$("$J" config get step.test.run)" = "sh t.sh" ] || { echo "jex test: config set a new section"; exit 1; }
+  grep -q '^main = "src/hello.jex"$' makej || { echo "jex test: config set must keep the other lines"; exit 1; }
+  "$J" config show | grep -q "program.hello.flags = -O" || { echo "jex test: config show"; exit 1; }
+  rc=0; "$J" config get nothing.here >/dev/null 2>&1 || rc=$?; [ "$rc" = 1 ] || { echo "jex test: config get of a missing key must exit 1 (got $rc)"; exit 1; }
+  rc=0; "$J" config frob >/dev/null 2>&1 || rc=$?; [ "$rc" = 2 ] || { echo "jex test: config with a wrong word must exit 2"; exit 1; } )
+rm -rf "$D"
 echo "jex test: ok"
