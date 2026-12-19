@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.2
+* The standard of the command line (docs: CLI-STANDARD): `--words` (commands, arguments, flags) and a USAGE page.
+
 ## 0.4.1 (2026-12-15)
 * **Changed: the name exshell is cmf** (the variable for the app is CMF_API, the texts say cmf); needs the app cmf 0.1.176 or newer (package com.cmf.term).
 
