@@ -493,6 +493,8 @@ String tenths(i64 v) { return stg(v / 10) + "." + stg(v % 10); }
 String g_cpu_hist;
 String g_mem_hist;
 bool g_hist_ready;
+bool g_sample_now;                 // set after a new measure: the charts take one point for it, a redraw that a key caused takes none
+bool g_sample_set;
 
 String keep_last(String series, i64 v, i64 most) {
     String t = series;
@@ -532,13 +534,15 @@ i64 draw_head(Procs now, i64[] cpu, i64 cols, bool colour) {
     String l1 = "Tasks " + stg(now.pid.len) + ": " + stg(running) + " run " + stg(sleeping) + " sleep " + stg(zombie) + " zombie" + upt;
     i64 used = total - avail;
     if !g_hist_ready { g_cpu_hist = ""; g_mem_hist = ""; g_hist_ready = true; }
-    g_cpu_hist = keep_last(g_cpu_hist, cpu_sum, 40);
-    g_mem_hist = keep_last(g_mem_hist, used * 1000 / (total + 1), 40);
+    if !g_sample_set || g_sample_now {
+        g_cpu_hist = keep_last(g_cpu_hist, cpu_sum, 40);
+        g_mem_hist = keep_last(g_mem_hist, used * 1000 / (total + 1), 40);
+    }
     i64 cpu_max = 1000;
     i64 w = 12;
     if cols < 60 { w = 6; }
-    String lc = "CPU " + painted(Viz::gauge(cpu_sum, cpu_max, w), Viz::level(cpu_sum, cpu_max), colour) + " " + Viz::spark(g_cpu_hist, cols - w - 12);
-    String lm = "Mem " + painted(Viz::gauge(used, total, w), Viz::level(used, total), colour) + " " + human(used) + "/" + human(total) + " " + Viz::spark(g_mem_hist, cols - w - 30);
+    String lc = "CPU " + painted(Viz::gauge(cpu_sum, cpu_max, w), Viz::level(cpu_sum, cpu_max), colour) + " " + Viz::spark_to(g_cpu_hist, cols - w - 12, cpu_max);
+    String lm = "Mem " + painted(Viz::gauge(used, total, w), Viz::level(used, total), colour) + " " + human(used) + "/" + human(total) + " " + Viz::spark_to(g_mem_hist, cols - w - 30, 1000);
     String ls = "";
     if swap_total > 0 { ls = "Swap " + human(swap_total - swap_free) + "/" + human(swap_total); lm = lm + "  " + ls; }
     jout << fit(l1, cols) << "\n" << lc << "\n" << lm << "\n";
@@ -556,11 +560,11 @@ i64 draw_panel(Procs now, i64[] cpu, String sel, i64 cols) {
     if b < 0 { return 0; }
     if !g_sel_ready { g_sel_pid = ""; g_sel_hist = ""; g_sel_ready = true; }
     if g_sel_pid != sel { g_sel_pid = sel; g_sel_hist = ""; }
-    g_sel_hist = keep_last(g_sel_hist, cpu[b], 60);
+    if !g_sample_set || g_sample_now { g_sel_hist = keep_last(g_sel_hist, cpu[b], 60); }
     String name = shown_command(now.args[b] + "", false);
     String t = "> " + sel + " " + name + "  cpu " + tenths(cpu[b]) + "%  " + human(now.kb[b]);
     jout << fit(t, cols) << "\n";
-    String chart = Viz::columns(g_sel_hist, 3);
+    String chart = Viz::columns_to(g_sel_hist, 3, 200);          // at least 20 %: a quiet program stays low
     String[] cl = chart.split("\n");
     for i in 0..cl.len { jout << fit(cl[i] + "", cols) << "\n"; }
     return 1 + cl.len;
@@ -573,7 +577,7 @@ void draw_list(Procs now, i64[] cpu, Opt o, bool whole, String sel, i64 off, Str
     if !whole { cols = cols_of(); }
     i64 total = mem_kb("MemTotal:");
     bool narrow = cols < 60;
-    if whole { jout << "\x1b[H\x1b[J"; }
+    if whole { jout << "\x1b[H"; }
     i64 head_rows = 0;
     if !o.quiet { head_rows = draw_head(now, cpu, cols, whole); }
     if whole && !o.quiet && sel.len > 0 && rows >= 24 { head_rows += draw_panel(now, cpu, sel, cols); }
@@ -610,6 +614,7 @@ void draw_list(Procs now, i64[] cpu, Opt o, bool whole, String sel, i64 off, Str
             if o.links { row = row + lpad(stg(now.ppid[b]), 6) + " "; }
             row = row + rpad(now.user[b] + "", 10) + lpad(stg(now.ni[b]), 4) + lpad(human(now.virt[b]), 6) + lpad(human(now.kb[b]), 6) + " " + (now.state[b] + "") + lpad(pcs, 6) + lpad(tenths(pm), 6) + lpad(time_of(now.ticks[b]), 10) + " " + nm;
         }
+        if whole && row.len > cols { row = row.slice(0, cols); }
         String bpid = now.pid[b] + "";
         bool mark = whole && bpid == sel;
         if mark { jout << "\x1b[7m" << row << "\x1b[K\x1b[0m\n"; } else { jout << row << "\n"; }
@@ -621,7 +626,7 @@ void draw_list(Procs now, i64[] cpu, Opt o, bool whole, String sel, i64 off, Str
             else { foot = "Up/Down  c m p t n sort  T tree  l links  / find  Enter info  k end  q leave"; }
         }
         if foot.len > cols { foot = foot.slice(0, cols); }
-        jout << "\x1b[" << rows << ";1H\x1b[7m" << foot << "\x1b[K\x1b[0m";
+        jout << "\x1b[J\x1b[" << rows << ";1H\x1b[7m" << foot << "\x1b[K\x1b[0m";
     }
 }
 
@@ -991,7 +996,41 @@ i64 cmd_list(Opt o, bool watch) {
 }
 
 // the screen of its own
+// ---- one write for a frame: on a terminal every  jout <<  is a write of its own, a frame is hundreds of them and the app drew it half done (tearing, slow keys)
+i64 g_grab_fd;
+i64 g_grab_save;
+String g_grab_path;
+
+void grab_begin() {
+    g_grab_fd = 0 - 1;
+    String dir = Env::get("TMPDIR").or("/tmp");
+    g_grab_path = dir + "/.task-frame-" + stg(Sys::getpid());
+    i64 fd = Sys::open_write(g_grab_path.c());
+    if fd < 0 { return; }
+    g_grab_save = 9;
+    Sys::dup2(1, g_grab_save);
+    Sys::dup2(fd, 1);
+    Sys::close(fd);
+    g_grab_fd = fd;
+}
+
+// the end of the frame: the screen gets the text in one write; every line ends with "erase to the end of the line" so that nothing of the old frame stays
+void grab_end() {
+    if g_grab_fd < 0 { return; }
+    Sys::dup2(g_grab_save, 1);
+    Sys::close(g_grab_save);
+    g_grab_fd = 0 - 1;
+    Result<String, Error> r = Fs::read_text(g_grab_path);
+    Fs::remove(g_grab_path);
+    if r.is_err() { return; }
+    String t = r.take();
+    jout << t.replace("\n", "\x1b[K\n");
+}
+
 i64 cmd_live(Opt o) {
+    if o.interval == 2 { o.interval = 1; }                      // the live screen looks again every second (the list and watch: 2 seconds)
+    g_sample_set = true;
+    g_sample_now = true;
     Procs before = scan();
     i64 t0 = clock_cs();
     sleep_ms(300);
@@ -1015,6 +1054,7 @@ i64 cmd_live(Opt o) {
             i64 t1 = clock_cs();
             cpu = cpu_of(now, before, t1 - t0);
             t0 = t1;
+            g_sample_now = true;
         }
         fresh = false;
         String keep = o.filter;
@@ -1035,7 +1075,10 @@ i64 cmd_live(Opt o) {
         String foot = line;
         if typing { foot = "find: " + typed + "_   (Enter keeps it, Esc clears)"; }
         else if paused && line.len == 0 { foot = "paused (space goes on)"; }
+        grab_begin();
         draw_list(now, cpu, o, true, sel, off, foot, ord, pre);
+        grab_end();
+        g_sample_now = false;
         if typing { o.filter = keep; }
         i64 k = read_key(o.interval * 1000);
         if k < 0 { fresh = true; line = ""; continue; }             // time passed: a new list
