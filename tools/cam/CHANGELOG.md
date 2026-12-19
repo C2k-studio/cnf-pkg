@@ -1,6 +1,6 @@
 # cam changelog
 
-## Unreleased
+## 0.4.4
 * The standard of the command line (docs: CLI-STANDARD): `--words` (commands, arguments, flags) and a USAGE page.
 
 ## 0.4.3 (2026-12-15)

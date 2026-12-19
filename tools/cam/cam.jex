@@ -283,7 +283,7 @@ i64 main() {
         jout << "arg   history    [-n N]\n";
         return 0;
     }
-    if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "cam 0.4.3\n"; return 0; }
+    if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "cam 0.4.4\n"; return 0; }
     if a.len >= 2 && (a[1] == "help" || a[1] == "--help" || a[1] == "-h") { usage(); return 0; }
     String cmd = "ui";
     if a.len >= 2 { cmd = a[1]; }
