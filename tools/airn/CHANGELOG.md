@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.7
+* Built again with the libraries that were fixed (see the CHANGELOG of the library).
+
 ## 0.1.6
 * The standard of the command line (docs: CLI-STANDARD): `--words` and a USAGE page.
 
