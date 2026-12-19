@@ -1,6 +1,6 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
-## Unreleased
+## 0.35.13
 * **Changed: the bar of a download is a sliding marker `[   <>   ]`** with a shaded trail (library cgate 0.6.0): plain, the percent and the speed say how far it is; a finished file is a full green bar.
 
 ## 0.35.12

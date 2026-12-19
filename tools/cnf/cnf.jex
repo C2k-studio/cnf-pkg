@@ -23,7 +23,7 @@
 #import "status"
 #import "scanup"
 
-String ex_version() { return "0.35.12"; }
+String ex_version() { return "0.35.13"; }
 
 i64 fail(String msg) {
     jerr << "cnf: " << msg << "\n";
