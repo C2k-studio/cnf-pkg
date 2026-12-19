@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+* **Fixed: an `exit` in a script closed the whole session** (owner: `./configure` of nginx ended with `exit 1`, the session hung and Ctrl-C did nothing). A script of the usual kind (`#!/bin/sh`, `#!/usr/bin/env bash`, `.sh`) whose interpreter is on the phone now runs in a process of its own with that interpreter (so everything a real shell knows works, `exit` ends only the script, Ctrl-C reaches it); a script of cmsh itself (`#!cmsh`, `.cm`, `source`) runs here and its `exit` ends only the script. A test (`test_exit.py`) that fails on the old cmsh.
+
 ## 0.3.3
 * **Fixed: the error of a tool appeared on the screen while only typing** (`exai --words` showed `unknown command "--words"`): the shell asks a tool for its words (`--words`, else `--help`) while the person types, and the tool's error output was not hidden. The question is now asked with the error output and the keyboard closed (`2>/dev/null </dev/null`). A test in `tab_test.py` that fails on the old build.
 

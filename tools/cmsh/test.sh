@@ -50,5 +50,6 @@ check "cmf get asks for a key" "$(HOME="$H" "$S" -c 'cmf get font' | od -An -c |
 check "cmf list" "$(HOME="$H" "$S" -c 'cmf list' | od -An -c | tr -d ' \n')" '033]7777;settings;list\a'
 check "cmf with no KEY is a wrong use" "$(HOME="$H" "$S" -c 'cmf set 2>/dev/null; echo $?')" "2"
 check "cmf help says it was cnf setting" "$(HOME="$H" "$S" -c 'cmf help' | grep -c 'Was  cnf setting')" "1"
+if python3 test_exit.py "$S" > "$T/exit.txt" 2>&1; then P=$((P+1)); else F=$((F+1)); echo "FAIL  exit in a script: $(tail -3 "$T/exit.txt")"; fi
 echo "passed $P, failed $F"
 [ "$F" = 0 ]

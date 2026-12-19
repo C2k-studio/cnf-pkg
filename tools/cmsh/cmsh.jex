@@ -25,6 +25,9 @@ i64 g_shell_pg;                                               // the process gro
 i64 g_next_pg;                                                // the group of the pipeline that is being started (0: the first command makes it)
 bool g_stopped;                                               // the last wait ended because the job was stopped
 i64 g_wait_raw;                                               // the raw state of the last command of that wait
+i64 script_depth;                                             // how many scripts run here (a script of cmsh by path, source)
+i64 script_exit;                                              // 1: an exit was said inside a script: it ends, the shell goes on
+i64 script_code;
 i64 returning;                                                // 1 while a function returns
 String[] fn_names;
 String[] fn_bodies;                                           // the tokens of the body joined by the character 1
@@ -3007,6 +3010,41 @@ void restart_shell() {
     jerr << "cnf restart: cannot start " << self << "\n";
 }
 
+// the full path of a program that is in PATH ("" when it is not)
+String find_in_path(String prog) {
+    String path = getv("PATH");
+    i64 start = 0;
+    for i in 0..path.len + 1 {
+        if i == path.len || path[i] == ':' {
+            String found = path.slice(start, i) + "/" + prog;
+            start = i + 1;
+            if file_mode_of(found + "") >= 0 { return found + ""; }
+        }
+    }
+    return "";
+}
+
+// a script of the usual kind (#!/bin/sh, #!/usr/bin/env bash) whose interpreter IS on this phone (in PATH): it runs in a process of its own, with that interpreter, like in every shell:
+// its `exit` ends only the script, Ctrl-C reaches it, and everything that the real shell knows works (a configure script). Owner, 2026-12-19: "an exit in a script closed the session".
+// A script of cmsh itself (#!cmsh, .cm, .jsh) still runs here.
+bool script_for_real_shell(String path) {
+    if path.ends_with(".cm") || path.ends_with(".jsh") { return false; }
+    Result<String, Error> r = Fs::read_text(path);
+    if r.is_err() { return false; }
+    String text = r.take();
+    i64 nl = text.find("\n");
+    String first = text;
+    if nl >= 0 { first = text.slice(0, nl); }
+    first = first.trim();
+    if !first.starts_with("#!") { return false; }
+    if first == "#!cmsh" || first == "#!jsh" { return false; }
+    String[] w = first.slice(2, first.len).trim().split(" ");
+    String prog = Path::name(w[0] + "");
+    if prog == "env" && w.len >= 2 { prog = w[w.len - 1] + ""; }
+    if !(prog == "sh" || prog == "bash" || prog == "dash" || prog == "ash" || prog == "zsh") { return false; }
+    return find_in_path(prog).len > 0;
+}
+
 bool builtin(String[] a) {
     String name = a[0];
     // ./script.jsh or dir/script.jsh: run it here, when it has the execute right (chmod +x NAME)
@@ -3014,7 +3052,7 @@ bool builtin(String[] a) {
     for q in 0..name.len { if name[q] == '/' { has_slash = true; } }
     if has_slash {
         i64 fm = file_mode_of(name);
-        if fm >= 0 && (fm & 61440) == 32768 && looks_like_jsh(name) {
+        if fm >= 0 && (fm & 61440) == 32768 && looks_like_jsh(name) && !script_for_real_shell(name) {
             if (fm & 73) == 0 {
                 jerr << "cmsh: " << name << ": permission denied (chmod +x " << name << ")\n";
                 bcode = 126;
@@ -3029,9 +3067,10 @@ bool builtin(String[] a) {
     }
     if name == "cnf" && a.len == 2 && a[1] == "restart" { restart_shell(); bcode = 1; return true; }
     if name == "exit" {
-        running = 0;
         bcode = last_status;
         if a.len > 1 { bcode = a[1].to_int(); }
+        if script_depth > 0 { script_exit = 1; script_code = bcode; return true; }          // inside a script that runs here: the script ends, the shell stays
+        running = 0;
         return true;
     }
     if name == "cd" {
@@ -3866,7 +3905,7 @@ void run_while(String[] b, bool until) {
     String[] body = slice_t(b, d + 1, b.len);
     i64 rounds = 0;
     last_status = 0;
-    while running == 1 && returning == 0 && interrupted == 0 && rounds < 1000000 {
+    while running == 1 && script_exit == 0 && returning == 0 && interrupted == 0 && rounds < 1000000 {
         run_tokens(cond);
         bool yes = last_status == 0;
         if until { yes = !yes; }
@@ -3911,7 +3950,7 @@ void run_for(String[] b) {
     String[] body = slice_t(b, d + 1, b.len);
     last_status = 0;
     for i in 0..vals.len {
-        if running == 0 || returning == 1 { return; }
+        if running == 0 || returning == 1 || script_exit == 1 { return; }
         setv(name, vals[i]);
         run_tokens(body);
         if loop_ctl == 1 { loop_ctl = 0; return; }
@@ -3943,7 +3982,7 @@ void run_case(String[] b) {
     String subject = "";
     if b.len > 0 { subject = expand(b[0]); }
     i64 i = 2;                                                       // b[1] is "in"
-    while i < b.len && running == 1 && returning == 0 && loop_ctl == 0 {
+    while i < b.len && running == 1 && script_exit == 0 && returning == 0 && loop_ctl == 0 {
         if b[i] == ";" { i += 1; continue; }
         String pats = "";                                            // the pattern words up to the one that ends with )
         while i < b.len {
@@ -3975,7 +4014,7 @@ void run_case(String[] b) {
 
 i64 run_tokens(String[] t) {
     i64 i = 0;
-    while i < t.len && running == 1 && returning == 0 && loop_ctl == 0 && interrupted == 0 {
+    while i < t.len && running == 1 && script_exit == 0 && returning == 0 && loop_ctl == 0 && interrupted == 0 {
         String w = t[i];
         if w == ";" { i += 1; continue; }
         if w == "case" && i + 2 < t.len && t[i + 2] == "in" {
@@ -4438,7 +4477,12 @@ i64 run_file(String path) {
     first = first.trim();
     if first == "[#jash]" || first == "#jash" { jerr << "cmsh: " << path << " is a settings file of jash (jash list / jash set); it is not run\n"; return 1; }
     if first == "[#jsh]" { text = rest; }          // the bracket form is not a comment, so the line is taken away; the other forms are comments already
-    return run_script_text(text);
+    script_depth += 1;
+    i64 rc = run_script_text(text);
+    if script_exit == 1 { rc = script_code; }
+    script_depth -= 1;
+    if script_depth == 0 { script_exit = 0; }
+    return rc;
 }
 
 // facts for the cover: read from /proc (empty when not there)
