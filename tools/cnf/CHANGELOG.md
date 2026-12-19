@@ -1,6 +1,6 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
-## Unreleased
+## 0.35.9
 * **Changed: the question before an install is on the radar that LOCKS ON** (owner: "no satellite in the download"): the radar turns, after a moment TARGET LOCKED (a red X on the radar, the sound `target_lock`), the question is written in RED `[y/n]`; y: the bars with a spinner (library cgate 0.5.2), and the end. The satellite is no longer the default look of a download (`CNF_LOOK=satellite` brings it back). A test in a pty (`test_lock.py`).
 
 ## 0.35.8
