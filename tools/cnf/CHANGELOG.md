@@ -1,6 +1,6 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
-## Unreleased
+## 0.35.10
 * **Changed: the radar is not hazy and white in the app cmf any more**: while the picture is drawn over itself the program asks the app for no glow on new letters (`OSC 7777;glow;off`, library anim 0.9.0); it gives it back when the picture is gone.
 
 ## 0.35.9
