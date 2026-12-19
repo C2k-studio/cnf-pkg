@@ -1,5 +1,8 @@
 # neuron changelog
 
+## 0.6.4
+* Built again with the libraries that were fixed (see the CHANGELOG of the library).
+
 ## 0.6.3 (2026-12-15)
 * **Added: the animation of `xtorch train`** on a terminal: a spinner, the bar of the round, the loss and a sparkline of the loss of the last looks (libraries anim and viz); on a pipe the lines are as before.
 
