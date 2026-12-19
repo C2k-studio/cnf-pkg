@@ -678,7 +678,7 @@ i64 main() {
         jout << "arg   credit     FILE --source TEXT --license TEXT [--file CREDITS.md]\n";
         return 0;
     }
-    if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "image 0.3.3\n"; return 0; }
+    if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "image 0.3.4\n"; return 0; }
     if a.len < 2 || a[1] == "help" || a[1] == "--help" || a[1] == "-h" { usage(); return 0; }
     String cmd = a[1];
     if cmd == "view" { return v_run(a, 2); }
