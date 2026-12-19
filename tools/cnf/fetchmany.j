@@ -52,6 +52,9 @@ void prefetch(String[] urls0, String[] labels0, String dir) {
     for i in 0..urls.len { tos.push(d + "/" + labels[i]); }          // the name on the bar is the name of the tool
     Cgate::label("fetching " + stg(urls.len) + " files");
     Cgate::look(download_look());                                       // what moves over the bars: radar (the default: the radar turns, a dot for each file, the bars under it), none (only the bars and a spinner), satellite, wave, stream, radar (library anim + cgate)
+    if g_radar_t0 > 0 { Cgate::radar_from(Time::now_ms() - g_radar_t0); }
+    Cgate::hold(g_hold_pid);                                           // the radar of the question goes on turning until get_many draws its own (the same sweep)
+    g_hold_pid = 0;
     Cgate::get_many(urls, tos, 4, false);
     for i in 0..urls.len {
         if Fs::exists(tos[i] + "") { g_pre_index = g_pre_index + urls[i] + "\t" + tos[i] + "\n"; }
@@ -125,7 +128,7 @@ void radar_tick_sound() {
 }
 
 // the first picture of a run
-void pic_start() { pic_init(); pic_erase(); g_pic_t0 = Time::now_ms(); g_pic_list = ""; g_pic_verb = ""; }
+void pic_start() { pic_init(); pic_erase(); g_pic_t0 = Time::now_ms(); if g_radar_t0 > 0 { g_pic_t0 = g_radar_t0; } g_pic_list = ""; g_pic_verb = ""; }
 
 // the width of the screen (the pictures must never write a line that is wider: it wraps, the picture gets taller than the count and the frames pile up)
 i64 pic_cols() {
@@ -185,13 +188,20 @@ String pic_blips() {
 // three frames of the sweep with the name that is next; ends with the picture taken away
 void pic_show(String next, i64 done, i64 total) {
     if !pic_live() { return; }
+    String shown = g_scan_log;                                              // the log of what was installed stays UNDER the radar (owner, 2026-12-19); the radar is not taken away between the items
+    if shown.len > 0 { shown = shown.slice(0, shown.len - 1) + ""; }
     for f in 0..3 {
         i64 t = Time::now_ms() - g_pic_t0;
-        String pic = Anim::scanup_fit(t, 23, 11, pic_blips(), g_pic_verb + " " + next, done, total, "", pic_cols());
-        pic_put(pic, 12);
+        String pic = Anim::scanup_fit(t, 23, 11, pic_blips(), g_pic_verb + " " + next, done, total, shown, pic_cols());
+        pic_put(pic, Anim::scanup_lines(11, shown));
         Time::sleep_ms(70);
     }
-    pic_erase();
+}
+
+// the install is over: the radar goes, the log (the lines "installed X") stays on the screen
+void pic_finish() {
+    if g_pic_lines > 0 { pic_erase(); }
+    if g_scan_log.len > 0 { jout << g_scan_log; g_scan_log = ""; }
 }
 
 // cnf search WORD: the SAME animation as cnf scanup (radar, a dot for each tool, the status and the log under it): the entries that fit are the log; then the picture goes, a "ting" sounds
@@ -414,6 +424,29 @@ bool scan_ask(String question, i64 found) {
 // away when it is answered; writing the list and the answer is the job of the caller (scan_ask) or of this function.
 bool satellite_ask(String question, String above) { return lock_ask(question, above); }
 
+// between y and the first picture of the download there is work with the network (the lists of versions): the radar keeps turning meanwhile, in a process of its own
+// that writes whole frames (one write each) and ends when the parent ends or says so (pic_hold_stop)
+void pic_hold_start(String blips) {
+    if !pic_live() || g_radar_t0 == 0 || g_hold_pid != 0 { return; }
+    i64 parent = Sys::call(172, 0, 0, 0, 0, 0, 0);
+    i64 pid = Sys::fork();
+    if pid < 0 { return; }
+    if pid == 0 {
+        while true {
+            if Sys::call(173, 0, 0, 0, 0, 0, 0) != parent { Sys::exit(0); }
+            i64 cw = pic_cols();
+            String r = Anim::scanup_fit(Time::now_ms() - g_radar_t0, 23, 11, blips, "", 0, 0, "", cw);
+            String[] rl = r.split("\n");
+            String page = "";
+            for i in 0..11 { page = page + rl[i] + "\x1b[K\n"; }
+            page = page + Anim::fit("  \x1b[1;92minstalling...\x1b[0m", cw + 12) + "\x1b[K\n\x1b[12A";
+            Sys::write(1, page.c(), page.len);
+            Sys::sleep_ms(60);
+        }
+    }
+    g_hold_pid = pid;
+}
+
 bool lock_ask(String question, String above) {
     if g_yes || g_agreed || Sys::isatty(0) != 0 || !pic_live() { return person_agrees(question); }
     if !Term::raw_on() { return person_agrees(question); }
@@ -468,6 +501,8 @@ bool lock_ask(String question, String above) {
         pic_put(page2, 12);
         jout << "\x1b[12A";
         g_pic_lines = 0;
+        g_radar_t0 = t0;
+        pic_hold_start(blips2);
         return true;
     }
     pic_erase();

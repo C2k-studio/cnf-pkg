@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## Unreleased
+* One radar from the question to the end (owner, 2026-12-19): after `y` the radar of the question goes on turning (it did not: the picture stood still for seconds while the lists of versions were fetched), and the radar of the download takes over at the same place of its sweep (library cgate 0.6.3: `radar_from`, `hold`). The lines `installed X` are written under the radar as a log while it turns; at the end the radar goes and the log stays.
+
 ## 0.35.20
 * Built again with the libraries that were fixed (see the CHANGELOG of the library).
 

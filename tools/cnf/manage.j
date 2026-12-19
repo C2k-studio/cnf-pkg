@@ -619,6 +619,7 @@ i64 cmd_tool(String[] av, i64 at) {
     bool with_libs = false;
     bool with_jex = false;
     prefetch_tools(wanted, text, dir);                                // several tools: their files come at the same time (library cgate)
+    pic_hold_stop();
     if wanted.len >= 2 {
         pic_start();
         if want_update { g_pic_verb = "updating"; for wi in 0..wanted.len { pic_dot(wanted[wi] + "", "y"); } }       // yellow: older; green when it is up to date
@@ -742,7 +743,8 @@ i64 cmd_tool(String[] av, i64 at) {
         if before.len > 0 { how = "upgrade"; }
         history_add(dir, how, name, ver, before);
         Fs::write_text(dir + "/." + name + ".version", ver);
-        jout << "installed " << shown_name(name) << " " << ver << nl;
+        if wanted.len >= 2 && pic_live() && g_pic_lines > 0 { g_scan_log = g_scan_log + "installed " + shown_name(name) + " " + ver + "\n"; }
+        else { jout << "installed " << shown_name(name) << " " << ver << nl; }
         pic_dot(name + "", "g");
         if name == "jexcmp" {
             jexcmp_done = true;
@@ -771,8 +773,9 @@ i64 cmd_tool(String[] av, i64 at) {
     }
     if with_libs { if install_all_libs() != 0 { rc = 1; } }
     String where = env_or("PREFIX", "");
+    if wanted.len >= 2 && g_pic_lines > 0 { pic_show("", wanted.len, wanted.len); }                  // the last frame shows the whole log
+    pic_finish();
     if rc == 0 && wanted.len > 0 && where.contains("com.cmf") { jout << "cnf restart  uses the new versions" << nl; offer_command("cnf restart"); }
-    pic_erase();
     prefetch_clear(dir);
     g_agreed = agreed_before;
     return rc;
