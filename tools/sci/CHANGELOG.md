@@ -1,0 +1,4 @@
+# Changelog
+
+## 0.1.0
+* The first version (name OK by the owner 2026-12-19; designed by the AI, adjustable): **calc** with units (+ - * / ^ ( ), sqrt abs round floor ceil sin cos tan asin acos atan ln log log2 exp cbrt, pi, e; the answer is in the unit of the first quantity or `--in UNIT`; `5 m + 3 s` is refused), **convert** (length mass time area volume speed force energy power pressure frequency data angle, temperature C F K; compound units like km/h and m^2), **const** (20 constants with value, unit and a word), **units**, **base** (2 to 36), **stats**. `sci formula` (a library of formulas) is not made: the owner did not ask for it yet.

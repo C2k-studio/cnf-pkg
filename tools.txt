@@ -71,3 +71,4 @@ lint|The warnings and errors of a Jex build, counted; --strict fails on a warnin
 config|Show, get or set a setting of the build file (makej)|code
 authcli|Your keys, tokens and two-step codes in one locked vault, like gh auth: login, add (a paste box), edit, get, code, history, sync|basics
 data|Tables and numbers in csv, tsv and json files or a pipe: show, where, sort, sum, stats, group, convert|code
+sci|Numbers with units, constants and conversions: calc with units, convert, const, base, stats|code

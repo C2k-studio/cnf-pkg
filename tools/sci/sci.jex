@@ -1,0 +1,562 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// sci: numbers with units, constants and conversions: calc 'EXPRESSION', convert VALUE FROM TO, const, base, stats.   (name OK by the owner 2026-12-19; designed by the AI, adjustable)
+#import <stdlib>
+#import <math>
+
+String sci_version() { return "0.1.0"; }
+
+// ---------------------------------------------------------------- units: a value in SI and the powers of  m kg s K byte angle
+struct Q { double v; i64[] d; }       // the dimensions: 0 m, 1 kg, 2 s, 3 K, 4 byte, 5 angle
+
+String[] u_name;
+double[] u_f;
+i64[] u_dims;                          // six numbers for each unit, flat
+i64 u_n;
+
+void u_add(String name, double f, i64 m, i64 kg, i64 s, i64 k, i64 b, i64 an) {
+    u_name.push(name); u_f.push(f);
+    u_dims.push(m); u_dims.push(kg); u_dims.push(s); u_dims.push(k); u_dims.push(b); u_dims.push(an);
+    u_n += 1;
+}
+
+void units_init() {
+    u_name = arr(64); u_f = arr(64); u_dims = arr(400); u_n = 0;
+    // length
+    u_add("m", 1.0, 1,0,0,0,0,0); u_add("km", 1000.0, 1,0,0,0,0,0); u_add("cm", 0.01, 1,0,0,0,0,0); u_add("mm", 0.001, 1,0,0,0,0,0);
+    u_add("um", 1.0e-6, 1,0,0,0,0,0); u_add("nm", 1.0e-9, 1,0,0,0,0,0); u_add("mi", 1609.344, 1,0,0,0,0,0); u_add("yd", 0.9144, 1,0,0,0,0,0);
+    u_add("ft", 0.3048, 1,0,0,0,0,0); u_add("in", 0.0254, 1,0,0,0,0,0); u_add("nmi", 1852.0, 1,0,0,0,0,0); u_add("au", 149597870700.0, 1,0,0,0,0,0);
+    u_add("ly", 9460730472580800.0, 1,0,0,0,0,0);
+    // mass
+    u_add("kg", 1.0, 0,1,0,0,0,0); u_add("g", 0.001, 0,1,0,0,0,0); u_add("mg", 1.0e-6, 0,1,0,0,0,0); u_add("t", 1000.0, 0,1,0,0,0,0);
+    u_add("lb", 0.45359237, 0,1,0,0,0,0); u_add("oz", 0.028349523125, 0,1,0,0,0,0);
+    // time
+    u_add("s", 1.0, 0,0,1,0,0,0); u_add("ms", 0.001, 0,0,1,0,0,0); u_add("us", 1.0e-6, 0,0,1,0,0,0); u_add("min", 60.0, 0,0,1,0,0,0);
+    u_add("h", 3600.0, 0,0,1,0,0,0); u_add("d", 86400.0, 0,0,1,0,0,0); u_add("wk", 604800.0, 0,0,1,0,0,0); u_add("yr", 31557600.0, 0,0,1,0,0,0);
+    // area, volume
+    u_add("ha", 10000.0, 2,0,0,0,0,0); u_add("acre", 4046.8564224, 2,0,0,0,0,0);
+    u_add("L", 0.001, 3,0,0,0,0,0); u_add("l", 0.001, 3,0,0,0,0,0); u_add("mL", 1.0e-6, 3,0,0,0,0,0); u_add("gal", 0.003785411784, 3,0,0,0,0,0);
+    // speed
+    u_add("mph", 0.44704, 1,0,-1,0,0,0); u_add("kn", 0.5144444444444444, 1,0,-1,0,0,0); u_add("kph", 0.2777777777777778, 1,0,-1,0,0,0);
+    // force, energy, power, pressure
+    u_add("N", 1.0, 1,1,-2,0,0,0); u_add("kN", 1000.0, 1,1,-2,0,0,0);
+    u_add("J", 1.0, 2,1,-2,0,0,0); u_add("kJ", 1000.0, 2,1,-2,0,0,0); u_add("cal", 4.184, 2,1,-2,0,0,0); u_add("kcal", 4184.0, 2,1,-2,0,0,0);
+    u_add("Wh", 3600.0, 2,1,-2,0,0,0); u_add("kWh", 3600000.0, 2,1,-2,0,0,0); u_add("eV", 1.602176634e-19, 2,1,-2,0,0,0);
+    u_add("W", 1.0, 2,1,-3,0,0,0); u_add("kW", 1000.0, 2,1,-3,0,0,0); u_add("MW", 1.0e6, 2,1,-3,0,0,0); u_add("hp", 745.69987158227, 2,1,-3,0,0,0);
+    u_add("Pa", 1.0, -1,1,-2,0,0,0); u_add("kPa", 1000.0, -1,1,-2,0,0,0); u_add("bar", 100000.0, -1,1,-2,0,0,0); u_add("atm", 101325.0, -1,1,-2,0,0,0);
+    u_add("psi", 6894.757293168, -1,1,-2,0,0,0); u_add("mmHg", 133.322387415, -1,1,-2,0,0,0);
+    u_add("Hz", 1.0, 0,0,-1,0,0,0); u_add("kHz", 1000.0, 0,0,-1,0,0,0); u_add("MHz", 1.0e6, 0,0,-1,0,0,0); u_add("GHz", 1.0e9, 0,0,-1,0,0,0);
+    // temperature (a difference here; the scales are in convert)
+    u_add("K", 1.0, 0,0,0,1,0,0);
+    // data
+    u_add("B", 1.0, 0,0,0,0,1,0); u_add("KB", 1000.0, 0,0,0,0,1,0); u_add("MB", 1.0e6, 0,0,0,0,1,0); u_add("GB", 1.0e9, 0,0,0,0,1,0); u_add("TB", 1.0e12, 0,0,0,0,1,0);
+    u_add("KiB", 1024.0, 0,0,0,0,1,0); u_add("MiB", 1048576.0, 0,0,0,0,1,0); u_add("GiB", 1073741824.0, 0,0,0,0,1,0); u_add("TiB", 1099511627776.0, 0,0,0,0,1,0);
+    u_add("bit", 0.125, 0,0,0,0,1,0); u_add("Mbit", 125000.0, 0,0,0,0,1,0);
+    // angle
+    u_add("rad", 1.0, 0,0,0,0,0,1); u_add("deg", 0.017453292519943295, 0,0,0,0,0,1); u_add("turn", 6.283185307179586, 0,0,0,0,0,1);
+}
+
+i64 unit_index(String name) {
+    for i in 0..u_n { if (u_name[i] + "") == name { return i; } }
+    return 0 - 1;
+}
+
+Q q_make(double v) { Q q; q.v = v; q.d = arr(6); for i in 0..6 { q.d.push(0); } return q; }
+
+Q q_unit(i64 u, double v) {
+    Q q = q_make(v * u_f[u]);
+    for i in 0..6 { q.d[i] = u_dims[u * 6 + i]; }
+    return q;
+}
+
+bool same_dims(Q a, Q b) { for i in 0..6 { if a.d[i] != b.d[i] { return false; } } return true; }
+bool no_dims(Q a) { for i in 0..6 { if a.d[i] != 0 { return false; } } return true; }
+
+// the dimensions as text: m kg s K byte rad with their powers
+String dims_text(Q q) {
+    String[] nm = arr(6);
+    nm.push("m"); nm.push("kg"); nm.push("s"); nm.push("K"); nm.push("byte"); nm.push("rad");
+    String r = "";
+    for i in 0..6 {
+        i64 p = q.d[i];
+        if p == 0 { continue; }
+        if r.len > 0 { r = r + " "; }
+        r = r + nm[i];
+        if p != 1 { r = r + "^" + stg(p); }
+    }
+    return r;
+}
+
+String num_text(double x) {
+    if x == (double)((i64)x) && x > -1.0e15 && x < 1.0e15 { return stg((i64)x); }
+    double ax = x; if ax < 0.0 { ax = 0.0 - ax; }
+    if ax != 0.0 && (ax >= 1.0e15 || ax < 1.0e-6) {
+        i64 ex = 0;
+        double m = ax;
+        while m >= 10.0 { m = m / 10.0; ex += 1; }
+        while m < 1.0 { m = m * 10.0; ex -= 1; }
+        double adj = 0.5;
+        double r = (double)((i64)(m * 1.0e9 + adj)) / 1.0e9;
+        String s = Json_num(r);
+        if x < 0.0 { s = "-" + s; }
+        return s + "e" + stg(ex);
+    }
+    double adj2 = 0.5;
+    if x < 0.0 { adj2 = 0.0 - 0.5; }
+    double rounded = (double)((i64)(x * 1.0e9 + adj2)) / 1.0e9;
+    return Json_num(rounded);
+}
+
+String Json_num(double x) {
+    i64 whole = (i64)x;
+    double frac = x - (double)whole;
+    if x < 0.0 && whole == 0 { frac = x; }
+    String r = "";
+    if x < 0.0 && whole == 0 { r = "-0"; } else { r = stg(whole); }
+    if frac < 0.0 { frac = 0.0 - frac; }
+    if frac < 1.0e-12 { return r; }
+    String f = "";
+    double cur = frac;
+    for i in 0..9 { cur = cur * 10.0; i64 dgt = (i64)(cur + 1.0e-7); if dgt > 9 { dgt = 9; } f.push((char)('0' + dgt)); cur = cur - (double)dgt; }
+    while f.len > 0 && f[f.len - 1] == '0' { f = f.slice(0, f.len - 1); }
+    if f.len == 0 { return r; }
+    return r + "." + f;
+}
+
+// ---------------------------------------------------------------- the expression: a small recursive reader
+String g_src;
+i64 g_p;
+String g_err;
+String g_note;
+String g_first_unit;                  // the unit of the first quantity: the answer is shown in it when the dimensions agree
+double g_first_f;
+Q g_dummy;
+
+void skip_sp() { while g_p < g_src.len && (g_src[g_p] == ' ' || g_src[g_p] == 9) { g_p += 1; } }
+bool is_alpha(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'; }
+bool is_digit(char c) { return c >= '0' && c <= '9'; }
+
+Q q_mul(Q a, Q b) { Q r = q_make(a.v * b.v); for i in 0..6 { r.d[i] = a.d[i] + b.d[i]; } return r; }
+Q q_div(Q a, Q b) { Q r = q_make(a.v / b.v); for i in 0..6 { r.d[i] = a.d[i] - b.d[i]; } return r; }
+
+Q q_pow(Q a, Q b) {
+    if !no_dims(b) { g_err = "an exponent has no unit"; return a; }
+    double p = b.v;
+    Q r = q_make(Math::pow(a.v, p));
+    if no_dims(a) { return r; }
+    if p != (double)((i64)p) { g_err = "a quantity with a unit needs a whole exponent"; return r; }
+    for i in 0..6 { r.d[i] = a.d[i] * (i64)p; }
+    return r;
+}
+
+
+Q parse_primary() {
+    skip_sp();
+    if g_p >= g_src.len { g_err = "the expression ends too early"; return q_make(0.0); }
+    char c = g_src[g_p];
+    if c == '(' {
+        g_p += 1;
+        Q v = parse_expr();
+        skip_sp();
+        if g_p < g_src.len && g_src[g_p] == ')' { g_p += 1; } else { g_err = "a ) is missing"; }
+        return v;
+    }
+    if is_digit(c) || c == '.' {
+        i64 s = g_p;
+        while g_p < g_src.len && (is_digit(g_src[g_p]) || g_src[g_p] == '.') { g_p += 1; }
+        if g_p < g_src.len && (g_src[g_p] == 'e' || g_src[g_p] == 'E') && g_p + 1 < g_src.len && (is_digit(g_src[g_p + 1]) || ((g_src[g_p + 1] == '-' || g_src[g_p + 1] == '+') && g_p + 2 < g_src.len && is_digit(g_src[g_p + 2]))) {
+            g_p += 2;
+            while g_p < g_src.len && is_digit(g_src[g_p]) { g_p += 1; }
+        }
+        double v = g_src.slice(s, g_p).to_double();
+        skip_sp();
+        // a unit right after the number
+        if g_p < g_src.len && is_alpha(g_src[g_p]) {
+            i64 s2 = g_p;
+            while g_p < g_src.len && is_alpha(g_src[g_p]) { g_p += 1; }
+            String w = g_src.slice(s2, g_p);
+            i64 u = unit_index(w);
+            if u < 0 { g_err = "unknown unit " + w; return q_make(v); }
+            if g_first_unit.len == 0 { g_first_unit = w + ""; g_first_f = u_f[u]; }
+            return q_unit(u, v);
+        }
+        return q_make(v);
+    }
+    if is_alpha(c) {
+        i64 s = g_p;
+        while g_p < g_src.len && (is_alpha(g_src[g_p]) || is_digit(g_src[g_p])) { g_p += 1; }
+        String w = g_src.slice(s, g_p);
+        skip_sp();
+        if g_p < g_src.len && g_src[g_p] == '(' {
+            g_p += 1;
+            Q a = parse_expr();
+            skip_sp();
+            if g_p < g_src.len && g_src[g_p] == ')' { g_p += 1; } else { g_err = "a ) is missing"; }
+            double x = a.v;
+            double r = 0.0;
+            bool ok = true;
+            if w == "sqrt" { if x < 0.0 { g_err = "sqrt of a negative number"; } r = Math::sqrt(x); Q rq = q_make(r); for i in 0..6 { if a.d[i] % 2 != 0 { g_err = "sqrt of an odd power of a unit"; } rq.d[i] = a.d[i] / 2; } return rq; }
+            if w == "abs" { Q rq = a; rq.v = Math::abs(x); return rq; }
+            if w == "round" { Q rq = a; rq.v = Math::round(x); return rq; }
+            if w == "floor" { Q rq = a; rq.v = Math::floor(x); return rq; }
+            if w == "ceil" { Q rq = a; rq.v = Math::ceil(x); return rq; }
+            if !no_dims(a) && !(a.d[5] != 0 && a.d[0] == 0 && a.d[1] == 0 && a.d[2] == 0) { g_err = w + " needs a number (or an angle)"; return q_make(0.0); }
+            if w == "sin" { r = Math::sin(x); } else if w == "cos" { r = Math::cos(x); } else if w == "tan" { r = Math::tan(x); }
+            else if w == "asin" { r = Math::asin(x); } else if w == "acos" { r = Math::acos(x); } else if w == "atan" { r = Math::atan(x); }
+            else if w == "ln" { r = Math::log(x); } else if w == "log" || w == "log10" { r = Math::log10(x); } else if w == "log2" { r = Math::log2(x); }
+            else if w == "exp" { r = Math::exp(x); } else if w == "cbrt" { r = Math::cbrt(x); }
+            else { ok = false; }
+            if !ok { g_err = "unknown function " + w; return q_make(0.0); }
+            return q_make(r);
+        }
+        if w == "pi" { return q_make(Math::pi()); }
+        if w == "e" { return q_make(Math::e()); }
+        i64 u = unit_index(w);
+        if u >= 0 { if g_first_unit.len == 0 { g_first_unit = w + ""; g_first_f = u_f[u]; } return q_unit(u, 1.0); }
+        g_err = "unknown name " + w;
+        return q_make(0.0);
+    }
+    g_err = "unexpected " + stg_c(c);
+    g_p += 1;
+    return q_make(0.0);
+}
+
+String stg_c(char c) { String s = ""; s.push(c); return s; }
+
+Q parse_unary() {
+    skip_sp();
+    if g_p < g_src.len && g_src[g_p] == '-' { g_p += 1; Q v = parse_unary(); v.v = 0.0 - v.v; return v; }
+    if g_p < g_src.len && g_src[g_p] == '+' { g_p += 1; return parse_unary(); }
+    return parse_primary();
+}
+
+Q parse_power() {
+    Q base = parse_unary();
+    skip_sp();
+    if g_p < g_src.len && g_src[g_p] == '^' { g_p += 1; Q e = parse_power(); return q_pow(base, e); }
+    return base;
+}
+
+Q parse_term() {
+    Q v = parse_power();
+    while g_err.len == 0 {
+        skip_sp();
+        if g_p >= g_src.len { break; }
+        char c = g_src[g_p];
+        if c == '*' { g_p += 1; Q r = parse_power(); v = q_mul(v, r); }
+        else if c == '/' { g_p += 1; Q r = parse_power(); if r.v == 0.0 { g_err = "divided by zero"; return v; } v = q_div(v, r); }
+        else { break; }
+    }
+    return v;
+}
+
+Q parse_expr() {
+    Q v = parse_term();
+    while g_err.len == 0 {
+        skip_sp();
+        if g_p >= g_src.len { break; }
+        char c = g_src[g_p];
+        if c == '+' || c == '-' {
+            g_p += 1;
+            Q r = parse_term();
+            if !same_dims(v, r) { g_err = "cannot " + stg_c(c) + " " + dims_text(v) + " and " + dims_text(r); return v; }
+            if c == '+' { v.v = v.v + r.v; } else { v.v = v.v - r.v; }
+        } else { break; }
+    }
+    return v;
+}
+
+// ---------------------------------------------------------------- commands
+String[] g_args;
+bool has_flag(String f) { for i in 0..g_args.len { if (g_args[i] + "") == f { return true; } } return false; }
+String opt(String name, String dflt) { for i in 0..g_args.len { if (g_args[i] + "") == name && i + 1 < g_args.len { return g_args[i + 1] + ""; } } return dflt; }
+
+String show_q(Q q, String in_unit) {
+    if no_dims(q) { return num_text(q.v); }
+    if in_unit.len > 0 {
+        Q t = q_make(1.0);
+        if read_units(in_unit, @t) && same_dims(q, t) { return num_text(q.v / t.v) + " " + in_unit; }
+        g_note = "the answer cannot be shown in " + in_unit + " (" + dims_text(t) + " is not " + dims_text(q) + ")";
+    }
+    if g_first_unit.len > 0 {
+        i64 u = unit_index(g_first_unit);
+        Q t = q_unit(u, 1.0);
+        if same_dims(q, t) { return num_text(q.v / u_f[u]) + " " + g_first_unit; }
+    }
+    return num_text(q.v) + " " + dims_text(q);
+}
+
+i64 cmd_calc() {
+    String e = "";
+    for i = 2 < g_args.len; i++ {
+        String x = g_args[i] + "";
+        if x == "--in" || x == "--json" { if x == "--in" { i += 1; } continue; }
+        if e.len > 0 { e = e + " "; }
+        e = e + x;
+    }
+    if e.len == 0 { jerr << "sci: calc: give an expression, like  sci calc '3.5 km + 200 m'\nsee: sci help calc\n"; return 2; }
+    g_src = e; g_p = 0; g_err = ""; g_first_unit = ""; g_first_f = 1.0;
+    Q q = parse_expr();
+    skip_sp();
+    if g_err.len == 0 && g_p < g_src.len { g_err = "unexpected " + stg_c(g_src[g_p]); }
+    if g_err.len > 0 { jerr << "sci: " << g_err << "\n\n  " << e << "\n"; String m = "  "; for i in 0..g_p - 1 { m = m + " "; } jerr << m << "^\n"; return 1; }
+    g_note = "";
+    String shown = show_q(q, opt("--in", ""));
+    if g_note.len > 0 { jerr << "sci: " << g_note << "\n"; return 1; }
+    if has_flag("--json") { jout << "{\"value\":" << num_text(q.v) << ",\"unit\":\"" << dims_text(q) << "\",\"text\":\"" << shown << "\"}\n"; return 0; }
+    jout << shown << "\n";
+    return 0;
+}
+
+// the unit side of convert: km/h  m/s  m^2  kg*m/s^2
+bool read_units(String t, Q^ out) {
+    Q r = q_make(1.0);
+    i64 i = 0;
+    bool div = false;
+    while i < t.len {
+        char c = t[i];
+        if c == '*' || c == ' ' { i += 1; continue; }
+        if c == '/' { div = true; i += 1; continue; }
+        if !is_alpha(c) { return false; }
+        i64 s = i;
+        while i < t.len && is_alpha(t[i]) { i += 1; }
+        String w = t.slice(s, i);
+        i64 pw = 1;
+        if i < t.len && t[i] == '^' { i += 1; i64 s2 = i; if i < t.len && t[i] == '-' { i += 1; } while i < t.len && is_digit(t[i]) { i += 1; } pw = t.slice(s2, i).to_int(); }
+        i64 u = unit_index(w);
+        if u < 0 { return false; }
+        Q uq = q_unit(u, 1.0);
+        Q term = q_pow(uq, q_make((double)pw));
+        if div { r = q_div(r, term); div = false; } else { r = q_mul(r, term); }
+    }
+    out[0] = r;
+    return true;
+}
+
+// temperature scales: to kelvin and back
+bool temp_name(String n) { return n == "C" || n == "F" || n == "K" || n == "degC" || n == "degF"; }
+double to_kelvin(double v, String n) { if n == "C" || n == "degC" { return v + 273.15; } if n == "F" || n == "degF" { return (v - 32.0) * 5.0 / 9.0 + 273.15; } return v; }
+double from_kelvin(double k, String n) { if n == "C" || n == "degC" { return k - 273.15; } if n == "F" || n == "degF" { return (k - 273.15) * 9.0 / 5.0 + 32.0; } return k; }
+
+i64 cmd_convert() {
+    String[] pos = arr(4);
+    for i = 2 < g_args.len; i++ { String x = g_args[i] + ""; if x.starts_with("--") { continue; } pos.push(x); }
+    if pos.len < 3 { jerr << "sci: convert: give VALUE FROM TO, like  sci convert 5 km mi\nsee: sci help convert\n"; return 2; }
+    String vs = pos[0] + "";
+    String from = pos[1] + "";
+    String to = pos[2] + "";
+    double v = 0.0;
+    Result<double, Error> pr = Num::parse_double(vs);
+    if pr.is_err() { jerr << "sci: convert: " << vs << " is not a number\n"; return 2; }
+    v = pr.take();
+    double res = 0.0;
+    if temp_name(from) && temp_name(to) { res = from_kelvin(to_kelvin(v, from), to); }
+    else {
+        Q a = q_make(1.0); Q b = q_make(1.0);
+        if !read_units(from, @a) { jerr << "sci: convert: I do not know the unit " << from << " (sci units)\n"; return 1; }
+        if !read_units(to, @b) { jerr << "sci: convert: I do not know the unit " << to << " (sci units)\n"; return 1; }
+        if !same_dims(a, b) { jerr << "sci: convert: " << from << " (" << dims_text(a) << ") cannot become " << to << " (" << dims_text(b) << ")\n"; return 1; }
+        res = v * a.v / b.v;
+    }
+    if has_flag("--json") { jout << "{\"value\":" << num_text(res) << ",\"unit\":\"" << to << "\"}\n"; return 0; }
+    jout << num_text(res) << " " << to << "\n";
+    return 0;
+}
+
+i64 cmd_units() {
+    String last = "";
+    for i in 0..u_n {
+        Q q = q_unit(i, 1.0);
+        String dt = dims_text(q);
+        jout << pad_to(u_name[i] + "", 6) << dt << "\n";
+    }
+    jout << "C F K    temperature (convert)\n";
+    return 0;
+}
+
+String pad_to(String s, i64 w) { String r = s; while r.len < w { r = r + " "; } return r; }
+
+i64 cmd_const() {
+    String[] n = arr(24); String[] v = arr(24); String[] u = arr(24); String[] d = arr(24);
+    n.push("c");     v.push("299792458");          u.push("m/s");        d.push("speed of light in vacuum (exact)");
+    n.push("g");     v.push("9.80665");            u.push("m/s^2");      d.push("standard gravity (exact)");
+    n.push("G");     v.push("6.6743e-11");         u.push("m^3/(kg s^2)"); d.push("gravitational constant");
+    n.push("h");     v.push("6.62607015e-34");     u.push("J s");        d.push("Planck constant (exact)");
+    n.push("hbar");  v.push("1.054571817e-34");    u.push("J s");        d.push("reduced Planck constant");
+    n.push("k");     v.push("1.380649e-23");       u.push("J/K");        d.push("Boltzmann constant (exact)");
+    n.push("NA");    v.push("6.02214076e23");      u.push("1/mol");      d.push("Avogadro constant (exact)");
+    n.push("R");     v.push("8.314462618");        u.push("J/(mol K)");  d.push("molar gas constant");
+    n.push("e");     v.push("1.602176634e-19");    u.push("C");          d.push("elementary charge (exact)");
+    n.push("me");    v.push("9.1093837015e-31");   u.push("kg");         d.push("electron mass");
+    n.push("mp");    v.push("1.67262192369e-27");  u.push("kg");         d.push("proton mass");
+    n.push("mn");    v.push("1.67492749804e-27");  u.push("kg");         d.push("neutron mass");
+    n.push("sigma"); v.push("5.670374419e-8");     u.push("W/(m^2 K^4)"); d.push("Stefan-Boltzmann constant");
+    n.push("eps0");  v.push("8.8541878128e-12");   u.push("F/m");        d.push("vacuum permittivity");
+    n.push("mu0");   v.push("1.25663706212e-6");   u.push("N/A^2");      d.push("vacuum permeability");
+    n.push("atm");   v.push("101325");             u.push("Pa");         d.push("standard atmosphere (exact)");
+    n.push("au");    v.push("149597870700");       u.push("m");          d.push("astronomical unit (exact)");
+    n.push("ly");    v.push("9460730472580800");   u.push("m");          d.push("light year (exact)");
+    n.push("pi");    v.push("3.14159265358979");   u.push("");           d.push("the ratio of a circle to its diameter");
+    n.push("tau");   v.push("6.28318530717959");   u.push("");           d.push("2 pi");
+    String want = "";
+    for i = 2 < g_args.len; i++ { String x = g_args[i] + ""; if !x.starts_with("--") && want.len == 0 { want = x; } }
+    if want.len == 0 {
+        if has_flag("--json") { jout << "["; for i in 0..n.len { if i > 0 { jout << ","; } jout << "{\"name\":\"" << n[i] << "\",\"value\":" << v[i] << ",\"unit\":\"" << u[i] << "\",\"what\":\"" << d[i] << "\"}"; } jout << "]\n"; return 0; }
+        for i in 0..n.len { jout << pad_to(n[i] + "", 7) << pad_to(v[i] + "", 20) << pad_to(u[i] + "", 15) << d[i] << "\n"; }
+        return 0;
+    }
+    for i in 0..n.len {
+        if (n[i] + "") == want {
+            if has_flag("--json") { jout << "{\"name\":\"" << n[i] << "\",\"value\":" << v[i] << ",\"unit\":\"" << u[i] << "\",\"what\":\"" << d[i] << "\"}\n"; return 0; }
+            jout << n[i] << " = " << v[i] << " " << u[i] << "   (" << d[i] << ")\n";
+            return 0;
+        }
+    }
+    jerr << "sci: no constant called " << want << " (sci const lists them)\n";
+    return 1;
+}
+
+i64 digit_val(char c) { if c >= '0' && c <= '9' { return c - '0'; } if c >= 'a' && c <= 'z' { return c - 'a' + 10; } if c >= 'A' && c <= 'Z' { return c - 'A' + 10; } return 99; }
+
+i64 cmd_base() {
+    String num = "";
+    for i = 2 < g_args.len; i++ { String x = g_args[i] + ""; if x == "--from" || x == "--to" { i += 1; continue; } if !x.starts_with("--") && num.len == 0 { num = x; } }
+    if num.len == 0 { jerr << "sci: base: give the number, like  sci base ff --from 16 --to 2\nsee: sci help base\n"; return 2; }
+    i64 from = opt("--from", "10").to_int();
+    i64 to = opt("--to", "10").to_int();
+    if from < 2 || from > 36 || to < 2 || to > 36 { jerr << "sci: base: the bases go from 2 to 36\n"; return 2; }
+    String t = num.lower();
+    bool neg = false;
+    if t.starts_with("-") { neg = true; t = t.slice(1, t.len); }
+    if from == 16 && t.starts_with("0x") { t = t.slice(2, t.len); }
+    if from == 2 && t.starts_with("0b") { t = t.slice(2, t.len); }
+    i64 v = 0;
+    for i in 0..t.len { i64 dgt = digit_val(t[i]); if dgt >= from { jerr << "sci: base: " << stg_c(t[i]) << " is not a digit of base " << from << "\n"; return 1; } v = v * from + dgt; }
+    String out = "";
+    if v == 0 { out = "0"; }
+    while v > 0 { i64 r = v % to; char ch = (char)('0' + r); if r >= 10 { ch = (char)('a' + r - 10); } out = stg_c(ch) + out; v = v / to; }
+    if neg { out = "-" + out; }
+    jout << out << "\n";
+    return 0;
+}
+
+double median_of(double[] v) {
+    double[] s = arr(16);
+    for i in 0..v.len { s.push(v[i]); }
+    for i = 1 < s.len; i++ { double x = s[i]; i64 j = i - 1; while j >= 0 && s[j] > x { s[j + 1] = s[j]; j -= 1; } s[j + 1] = x; }
+    i64 m = s.len / 2;
+    if s.len % 2 == 1 { return s[m]; }
+    return (s[m - 1] + s[m]) / 2.0;
+}
+
+i64 cmd_stats() {
+    double[] v = arr(16);
+    for i = 2 < g_args.len; i++ {
+        String x = g_args[i] + "";
+        if x.starts_with("--") { continue; }
+        Result<double, Error> r = Num::parse_double(x.replace(",", ""));
+        if r.is_err() { jerr << "sci: stats: " << x << " is not a number\n"; return 2; }
+        v.push(r.take());
+    }
+    if v.len == 0 { jerr << "sci: stats: give the numbers, like  sci stats 1 2 3 4\nsee: sci help stats\n"; return 2; }
+    double sum = 0.0; double lo = v[0]; double hi = v[0];
+    for i in 0..v.len { sum += v[i]; if v[i] < lo { lo = v[i]; } if v[i] > hi { hi = v[i]; } }
+    double mean = sum / (double)v.len;
+    double ss = 0.0;
+    for i in 0..v.len { double d = v[i] - mean; ss += d * d; }
+    double sd = Math::sqrt(ss / (double)v.len);
+    if has_flag("--json") { jout << "{\"count\":" << v.len << ",\"sum\":" << num_text(sum) << ",\"mean\":" << num_text(mean) << ",\"median\":" << num_text(median_of(v)) << ",\"min\":" << num_text(lo) << ",\"max\":" << num_text(hi) << ",\"stddev\":" << num_text(sd) << "}\n"; return 0; }
+    jout << "count   " << v.len << "\nsum     " << num_text(sum) << "\nmean    " << num_text(mean) << "\nmedian  " << num_text(median_of(v)) << "\nmin     " << num_text(lo) << "\nmax     " << num_text(hi) << "\nstddev  " << num_text(sd) << "\n";
+    return 0;
+}
+
+String sci_commands() { return "calc convert const units base stats help"; }
+
+bool help_page(String c) {
+    if c == "calc" { jout << "USAGE   sci calc 'EXPRESSION' [--in UNIT] [--json]\n\nA calculation with units. Numbers, + - * / ^ ( ), the functions sqrt abs round floor ceil sin cos tan asin acos atan ln log log2 exp cbrt, the names pi and e. A unit written after a number is a quantity: 3.5 km + 200 m. + and - need the same kind of unit; * and / combine them (m/s). The answer is in the unit of the first quantity, or --in UNIT.\nEXAMPLES   sci calc '3.5 km + 200 m'      sci calc '100 km / 2 h' --in m/s      sci calc 'sqrt(2)*pi'\n"; return true; }
+    if c == "convert" { jout << "USAGE   sci convert VALUE FROM TO [--json]\n\nChanges the unit of a number: length, mass, time, area, volume, speed, force, energy, power, pressure, frequency, data, angle, and temperature (C F K). A unit may be compound: km/h, m/s, m^2.\nEXAMPLES   sci convert 5 km mi      sci convert 100 C F      sci convert 90 km/h m/s      sci convert 2 GiB MB\n"; return true; }
+    if c == "const" { jout << "USAGE   sci const [NAME] [--json]\n\nThe physical constants with their value, unit and a word about each (no NAME: all).\nEXAMPLES   sci const c      sci const\n"; return true; }
+    if c == "units" { jout << "USAGE   sci units\n\nEvery unit that calc and convert know, with its dimensions.\nEXAMPLES   sci units\n"; return true; }
+    if c == "base" { jout << "USAGE   sci base NUMBER [--from 10] [--to 2]\n\nChanges the base of a whole number (2 to 36). 0x and 0b are understood.\nEXAMPLES   sci base 255 --to 16      sci base ff --from 16 --to 2\n"; return true; }
+    if c == "stats" { jout << "USAGE   sci stats N N N... [--json]\n\ncount, sum, mean, median, min, max and the standard deviation of the numbers on the line.\nEXAMPLES   sci stats 4 8 15 16 23 42\n"; return true; }
+    return false;
+}
+
+void usage() {
+    jout << "sci " << sci_version() << ": numbers with units, constants and conversions\n\nUSAGE\n";
+    jout << "  sci calc 'EXPRESSION' [--in UNIT]     sci convert VALUE FROM TO     sci const [NAME]\n";
+    jout << "  sci base NUMBER --from B --to B       sci stats N N N...            sci units\n";
+    jout << "More: sci help COMMAND   (--json on any output)\n";
+}
+
+i64 typo_cost(String a, String b) {
+    i64 d[1681];
+    i64 n = a.len; i64 m = b.len;
+    if n > 40 || m > 40 { return 99; }
+    for i = 0 < n + 1; i++ { d[i * 41] = i; }
+    for j = 0 < m + 1; j++ { d[j] = j; }
+    for i = 1 < n + 1; i++ {
+        for j = 1 < m + 1; j++ {
+            i64 sub = 1; if a[i - 1] == b[j - 1] { sub = 0; }
+            i64 v = d[(i - 1) * 41 + j - 1] + sub;
+            i64 u = d[(i - 1) * 41 + j] + 1; if u < v { v = u; }
+            i64 l = d[i * 41 + j - 1] + 1; if l < v { v = l; }
+            d[i * 41 + j] = v;
+        }
+    }
+    return d[n * 41 + m];
+}
+
+String nearest_word(String w, String words) {
+    String best = "";
+    i64 cost = 99;
+    String one = "";
+    for i = 0 < words.len + 1; i++ {
+        bool end = i == words.len;
+        if !end { end = words[i] == ' '; }
+        if end {
+            if one.len > 0 { i64 c = typo_cost(w + "", one + ""); if one.starts_with(w + "") && w.len >= 2 { c = 1; } if c < cost { cost = c; best = one + ""; } }
+            one = "";
+        } else { one = one + words[i]; }
+    }
+    i64 most = 2; if w.len <= 3 { most = 1; }
+    if cost > most { return ""; }
+    return best;
+}
+
+i64 wrong_word(String word) {
+    jerr << "sci: unknown command \"" << word << "\"\n\n  sci " << word << "\n      ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    String near = nearest_word(word + "", sci_commands() + "");
+    if near.len > 0 { jerr << "\ndid you mean:  sci " << near << "\n"; }
+    jerr << "\ncommands: " << sci_commands() << "\nsee: sci help\n";
+    return 2;
+}
+
+void words() {
+    jout << "# sci " << sci_version() << "\n";
+    jout << "cmd   calc       a calculation with units\ncmd   convert    change the unit of a number\ncmd   const      a physical constant\ncmd   units      the units that are known\ncmd   base       change the base of a whole number\ncmd   stats      numbers: mean, median, spread\n";
+    jout << "arg   calc       EXPRESSION\narg   convert    VALUE FROM TO\narg   const      [NAME]\narg   base       NUMBER\narg   stats      N...\n";
+    jout << "flag  --in       calc: show the answer in this unit\nflag  --json     the output as JSON\nflag  --from     base: the base of the number\nflag  --to       base: the base to make\nflag  --version  the version\n";
+}
+
+i64 main() {
+    g_args = Env::args();
+    g_err = ""; g_note = ""; g_src = ""; g_first_unit = ""; g_first_f = 1.0;
+    units_init();
+    String[] a = g_args;
+    if a.len >= 2 && a[1] == "--words" { words(); return 0; }
+    if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "sci " << sci_version() << "\n"; return 0; }
+    if a.len >= 3 && a[1] == "help" { if help_page(a[2] + "") { return 0; } jerr << "sci: no help page \"" << a[2] << "\"\npages: " << sci_commands() << "\nsee: sci help\n"; return 2; }
+    if a.len >= 3 && (a[2] == "--help" || a[2] == "-h") { String hc = a[1] + ""; if help_page(hc) { return 0; } }
+    if a.len < 2 || a[1] == "help" || a[1] == "--help" || a[1] == "-h" { usage(); return 0; }
+    String cmd = a[1] + "";
+    if cmd == "calc" { return cmd_calc(); }
+    if cmd == "convert" { return cmd_convert(); }
+    if cmd == "const" { return cmd_const(); }
+    if cmd == "units" { return cmd_units(); }
+    if cmd == "base" { return cmd_base(); }
+    if cmd == "stats" { return cmd_stats(); }
+    return wrong_word(cmd);
+}
