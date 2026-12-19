@@ -1,5 +1,8 @@
 # airc changelog
 
+## 0.5.13
+* Built again with the libraries that were fixed (see the CHANGELOG of the library).
+
 ## 0.5.12
 * **Added: `airc dnssec DOMAIN`** (is the zone signed: DNSKEY there, and does the parent hold its DS? the signatures are not verified), **`airc ipv6 HOST`** (the AAAA records next to the A records; reachability is not tried, the sockets are IPv4) and **`airc ping HOST...`** (the same as `airc scan ping`).
 

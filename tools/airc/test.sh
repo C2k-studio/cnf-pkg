@@ -123,6 +123,7 @@ echo "$out" | grep -qE "time: [0-9]+ ms" || fail "vuln -time must print a time l
 
 python3 "$CLI_DIR/test_live.py" "$PWD/_out/airc" || { echo "airc test: the live radar (wifi)"; exit 1; }
 python3 "$CLI_DIR/test_bt.py" "$PWD/_out/airc" || { echo "airc test: the live radar (bluetooth)"; exit 1; }
+python3 "$CLI_DIR/test_power.py" "$PWD/_out/airc" || { echo "airc test: wifi and bt on/off"; exit 1; }
 sh ./test_web.sh || { echo "airc test: the web part"; exit 1; }
 
 echo "airc tests passed"

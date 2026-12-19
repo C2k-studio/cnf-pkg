@@ -13,6 +13,7 @@
 #import "tcp"
 #import "dns"
 #import "checks"
+#import "power"
 #import "ip"
 using stdlib;
 
@@ -89,7 +90,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.5.12"; }
+String version() { return "0.5.13"; }
 
 void help() {
     jout << "airc: look at the network around you, and check what you are allowed to check\n\n";
@@ -108,6 +109,7 @@ void help() {
     jout << "  dnssec DOMAIN        is the zone signed, does the parent hold its DS?\n";
     jout << "  ipv6 HOST            has the name an IPv6 address?\n";
     jout << "  ping HOST...         is each host there?            (-c COUNT -i SEC)\n";
+    jout << "  wifi on|off, bt on|off   switch the radios (Android 10 and newer: the system panel opens)\n";
     jout << "  ssh, scp             a remote shell, a copy\n\n";
     jout << "A WEB SERVER\n";
     jout << "  vuln URL             plain checks: TLS, headers\n";
@@ -1109,6 +1111,10 @@ i64 main() {
         jout << "arg   dnssec     DOMAIN [@SERVER]\n";
         jout << "cmd   ipv6       has the name an IPv6 address?\n";
         jout << "arg   ipv6       HOST [@SERVER]\n";
+        jout << "cmd   wifi       switch the WiFi on or off\n";
+        jout << "arg   wifi       on|off\n";
+        jout << "cmd   bt         switch the Bluetooth on or off\n";
+        jout << "arg   bt         on|off\n";
         jout << "cmd   ping       is each host there? (like scan ping)\n";
         jout << "arg   ping       HOST...\n";
         jout << "cmd   ip         the addresses of this machine\n";
@@ -1138,6 +1144,8 @@ i64 main() {
     g_verbose = false;
     if cmd == "ip" { String[] ia = arr(a.len); for k in 1..a.len { ia.push(a[k] + ""); } return cmd_ip(ia); }
     if cmd == "route" { String[] ra = arr(a.len); for k in 1..a.len { ra.push(a[k] + ""); } return cmd_route(ra); }
+    if cmd == "wifi" { return cmd_power(rest_with(a, "wifi"), true); }
+    if cmd == "bt" || cmd == "bluetooth" { return cmd_power(rest_with(a, "bt"), false); }
     if cmd == "dnssec" { return cmd_dnssec(rest_with(a, "dnssec")); }
     if cmd == "ipv6" { return cmd_ipv6(rest_with(a, "ipv6")); }
     if cmd == "ping" { return cmd_scan_ping(rest_with(a, "ping")); }                   // the same as  airc scan ping
@@ -1157,6 +1165,6 @@ i64 main() {
         if needs_word && a.len < 3 { jerr << "airc: airc " << cmd << " WORDS   (the words of " << tool << ")\n"; return 2; }
         return hand_over(tool, rest, hint);
     }
-    wrong_command("airc", cmd + "", "all dns dnssec full inspect ip ipv6 ping route scan scp site ssh tcp vuln help");
+    wrong_command("airc", cmd + "", "all bt dns dnssec full inspect ip ipv6 ping route scan scp site ssh tcp vuln wifi help");
     return 2;
 }
