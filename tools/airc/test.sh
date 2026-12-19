@@ -62,6 +62,18 @@ sleep 1
 printf 'hello' | timeout 5 "$V" tcp -w 2 127.0.0.1 43987 >/dev/null 2>&1 || true
 wait $LP || true
 [ "$(cat "$PWD/_out/tcp_got.txt")" = "hello" ] || fail "tcp listen/connect: got '$(cat "$PWD/_out/tcp_got.txt")'"
+# dnssec, ipv6 and ping: the words they need; with a network the answers are checked (skipped without one)
+"$V" dnssec 2>&1 | grep -q "DOMAIN" || fail "dnssec without a domain must say how"
+"$V" ipv6 2>&1 | grep -q "HOST" || fail "ipv6 without a host must say how"
+rc=0; "$V" ping zzz.invalid -c 1 >/dev/null 2>&1 || rc=$?; [ "$rc" -eq 1 ] || fail "ping of a name that is not there must exit 1 (got $rc)"
+out=$("$V" ping -c 2 -i 0 127.0.0.1) || fail "ping rc: $out"
+echo "$out" | grep -q "2 tried, 2 answered" || fail "ping must work as scan ping: $out"
+if [ -n "$("$V" dns +short example.org @8.8.8.8 2>/dev/null)" ]; then
+  out=$("$V" ipv6 example.org @8.8.8.8) || fail "ipv6 example.org: $out"
+  echo "$out" | grep -q "AAAA" || fail "ipv6 must list the AAAA records: $out"
+  out=$("$V" dnssec cloudflare.com @8.8.8.8) || fail "dnssec cloudflare.com (a signed zone): $out"
+  echo "$out" | grep -q "signed and the parent holds its DS" || fail "dnssec of a signed zone: $out"
+fi
 # sim was removed (owner 2026-12-15); a gone command says what the commands are
 "$V" sim 127.0.0.1 80 2>&1 | grep -q "unknown command\|not a command\|did you mean\|airc: sim" || fail "a removed command must be refused"
 

@@ -12,6 +12,7 @@
 #import "live"
 #import "tcp"
 #import "dns"
+#import "checks"
 #import "ip"
 using stdlib;
 
@@ -88,7 +89,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.5.11"; }
+String version() { return "0.5.12"; }
 
 void help() {
     jout << "airc: look at the network around you, and check what you are allowed to check\n\n";
@@ -104,6 +105,9 @@ void help() {
     jout << "  scan ping HOST...    is each host there?  (-c COUNT -i SEC: repeat, min/avg/max, loss)\n";
     jout << "  tcp HOST PORT        talk over a TCP connection (-l listen, -z test, -v, -w)   (instead of nc)\n";
     jout << "  dns NAME [TYPE]      look a name up                 (instead of dig)\n";
+    jout << "  dnssec DOMAIN        is the zone signed, does the parent hold its DS?\n";
+    jout << "  ipv6 HOST            has the name an IPv6 address?\n";
+    jout << "  ping HOST...         is each host there?            (-c COUNT -i SEC)\n";
     jout << "  ssh, scp             a remote shell, a copy\n\n";
     jout << "A WEB SERVER\n";
     jout << "  vuln URL             plain checks: TLS, headers\n";
@@ -1079,6 +1083,14 @@ i64 hand_over(String tool, String[] rest, String hint) {
     return 1;
 }
 
+// the words after the command with the command first: ["dnssec", "example.org"] (what the commands of airc expect)
+String[] rest_with(String[] a, String word) {
+    String[] r = arr(a.len);
+    r.push(word);
+    for k in 2..a.len { r.push(a[k] + ""); }
+    return r;
+}
+
 i64 main() {
     String[] a = Env::args();
     if a.len >= 2 && a[1] == "--words" {                       // design 46: the words of the tool, one on a line (cmd, arg, flag) for the guess, the help and the shell
@@ -1093,6 +1105,12 @@ i64 main() {
         jout << "arg   site       URL\n";
         jout << "cmd   dns        ask a name server (dig)\n";
         jout << "cmd   tcp        talk over a TCP connection (instead of nc)\n";
+        jout << "cmd   dnssec     is the zone signed, does the parent hold its DS?\n";
+        jout << "arg   dnssec     DOMAIN [@SERVER]\n";
+        jout << "cmd   ipv6       has the name an IPv6 address?\n";
+        jout << "arg   ipv6       HOST [@SERVER]\n";
+        jout << "cmd   ping       is each host there? (like scan ping)\n";
+        jout << "arg   ping       HOST...\n";
         jout << "cmd   ip         the addresses of this machine\n";
         jout << "cmd   route      the routes\n";
         jout << "cmd   ssh        a remote shell\n";
@@ -1120,6 +1138,9 @@ i64 main() {
     g_verbose = false;
     if cmd == "ip" { String[] ia = arr(a.len); for k in 1..a.len { ia.push(a[k] + ""); } return cmd_ip(ia); }
     if cmd == "route" { String[] ra = arr(a.len); for k in 1..a.len { ra.push(a[k] + ""); } return cmd_route(ra); }
+    if cmd == "dnssec" { return cmd_dnssec(rest_with(a, "dnssec")); }
+    if cmd == "ipv6" { return cmd_ipv6(rest_with(a, "ipv6")); }
+    if cmd == "ping" { return cmd_scan_ping(rest_with(a, "ping")); }                   // the same as  airc scan ping
     if cmd == "dns" { String[] da = arr(a.len); for k in 1..a.len { da.push(a[k] + ""); } return cmd_dns(da); }
     if cmd == "tcp" { String[] na = arr(a.len); for k in 1..a.len { na.push(a[k] + ""); } return cmd_tcp(na); }                  // nc inside airc: nothing else needs to be installed
     if cmd == "scan" { return cmd_scan(rest); }
@@ -1136,6 +1157,6 @@ i64 main() {
         if needs_word && a.len < 3 { jerr << "airc: airc " << cmd << " WORDS   (the words of " << tool << ")\n"; return 2; }
         return hand_over(tool, rest, hint);
     }
-    wrong_command("airc", cmd + "", "all dns full inspect ip route scan scp site ssh tcp vuln help");
+    wrong_command("airc", cmd + "", "all dns dnssec full inspect ip ipv6 ping route scan scp site ssh tcp vuln help");
     return 2;
 }

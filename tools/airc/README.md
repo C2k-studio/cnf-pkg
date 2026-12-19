@@ -11,6 +11,8 @@ airc vuln URL                   a short, plain check of a web server: plain http
 airc tcp HOST PORT | -l PORT | -z HOST 20-30   talk over a TCP connection (instead of nc)
 airc dns NAME [TYPE] [@SERVER]   look a name up (instead of dig)
 airc ip / airc route             the addresses and the routes of this machine (instead of ip, ifconfig, route)
+airc dnssec DOMAIN | airc ipv6 HOST   is the zone signed / has the name an IPv6 address
+airc ping HOST... [-c N -i SEC]   is each host there? (the same as airc scan ping)
 airc scan ping HOST...          is each host there? (up and ms, or no answer)
 airc inspect URL                 the way (redirects), the headers, the title, the links, forms and scripts of a page
 airc site URL [--strict]         a check of a site of yours: security headers, cookies, CORS, mixed content, broken links, robots.txt (it was mipo scan)
