@@ -820,6 +820,7 @@ i64 main() {
         if help_page(hc) { return 0; }
     }
     if a.len < 2 || a[1] == "help" || a[1] == "--help" || a[1] == "-h" { usage(); return 0; }
+    jerr << "authj is now called authcli (cnf install authcli): the same commands work there, and more (authcli auth login, add, edit, history). This old name stays for three more releases.\n";
     String cmd = a[1];
     g_pass = "";
     for i in 0..a.len { if a[i] == "--raw" { g_raw = true; } }
