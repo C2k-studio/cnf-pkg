@@ -10,7 +10,11 @@ os.makedirs(os.path.join(T, "bin"))
 fake = os.path.join(T, "bin", "cnf")
 open(fake, "w").write("#!/bin/sh\nif [ \"$1\" = \"--words\" ]; then printf '# cnf 0\\ncmd   install   get\\ncmd   upgrade   bring up to date\\nflag  install --all -a   every tool\\nflag  -q   quiet\\n'; fi\n")
 os.chmod(fake, 0o755)
+ALL = ""
+ACC = b""
 def run(typed, keys, history=None):
+    global ALL, ACC
+    ACC = b""
     if history is not None: open(os.path.join(T, ".cmsh_history"), "w").write("".join(T + "\t" + h + "\n" for h in history))
     env = dict(os.environ, HOME=T, TERM="xterm", COLUMNS="100", LINES="30", PATH=os.path.join(T, "bin") + ":" + os.environ.get("PATH", ""))
     pid, fd = pty.fork()
@@ -21,7 +25,11 @@ def run(typed, keys, history=None):
         while time.time() < end:
             r, _, _ = select.select([fd], [], [], 0.1)
             if r:
-                try: out += os.read(fd, 4096)
+                try:
+                    d = os.read(fd, 4096)
+                    out += d
+                    global ACC
+                    ACC += d
                 except OSError: break
         return out
     rd(1.2)
@@ -30,13 +38,21 @@ def run(typed, keys, history=None):
         os.write(fd, k.encode()); out = rd(0.5)
     os.write(fd, b"\x03exit\r")
     txt = re.sub(rb"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07", b"", out).decode("utf8", "replace")
+    ALL = re.sub(rb"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07", b"", ACC).decode("utf8", "replace")
     last = txt.split("\r")
     last = [x for x in last if x.strip()]
     return last[-1] if last else ""
+# a tool that has no --words and says so on its error output: typing its name must not show that on the screen (owner: `exai --words` appeared while only typing)
+nowords = os.path.join(T, "bin", "nowords")
+open(nowords, "w").write("#!/bin/sh\necho \"nowords: unknown command $1\" >&2\nexit 2\n")
+os.chmod(nowords, 0o755)
+open(os.path.join(T, "bin", ".nowords.version"), "w").write("1.0.0\n")          # the mark of a tool that cnf installed: the shell asks it for its words
 bad = 0
 def expect(name, got, want):
     global bad
     if want not in got: print("FAIL", name, "got", repr(got), "want", repr(want)); bad += 1
+run("nowords ", ["--wo"])
+if "unknown command" in ALL: print("FAIL the error of a tool without --words was shown while typing:", repr(ALL[-200:])); bad += 1
 expect("Tab takes the best guess", run("cd D", ["\t"]), "cd Docs/")
 expect("a second Tab opens the menu", run("cd D", ["\t", "\t"]), "cd Documents/")
 expect("Enter takes the lit one and does not run", run("cd D", ["\t", "\t", "\r"]), "cd Documents/")

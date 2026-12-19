@@ -5,7 +5,7 @@
 #import <stdlib>
 using Input;
 
-String jsh_version() { return "0.3.2"; }
+String jsh_version() { return "0.3.3"; }
 String[] history;
 String g_kill_text;                                             // what Ctrl-K / Ctrl-U / Ctrl-W cut last (Ctrl-Y puts it back)
 i64 last_status;
@@ -196,19 +196,22 @@ String[] tw_names;
 String[] tw_text;
 bool tw_ready;
 
+// the words of a tool are asked while the person types: whatever the tool says (an error of a tool that has no --words) must never reach the screen, and it must never wait for a key
+String[] quiet_args(String tool, String word) {
+    String[] a = arr(6);
+    a.push("-c"); a.push("exec \"$0\" \"$1\" 2>/dev/null </dev/null"); a.push(tool + ""); a.push(word + "");
+    return a;
+}
+
 String tool_words_text(String tool) {
     if !tw_ready { tw_names = arr(16); tw_text = arr(16); tw_ready = true; }
     for i in 0..tw_names.len { if tw_names[i] == tool { return tw_text[i] + ""; } }
     String got = "";
     if tw_may_ask(tool) {
-        String[] a = arr(2);
-        a.push("--words");
-        Result<String, Error> r = Proc::output(tool, a);
+        Result<String, Error> r = Proc::output("sh", quiet_args(tool, "--words"));
         if r.is_ok() { got = r.take() + ""; }
         if !got.contains("\ncmd ") && !got.contains("\nflag ") {                  // no --words (yet): the words of its help page
-            String[] h = arr(2);
-            h.push("--help");
-            Result<String, Error> hr = Proc::output(tool, h);
+            Result<String, Error> hr = Proc::output("sh", quiet_args(tool, "--help"));
             if hr.is_ok() { got = words_from_help(tool, hr.take() + ""); }
         }
     }

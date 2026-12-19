@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.3
+* **Fixed: the error of a tool appeared on the screen while only typing** (`exai --words` showed `unknown command "--words"`): the shell asks a tool for its words (`--words`, else `--help`) while the person types, and the tool's error output was not hidden. The question is now asked with the error output and the keyboard closed (`2>/dev/null </dev/null`). A test in `tab_test.py` that fails on the old build.
+
 ## 0.3.2 (2026-12-15)
 * **Fixed: Tab did not do what the grey text said** (owner): Tab takes exactly the grey text that is shown (also after a space; "cnf ins" gives the whole line of the history `cnf install clang`); the grey text itself after the name of one of our tools comes from the history, then from the commands of the tool that are typed most. Tests in `tab_test.py`.
 
