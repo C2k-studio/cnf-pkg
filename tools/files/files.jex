@@ -65,10 +65,11 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.1"; }
+String version() { return "0.1.2"; }
 
 void help() {
     jout << "files: a few things cp/mv/rm do not\n\n";
+    jout << "USAGE\n";
     jout << "  files ls [DIR]            name, kind and size, biggest last\n";
     jout << "  files du [DIR]            the size of each entry, folders too, biggest first\n";
     jout << "  files trash PATH...       move to the trash can (~/.trash) instead of deleting\n";
@@ -296,6 +297,22 @@ i64 cmd_dup(String[] a) {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# files " << version() << "\n";
+        jout << "cmd   ls         name, kind and size, biggest last\n";
+        jout << "arg   ls         [DIR]\n";
+        jout << "cmd   du         the size of each entry, folders too, biggest first\n";
+        jout << "arg   du         [DIR]\n";
+        jout << "cmd   trash      move to the trash can (~/.trash) instead of deleting\n";
+        jout << "arg   trash      PATH...\n";
+        jout << "arg   files    trash -list   what is in the trash can\n";
+        jout << "cmd   restore    bring it back from the trash can\n";
+        jout << "arg   restore    NAME\n";
+        jout << "cmd   empty-trash remove everything in the trash can for good\n";
+        jout << "cmd   dup        files in DIR that are exact copies of one another\n";
+        jout << "arg   dup        DIR\n";
+        return 0;
+    }
     if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "files " << version() << "\n"; return 0; }
     if a.len < 2 || a[1] == "--help" || a[1] == "-h" || a[1] == "help" { help(); return 0; }
     String cmd = a[1] + "";
