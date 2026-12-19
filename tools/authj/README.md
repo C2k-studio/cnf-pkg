@@ -52,3 +52,7 @@ In jsh: `cnf install authj`. Both check the SHA-256 of the file before anything 
 2. `authj add github THE-SECRET` shows the first code: type it on the site to finish.
 3. Every login: `authj github` gives the code (a new one every 30 seconds).
 4. Lock the file: `authj passwd`. Write the recovery codes of the site down.
+
+
+## Sync with Supabase (the keys up to your own project)
+`authj sync help supabase` prints the SQL (a table `authj_vault` with row level security) and the steps: run the SQL in the SQL editor of the project; add a user (email + password) in Authentication; copy the Project URL and the anon public key (Settings > API); `authj sync setup supabase https://YOURPROJECT.supabase.co` (it asks the key, the email, the password); then `authj sync`. What Supabase holds is the locked vault only.
