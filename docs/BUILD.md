@@ -31,6 +31,11 @@ python3 tools/check_gh.py               # a table: version, help, USAGE, --words
 python3 tools/check_gh.py nc dig        # only these
 ```
 
+## Check that everything agrees
+```
+python3 tools/check_consistency.py      # VERSION = LATEST = CHANGELOG = versions.txt = the program; the catalog, the README; the libraries of Jcmp-libs (the version of the file = index.txt)
+```
+
 ## Release (the owner, or with his word)
 ```
 sh tools/_gh/batch_release.sh nc dig    # the version +1, the tests, a commit, a push and a GitHub release for each, one after the other

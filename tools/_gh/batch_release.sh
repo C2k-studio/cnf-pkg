@@ -3,6 +3,7 @@
 # Needs: J2K_PATH (the libraries), JCMP (the compiler). The CHANGELOG of the tool says what changed (an "## Unreleased" heading at the top becomes the version).
 export J2K_PATH=${J2K_PATH:-$HOME/Jcmp-libs/libs} TMPDIR=${TMPDIR:-/data/data/com.termux/files/usr/tmp} PATH=$HOME/Jcmp/bin:$PATH JCMP=${JCMP:-$HOME/Jcmp/bin/jcmp}
 cd ~/cnf-pkg
+python3 tools/check_consistency.py | tail -3                       # do the pieces of the tools agree? (told, not stopped)
 for t in "$@"; do
   cd ~/cnf-pkg/tools/$t || { echo "$t: no folder"; continue; }
   old=$(cat VERSION)
