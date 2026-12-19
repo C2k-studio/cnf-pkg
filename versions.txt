@@ -65,4 +65,4 @@ xtorch 0.6.3
 xxd 0.1.2
 yt-dlp 2026.10.21
 zipj 0.1.4
-compass 0.1.0
+compass 0.1.1
