@@ -1,6 +1,6 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// fmtj: format Jex code (the formatter of the compiler) (a separate small tool, owner 2026-12-19: not mixed into jex or makej; the name follows makej, zipj, tarj: chosen by the AI, adjustable)
+// format: format Jex code (the formatter of the compiler) (a separate small tool, owner 2026-12-19: not mixed into jex or makej; plain name, no j: owner 2026-12-19)
 #import <stdlib>
 
 String tool_version() { return "0.1.0"; }
@@ -58,7 +58,7 @@ String[] source_files(String[] a, i64 from) {
     return out;
 }
 
-// fmtj [-c|-p] [FILE...]   (no file: every .jex and .j of this folder)
+// format [-c|-p] [FILE...]   (no file: every .jex and .j of this folder)
 i64 cmd_fmt(String[] a) {
     String[] va = arr(8);
     va.push("fmt");
@@ -73,10 +73,10 @@ i64 cmd_fmt(String[] a) {
         if ls.is_ok() { names = ls.take(); }
         String[] fl = names.split("\n");
         for i in 0..fl.len { String f = fl[i] + ""; if f.len > 0 { va.push(f); any = true; } }
-        if !any { jerr << "fmtj: no .jex or .j file here; name the files:  fmtj FILE...\n"; return 2; }
+        if !any { jerr << "format: no .jex or .j file here; name the files:  format FILE...\n"; return 2; }
     }
     Result<i64, Error> r = Proc::run("jexcmp", va);
-    if r.is_err() { jerr << "fmtj: the compiler jexcmp is not here (install it with  cnf install jexcmp)\n"; return 1; }
+    if r.is_err() { jerr << "format: the compiler jexcmp is not here (install it with  cnf install jexcmp)\n"; return 1; }
     return r.take();
 }
 
@@ -93,14 +93,14 @@ String[] shifted(String[] a) {
 i64 main() {
     String[] a = Env::args();
     if a.len >= 2 && a[1] == "--words" {
-        jout << "# fmtj " << tool_version() << "\n";
+        jout << "# format " << tool_version() << "\n";
         jout << "flag  -c           only check (exit 1 if a file would change)\n";
         jout << "flag  -p           print, do not write\n";
-        jout << "arg   fmtj         FILE...\n";
+        jout << "arg   format         FILE...\n";
         jout << "flag  --version    the version\n";
         return 0;
     }
-    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "fmtj " << tool_version() << "\n"; return 0; }
-    if a.len >= 2 && (a[1] == "--help" || a[1] == "-h" || a[1] == "help") { jout << "USAGE   fmtj [-c|-p] [FILE...]\n\nThe formatter of the compiler (white space only). No file: every .jex and .j of this folder. -c only checks (exit 1 if a file would change), -p prints.\n"; return 0; }
+    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "format " << tool_version() << "\n"; return 0; }
+    if a.len >= 2 && (a[1] == "--help" || a[1] == "-h" || a[1] == "help") { jout << "USAGE   format [-c|-p] [FILE...]\n\nThe formatter of the compiler (white space only). No file: every .jex and .j of this folder. -c only checks (exit 1 if a file would change), -p prints.\n"; return 0; }
     return cmd_fmt(shifted(a));
 }
