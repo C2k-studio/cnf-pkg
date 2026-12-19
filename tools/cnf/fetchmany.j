@@ -454,6 +454,22 @@ bool lock_ask(String question, String above) {
         else if k == 'n' || k == 'N' || k == 27 || k == 3 || k == 13 || k == 10 || k == 0 - 2 { decided = true; }
     }
     Term::raw_off();
+    if yes && g_pic_lines > 0 {
+        // y: no blank screen between the question and the download (owner: "smooth"): the page is drawn once more with the radar only (the list and the red question go),
+        // then the cursor goes back to the top of the page WITHOUT clearing: the radar of the download is drawn over this one in the same place
+        i64 cw2 = pic_cols();
+        bool[] reds2 = arr(1);
+        String blips2 = pic_blips_locked(reds2);
+        String radar2 = Anim::scanup_fit(Time::now_ms() - t0, 23, 11, blips2, "", 0, 0, "", cw2);
+        String[] rl2 = radar2.split("\n");
+        String page2 = "";
+        for i in 0..11 { page2 = page2 + rl2[i] + "\n"; }
+        page2 = page2 + Anim::fit("  \x1b[1;92minstalling...\x1b[0m", cw2 + 12) + "\n";
+        pic_put(page2, 12);
+        jout << "\x1b[12A";
+        g_pic_lines = 0;
+        return true;
+    }
     pic_erase();
     return yes;
 }

@@ -18,6 +18,7 @@ out=$( cd "$FX/bin" && JCMPTOOLS_RAW="file://$FX/raw" JCMPTOOLS_DL="file://$FX/d
 echo "$out" | grep -q "installed zz 0.0.1" && [ -x "$FX/bin/zz" ] || { echo "cnf test: install of one tool did not install: $out"; exit 1; }
 python3 test_lock.py "$E" || { echo "cnf test: the radar that locks on, the red question, the install"; exit 1; }
 python3 test_pkgscan.py "$E" || { echo "cnf test: scanup and search look at the packages"; exit 1; }
+python3 test_noisy.py "$E" || { echo "cnf test: the text of a tool breaks the picture"; exit 1; }
 python3 test_bugs.py "$E" || { echo "cnf test: scanbug and report"; exit 1; }
 LOCK_TWO=1 python3 test_lock.py "$E" || { echo "cnf test: two tools = two rings"; exit 1; }
 "$E" --version | grep -q "^cnf " || { echo "cnf test: --version"; exit 1; }

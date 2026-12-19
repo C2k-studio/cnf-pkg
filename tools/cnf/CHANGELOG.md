@@ -1,5 +1,9 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## Unreleased
+* **Fixed: pieces of the radar were left on the screen after `cnf search` / `cnf scanup`.** To tell the version of a tool cnf runs it (`--version`), and what a tool writes to the error output (xxd, "CANNOT LINK EXECUTABLE", a usage page of unzip) went to the screen in the middle of the picture, so the next frame did not start where the last one did. The tool is now run with its error output and its keyboard closed. A test in a pty with a noisy tool (`test_noisy.py`: it fails on the old cnf).
+* **Changed: after the answer y the screen is not cleared** (owner: "smooth"): the list and the red question go, the radar stays where it is and the radar of the download is drawn over it. The trail of the bar is `#` (library cgate 0.6.2).
+
 ## 0.35.16
 * **Added: `cnf scanup` and `cnf search` look at the PACKAGES of cnf-pkg too** (clang, rust, python, nodejs, git ... every package that brings a program): the radar has a dot for each, the log says new / ok / old with the version and the size of the download (`new  rust 1.100.1  (package, download 250 MB)  (not installed)`); a library that only others need is not listed. The summary says "tools and packages". A test (`test_pkgscan.py`, a local list and a local server).
 

@@ -228,9 +228,9 @@ bool tool_ver_newer(String a, String b) {
 
 // does the file jbox still behave as jbox? (an older ex let a package write over it through its link "clear")
 bool jbox_broken(String dir) {
-    String[] va = arr(1);
-    va.push("--version");
-    switch Proc::output(dir + "/jbox", va) {
+    String[] va = arr(6);
+    va.push("-c"); va.push("exec \"$0\" --version 2>/dev/null </dev/null"); va.push(dir + "/jbox");
+    switch Proc::output("sh", va) {
         Result::Ok(t): { String s = t.trim(); return !s.starts_with("jbox "); }
         Result::Err(e): { }
     }
@@ -248,9 +248,10 @@ String tool_installed_version(String dir, String name) {
             Result::Err(e): { }
         }
     }
-    String[] va = arr(1);
-    va.push("--version");
-    switch Proc::output(dir + "/" + name, va) {
+    // the program says its version: its own text must never reach the screen (a tool that prints to the error output, "CANNOT LINK EXECUTABLE", a usage page) while a picture is drawn
+    String[] va = arr(6);
+    va.push("-c"); va.push("exec \"$0\" --version 2>/dev/null </dev/null"); va.push(dir + "/" + name);
+    switch Proc::output("sh", va) {
         Result::Ok(t): {
             String[] w = t.trim().split(" ");
             if w.len >= 2 && (w[0] == name || (name == "jc" && w[0] == "cnf")) { return w[1] + ""; }
