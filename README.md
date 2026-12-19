@@ -71,6 +71,12 @@ The app cmf can be asked for things of the phone (notes, notifications, windows,
 | [du](tools/du/README.md) | says how much room folders and files take |
 | [hash](tools/hash/README.md) | makes and checks checksums |
 | [trace](tools/trace/README.md) | shows every system call a program makes |
+| [authcli](tools/authcli/README.md) | your keys, tokens and two-step codes in one locked vault, like gh auth |
+| [config](tools/config/README.md) | show, get or set a setting of the build file (makej) |
+| [data](tools/data/README.md) | tables and numbers in csv, tsv and json files or a pipe |
+| [format](tools/format/README.md) | format Jex code (the formatter of the compiler) |
+| [lint](tools/lint/README.md) | the warnings and errors of a Jex build, counted; --strict fails on a w |
+| [sci](tools/sci/README.md) | numbers with units, constants and conversions |
 | [prof](tools/prof/README.md) | shows which functions of a program use the time |
 | [jexcmp](tools/jexcmp/README.md) | the Jex compiler with its standard libraries |
 | [jx86](tools/jx86/README.md) | (moved to simucli: `cnf install simucli`; `simucli run PROG` runs an x86-64 or arm64 program) runs a static Linux program made for another CPU |
