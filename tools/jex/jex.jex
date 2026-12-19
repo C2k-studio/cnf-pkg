@@ -34,8 +34,8 @@ i64 usage() {
     jout << "  lib update     fetch the newer\n                 versions\n";
     jout << "  update         the compiler\n                 and its Library\n";
     jout << "  doctor         is it whole\n";
-    jout << "  fmt [FILE]     format the code\n";
-    jout << "  lint FILE      the warnings\n";
+    jout << "  fmt [FILE...]  format the code (-c check)\n";
+    jout << "  lint FILE      the warnings of a build\n";
     jout << "  --version      the version\n\n";
     jout << "Tools and apps: cnf install NAME\n";
     return 0;
