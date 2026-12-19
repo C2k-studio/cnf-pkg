@@ -593,12 +593,15 @@ i64 cmd_tool(String[] av, i64 at) {
         if known_names.len == 0 { return 1; }
         wanted = known_names;
         // what was found is SHOWN before the question (name and what it is), so nobody answers y to a name that is not what they meant
+        pic_init();
+        g_pic_list = "";                                                  // the dots of the radar are exactly the tools that will be brought: as many as there are, no more (owner, 2026-12-19)
         for k in 0..wanted.len {
             String desc = "";
             for i in 0..listed.len {
                 if listed[i].starts_with(wanted[k] + "|") { String[] dw = listed[i].split("|"); if dw.len > 1 { desc = dw[1] + ""; } }
             }
             if desc.len == 0 { desc = "a package of cnf-pkg"; }
+            pic_dot(wanted[k] + "", state_dot(tool_state(wanted[k] + "", desc)));          // green: it can be installed, red: it is broken or obsolete
             jout << "found: " << wanted[k] << " - " << desc << nl;
         }
         String ask_above = "";

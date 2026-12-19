@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## Unreleased
+* **Fixed: the radar shows exactly the tools that will be brought** (owner: "as many tools to download as there are, that many dots"): before the question the dots are the tools to install (a green ring: it can be installed, a red ring: broken), not what the search had looked at. A test with two tools (two rings).
+
 ## 0.35.11
 * **Changed: the lock-on is a RING on every dot, not a cross** (owner): green ring = it can be installed, red ring = broken or obsolete; the words say TARGET LOCKED (red when something is broken).
 
