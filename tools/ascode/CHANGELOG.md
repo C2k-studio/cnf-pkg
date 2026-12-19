@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.7
 * The standard of the command line (docs: CLI-STANDARD): `--words` (commands, arguments, flags) and a USAGE page.
 
 ## 0.7.6
