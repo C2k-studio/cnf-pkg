@@ -1,6 +1,6 @@
 # vaken changelog
 
-## Unreleased
+## 0.2.7
 * The standard of the command line (docs: CLI-STANDARD): `--words` (commands, arguments, flags) and a USAGE page.
 
 ## 0.2.6

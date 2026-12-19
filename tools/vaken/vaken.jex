@@ -68,7 +68,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.2.6"; }
+String version() { return "0.2.7"; }
 
 void help() {
     jout << "vaken: look at a 3D model\n\n";
