@@ -40,7 +40,7 @@ jsh 0.16.13
 jvp4 0.3.3
 less 0.1.2
 makej 0.12.9
-mipo 0.4.3
+mipo 0.4.4
 mixsf 0.1.2
 mujic 0.15.2
 multi 0.1.5

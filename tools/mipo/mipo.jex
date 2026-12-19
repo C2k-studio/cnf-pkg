@@ -66,10 +66,11 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String version() { return "0.4.3"; }
+String version() { return "0.4.4"; }
 
 void help() {
     jout << "mipo: browse the web\n\n";
+    jout << "USAGE\n";
     jout << "  mipo open ADDRESS         a page in a window (cmf): a site, localhost:8000, a file or a folder\n";
     jout << "  mipo log [-n N]           the requests of the window (with  mipo open ... --log FILE)\n";
     jout << "  mipo forget               forget the logins of the web window\n";
@@ -846,6 +847,15 @@ i64 cmd_log(String[] a) {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# mipo " << version() << "\n";
+        jout << "cmd   open       a page in a window (cmf): a site, localhost:8000, a file or a folder\n";
+        jout << "arg   open       ADDRESS\n";
+        jout << "cmd   log        the requests of the window (with  mipo open ... --log FILE)\n";
+        jout << "arg   log        [-n N]\n";
+        jout << "cmd   forget     forget the logins of the web window\n";
+        return 0;
+    }
     if a.len < 2 || a[1] == "--help" || a[1] == "-h" || a[1] == "help" { help(); return 0; }
     if a[1] == "--version" || a[1] == "-V" { jout << "mipo " << version() << "\n"; return 0; }
     String cmd = a[1] + "";
