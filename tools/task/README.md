@@ -50,3 +50,6 @@ cnf install top
 2. `top list -s mem -n 10` the ten that use most memory.
 3. `top list -t` the programs as a tree: who started whom. `top info PID` tells all about one.
 4. `top kill PID` ends one (it asks first).
+
+## Services
+`task service` lists the programs that run on their own (a daemon started with `&` or `nohup`, nginx, sshd, a test server that was left running): name, pid, sockets, memory, how long, command. `task service nginx` shows one in full, `task service --all` adds every program with a socket, `--json` for scripts. To end one: `task kill PID`.

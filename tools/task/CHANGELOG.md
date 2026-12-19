@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+* **task service [NAME] [--all] [--json]**: the programs that run on their own (their parent is init: started with & or nohup, nginx, sshd, a server): name, pid, how many sockets, memory, how long, the command; `NAME` shows the ones with this word in the name or command, in full; `--all` adds every program that holds a socket. Android closes /proc/net to a shell, so the ports are shown only where it is open; the run time needs the app cmf (`?` without it). The owner asked for the pending things on 2026-12-19; design A (our own services).
+
 ## 0.6.4
 * Built again with the libraries that were fixed (see the CHANGELOG of the library).
 

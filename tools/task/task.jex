@@ -80,7 +80,7 @@ void wrong_command(String tool, String word, String words) {
 
 String version() { return "0.6.4"; }
 
-String commands_text() { return "list watch info kill mem cpu power thermal uptime disk help"; }
+String commands_text() { return "list watch info kill mem cpu power thermal uptime disk service help"; }
 String flags_text() { return "-s -r -f -u -n -i -b -t -l -w -q -y --sort --reverse --filter --user --count --interval --busy --tree --bfs --links --wide --json --quiet --yes --signal --words --help --version"; }
 
 // the pages (gh: TOP help COMMAND, COMMAND --help); false when there is none
@@ -94,6 +94,7 @@ bool help_page(String c) {
     if c == "thermal" { jout << "USAGE   task thermal [--json]\n\nThe heat: the battery temperature and the thermal state Android reports. Needs the app cmf.\n"; return true; }
     if c == "uptime" { jout << "USAGE   task uptime [--json]\n\nHow long the phone has run and how long it was awake. Needs the app cmf.\n"; return true; }
     if c == "disk" { jout << "USAGE   task disk [--json]\n\nThe space of the storage: the app data and the shared storage, used / total with a bar. Needs the app cmf.\n"; return true; }
+    if c == "service" { jout << "USAGE   task service [NAME] [--all] [--json]\n\nThe services of this phone: the programs that run on their own (their parent is init: a daemon started with & or nohup, nginx, sshd, a server) with how many sockets each one holds, the memory, how long it has run and its command. NAME shows only the services whose name has this word, and in full (the command, the parent, the ports when Android lets a shell read them). --all adds every program that holds a socket. To end one: task kill PID.\nEXAMPLES   task service      task service nginx      task service --all --json\n"; return true; }
     if c == "kill" { jout << "USAGE   task kill PID... [-s SIGNAL] [-y]\n\nEnds programs (it asks y/n first; -y does not). SIGNAL: TERM (default) KILL INT HUP. Android lets you end only your own programs.\nEXAMPLES   top kill 1234      top kill 1234 1235 -s KILL -y\n"; return true; }
     return false;
 }
@@ -106,6 +107,7 @@ void help() {
     jout << "  task info PID       one program in full\n";
     jout << "  task mem            the memory of the phone\n";
     jout << "  task cpu            the cores and their speed\n";
+    jout << "  task service [NAME]            the programs that run on their own: sockets, memory, how long\n";
     jout << "  task power|thermal|uptime|disk   battery, heat, run time, space (from the app cmf)\n";
     jout << "  task kill PID...    end programs\n\n";
     jout << "Flags: -s sort  -f find  -u user  -n count  -i seconds\n       -b busy  -t tree  -l links  -w wide  --json\n";
@@ -126,6 +128,7 @@ void words_export() {
     jout << "cmd   thermal      the heat (needs the app cmf)\n";
     jout << "cmd   uptime       how long the phone has run (needs the app cmf)\n";
     jout << "cmd   disk         the space of the storage (needs the app cmf)\n";
+    jout << "cmd   service      the programs that run on their own\n";
     jout << "cmd   help         the page of a command\n";
     jout << "arg   info         PID\n";
     jout << "arg   kill         PID...\n";
@@ -374,6 +377,7 @@ struct Opt {
     bool json;
     bool quiet;
     bool yes;
+    bool all;
     String signal;
 }
 
@@ -937,6 +941,172 @@ i64 cmd_disk(Opt o) {
     return 0;
 }
 
+// ---- task service: the programs that run on their own. A shell cannot read the table of the ports of Android (/proc/net/tcp is closed), but it can count the sockets that
+// a program holds (the links of /proc/PID/fd), and a daemon is a program whose parent is init (1): it was started with & or nohup and the shell that started it is gone.
+// the number of sockets of a program, and the ports of them when /proc/net may be read
+String g_net_ports;          // "inode:port;inode:port;" from /proc/net/tcp tcp6 udp udp6 (empty when closed)
+
+void ports_load() {
+    g_net_ports = "";
+    String[] files = arr(4);
+    files.push("/proc/net/tcp"); files.push("/proc/net/tcp6"); files.push("/proc/net/udp"); files.push("/proc/net/udp6");
+    for fi in 0..files.len {
+        String txt = "";
+        i64 fd = Sys::open_read((files[fi] + "").c());
+        if fd < 0 { continue; }
+        char b[8192];
+        while true {
+            i64 n = Sys::read(fd, @b, 8191);
+            if n <= 0 { break; }
+            for k in 0..n { txt.push(b[k]); }
+        }
+        Sys::close(fd);
+        String[] lines = txt.split("\n");
+        for li in 1..lines.len {
+            String[] w = (lines[li] + "").trim().split(" ");
+            String[] cols = arr(16);
+            for q in 0..w.len { if w[q].len > 0 { cols.push(w[q] + ""); } }
+            if cols.len < 10 { continue; }
+            String local = cols[1] + "";
+            i64 colon = 0 - 1;
+            for q in 0..local.len { if local[q] == ':' { colon = q; } }
+            if colon < 0 { continue; }
+            String st = cols[3] + "";
+            bool tcp = (files[fi] + "").contains("tcp");
+            if tcp && st != "0A" { continue; }                                   // only the ones that listen
+            i64 port = 0;
+            String hx = local.slice(colon + 1, local.len) + "";
+            for q in 0..hx.len {
+                i64 c = hx[q];
+                i64 dgt = 0;
+                if c >= '0' && c <= '9' { dgt = c - '0'; } else if c >= 'A' && c <= 'F' { dgt = c - 'A' + 10; } else if c >= 'a' && c <= 'f' { dgt = c - 'a' + 10; }
+                port = port * 16 + dgt;
+            }
+            if port == 0 { continue; }
+            String proto = "udp";
+            if tcp { proto = "tcp"; }
+            g_net_ports = g_net_ports + cols[9] + ":" + stg(port) + "/" + proto + ";";
+        }
+    }
+}
+
+// how many sockets the program holds, and the ports of the listening ones (when known)
+String g_ports_out;
+i64 sockets_of(String pid) {
+    i64 n = 0;
+    g_ports_out = "";
+    Result<String[], Error> r = Dir::list("/proc/" + pid + "/fd");
+    if r.is_err() { return 0; }
+    String[] fds = r.take();
+    for i in 0..fds.len {
+        char b[128];
+        String path = "/proc/" + pid + "/fd/" + fds[i];
+        i64 len = Sys::readlink(path.c(), @b, 120);
+        if len < 9 { continue; }
+        String l = "";
+        for k in 0..len { l.push(b[k]); }
+        if !l.starts_with("socket:[") { continue; }
+        n += 1;
+        String inode = l.slice(8, l.len - 1) + "";
+        String needle = ";" + inode + ":";
+        i64 at = g_net_ports.find(needle);
+        String hit = "";
+        String lead = inode + ":";
+        if g_net_ports.starts_with(lead) { hit = g_net_ports.slice(inode.len + 1, g_net_ports.len) + ""; }
+        else if at >= 0 { hit = g_net_ports.slice(at + 2 + inode.len, g_net_ports.len) + ""; }
+        if hit.len > 0 {
+            i64 semi = hit.find(";");
+            if semi > 0 { hit = hit.slice(0, semi) + ""; }
+            String cur = g_ports_out + "";
+            if !cur.contains(hit) { if cur.len > 0 { cur = cur + " "; } g_ports_out = cur + hit; }
+        }
+    }
+    return n;
+}
+
+i64 g_up_cs;
+
+// how long a program has run, in seconds (the start is in hundredths of a second since the phone started)
+i64 run_seconds(String pid) {
+    String st = read_small("/proc/" + pid + "/stat");
+    i64 cl = 0 - 1;
+    for k in 0..st.len { if st[k] == ')' { cl = k; } }
+    if cl < 0 { return 0; }
+    String[] f = st.slice(cl + 2, st.len).trim().split(" ");
+    if f.len < 20 { return 0; }
+    i64 start = num(f[19] + "");
+    i64 up = g_up_cs;                                     // the phone's run time from the app (a shell may not read /proc/uptime); without the app the time is not known
+    if up <= 0 { up = uptime_cs(); }
+    if up <= 0 { return 0 - 1; }
+    if up <= start { return 0; }
+    return (up - start) / 100;
+}
+
+String age_text(i64 sec) {
+    if sec < 0 { return "?"; }
+    if sec >= 86400 { return stg(sec / 86400) + "d" + stg((sec % 86400) / 3600) + "h"; }
+    if sec >= 3600 { return stg(sec / 3600) + "h" + two((sec % 3600) / 60) + "m"; }
+    if sec >= 60 { return stg(sec / 60) + "m" + two(sec % 60) + "s"; }
+    return stg(sec) + "s";
+}
+
+bool is_shell_name(String n) {
+    return n == "bash" || n == "sh" || n == "zsh" || n == "cmsh" || n == "dash" || n == "ash" || n == "fish" || n == "su";
+}
+
+i64 cmd_service(String[] names, Opt o) {
+    g_ports_out = "";
+    g_up_cs = 0;
+    if si_load() { g_up_cs = num(si_value("uptime_ms")) / 10; }
+    Procs ps = scan();
+    ports_load();
+    String word = "";
+    if names.len > 0 { word = names[0] + ""; }
+    String rows = "";
+    String jrows = "";
+    i64 shown = 0;
+    for i in 0..ps.pid.len {
+        String pid = ps.pid[i] + "";
+        if pid == stg(Sys::getpid()) { continue; }                           // task itself
+        String nm = ps.name[i] + "";
+        i64 socks = sockets_of(pid);
+        String ports = g_ports_out + "";
+        bool daemon = ps.ppid[i] == 1 && !is_shell_name(nm);
+        bool want = daemon || (o.all && socks > 0);
+        if word.len > 0 { want = ps.name[i].contains(word) || ps.args[i].contains(word); }
+        if !want { continue; }
+        i64 secs = run_seconds(pid);
+        shown += 1;
+        String cmd = ps.args[i] + "";
+        if cmd.len == 0 { cmd = "[" + nm + "]"; }
+        if o.json {
+            if jrows.len > 0 { jrows = jrows + ","; }
+            jrows = jrows + "{\"pid\":" + pid + ",\"name\":" + json_str(nm) + ",\"user\":" + json_str(ps.user[i] + "") + ",\"sockets\":" + stg(socks) + ",\"ports\":" + json_str(ports) + ",\"memory_kb\":" + stg(ps.kb[i]) + ",\"seconds\":" + stg(secs) + ",\"parent\":" + stg(ps.ppid[i]) + ",\"command\":" + json_str(cmd) + "}";
+        } else if word.len > 0 && names.len > 0 {
+            rows = rows + nm + "  (pid " + pid + ")\n  user     " + ps.user[i] + "\n  parent   " + stg(ps.ppid[i]) + "\n  sockets  " + stg(socks);
+            if ports.len > 0 { rows = rows + "   listening " + ports; }
+            rows = rows + "\n  memory   " + human(ps.kb[i]) + "\n  running  " + age_text(secs) + "\n  command  " + cmd + "\n\n";
+        } else {
+            i64 w = 70;
+            String c2 = cmd;
+            if c2.len > w { c2 = c2.slice(0, w) + ""; }
+            String pt = "";
+            if ports.len > 0 { pt = "  " + ports; }
+            rows = rows + rpad(nm, 14) + lpad(pid, 7) + lpad(stg(socks), 6) + lpad(human(ps.kb[i]), 8) + lpad(age_text(secs), 8) + "  " + c2 + pt + "\n";
+        }
+    }
+    if o.json { jout << "{\"services\":[" << jrows << "]}\n"; return 0; }
+    if shown == 0 {
+        if word.len > 0 { jerr << "task: no service with \"" << word << "\" in its name or command (task service --all shows every program with a socket)\n"; return 1; }
+        jout << "no service runs on its own now (task service --all: every program that holds a socket)\n";
+        return 0;
+    }
+    if !(word.len > 0 && names.len > 0) { jout << rpad("NAME", 14) << lpad("PID", 7) << lpad("SOCK", 6) << lpad("MEM", 8) << lpad("RUNNING", 8) << "  COMMAND\n"; }
+    jout << rows;
+    if g_net_ports.len == 0 && !(word.len > 0) { jout << "(Android keeps the table of ports closed for a shell: SOCK counts the sockets; to end one: task kill PID)\n"; }
+    return 0;
+}
+
 i64 cmd_kill(String[] pids, Opt o) {
     i64 sig = signal_number(o.signal);
     if sig < 0 { jerr << "task: unknown signal \"" << o.signal << "\"  (TERM KILL INT HUP)\n"; return 2; }
@@ -1165,7 +1335,7 @@ i64 main() {
             if more { if help_page(a[i + 1] + "") { return 0; } jerr << "task: no help page \"" << a[i + 1] << "\"\npages: list watch info kill\nsee: top help\n"; return 2; }
             help(); return 0;
         }
-        else if cmd.len == 0 && (x == "list" || x == "watch" || x == "info" || x == "kill" || x == "mem" || x == "cpu" || x == "power" || x == "thermal" || x == "uptime" || x == "disk") { cmd = x + ""; }
+        else if cmd.len == 0 && (x == "list" || x == "watch" || x == "info" || x == "kill" || x == "mem" || x == "cpu" || x == "power" || x == "thermal" || x == "uptime" || x == "disk" || x == "service") { cmd = x + ""; }
         else if (x == "-s" || x == "--sort") && more && cmd != "kill" { i += 1; i64 sc = sort_code(a[i] + ""); if sc < 0 { jerr << "task: unknown sort \"" << a[i] << "\"  (cpu mem pid time name threads)\n"; return 2; } o.sort = sc; }
         else if (x == "-s" || x == "--signal") && more && cmd == "kill" { i += 1; o.signal = a[i] + ""; }
         else if x == "--signal" && more { i += 1; o.signal = a[i] + ""; }
@@ -1187,6 +1357,8 @@ i64 main() {
         else if x == "-q" || x == "--quiet" { o.quiet = true; }
         else if x == "-y" || x == "--yes" { o.yes = true; }
         else if (cmd == "info" || cmd == "kill") && x.len > 0 && x[0] >= '0' && x[0] <= '9' { rest.push(x); }
+        else if cmd == "service" && !x.starts_with("-") { rest.push(x); }
+        else if x == "--all" { o.all = true; }
         else {
             if cmd.len == 0 && !x.starts_with("-") { wrong_command("task", x + "", commands_text()); return 2; }
             wrong_option("task", x + "", all_flags); return 2;
@@ -1200,6 +1372,7 @@ i64 main() {
     if cmd == "thermal" { return cmd_thermal(o); }
     if cmd == "uptime" { return cmd_uptime(o); }
     if cmd == "disk" { return cmd_disk(o); }
+    if cmd == "service" { return cmd_service(rest, o); }
     if cmd == "kill" { return cmd_kill(rest, o); }
     if cmd == "info" { return cmd_info(rest); }
     if cmd == "list" { return cmd_list(o, false); }
