@@ -1,5 +1,8 @@
 # airc changelog
 
+## 0.5.11
+* Built again with the libraries that were fixed (see the CHANGELOG of the library).
+
 ## 0.5.10
 * **Fixed: the radar page is never wider than the screen** (library anim 0.8.2): zoomed in a long way (10 to 14 columns) the radar of 23 columns wrapped and the page was eaten ("ugr"); it narrows to the screen now.
 
