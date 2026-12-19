@@ -63,10 +63,11 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.1"; }
+String version() { return "0.1.2"; }
 
 void help() {
     jout << "todo: a list of things to do\n\n";
+    jout << "USAGE\n";
     jout << "  todo              what is open\n";
     jout << "  todo add WHAT     one more\n";
     jout << "  todo done N...    it is done\n";
@@ -181,6 +182,23 @@ i64 list_open() {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# todo " << version() << "\n";
+        jout << "arg   todo     what is open\n";
+        jout << "cmd   add        one more\n";
+        jout << "arg   add        WHAT\n";
+        jout << "cmd   done       it is done\n";
+        jout << "arg   done       N...\n";
+        jout << "cmd   undo       open again\n";
+        jout << "arg   undo       N...\n";
+        jout << "cmd   rm         take it out\n";
+        jout << "arg   rm         N...\n";
+        jout << "cmd   all        open and done\n";
+        jout << "cmd   find       the lines with the word\n";
+        jout << "arg   find       WORD\n";
+        jout << "cmd   clear      take out what is done\n";
+        return 0;
+    }
     String cmd = "list";
     if a.len >= 2 { cmd = a[1] + ""; }
     if cmd == "--help" || cmd == "-h" || cmd == "help" { help(); return 0; }
