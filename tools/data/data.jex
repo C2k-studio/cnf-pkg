@@ -1,0 +1,745 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// data: tables and numbers in csv, tsv and json files (a pipe too): show, where, pick, sort, sum, stats, group, convert.   (name OK by the owner 2026-12-19; designed by the AI, adjustable)
+#import <stdlib>
+#import <data>
+
+i64 typo_cost(String a, String b) {
+    i64 d[1681];
+    i64 n = a.len; i64 m = b.len;
+    if n > 40 || m > 40 { return 99; }
+    for i = 0 < n + 1; i++ { d[i * 41] = i; }
+    for j = 0 < m + 1; j++ { d[j] = j; }
+    for i = 1 < n + 1; i++ {
+        for j = 1 < m + 1; j++ {
+            i64 sub = 1; if a[i - 1] == b[j - 1] { sub = 0; }
+            i64 v = d[(i - 1) * 41 + j - 1] + sub;
+            i64 u = d[(i - 1) * 41 + j] + 1; if u < v { v = u; }
+            i64 l = d[i * 41 + j - 1] + 1; if l < v { v = l; }
+            if i > 1 && j > 1 {
+                if a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] { i64 tr = d[(i - 2) * 41 + j - 2] + 1; if tr < v { v = tr; } }
+            }
+            d[i * 41 + j] = v;
+        }
+    }
+    return d[n * 41 + m];
+}
+
+String nearest_word(String w, String words) {
+    String best = "";
+    i64 cost = 99;
+    String one = "";
+    for i = 0 < words.len + 1; i++ {
+        bool end = i == words.len;
+        if !end { end = words[i] == ' '; }
+        if end {
+            if one.len > 0 {
+                i64 c = typo_cost(w + "", one + "");
+                bool starts = false;
+                if w.len >= 2 { starts = one.starts_with(w + ""); }
+                if starts { c = 1; }
+                if c < cost { cost = c; best = one + ""; }
+            }
+            one = "";
+        } else { one = one + words[i]; }
+    }
+    i64 most = 2; if w.len <= 3 { most = 1; }
+    if cost > most { return ""; }
+    return best;
+}
+
+String jex_commands() { return "install remove list installed lib update doctor help"; }
+
+
+
+
+String data_version() { return "0.1.0"; }
+
+// ---------------------------------------------------------------- the table: the names of the columns, the cells row by row
+String[] g_cols;
+String[] g_cells;
+i64 g_nc;
+i64 g_nr;
+String g_out_format;          // table | json | csv | tsv
+
+// a global array must hold its own copy: an array that a function returned is freed with that function's scope
+String[] clone(String[] a) {
+    String[] r = arr(a.len + 4);
+    for i in 0..a.len { r.push(a[i] + ""); }
+    return r;
+}
+
+String cell(i64 r, i64 c) { return g_cells[r * g_nc + c] + ""; }
+
+void table_begin(String[] cols) {
+    g_cols = clone(cols);
+    g_nc = cols.len;
+    g_nr = 0;
+    g_cells = arr(64);
+}
+
+void table_row(String[] row) {
+    for i in 0..g_nc { if i < row.len { g_cells.push(row[i] + ""); } else { g_cells.push(""); } }
+    g_nr += 1;
+}
+
+i64 col_index(String name) {
+    for i in 0..g_nc { if (g_cols[i] + "") == name { return i; } }
+    String low = name.lower();
+    for i in 0..g_nc { String cl = (g_cols[i] + "").lower(); if cl == low { return i; } }
+    return 0 - 1;
+}
+
+// ---- reading: csv / tsv (quotes, "" inside a quote), a json array of objects, json lines
+String[] split_csv_line(String line, char delim) {
+    String[] out = arr(8);
+    String cur = "";
+    bool inq = false;
+    i64 i = 0;
+    while i < line.len {
+        char ch = line[i];
+        if inq {
+            if ch == '"' {
+                if i + 1 < line.len && line[i + 1] == '"' { cur.push('"'); i += 1; } else { inq = false; }
+            } else { cur.push(ch); }
+        } else {
+            if ch == '"' && cur.len == 0 { inq = true; }
+            else if ch == delim { out.push(cur + ""); cur = ""; }
+            else { cur.push(ch); }
+        }
+        i += 1;
+    }
+    out.push(cur + "");
+    return out;
+}
+
+bool load_delimited(String text, char delim) {
+    String[] ls = text.split("\n");
+    if ls.len == 0 { return false; }
+    i64 first = 0;
+    String h0 = ls[0] + "";
+    if h0.len > 0 && h0[h0.len - 1] == 13 { h0 = h0.slice(0, h0.len - 1); }
+    table_begin(split_csv_line(h0, delim));
+    for i = 1 < ls.len; i++ {
+        String l = ls[i] + "";
+        if l.len > 0 && l[l.len - 1] == 13 { l = l.slice(0, l.len - 1); }
+        if l.len == 0 { continue; }
+        table_row(split_csv_line(l, delim));
+    }
+    return true;
+}
+
+String json_cell(JsonDoc d, i64 n) {
+    i64 k = d.kind_of(n);
+    if k == 4 { return d.text(n); }
+    if k == 3 { return Json::num_text(d.number(n)); }
+    if k == 2 { return "true"; }
+    if k == 1 { return "false"; }
+    if k == 0 { return ""; }
+    return d.dump(n);
+}
+
+// the objects of a json text (an array, or one object for each line): the columns are the names in the order they were first seen. The document stays in this one function.
+bool load_json(String text) {
+    String t = text.trim();
+    if t.len == 0 { return false; }
+    String src = t;
+    if t[0] != '[' {                                              // json lines: joined into one array
+        String[] ls = t.split("\n");
+        src = "[";
+        bool any = false;
+        for i in 0..ls.len { String l = (ls[i] + "").trim(); if l.len == 0 { continue; } if any { src = src + ","; } src = src + l; any = true; }
+        src = src + "]";
+    }
+    Result<JsonDoc, Error> r = Json::parse(src);
+    if r.is_err() { return false; }
+    JsonDoc d = r.take();
+    i64 n = d.len(d.root());
+    String[] cols = arr(8);
+    for k in 0..n {
+        i64 o = d.at(d.root(), k);
+        if d.kind_of(o) != 6 { continue; }
+        i64 m = d.len(o);
+        for j in 0..m {
+            i64 c = d.at(o, j);
+            String nm = d.name_of(c);
+            bool have = false;
+            for q in 0..cols.len { if (cols[q] + "") == nm { have = true; } }
+            if !have { cols.push(nm + ""); }
+        }
+    }
+    if cols.len == 0 { return false; }
+    table_begin(cols);
+    for k in 0..n {
+        i64 o = d.at(d.root(), k);
+        if d.kind_of(o) != 6 { continue; }
+        String[] row = arr(8);
+        for q in 0..cols.len {
+            i64 c = d.get(o, cols[q] + "");
+            if c < 0 { row.push(""); continue; }
+            i64 kd = d.kind_of(c);
+            if kd == 4 { row.push(d.text(c)); }
+            else if kd == 3 { row.push(Json::num_text(d.number(c))); }
+            else if kd == 2 { row.push("true"); }
+            else if kd == 1 { row.push("false"); }
+            else if kd == 0 { row.push(""); }
+            else { row.push(d.dump(c)); }
+        }
+        table_row(row);
+    }
+    return true;
+}
+
+String read_all_stdin() {
+    String all = "";
+    char b[4096];
+    i64 n = Sys::read(0, @b, 4096);
+    while n > 0 {
+        for i in 0..n { all.push(b[i]); }
+        n = Sys::read(0, @b, 4096);
+    }
+    return all;
+}
+
+bool load_input(String path, String force) {
+    String text = "";
+    if path.len > 0 && path != "-" {
+        Result<String, Error> r = Fs::read_text(path);
+        if r.is_err() { jerr << "data: cannot read " << path << "\n"; return false; }
+        text = r.take();
+    } else {
+        if Sys::isatty(0) == 0 { jerr << "data: no file and nothing on the input; give a FILE (data help)\n"; return false; }
+        text = read_all_stdin();
+    }
+    if text.len > 2 && (text[0] & 255) == 239 && (text[1] & 255) == 187 { text = text.slice(3, text.len); }       // a UTF-8 mark of a spreadsheet
+    String kind = force;
+    if kind.len == 0 {
+        String t = text.trim();
+        if t.len > 0 && (t[0] == '[' || t[0] == '{') { kind = "json"; }
+        else if path.ends_with(".tsv") { kind = "tsv"; }
+        else if path.ends_with(".csv") { kind = "csv"; }
+        else {
+            String first = text;
+            i64 nl = text.find("\n");
+            if nl >= 0 { first = text.slice(0, nl); }
+            i64 tabs = 0; i64 commas = 0;
+            for i in 0..first.len { if first[i] == 9 { tabs += 1; } if first[i] == ',' { commas += 1; } }
+            kind = "csv";
+            if tabs > commas { kind = "tsv"; }
+        }
+    }
+    if kind == "json" {
+        if !load_json(text) { jerr << "data: this is not a json array of objects (or json lines)\n"; return false; }
+        return true;
+    }
+    if kind == "tsv" { return load_delimited(text, 9); }
+    return load_delimited(text, ',');
+}
+
+// ---------------------------------------------------------------- numbers
+bool as_num(String s, double^ v) {
+    String t = s.trim();
+    if t.len == 0 { return false; }
+    char c0 = t[0];
+    if !((c0 >= '0' && c0 <= '9') || c0 == '-' || c0 == '+' || c0 == '.') { return false; }
+    Result<double, Error> r = Num::parse_double(t);
+    if r.is_err() { return false; }
+    v[0] = r.take();
+    return true;
+}
+
+String numtext(double x) {
+    if x == (double)((i64)x) && x > -1.0e15 && x < 1.0e15 { return stg((i64)x); }
+    double adj = 0.5;
+    if x < 0.0 { adj = 0.0 - 0.5; }
+    double rounded = (double)((i64)(x * 1000000.0 + adj)) / 1000000.0;            // six decimals are enough to read
+    return Json::num_text(rounded);
+}
+
+// ---------------------------------------------------------------- printing
+String json_q(String s) { return Json::quote(s); }
+
+String cell_json(String s) {
+    double v = 0.0;
+    String t = s.trim();
+    bool plain = t.len == s.len && !s.starts_with("+");
+    bool lead0 = s.len > 1 && s[0] == '0' && s[1] != '.';
+    if plain && !lead0 && as_num(s, @v) { return s; }
+    if s == "true" || s == "false" { return s; }
+    return json_q(s);
+}
+
+String csv_q(String s, char delim) {
+    bool need = false;
+    for i in 0..s.len { if s[i] == delim || s[i] == '"' || s[i] == 10 { need = true; } }
+    if !need { return s; }
+    return "\"" + s.replace("\"", "\"\"") + "\"";
+}
+
+i64 term_cols() {
+    char w[8];
+    for i in 0..8 { w[i] = 0; }
+    Sys::window_size(1, @w);
+    i64 c = (w[2] & 255) | ((w[3] & 255) << 8);
+    if c < 20 { return 80; }
+    return c;
+}
+
+String fit_to(String s, i64 w) {
+    if s.len <= w { return s; }
+    if w <= 1 { return s.slice(0, w); }
+    return s.slice(0, w - 1) + "~";
+}
+
+String pad_to(String s, i64 w) {
+    String r = s;
+    while r.len < w { r = r + " "; }
+    return r;
+}
+
+void print_table(i64 from, i64 to) {
+    if g_out_format == "json" {
+        jout << "[";
+        for r = from < to; r++ {
+            if r > from { jout << ","; }
+            jout << "{";
+            for c in 0..g_nc { if c > 0 { jout << ","; } jout << json_q(g_cols[c] + "") << ":" << cell_json(cell(r, c)); }
+            jout << "}";
+        }
+        jout << "]\n";
+        return;
+    }
+    if g_out_format == "csv" || g_out_format == "tsv" {
+        char d = ',';
+        if g_out_format == "tsv" { d = 9; }
+        String h = "";
+        for c in 0..g_nc { if c > 0 { h.push(d); } h = h + csv_q(g_cols[c] + "", d); }
+        jout << h << "\n";
+        for r = from < to; r++ {
+            String l = "";
+            for c in 0..g_nc { if c > 0 { l.push(d); } l = l + csv_q(cell(r, c), d); }
+            jout << l << "\n";
+        }
+        return;
+    }
+    i64[] w = arr(8);
+    for c in 0..g_nc { i64 m = (g_cols[c] + "").len; for r = from < to; r++ { i64 L = cell(r, c).len; if L > m { m = L; } } w.push(m); }
+    i64 total = 0;
+    for c in 0..g_nc { total += w[c] + 2; }
+    i64 tc = term_cols();
+    if total > tc {                                                         // too wide: the widest columns are cut
+        while total > tc {
+            i64 big = 0;
+            for c in 0..g_nc { if w[c] > w[big] { big = c; } }
+            if w[big] <= 4 { break; }
+            w[big] = w[big] - 1;
+            total -= 1;
+        }
+    }
+    String head = "";
+    String line = "";
+    for c in 0..g_nc { head = head + pad_to(fit_to(g_cols[c] + "", w[c]), w[c]) + "  "; for k in 0..w[c] { line = line + "-"; } line = line + "  "; }
+    jout << head.trim() << "\n" << line.trim() << "\n";
+    for r = from < to; r++ {
+        String l = "";
+        for c in 0..g_nc {
+            String v = cell(r, c);
+            double nv = 0.0;
+            bool isn = as_num(v, @nv);
+            String shown = fit_to(v, w[c]);
+            if isn { String pad = ""; while pad.len + shown.len < w[c] { pad = pad + " "; } shown = pad + shown; } else { shown = pad_to(shown, w[c]); }
+            l = l + shown + "  ";
+        }
+        jout << l.trim() << "\n";
+    }
+}
+
+// ---------------------------------------------------------------- the small expression of  where
+String[] g_tok;
+i64 g_pos;
+
+void tokenize(String e) {
+    g_tok = arr(16);
+    g_pos = 0;
+    i64 i = 0;
+    while i < e.len {
+        char c = e[i];
+        if c == ' ' || c == 9 { i += 1; continue; }
+        if c == '"' || c == 39 {
+            char q = c;
+            String s = "\"";
+            i += 1;
+            while i < e.len && e[i] != q { s.push(e[i]); i += 1; }
+            i += 1;
+            g_tok.push(s);
+            continue;
+        }
+        if c == '(' || c == ')' { g_tok.push(stg_char(c)); i += 1; continue; }
+        if c == '=' || c == '!' || c == '<' || c == '>' {
+            String op = stg_char(c);
+            if i + 1 < e.len && e[i + 1] == '=' { op = op + "="; i += 1; }
+            g_tok.push(op);
+            i += 1;
+            continue;
+        }
+        String w = "";
+        while i < e.len && e[i] != ' ' && e[i] != '(' && e[i] != ')' && e[i] != '=' && e[i] != '!' && e[i] != '<' && e[i] != '>' && e[i] != '"' && e[i] != 39 { w.push(e[i]); i += 1; }
+        g_tok.push(w);
+    }
+}
+
+String stg_char(char c) { String s = ""; s.push(c); return s; }
+
+String tk() { if g_pos < g_tok.len { return g_tok[g_pos] + ""; } return ""; }
+
+// a value: a column of this row, a number, a "text"
+String g_err;
+String value_of(String t, i64 row) {
+    if t.len > 0 && t[0] == '"' { return t.slice(1, t.len); }
+    double v = 0.0;
+    if as_num(t, @v) { return t; }
+    i64 c = col_index(t);
+    if c >= 0 { return cell(row, c); }
+    g_err = "no column named " + t;
+    return "";
+}
+
+i64 cmp_values(String a, String b) {
+    double x = 0.0; double y = 0.0;
+    if as_num(a, @x) && as_num(b, @y) { if x < y { return 0 - 1; } if x > y { return 1; } return 0; }
+    if a < b { return 0 - 1; }
+    if a > b { return 1; }
+    return 0;
+}
+
+bool parse_cmp(i64 row) {
+    String t = tk();
+    if t == "(" { g_pos += 1; bool v = parse_or(row); if tk() == ")" { g_pos += 1; } return v; }
+    if t == "not" { g_pos += 1; bool n = parse_cmp(row); return !n; }
+    g_pos += 1;
+    String left = value_of(t, row);
+    String op = tk();
+    if op == "==" || op == "=" || op == "!=" || op == "<" || op == "<=" || op == ">" || op == ">=" || op == "contains" || op == "starts" || op == "ends" {
+        g_pos += 1;
+        String rt = tk();
+        g_pos += 1;
+        String right = value_of(rt, row);
+        if op == "contains" { return left.lower().contains(right.lower()); }
+        if op == "starts" { return left.lower().starts_with(right.lower()); }
+        if op == "ends" { return left.lower().ends_with(right.lower()); }
+        i64 c = cmp_values(left, right);
+        if op == "==" || op == "=" { return c == 0; }
+        if op == "!=" { return c != 0; }
+        if op == "<" { return c < 0; }
+        if op == "<=" { return c <= 0; }
+        if op == ">" { return c > 0; }
+        return c >= 0;
+    }
+    return left.len > 0 && left != "0" && left != "false";
+}
+
+bool parse_and(i64 row) {
+    bool v = parse_cmp(row);
+    while tk() == "and" { g_pos += 1; bool r = parse_cmp(row); v = v && r; }
+    return v;
+}
+
+bool parse_or(i64 row) {
+    bool v = parse_and(row);
+    while tk() == "or" { g_pos += 1; bool r = parse_and(row); v = v || r; }
+    return v;
+}
+
+// ---------------------------------------------------------------- the commands
+i64[] g_order;
+i64 g_sort_col;
+bool g_sort_desc;
+
+bool before(i64 a, i64 b) {
+    i64 c = cmp_values(cell(a, g_sort_col), cell(b, g_sort_col));
+    if g_sort_desc { return c > 0; }
+    return c < 0;
+}
+
+// a stable insertion sort of the row numbers (tables of a phone are small)
+void sort_rows() {
+    g_order = arr(64);
+    for i in 0..g_nr { g_order.push(i); }
+    for i = 1 < g_nr; i++ {
+        i64 x = g_order[i];
+        i64 j = i - 1;
+        while j >= 0 && before(x, g_order[j]) { g_order[j + 1] = g_order[j]; j -= 1; }
+        g_order[j + 1] = x;
+    }
+}
+
+void replace_with_order(i64[] ord, i64 n) {
+    String[] nc = arr(64);
+    for k in 0..n { for c in 0..g_nc { nc.push(cell(ord[k], c)); } }
+    g_cells = clone(nc);
+    g_nr = n;
+}
+
+String opt(String[] a, String name, String dflt) { for i in 0..a.len { if (a[i] + "") == name && i + 1 < a.len { return a[i + 1] + ""; } } return dflt; }
+i64 opt_int(String[] a, String name, i64 dflt) { String v = opt(a, name, ""); if v.len == 0 { return dflt; } return v.to_int(); }
+bool has_flag(String[] a, String f) { for i in 0..a.len { if (a[i] + "") == f { return true; } } return false; }
+
+// the words that are not a flag nor the value of a flag: FILE and the arguments
+String[] positional(String[] a, i64 from) {
+    String[] out = arr(4);
+    String[] withval = arr(8);
+    withval.push("-n"); withval.push("--out"); withval.push("--sum"); withval.push("--avg"); withval.push("--min"); withval.push("--max"); withval.push("--to"); withval.push("--on");
+    i64 i = from;
+    while i < a.len {
+        String x = a[i] + "";
+        bool takes = false;
+        for k in 0..withval.len { if (withval[k] + "") == x { takes = true; } }
+        if takes { i += 2; continue; }
+        if x.starts_with("--") || (x.starts_with("-") && x.len == 2) { i += 1; continue; }
+        out.push(x);
+        i += 1;
+    }
+    return out;
+}
+
+String stat_line(String name, String v) { return pad_to(name, 8) + v; }
+
+// numbers of a column (the cells that are numbers)
+double[] nums_of(i64 c, i64^ count) {
+    double[] v = arr(16);
+    for r in 0..g_nr { double x = 0.0; if as_num(cell(r, c), @x) { v.push(x); } }
+    count[0] = v.len;
+    return v;
+}
+
+double median_of(double[] v) {
+    double[] s = arr(16);
+    for i in 0..v.len { s.push(v[i]); }
+    for i = 1 < s.len; i++ { double x = s[i]; i64 j = i - 1; while j >= 0 && s[j] > x { s[j + 1] = s[j]; j -= 1; } s[j + 1] = x; }
+    if s.len == 0 { return 0.0; }
+    i64 m = s.len / 2;
+    if s.len % 2 == 1 { return s[m]; }
+    return (s[m - 1] + s[m]) / 2.0;
+}
+
+double sqrt_of(double x) {
+    if x <= 0.0 { return 0.0; }
+    double g = x;
+    for i in 0..40 { g = (g + x / g) / 2.0; }
+    return g;
+}
+
+i64 need_col(String[] pos, i64 at, String what) {
+    if pos.len <= at { jerr << "data: " << what << ": name the column\nsee: data help\n"; return 0 - 2; }
+    i64 c = col_index(pos[at] + "");
+    if c < 0 { jerr << "data: no column named " << pos[at] << "  (columns: "; for i in 0..g_nc { if i > 0 { jerr << ", "; } jerr << g_cols[i]; } jerr << ")\n"; return 0 - 1; }
+    return c;
+}
+
+i64 run(String cmd, String[] a) {
+    String[] pos = positional(a, 2);
+    String file = "";
+    if pos.len > 0 { file = pos[0] + ""; }
+    String force = "";
+    if has_flag(a, "--csv") { force = "csv"; }
+    if has_flag(a, "--tsv") { force = "tsv"; }
+    if has_flag(a, "--json-in") { force = "json"; }
+    g_out_format = "table";
+    if has_flag(a, "--json") { g_out_format = "json"; }
+    String to = opt(a, "--to", "");
+    if cmd == "convert" {
+        if to.len == 0 { jerr << "data: convert needs --to json|csv|tsv|table\n"; return 2; }
+        if to != "json" && to != "csv" && to != "tsv" && to != "table" { jerr << "data: --to is json, csv, tsv or table\n"; return 2; }
+        g_out_format = to;
+    }
+    if has_flag(a, "--csv-out") { g_out_format = "csv"; }
+    // a first positional word that is a command argument, not a file: the commands whose first argument comes before the file are not used; FILE is always first
+    if !load_input(file, force) { return 1; }
+    i64 n = opt_int(a, "-n", 10);
+    if cmd == "show" { print_table(0, g_nr); return 0; }
+    if cmd == "head" { i64 e = n; if e > g_nr { e = g_nr; } print_table(0, e); return 0; }
+    if cmd == "tail" { i64 s = g_nr - n; if s < 0 { s = 0; } print_table(s, g_nr); return 0; }
+    if cmd == "count" { jout << g_nr << "\n"; return 0; }
+    if cmd == "cols" {
+        for c in 0..g_nc {
+            i64 nn = 0; i64 filled = 0;
+            for r in 0..g_nr { String v = cell(r, c); if v.len > 0 { filled += 1; double x = 0.0; if as_num(v, @x) { nn += 1; } } }
+            String kind = "text";
+            if filled > 0 && nn == filled { kind = "number"; }
+            jout << pad_to(g_cols[c] + "", 16) << kind << "  (" << filled << " of " << g_nr << " filled)\n";
+        }
+        return 0;
+    }
+    if cmd == "pick" {
+        if pos.len < 2 { jerr << "data: pick: name the columns, like  data pick FILE name,price\n"; return 2; }
+        String[] want = (pos[1] + "").split(",");
+        i64[] idx = arr(4);
+        for i in 0..want.len { i64 c = col_index((want[i] + "").trim()); if c < 0 { jerr << "data: no column named " << want[i] << "\n"; return 1; } idx.push(c); }
+        String[] ncols = arr(4);
+        for i in 0..idx.len { ncols.push(g_cols[idx[i]] + ""); }
+        String[] ncells = arr(64);
+        for r in 0..g_nr { for i in 0..idx.len { ncells.push(cell(r, idx[i])); } }
+        g_cols = clone(ncols); g_nc = ncols.len; g_cells = clone(ncells);
+        print_table(0, g_nr);
+        return 0;
+    }
+    if cmd == "where" {
+        if pos.len < 2 { jerr << "data: where: give the condition, like  data where FILE 'price>100'\n"; return 2; }
+        tokenize(pos[1] + "");
+        g_err = "";
+        i64[] keep = arr(16);
+        for r in 0..g_nr { g_pos = 0; if parse_or(r) { keep.push(r); } if g_err.len > 0 { jerr << "data: " << g_err << "\n"; return 1; } }
+        replace_with_order(keep, keep.len);
+        print_table(0, g_nr);
+        return 0;
+    }
+    if cmd == "sort" || cmd == "top" {
+        i64 c = need_col(pos, 1, cmd);
+        if c < 0 { return 1; }
+        g_sort_col = c;
+        g_sort_desc = has_flag(a, "--desc") || cmd == "top";
+        sort_rows();
+        i64 cnt = g_nr;
+        if cmd == "top" { cnt = n; if cnt > g_nr { cnt = g_nr; } }
+        replace_with_order(g_order, cnt);
+        print_table(0, g_nr);
+        return 0;
+    }
+    if cmd == "uniq" {
+        i64 c = need_col(pos, 1, "uniq");
+        if c < 0 { return 1; }
+        i64[] keep = arr(16);
+        String seen = "\n";
+        for r in 0..g_nr { String k = "\n" + cell(r, c) + "\n"; if !seen.contains(k) { keep.push(r); seen = seen + cell(r, c) + "\n"; } }
+        replace_with_order(keep, keep.len);
+        print_table(0, g_nr);
+        return 0;
+    }
+    if cmd == "sum" || cmd == "avg" || cmd == "min" || cmd == "max" || cmd == "median" || cmd == "stats" {
+        i64 c = 0;
+        if cmd != "stats" || pos.len > 1 { c = need_col(pos, 1, cmd); if c < 0 { return 1; } }
+        i64 cnt = 0;
+        double[] v = nums_of(c, @cnt);
+        if cnt == 0 { jerr << "data: no numbers in the column " << g_cols[c] << "\n"; return 1; }
+        double sum = 0.0; double lo = v[0]; double hi = v[0];
+        for i in 0..v.len { sum += v[i]; if v[i] < lo { lo = v[i]; } if v[i] > hi { hi = v[i]; } }
+        double mean = sum / (double)cnt;
+        if cmd == "sum" { jout << numtext(sum) << "\n"; return 0; }
+        if cmd == "avg" { jout << numtext(mean) << "\n"; return 0; }
+        if cmd == "min" { jout << numtext(lo) << "\n"; return 0; }
+        if cmd == "max" { jout << numtext(hi) << "\n"; return 0; }
+        if cmd == "median" { jout << numtext(median_of(v)) << "\n"; return 0; }
+        double ss = 0.0;
+        for i in 0..v.len { double d = v[i] - mean; ss += d * d; }
+        double sd = sqrt_of(ss / (double)cnt);
+        if g_out_format == "json" {
+            jout << "{\"column\":" << json_q(g_cols[c] + "") << ",\"count\":" << cnt << ",\"sum\":" << numtext(sum) << ",\"mean\":" << numtext(mean) << ",\"median\":" << numtext(median_of(v)) << ",\"min\":" << numtext(lo) << ",\"max\":" << numtext(hi) << ",\"stddev\":" << numtext(sd) << "}\n";
+            return 0;
+        }
+        jout << "column  " << g_cols[c] << "\n" << stat_line("count", stg(cnt)) << "\n" << stat_line("sum", numtext(sum)) << "\n" << stat_line("mean", numtext(mean)) << "\n" << stat_line("median", numtext(median_of(v))) << "\n" << stat_line("min", numtext(lo)) << "\n" << stat_line("max", numtext(hi)) << "\n" << stat_line("stddev", numtext(sd)) << "\n";
+        return 0;
+    }
+    if cmd == "group" {
+        i64 c = need_col(pos, 1, "group");
+        if c < 0 { return 1; }
+        String how = ""; String hcol = "";
+        for k in 0..4 {
+            String f = "--sum"; if k == 1 { f = "--avg"; } if k == 2 { f = "--min"; } if k == 3 { f = "--max"; }
+            String v = opt(a, f, "");
+            if v.len > 0 { how = f.slice(2, f.len); hcol = v; }
+        }
+        i64 vc = 0 - 1;
+        if how.len > 0 { vc = col_index(hcol); if vc < 0 { jerr << "data: no column named " << hcol << "\n"; return 1; } }
+        String[] keys = arr(8);
+        for r in 0..g_nr { String k = cell(r, c); bool have = false; for q in 0..keys.len { if (keys[q] + "") == k { have = true; } } if !have { keys.push(k + ""); } }
+        String[] ncols = arr(4);
+        ncols.push(g_cols[c] + "");
+        ncols.push("count");
+        if how.len > 0 { ncols.push(how + "(" + g_cols[vc] + ")"); }
+        String[] ncells = arr(64);
+        for q in 0..keys.len {
+            i64 cnt = 0; double s = 0.0; double lo = 0.0; double hi = 0.0; i64 nn = 0;
+            for r in 0..g_nr {
+                if cell(r, c) != (keys[q] + "") { continue; }
+                cnt += 1;
+                if vc >= 0 { double x = 0.0; if as_num(cell(r, vc), @x) { if nn == 0 { lo = x; hi = x; } if x < lo { lo = x; } if x > hi { hi = x; } s += x; nn += 1; } }
+            }
+            ncells.push(keys[q] + "");
+            ncells.push(stg(cnt));
+            if how == "sum" { ncells.push(numtext(s)); }
+            if how == "avg" { if nn > 0 { ncells.push(numtext(s / (double)nn)); } else { ncells.push(""); } }
+            if how == "min" { ncells.push(numtext(lo)); }
+            if how == "max" { ncells.push(numtext(hi)); }
+        }
+        g_cols = clone(ncols); g_nc = ncols.len; g_cells = clone(ncells); g_nr = keys.len;
+        print_table(0, g_nr);
+        return 0;
+    }
+    if cmd == "convert" { print_table(0, g_nr); return 0; }
+    return 2;
+}
+
+String data_commands() { return "show head tail cols count where pick sort top uniq sum avg min max median stats group convert help"; }
+
+bool help_page(String c) {
+    if c == "show" { jout << "USAGE   data show [FILE] [--json]\n\nThe table in aligned columns (numbers to the right; a wide table has its widest columns cut to the screen). The input is a csv, tsv, json array of objects or json lines, found by itself; no FILE: the input of the pipe.\nEXAMPLES   data show sales.csv      cat sales.csv | data show\n"; return true; }
+    if c == "head" { jout << "USAGE   data head FILE [-n 10]\n\nThe first rows.\nEXAMPLES   data head sales.csv -n 3\n"; return true; }
+    if c == "tail" { jout << "USAGE   data tail FILE [-n 10]\n\nThe last rows.\nEXAMPLES   data tail sales.csv -n 3\n"; return true; }
+    if c == "cols" { jout << "USAGE   data cols FILE\n\nThe names of the columns, whether they hold numbers or text, and how many cells are filled.\nEXAMPLES   data cols sales.csv\n"; return true; }
+    if c == "count" { jout << "USAGE   data count FILE\n\nThe number of rows.\nEXAMPLES   data count sales.csv\n"; return true; }
+    if c == "where" { jout << "USAGE   data where FILE 'CONDITION'\n\nThe rows that match. A condition uses the names of the columns, numbers, \"text\", == != < <= > >=, contains starts ends (not case sensitive), and or not and ( ).\nEXAMPLES   data where sales.csv 'price>100 and kind==\"a\"'      data where people.csv 'name contains \"an\"'\n"; return true; }
+    if c == "pick" { jout << "USAGE   data pick FILE COL,COL...\n\nOnly these columns, in this order.\nEXAMPLES   data pick sales.csv name,price\n"; return true; }
+    if c == "sort" { jout << "USAGE   data sort FILE COL [--desc]\n\nThe rows by a column (numbers as numbers, the rest as text).\nEXAMPLES   data sort sales.csv price --desc\n"; return true; }
+    if c == "top" { jout << "USAGE   data top FILE COL [-n 10]\n\nThe rows with the biggest values of a column.\nEXAMPLES   data top sales.csv price -n 3\n"; return true; }
+    if c == "uniq" { jout << "USAGE   data uniq FILE COL\n\nThe first row of each different value of a column.\nEXAMPLES   data uniq sales.csv kind\n"; return true; }
+    if c == "sum" || c == "avg" || c == "min" || c == "max" || c == "median" { jout << "USAGE   data " << c << " FILE COL\n\nThe " << c << " of the numbers of a column (the cells that are not numbers are left out).\nEXAMPLES   data " << c << " sales.csv price\n"; return true; }
+    if c == "stats" { jout << "USAGE   data stats FILE COL [--json]\n\ncount, sum, mean, median, min, max and the standard deviation of a column.\nEXAMPLES   data stats sales.csv price\n"; return true; }
+    if c == "group" { jout << "USAGE   data group FILE COL [--sum COL | --avg COL | --min COL | --max COL]\n\nOne row for each value of COL with how many rows it has, and optionally the sum / avg / min / max of another column.\nEXAMPLES   data group sales.csv kind --sum price\n"; return true; }
+    if c == "convert" { jout << "USAGE   data convert FILE --to json|csv|tsv|table\n\nThe same table in another form (on the output; use > FILE to keep it).\nEXAMPLES   data convert sales.csv --to json\n"; return true; }
+    return false;
+}
+
+void usage() {
+    jout << "data " << data_version() << ": tables and numbers in csv, tsv and json files\n\nUSAGE\n";
+    jout << "  data show|head|tail|cols|count FILE\n";
+    jout << "  data where FILE 'price>100'      data pick FILE a,b      data sort|top|uniq FILE COL\n";
+    jout << "  data sum|avg|min|max|median|stats FILE COL      data group FILE COL --sum COL\n";
+    jout << "  data convert FILE --to json|csv|tsv|table\n";
+    jout << "No FILE: the pipe.  --json on any output.  More: data help COMMAND\n";
+}
+
+i64 wrong_word(String word) {
+    jerr << "data: unknown command \"" << word << "\"\n\n  data " << word << "\n       ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    String near = nearest_word(word + "", data_commands() + "");
+    if near.len > 0 { jerr << "\ndid you mean:  data " << near << "\n"; }
+    jerr << "\ncommands: " << data_commands() << "\nsee: data help\n";
+    return 2;
+}
+
+void words() {
+    jout << "# data " << data_version() << "\n";
+    jout << "cmd   show       the table\ncmd   head       the first rows\ncmd   tail       the last rows\ncmd   cols       the columns and their kinds\ncmd   count      the number of rows\n";
+    jout << "cmd   where      the rows that match a condition\ncmd   pick       only some columns\ncmd   sort       by a column\ncmd   top        the biggest rows of a column\ncmd   uniq       the different values of a column\n";
+    jout << "cmd   sum        the sum of a column\ncmd   avg        the mean\ncmd   min        the smallest\ncmd   max        the biggest\ncmd   median     the median\ncmd   stats      count sum mean median min max stddev\n";
+    jout << "cmd   group      count and total for each value\ncmd   convert    csv json tsv table\n";
+    jout << "arg   show       [FILE]\narg   where      FILE CONDITION\narg   pick       FILE COL,COL\narg   sort       FILE COL\narg   sum        FILE COL\narg   group      FILE COL\narg   convert    FILE\n";
+    jout << "flag  --json     the output as JSON\nflag  --desc     sort: the biggest first\nflag  -n         how many rows\nflag  --to       convert: json csv tsv table\nflag  --sum      group: the sum of a column\nflag  --csv      the input is csv\nflag  --tsv      the input is tsv\nflag  --version  the version\n";
+}
+
+i64 main() {
+    String[] a = Env::args();
+    g_cols = arr(1); g_cells = arr(1); g_order = arr(1); g_tok = arr(1); g_err = ""; g_out_format = "table";
+    if a.len >= 2 && a[1] == "--words" { words(); return 0; }
+    if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "data " << data_version() << "\n"; return 0; }
+    if a.len >= 3 && a[1] == "help" { if help_page(a[2] + "") { return 0; } jerr << "data: no help page \"" << a[2] << "\"\npages: " << data_commands() << "\nsee: data help\n"; return 2; }
+    if a.len >= 3 && (a[2] == "--help" || a[2] == "-h") { String hc = a[1] + ""; if help_page(hc) { return 0; } }
+    if a.len < 2 || a[1] == "help" || a[1] == "--help" || a[1] == "-h" { usage(); return 0; }
+    String cmd = a[1] + "";
+    String[] cl = data_commands().split(" ");
+    bool known = false;
+    for i in 0..cl.len { if (cl[i] + "") == cmd { known = true; } }
+    if !known { return wrong_word(cmd); }
+    return run(cmd, a);
+}

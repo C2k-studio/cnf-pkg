@@ -70,3 +70,4 @@ format 0.1.0
 lint 0.1.0
 config 0.1.0
 authcli 0.1.0
+data 0.1.0
