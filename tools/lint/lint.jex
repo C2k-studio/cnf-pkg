@@ -1,6 +1,6 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// lintj: the warnings and errors of a Jex build, counted (a separate small tool, owner 2026-12-19: not mixed into jex or makej; the name follows makej, zipj, tarj: chosen by the AI, adjustable)
+// lint: the warnings and errors of a Jex build, counted (a separate small tool, owner 2026-12-19: not mixed into jex or makej; plain name, no j: owner 2026-12-19)
 #import <stdlib>
 
 String tool_version() { return "0.1.0"; }
@@ -52,7 +52,7 @@ String nearest_word(String w, String words) {
 String jex_commands() { return "install remove list installed lib update doctor help"; }
 
 
-// lintj FILE [--strict]   the warnings of a build, counted by kind, then each one; the program is not kept
+// lint FILE [--strict]   the warnings of a build, counted by kind, then each one; the program is not kept
 i64 cmd_lint(String[] a) {
     bool strict = false;
     String file = "";
@@ -60,15 +60,15 @@ i64 cmd_lint(String[] a) {
         String x = a[i] + "";
         if x == "--strict" { strict = true; }
         else if !x.starts_with("-") && file.len == 0 { file = x; }
-        else { jerr << "lintj: unknown option \"" << x << "\"\nsee: lintj --help\n"; return 2; }
+        else { jerr << "lint: unknown option \"" << x << "\"\nsee: lint --help\n"; return 2; }
     }
-    if file.len == 0 { jerr << "lintj: name the file:  lintj FILE.jex [--strict]\n"; return 2; }
+    if file.len == 0 { jerr << "lint: name the file:  lint FILE.jex [--strict]\n"; return 2; }
     String[] sa = arr(4);
     sa.push("-c");
     sa.push("o=`mktemp`; jexcmp \"$0\" -o \"$o\" 2>&1; rm -f \"$o\"");
     sa.push(file);
     Result<String, Error> r = Proc::output("sh", sa);
-    if r.is_err() { jerr << "lintj: the compiler jexcmp is not here (install it with  cnf install jexcmp)\n"; return 1; }
+    if r.is_err() { jerr << "lint: the compiler jexcmp is not here (install it with  cnf install jexcmp)\n"; return 1; }
     String text = r.take();
     String[] ls = text.split("\n");
     i64 warn = 0;
@@ -104,13 +104,13 @@ String[] shifted(String[] a) {
 i64 main() {
     String[] a = Env::args();
     if a.len >= 2 && a[1] == "--words" {
-        jout << "# lintj " << tool_version() << "\n";
+        jout << "# lint " << tool_version() << "\n";
         jout << "flag  --strict     exit 1 when there is any warning\n";
-        jout << "arg   lintj        FILE\n";
+        jout << "arg   lint        FILE\n";
         jout << "flag  --version    the version\n";
         return 0;
     }
-    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "lintj " << tool_version() << "\n"; return 0; }
-    if a.len >= 2 && (a[1] == "--help" || a[1] == "-h" || a[1] == "help") { jout << "USAGE   lintj FILE.jex [--strict]\n\nThe warnings and errors of a build, each with its place, and a count. The program is not kept. --strict: exit 1 when there is any warning.\n"; return 0; }
+    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "lint " << tool_version() << "\n"; return 0; }
+    if a.len >= 2 && (a[1] == "--help" || a[1] == "-h" || a[1] == "help") { jout << "USAGE   lint FILE.jex [--strict]\n\nThe warnings and errors of a build, each with its place, and a count. The program is not kept. --strict: exit 1 when there is any warning.\n"; return 0; }
     return cmd_lint(shifted(a));
 }
