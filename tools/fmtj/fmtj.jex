@@ -1,0 +1,106 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// fmtj: format Jex code (the formatter of the compiler) (a separate small tool, owner 2026-12-19: not mixed into jex or makej; the name follows makej, zipj, tarj: chosen by the AI, adjustable)
+#import <stdlib>
+
+String tool_version() { return "0.1.0"; }
+
+i64 typo_cost(String a, String b) {
+    i64 d[1681];
+    i64 n = a.len; i64 m = b.len;
+    if n > 40 || m > 40 { return 99; }
+    for i = 0 < n + 1; i++ { d[i * 41] = i; }
+    for j = 0 < m + 1; j++ { d[j] = j; }
+    for i = 1 < n + 1; i++ {
+        for j = 1 < m + 1; j++ {
+            i64 sub = 1; if a[i - 1] == b[j - 1] { sub = 0; }
+            i64 v = d[(i - 1) * 41 + j - 1] + sub;
+            i64 u = d[(i - 1) * 41 + j] + 1; if u < v { v = u; }
+            i64 l = d[i * 41 + j - 1] + 1; if l < v { v = l; }
+            if i > 1 && j > 1 {
+                if a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] { i64 tr = d[(i - 2) * 41 + j - 2] + 1; if tr < v { v = tr; } }
+            }
+            d[i * 41 + j] = v;
+        }
+    }
+    return d[n * 41 + m];
+}
+
+String nearest_word(String w, String words) {
+    String best = "";
+    i64 cost = 99;
+    String one = "";
+    for i = 0 < words.len + 1; i++ {
+        bool end = i == words.len;
+        if !end { end = words[i] == ' '; }
+        if end {
+            if one.len > 0 {
+                i64 c = typo_cost(w + "", one + "");
+                bool starts = false;
+                if w.len >= 2 { starts = one.starts_with(w + ""); }
+                if starts { c = 1; }
+                if c < cost { cost = c; best = one + ""; }
+            }
+            one = "";
+        } else { one = one + words[i]; }
+    }
+    i64 most = 2; if w.len <= 3 { most = 1; }
+    if cost > most { return ""; }
+    return best;
+}
+
+String jex_commands() { return "install remove list installed lib update doctor help"; }
+
+
+String[] source_files(String[] a, i64 from) {
+    String[] out = arr(8);
+    for i = from < a.len; i++ { String x = a[i] + ""; if !x.starts_with("-") { out.push(x); } }
+    return out;
+}
+
+// fmtj [-c|-p] [FILE...]   (no file: every .jex and .j of this folder)
+i64 cmd_fmt(String[] a) {
+    String[] va = arr(8);
+    va.push("fmt");
+    bool any = false;
+    for i = 2 < a.len; i++ { String x = a[i] + ""; va.push(x); if !x.starts_with("-") { any = true; } }
+    if !any {
+        String[] la = arr(2);
+        la.push("-c");
+        la.push("ls *.jex *.j 2>/dev/null");
+        Result<String, Error> ls = Proc::output("sh", la);
+        String names = "";
+        if ls.is_ok() { names = ls.take(); }
+        String[] fl = names.split("\n");
+        for i in 0..fl.len { String f = fl[i] + ""; if f.len > 0 { va.push(f); any = true; } }
+        if !any { jerr << "fmtj: no .jex or .j file here; name the files:  fmtj FILE...\n"; return 2; }
+    }
+    Result<i64, Error> r = Proc::run("jexcmp", va);
+    if r.is_err() { jerr << "fmtj: the compiler jexcmp is not here (install it with  cnf install jexcmp)\n"; return 1; }
+    return r.take();
+}
+
+
+// the old commands took their words from a[2]; here the first word is a[1]: a dummy goes in front
+String[] shifted(String[] a) {
+    String[] r = arr(a.len + 1);
+    r.push(a[0] + "");
+    r.push("-");
+    for i = 1 < a.len; i++ { r.push(a[i] + ""); }
+    return r;
+}
+
+i64 main() {
+    String[] a = Env::args();
+    if a.len >= 2 && a[1] == "--words" {
+        jout << "# fmtj " << tool_version() << "\n";
+        jout << "flag  -c           only check (exit 1 if a file would change)\n";
+        jout << "flag  -p           print, do not write\n";
+        jout << "arg   fmtj         FILE...\n";
+        jout << "flag  --version    the version\n";
+        return 0;
+    }
+    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "fmtj " << tool_version() << "\n"; return 0; }
+    if a.len >= 2 && (a[1] == "--help" || a[1] == "-h" || a[1] == "help") { jout << "USAGE   fmtj [-c|-p] [FILE...]\n\nThe formatter of the compiler (white space only). No file: every .jex and .j of this folder. -c only checks (exit 1 if a file would change), -p prints.\n"; return 0; }
+    return cmd_fmt(shifted(a));
+}

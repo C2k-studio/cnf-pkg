@@ -1,0 +1,201 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// configj: show, get or set a setting of the build file (makej) (a separate small tool, owner 2026-12-19: not mixed into jex or makej; the name follows makej, zipj, tarj: chosen by the AI, adjustable)
+#import <stdlib>
+
+String tool_version() { return "0.1.0"; }
+
+i64 typo_cost(String a, String b) {
+    i64 d[1681];
+    i64 n = a.len; i64 m = b.len;
+    if n > 40 || m > 40 { return 99; }
+    for i = 0 < n + 1; i++ { d[i * 41] = i; }
+    for j = 0 < m + 1; j++ { d[j] = j; }
+    for i = 1 < n + 1; i++ {
+        for j = 1 < m + 1; j++ {
+            i64 sub = 1; if a[i - 1] == b[j - 1] { sub = 0; }
+            i64 v = d[(i - 1) * 41 + j - 1] + sub;
+            i64 u = d[(i - 1) * 41 + j] + 1; if u < v { v = u; }
+            i64 l = d[i * 41 + j - 1] + 1; if l < v { v = l; }
+            if i > 1 && j > 1 {
+                if a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] { i64 tr = d[(i - 2) * 41 + j - 2] + 1; if tr < v { v = tr; } }
+            }
+            d[i * 41 + j] = v;
+        }
+    }
+    return d[n * 41 + m];
+}
+
+String nearest_word(String w, String words) {
+    String best = "";
+    i64 cost = 99;
+    String one = "";
+    for i = 0 < words.len + 1; i++ {
+        bool end = i == words.len;
+        if !end { end = words[i] == ' '; }
+        if end {
+            if one.len > 0 {
+                i64 c = typo_cost(w + "", one + "");
+                bool starts = false;
+                if w.len >= 2 { starts = one.starts_with(w + ""); }
+                if starts { c = 1; }
+                if c < cost { cost = c; best = one + ""; }
+            }
+            one = "";
+        } else { one = one + words[i]; }
+    }
+    i64 most = 2; if w.len <= 3 { most = 1; }
+    if cost > most { return ""; }
+    return best;
+}
+
+String jex_commands() { return "install remove list installed lib update doctor help"; }
+
+
+// ---- config: the build file of the project (`makej`, a simple TOML): show it, get a value, set a value.
+// Designed by the AI at the owner's request (2026-12-19), adjustable: a key is SECTION.KEY, the section may hold dots:  program.hello.flags  makej.out
+String config_file() {
+    if Fs::exists("makej") { return "makej"; }
+    return "";
+}
+
+// "  key = "value"" -> the value (without the quotes), or "" when the line is not  key = value
+String toml_value(String line) {
+    i64 eq = -1;
+    for i = 0 < line.len; i++ { if line[i] == '=' { eq = i; break; } }
+    if eq < 0 { return ""; }
+    String v = line.slice(eq + 1, line.len).trim();
+    if v.len >= 2 && v[0] == '"' && v[v.len - 1] == '"' { return v.slice(1, v.len - 1); }
+    return v;
+}
+
+String toml_key(String line) {
+    i64 eq = -1;
+    for i = 0 < line.len; i++ { if line[i] == '=' { eq = i; break; } }
+    if eq < 0 { return ""; }
+    return line.slice(0, eq).trim();
+}
+
+// the key "program.hello.flags" -> section "program.hello", name "flags"
+bool split_key(String key, String[] out) {
+    i64 dot = -1;
+    for i = 0 < key.len; i++ { if key[key.len - 1 - i] == '.' { dot = key.len - 1 - i; break; } }
+    if dot <= 0 || dot >= key.len - 1 { return false; }
+    out.push(key.slice(0, dot));
+    out.push(key.slice(dot + 1, key.len));
+    return true;
+}
+
+i64 config_show(String[] ls) {
+    String section = "";
+    for i in 0..ls.len {
+        String l = (ls[i] + "").trim();
+        if l.len == 0 || l.starts_with("#") { continue; }
+        if l.starts_with("[") && l.ends_with("]") { section = l.slice(1, l.len - 1); jout << "\n[" << section << "]\n"; continue; }
+        String k = toml_key(l);
+        if k.len > 0 { jout << "  " << section << "." << k << " = " << toml_value(l) << "\n"; }
+    }
+    return 0;
+}
+
+// put the new line after the last line of the section that holds a value (before the blank lines that part it from the next section)
+void insert_in_section(String[] kept, String line) {
+    i64 blanks = 0;
+    while kept.len > 0 {
+        String lastl = (kept[kept.len - 1] + "").trim();
+        if lastl.len > 0 { break; }
+        kept.pop();
+        blanks += 1;
+    }
+    kept.push(line);
+    for b in 0..blanks { kept.push(""); }
+}
+
+i64 cmd_config(String[] a) {
+    String f = config_file();
+    if f.len == 0 { jerr << "configj: no build file (makej) in this folder; makej init writes one\n"; return 1; }
+    Result<String, Error> rt = Fs::read_text(f);
+    if rt.is_err() { jerr << "configj: cannot read " << f << "\n"; return 1; }
+    String text = rt.take();
+    String[] ls = text.split("\n");
+    String sub = "show";
+    if a.len >= 3 { sub = a[2] + ""; }
+    if sub == "show" || sub == "list" { return config_show(ls); }
+    if sub != "get" && sub != "set" { jerr << "configj: unknown word \"" << sub << "\"\nwords: show get set\nsee: configj --help\n"; return 2; }
+    if a.len < 4 { jerr << "configj " << sub << ": name the key, like  program.hello.flags\nsee: configj --help\n"; return 2; }
+    String[] sk = arr(2);
+    if !split_key(a[3] + "", sk) { jerr << "configj: a key is SECTION.NAME, like  makej.out  or  program.hello.main\n"; return 2; }
+    String want_section = sk[0] + "";
+    String want_key = sk[1] + "";
+    String section = "";
+    if sub == "get" {
+        for i in 0..ls.len {
+            String l = (ls[i] + "").trim();
+            if l.starts_with("[") && l.ends_with("]") { section = l.slice(1, l.len - 1); continue; }
+            String kk = toml_key(l);
+            if section == want_section && kk == want_key { jout << toml_value(l) << "\n"; return 0; }
+        }
+        jerr << "configj: " << a[3] << " is not set\n";
+        return 1;
+    }
+    if a.len < 5 { jerr << "configj set: name the value:  configj set " << a[3] << " VALUE\n"; return 2; }
+    String val = a[4] + "";
+    String newline = want_key + " = \"" + val + "\"";
+    if val == "true" || val == "false" || (val.len > 0 && val[0] >= '0' && val[0] <= '9') { newline = want_key + " = " + val; }
+    String out = "";
+    bool done = false;
+    bool in_section = false;
+    bool seen_section = false;
+    i64 last_in = -1;
+    String[] kept = arr(16);
+    for i in 0..ls.len {
+        String raw = ls[i] + "";
+        String l = raw.trim();
+        if l.starts_with("[") && l.ends_with("]") {
+            if in_section && !done { insert_in_section(kept, newline); done = true; }
+            section = l.slice(1, l.len - 1);
+            in_section = section == want_section;
+            if in_section { seen_section = true; }
+        }
+        else {
+            String kk = toml_key(l);
+            if in_section && !done && kk == want_key { kept.push(newline); done = true; continue; }
+        }
+        kept.push(raw);
+    }
+    if in_section && !done { insert_in_section(kept, newline); done = true; }
+    if !done {
+        while kept.len > 0 { String lastl = (kept[kept.len - 1] + "").trim(); if lastl.len > 0 { break; } kept.pop(); }
+        kept.push(""); kept.push("[" + want_section + "]"); kept.push(newline);
+    }
+    for i in 0..kept.len { String k = kept[i] + ""; if i + 1 == kept.len && k.len == 0 { continue; } out = out + k + "\n"; }
+    if !Fs::write_text(f, out).is_ok() { jerr << "configj: cannot write " << f << "\n"; return 1; }
+    jout << a[3] << " = " << val << "\n";
+    return 0;
+}
+
+
+
+// the old commands took their words from a[2]; here the first word is a[1]: a dummy goes in front
+String[] shifted(String[] a) {
+    String[] r = arr(a.len + 1);
+    r.push(a[0] + "");
+    r.push("-");
+    for i = 1 < a.len; i++ { r.push(a[i] + ""); }
+    return r;
+}
+
+i64 main() {
+    String[] a = Env::args();
+    if a.len >= 2 && a[1] == "--words" {
+        jout << "# configj " << tool_version() << "\n";
+        jout << "cmd   show         every setting\n";
+        jout << "cmd   get          one setting: get SECTION.KEY\n";
+        jout << "cmd   set          change one: set SECTION.KEY VALUE\n";
+        jout << "flag  --version    the version\n";
+        return 0;
+    }
+    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "configj " << tool_version() << "\n"; return 0; }
+    if a.len >= 2 && (a[1] == "--help" || a[1] == "-h" || a[1] == "help") { jout << "USAGE   configj [show|get KEY|set KEY VALUE]\n\nThe build file of the project (makej, a simple TOML). show lists every setting as SECTION.KEY = value; get prints one; set changes one (the section and the key are made when they are not there). The file is written back as it was, only that line changes.\nEXAMPLES   configj get makej.out      configj set program.hello.flags -O\n"; return 0; }
+    return cmd_config(shifted(a));
+}
