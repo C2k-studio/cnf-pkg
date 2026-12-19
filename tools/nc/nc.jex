@@ -65,7 +65,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.4"; }
+String version() { return "0.1.5"; }
 
 void help() {
     jout << "nc: talk over a TCP connection\n\n";

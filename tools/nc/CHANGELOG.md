@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.5
+* Built again with the libraries that were fixed (see the CHANGELOG of the library).
+
 ## 0.1.4
 * **Added: `-v`** (says what happens: listening, connected, closed ports), **letters together (`-zv`, `-lv`)**, **a range of ports with `-z`** (`nc -z HOST 20-30` writes the open ones). The help page and `--words` are in the standard layout (USAGE, ARGUMENTS, FLAGS, EXAMPLES).
 
