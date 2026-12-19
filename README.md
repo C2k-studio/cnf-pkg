@@ -4,6 +4,8 @@
 
 > **Learn:** every lesson of the project is on one page, [the learn hub](https://github.com/C2k-studio/Jexcmp/blob/main/docs/LEARN_HUB.md) (one section for each part: the language, the machine and the kernel, the libraries, the tools and the app) · [ศูนย์สารบัญภาษาไทย](https://github.com/C2k-studio/Jexcmp/blob/main/docs/LEARN_HUB.th.md) · [the teaching map](https://github.com/C2k-studio/Jexcmp/blob/main/docs/learn/MAP.md)
 
+**How to build a tool: [docs/BUILD.md](docs/BUILD.md).**
+
 Tools for the [Jex language](https://github.com/C2k-studio/Jexcmp) and its compiler `jexcmp`, written in Jex. Each tool is one program (one file) for Linux ARM64 (Termux, the **Jaric app**, a Linux machine). Together with the app they are **Jaric OS in its console mode**: a shell, packages, an editor, a player, a build tool, and a protocol that lets programs ask the system for pictures, sound and settings.
 
 The app cmf can be asked for things of the phone (notes, notifications, windows, pages, pictures, sound): [the app API](docs/API.md) ([ไทย](docs/th/API.md)).
@@ -24,7 +26,7 @@ The app cmf can be asked for things of the phone (notes, notifications, windows,
 | [image](tools/image/README.md) | look at pictures and PDF pages in a window, and prepare pictures for a game (was imgj) (MPL-2.0) |
 | [vaken](tools/vaken/README.md) | look at 3D models (OBJ, STL, PLY, GLB, glTF) in a window: a finger turns, two fingers zoom (MPL-2.0) |
 | [airn](tools/airn/README.md) | the work of the web: `airn get`, `post`, `serve` a folder, `log`, `download` (MPL-2.0) |
-| [airc](tools/airc/README.md) | check a network or web server you own or may test: `scan` ports, `vuln`, `inspect`, `site`, a safe load test, `dns` `tcp` `ip` `ssh` (MPL-2.0) |
+| [airc](tools/airc/README.md) | check a network or web server you own or may test: `scan` ports, `vuln`, `inspect`, `site`, `dns` `tcp` `ip` `ssh` (MPL-2.0) |
 | [files](tools/files/README.md) | a few things cp/mv/rm do not: human sizes, an undoable trash can, find duplicate files (MPL-2.0) |
 | [todo](tools/todo/README.md) | a list of things to do in one text file (MPL-2.0) |
 | [watch](tools/watch/README.md) | run a command every few seconds on a screen of its own (MPL-2.0) |

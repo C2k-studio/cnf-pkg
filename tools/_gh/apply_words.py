@@ -19,12 +19,23 @@ for ln in page.split("\n"):
         lines.append(("flag", m.group(1), m.group(2).strip()))
         continue
     m = re.match(r"^\s+" + re.escape(t) + r"\s+(\S.*?)(?:\s{2,}(.*))?$", ln)
-    if m: lines.append(("arg", t, (m.group(1) + ("   " + m.group(2) if m.group(2) else "")).strip()))
+    if m:
+        first = m.group(1).split(" ")[0]
+        desc = (m.group(2) or "").strip()
+        after = ln.split(first, 1)[1] if first in ln else ""
+        looks_cmd = re.match(r"^(\s{2,}|\s*$|\s+[A-Z\[<\-.])", after) is not None          # a command is followed by its arguments or by a gap, not by words of a sentence
+        if looks_cmd and re.fullmatch(r"[a-z][a-z0-9-]{1,15}", first) and not any(c[0] == "cmd" and c[1] == first for c in lines):
+            lines.append(("cmd", first, desc))                                  # a command: the word after the tool is a plain lower-case word
+            rest = m.group(1)[len(first):].strip()
+            if rest: lines.append(("arg", first, rest))
+        else:
+            lines.append(("arg", t, (m.group(1) + ("   " + m.group(2) if m.group(2) else "")).strip()))
 if not lines: lines.append(("arg", t, "(see " + t + " --help)"))
 def q(x): return x.replace("\\", "\\\\").replace('"', '\\"')
 body = '        jout << "# ' + t + ' " << version() << "\\n";\n'
 for k, n, x in lines[:40]:
-    body += f'        jout << "{k:<5} {t:<8} {q(n) if k == "flag" else ""}{"  " if k == "flag" else ""}{q(x)}\\n";\n'
+    if k in ("cmd", "arg") and n != t: body += f'        jout << "{k:<5} {q(n):<10} {q(x)}\\n";\n'
+    else: body += f'        jout << "{k:<5} {t:<8} {q(n) if k == "flag" else ""}{"  " if k == "flag" else ""}{q(x)}\\n";\n'
 # the place: the first `String[] a = Env::args();` of main
 m = re.search(r"(i64 main\(\)\s*\{\s*\n(?:.*\n)*?\s*String\[\] (a|av|args|argv) = Env::args\(\);\n)", s)
 if not m: print(t, "no main/args found"); sys.exit(1)
