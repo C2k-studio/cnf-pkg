@@ -90,13 +90,14 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String version() { return "0.4.6"; }
+String version() { return "0.4.7"; }
 String model_sum() { return "70759cb94915e70dae724be8b36f807553e5f0ae3cc91ec00afaf9965721e388"; }
 
 i64 wrong(String why) { jerr << "exai: " << why << "\n"; return 2; }
 
 void help() {
     jout << "exai: small AI on the NPU\n\n";
+    jout << "USAGE\n";
     jout << "  exai faces PHOTO\n";
     jout << "      the faces in a JPG or PNG\n";
     jout << "      -o OUT.png  draw boxes\n";
@@ -155,6 +156,24 @@ i64 percent(double v) { return (i64)(v * 100.0 + 0.5); }
 
 i64 main() {
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# exai " << version() << "\n";
+        jout << "cmd   faces      \n";
+        jout << "arg   faces      PHOTO\n";
+        jout << "flag  exai     -o  OUT.png  draw boxes\n";
+        jout << "flag  exai     -s  640      look for small ones\n";
+        jout << "flag  exai     --min  0.8   how sure (0.1-0.99)\n";
+        jout << "cmd   look       \n";
+        jout << "arg   look       PHOTO\n";
+        jout << "flag  exai     --json  for a program\n";
+        jout << "cmd   scan       faces by the camera\n";
+        jout << "flag  exai     --back  the back camera\n";
+        jout << "flag  exai     --once  end at a face\n";
+        jout << "flag  exai     --keep  save that picture\n";
+        jout << "flag  exai     --timeout  N end after N seconds\n";
+        jout << "cmd   info       the NPU, the model\n";
+        return 0;
+    }
     if a.len < 2 || a[1] == "--help" || a[1] == "-h" || a[1] == "help" { help(); return 0; }
     if a[1] == "--version" || a[1] == "-V" { jout << "exai " << version() << "\n"; return 0; }
     String command = a[1] + "";

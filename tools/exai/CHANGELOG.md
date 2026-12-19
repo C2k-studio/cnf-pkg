@@ -1,5 +1,8 @@
 # exai changelog
 
+## 0.4.7
+* The standard of the command line (docs: CLI-STANDARD): `--words` (commands, arguments, flags) and a USAGE page.
+
 ## 0.4.6
 * **Changed: the tool uses the library `exapi` (`#import <exapi>`) instead of its own copy of exapi.j** (the copy clashed with the library once a library such as busy imports it).
 
