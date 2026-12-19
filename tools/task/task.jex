@@ -831,7 +831,7 @@ String si_value(String key) {
 }
 
 i64 need_app(String what) {
-    jerr << "task " << what << ": this needs the app cmf (Android hides it from a shell); run it in cmf (the next app after 0.1.215 has it)\n";
+    jerr << "task " << what << ": this needs the app cmf (Android hides it from a shell); run it in cmf 0.1.199.212 or newer\n";
     return 1;
 }
 

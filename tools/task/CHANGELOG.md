@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.6.3
-* **Added: the first two groups of the phone itself** (owner's wish list 2026-12-19): `task mem` (memory used / total with a bar, free, cache, swap; `--json`) and `task cpu` (the cores awake and the speed of each; `--json`). Android hides /proc/stat, /proc/uptime, the battery and the thermal files from a shell, so the four others ask the app cmf (the new verb `sysinfo`, library exapi 0.1.6, the next app after 0.1.215): `task power` (battery bar, charging, health, heat, voltage), `task thermal`, `task uptime` (run time and awake time), `task disk` (used / total of the app data and the shared storage); all with `--json`. Outside the app they say so and exit 1. Test: test_app.py with a fake app.
+* **Added: the first two groups of the phone itself** (owner's wish list 2026-12-19): `task mem` (memory used / total with a bar, free, cache, swap; `--json`) and `task cpu` (the cores awake and the speed of each; `--json`). Android hides /proc/stat, /proc/uptime, the battery and the thermal files from a shell, so the four others ask the app cmf (the new verb `sysinfo`, library exapi 0.1.6, cmf 0.1.199.212): `task power` (battery bar, charging, health, heat, voltage), `task thermal`, `task uptime` (run time and awake time), `task disk` (used / total of the app data and the shared storage); all with `--json`. Outside the app they say so and exit 1. Test: test_app.py with a fake app.
 
 ## 0.6.2
 * **Added: the live screen draws the panel of the chosen program** (design 51): its name, the cpu now, the memory, and a chart of three lines of its own cpu over the last looks (a screen of 24 rows or more). The chart moves with the chosen row.
