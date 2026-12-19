@@ -2191,7 +2191,7 @@ i64 do_remove_cli(String[] a) {
 
 i64 main() {
     g_album = "";
-    String mj_version = "0.15.2";
+    String mj_version = "0.15.3";
     String[] args = Env::args();
     if args.len == 2 && args[1] == "--words" {
         jout << "# mujic\n";
