@@ -1,6 +1,6 @@
 # fcode changelog
 
-## Unreleased
+## 0.9.13
 * The standard of the command line (docs: CLI-STANDARD): `--words` (commands, arguments, flags) and a USAGE page.
 
 ## 0.9.12 (2026-12-15)
