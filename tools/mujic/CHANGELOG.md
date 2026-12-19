@@ -1,6 +1,7 @@
 # mujic changelog
 
 ## Unreleased
+* The standard of the command line (docs: CLI-STANDARD): `--words` and a USAGE page.
 * The standard of the command line (docs: CLI-STANDARD): `--words` (commands, arguments, flags) and a USAGE page.
 
 ## 0.15.2

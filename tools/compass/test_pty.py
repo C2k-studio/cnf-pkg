@@ -20,6 +20,7 @@ bad = 0
 def expect(name, ok):
     global bad
     if not ok: print("FAIL", name); bad += 1
+expect("the app is asked for no glow while the radar turns, and gets it back", "\x1b]7777;glow;off\x07" in s and "\x1b]7777;glow;on\x07" in s)
 expect("frames are drawn over each other", len(re.findall(r"\x1b\[\d+A", s)) > 5)
 expect("the degrees and the way are on the screen", "47°" in plain and "NE" in plain)
 expect("the letter N is on the radar", re.search(r"\bN\b", plain) is not None)

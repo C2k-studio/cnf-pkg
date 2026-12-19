@@ -119,13 +119,13 @@ i64 main() {
         String big = way_name(deg) + "   " + stg(deg) + "°";
         String page = pic + "\n" + centre("\x1b[1m" + big + "\x1b[0m", 23 + 2) + "\n" + Anim::fit("  q leaves   (the top of the phone is the top)", cols - 1) + "\n";
         if shown > 0 { jout << "\x1b[" << stg(shown) << "A"; }
-        jout << page.replace("\n", "\x1b[K\n");
+        jout << Anim::glow_off() << page.replace("\n", "\x1b[K\n");
         shown = 13;
         i64 k = key_wait(120);
         if k == 'q' || k == 'Q' || k == 27 || k == 3 || k == 0 - 2 { done = true; }
     }
     Term::raw_off();
-    jout << "\x1b[" << stg(shown) << "A\x1b[J\x1b[?25h";
+    jout << Anim::glow_on() << "\x1b[" << stg(shown) << "A\x1b[J\x1b[?25h";
     jout << way_name(deg) << " " << stg(deg) << "\n";
     return 0;
 }

@@ -70,11 +70,11 @@ i64 g_live_lines;
 i64 g_live_tick_at;                 // the turn of the sweep (plus 1; 0 = none yet) that last played radar_tick
 // takes the picture off the screen (before a menu or a question is written under the cursor)
 void live_erase() {
-    if g_live_lines > 0 { jout << "\x1b[" << stg(g_live_lines) << "A\x1b[J"; g_live_lines = 0; }
+    if g_live_lines > 0 { jout << Anim::glow_on() << "\x1b[" << stg(g_live_lines) << "A\x1b[J"; g_live_lines = 0; }
 }
 void live_put(String text, i64 lines) {
     if g_live_lines > 0 { jout << "\x1b[" << stg(g_live_lines) << "A"; }
-    jout << text.replace("\n", "\x1b[K\n");
+    jout << Anim::glow_off() << text.replace("\n", "\x1b[K\n");
     if g_live_lines > lines { jout << "\x1b[J"; }
     g_live_lines = lines;
     i64 turn = Time::now_ms() / Anim::turn_ms() + 1;
@@ -565,7 +565,7 @@ i64 cmd_scan_lan(String[] a) {
         if live_leave(k) { done = true; }
     }
     Term::raw_off();
-    jout << "\x1b[?25h";
+    jout << Anim::glow_on() << "\x1b[?25h";
     g_live_lines = 0;
     Sfx::play("radar_ping");
     jout << "\n";

@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## Unreleased
+* **Changed: the radar is not hazy and white in the app cmf any more**: while the picture is drawn over itself the program asks the app for no glow on new letters (`OSC 7777;glow;off`, library anim 0.9.0); it gives it back when the picture is gone.
+
 ## 0.35.9
 * **Changed: the question before an install is on the radar that LOCKS ON** (owner: "no satellite in the download"): the radar turns, after a moment TARGET LOCKED (a red X on the radar, the sound `target_lock`), the question is written in RED `[y/n]`; y: the bars with a spinner (library cgate 0.5.2), and the end. The satellite is no longer the default look of a download (`CNF_LOOK=satellite` brings it back). A test in a pty (`test_lock.py`).
 

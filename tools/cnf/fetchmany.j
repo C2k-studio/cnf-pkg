@@ -104,14 +104,14 @@ bool pic_live() {
 }
 
 void pic_erase() {
-    if g_pic_lines > 0 { jout << "\x1b[" << stg(g_pic_lines) << "A\x1b[J"; g_pic_lines = 0; }
+    if g_pic_lines > 0 { jout << Anim::glow_on() << "\x1b[" << stg(g_pic_lines) << "A\x1b[J"; g_pic_lines = 0; }
 }
 
 // draws a frame OVER the last one, without clearing the screen first (erase-then-draw made the radar blink): up to the top of the old picture, every line is written
 // over the old one with a clear to the end of its line, and what is left of a longer old picture is cleared at the end
 void pic_put(String text, i64 lines) {
     if g_pic_lines > 0 { jout << "\x1b[" << stg(g_pic_lines) << "A"; }
-    jout << text.replace("\n", "\x1b[K\n");
+    jout << Anim::glow_off() << text.replace("\n", "\x1b[K\n");
     if g_pic_lines > lines { jout << "\x1b[J"; }
     g_pic_lines = lines;
     radar_tick_sound();
