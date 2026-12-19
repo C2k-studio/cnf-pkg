@@ -3,6 +3,7 @@
 // task 0.6.0 (was top; started as `top` it says top for --version): the programs that run now: commands list / watch / info / kill, a screen of its own, tree (DFS or BFS), links, JSON (design 48).
 #import <stdlib>
 #import <viz>
+#import <exapi>
 using stdlib;
 
 // ---- the standard of docs/CLI-STANDARD.md: a wrong option is marked with the word that was meant
@@ -79,7 +80,7 @@ void wrong_command(String tool, String word, String words) {
 
 String version() { return "0.6.2"; }
 
-String commands_text() { return "list watch info kill help"; }
+String commands_text() { return "list watch info kill mem cpu power thermal uptime disk help"; }
 String flags_text() { return "-s -r -f -u -n -i -b -t -l -w -q -y --sort --reverse --filter --user --count --interval --busy --tree --bfs --links --wide --json --quiet --yes --signal --words --help --version"; }
 
 // the pages (gh: TOP help COMMAND, COMMAND --help); false when there is none
@@ -87,6 +88,12 @@ bool help_page(String c) {
     if c == "list" { jout << "USAGE   task list [FLAGS]\n\nOne list of the programs and out (no screen of its own). The cpu is measured twice (0.3 s apart), so the numbers are real.\nFLAGS   -s KEY  sort: cpu mem pid time name threads     -r  reverse     -f TEXT  only names that hold TEXT\n        -u USER  only that user     -n N  the first N rows     -b  only the busy     -t  tree (depth first)     --bfs  tree by levels\n        -l  show the parent (PPID)     -w  the whole command     --json  as JSON     -q  no title lines\nEXAMPLES   top list -s mem -n 10      top list -t -l      top list -f python --json\n"; return true; }
     if c == "watch" { jout << "USAGE   task watch [-i SEC] [FLAGS]\n\nThe list again and again (every 2 seconds), no screen of its own; Ctrl-C leaves. The flags are those of list.\nEXAMPLES   top watch -i 5 -s mem      top watch -f node\n"; return true; }
     if c == "info" { jout << "USAGE   task info PID\n\nOne program in full: the command, the parent and the children, the user, the memory, the threads, the time, the folder and the file it runs from.\nEXAMPLES   top info 1234\n"; return true; }
+    if c == "mem" { jout << "USAGE   task mem [--json]\n\nThe memory of the phone: used / total with a bar, what is free, the cache, the swap.\n"; return true; }
+    if c == "cpu" { jout << "USAGE   task cpu [--json]\n\nThe cores that are awake and how fast each one runs now (MHz of its top). Android hides the busy percent of a core from a shell; task list shows what each program uses.\n"; return true; }
+    if c == "power" { jout << "USAGE   task power [--json]\n\nThe battery: percent with a bar, charging or not, health, heat, voltage. Needs the app cmf (Android hides it from a shell).\n"; return true; }
+    if c == "thermal" { jout << "USAGE   task thermal [--json]\n\nThe heat: the battery temperature and the thermal state Android reports. Needs the app cmf.\n"; return true; }
+    if c == "uptime" { jout << "USAGE   task uptime [--json]\n\nHow long the phone has run and how long it was awake. Needs the app cmf.\n"; return true; }
+    if c == "disk" { jout << "USAGE   task disk [--json]\n\nThe space of the storage: the app data and the shared storage, used / total with a bar. Needs the app cmf.\n"; return true; }
     if c == "kill" { jout << "USAGE   task kill PID... [-s SIGNAL] [-y]\n\nEnds programs (it asks y/n first; -y does not). SIGNAL: TERM (default) KILL INT HUP. Android lets you end only your own programs.\nEXAMPLES   top kill 1234      top kill 1234 1235 -s KILL -y\n"; return true; }
     return false;
 }
@@ -97,6 +104,9 @@ void help() {
     jout << "  task list           one list and out\n";
     jout << "  task watch          the list again and again\n";
     jout << "  task info PID       one program in full\n";
+    jout << "  task mem            the memory of the phone\n";
+    jout << "  task cpu            the cores and their speed\n";
+    jout << "  task power|thermal|uptime|disk   battery, heat, run time, space (from the app cmf)\n";
     jout << "  task kill PID...    end programs\n\n";
     jout << "Flags: -s sort  -f find  -u user  -n count  -i seconds\n       -b busy  -t tree  -l links  -w wide  --json\n";
     jout << "Keys (live): Up Down  c m p t n sort  T tree  l links\n       b busy  w wide  / find  Enter info  k end  q leave\n";
@@ -110,6 +120,12 @@ void words_export() {
     jout << "cmd   watch        the list again and again\n";
     jout << "cmd   info         one program in full\n";
     jout << "cmd   kill         end programs\n";
+    jout << "cmd   mem          the memory of the phone\n";
+    jout << "cmd   cpu          the cores and their speed\n";
+    jout << "cmd   power        the battery (needs the app cmf)\n";
+    jout << "cmd   thermal      the heat (needs the app cmf)\n";
+    jout << "cmd   uptime       how long the phone has run (needs the app cmf)\n";
+    jout << "cmd   disk         the space of the storage (needs the app cmf)\n";
     jout << "cmd   help         the page of a command\n";
     jout << "arg   info         PID\n";
     jout << "arg   kill         PID...\n";
@@ -728,6 +744,194 @@ i64 signal_number(String name) {
     return 0 - 1;
 }
 
+// ---- the groups (owner's wish list, 2026-12-19): the phone itself, not a program. Android hides /proc/stat, /proc/uptime, the battery and the thermal files from a shell,
+// so these two read what a shell may read; the others (power, thermal, disk, uptime) need the app (CMF_API) and wait for it.
+String plain_bar(i64 part, i64 whole, i64 width) {
+    String b = "[";
+    i64 on = 0;
+    if whole > 0 { on = part * width / whole; }
+    if on > width { on = width; }
+    for k in 0..width { if k < on { b = b + "#"; } else { b = b + "."; } }
+    return b + "]";
+}
+
+String gb(i64 kb) {
+    i64 tenth = kb * 10 / 1048576;
+    return stg(tenth / 10) + "." + stg(tenth % 10) + " GB";
+}
+
+i64 cmd_mem(Opt o) {
+    i64 total = mem_kb("MemTotal:");
+    i64 avail = mem_kb("MemAvailable:");
+    i64 swap_t = mem_kb("SwapTotal:");
+    i64 swap_f = mem_kb("SwapFree:");
+    i64 cached = mem_kb("Cached:");
+    i64 buf = mem_kb("Buffers:");
+    if total <= 0 { jerr << "task: cannot read /proc/meminfo\n"; return 1; }
+    i64 used = total - avail;
+    if o.json {
+        jout << "{\"total_kb\":" << total << ",\"available_kb\":" << avail << ",\"used_kb\":" << used << ",\"cached_kb\":" << cached << ",\"buffers_kb\":" << buf << ",\"swap_total_kb\":" << swap_t << ",\"swap_free_kb\":" << swap_f << "}\n";
+        return 0;
+    }
+    jout << "memory  " << plain_bar(used, total, 30) << "  " << gb(used) << " used of " << gb(total) << "  (" << (used * 100 / total) << "%)\n";
+    jout << "free    " << gb(avail) << " available   cache " << gb(cached + buf) << "\n";
+    if swap_t > 0 { jout << "swap    " << plain_bar(swap_t - swap_f, swap_t, 30) << "  " << gb(swap_t - swap_f) << " used of " << gb(swap_t) << "\n"; }
+    else { jout << "swap    none\n"; }
+    return 0;
+}
+
+i64 cmd_cpu(Opt o) {
+    i64 n = 0;
+    String[] cur = arr(16);
+    String[] mx = arr(16);
+    for k in 0..16 {
+        String f = read_small("/sys/devices/system/cpu/cpu" + stg(k) + "/cpufreq/scaling_cur_freq").trim();
+        String m = read_small("/sys/devices/system/cpu/cpu" + stg(k) + "/cpufreq/cpuinfo_max_freq").trim();
+        if f.len > 0 { cur.push(f); mx.push(m); n = n + 1; } else { cur.push(""); mx.push(""); }
+    }
+    if n == 0 { jerr << "task: this phone does not let a shell read the speed of the cores\n"; return 1; }
+    if o.json {
+        jout << "{\"cores\":[";
+        bool first = true;
+        for k in 0..16 { String f = cur[k] + ""; if f.len > 0 { if !first { jout << ","; } first = false; jout << "{\"core\":" << k << ",\"khz\":" << num(f) << ",\"max_khz\":" << num(mx[k] + "") << "}"; } }
+        jout << "]}\n";
+        return 0;
+    }
+    jout << "cores   " << n << " online (the others sleep)\n";
+    for k in 0..16 {
+        String f = cur[k] + "";
+        if f.len > 0 {
+            i64 khz = num(f);
+            i64 mh = num(mx[k] + "");
+            jout << "cpu" << k << "    " << plain_bar(khz, mh, 20) << "  " << (khz / 1000) << " MHz of " << (mh / 1000) << "\n";
+        }
+    }
+    return 0;
+}
+
+// ---- the groups that need the app (cmf): battery, heat, uptime and disk are hidden from a shell by Android; the app tells them (Ex::sysinfo)
+String si_text;
+bool si_loaded;
+
+bool si_load() {
+    if si_loaded { return si_text.len > 0; }
+    si_loaded = true;
+    si_text = "";
+    if Ex::inside() { si_text = Ex::sysinfo(); }
+    return si_text.len > 0;
+}
+
+String si_value(String key) {
+    String[] ls = si_text.split("\n");
+    for i in 0..ls.len {
+        String l = ls[i] + "";
+        if l.starts_with(key + " ") { return l.slice(key.len + 1, l.len).trim(); }
+    }
+    return "";
+}
+
+i64 need_app(String what) {
+    jerr << "task " << what << ": this needs the app cmf (Android hides it from a shell); open cmf 0.1.215 or newer and run it there\n";
+    return 1;
+}
+
+String days_text(i64 ms) {
+    i64 s = ms / 1000;
+    i64 d = s / 86400;
+    i64 h = (s % 86400) / 3600;
+    i64 m = (s % 3600) / 60;
+    String r = "";
+    if d > 0 { r = stg(d) + " d "; }
+    return r + stg(h) + " h " + stg(m) + " min";
+}
+
+String health_text(i64 h) {
+    if h == 2 { return "good"; }
+    if h == 3 { return "overheat"; }
+    if h == 4 { return "dead"; }
+    if h == 5 { return "over voltage"; }
+    if h == 6 { return "failure"; }
+    if h == 7 { return "cold"; }
+    return "unknown";
+}
+
+String thermal_text(i64 t) {
+    if t == 0 { return "none (cool)"; }
+    if t == 1 { return "light"; }
+    if t == 2 { return "moderate"; }
+    if t == 3 { return "severe"; }
+    if t == 4 { return "critical"; }
+    if t == 5 { return "emergency"; }
+    if t == 6 { return "shutdown"; }
+    return "unknown";
+}
+
+i64 cmd_power(Opt o) {
+    if !si_load() { return need_app("power"); }
+    i64 pct = num(si_value("battery_pct"));
+    String plug = si_value("plugged");
+    i64 t10 = num(si_value("battery_temp_c10"));
+    i64 mv = num(si_value("voltage_mv"));
+    i64 hl = num(si_value("health"));
+    i64 sv = num(si_value("power_save"));
+    if o.json {
+        jout << "{\"percent\":" << pct << ",\"plugged\":\"" << plug << "\",\"temp_c\":" << (t10 / 10) << "." << (t10 % 10) << ",\"voltage_mv\":" << mv << ",\"health\":\"" << health_text(hl) << "\",\"power_save\":" << sv << "}\n";
+        return 0;
+    }
+    String state = "on battery";
+    if plug != "none" { state = "charging (" + plug + ")"; }
+    jout << "battery  " << plain_bar(pct, 100, 30) << "  " << pct << "%  " << state << "\n";
+    jout << "health   " << health_text(hl) << "   " << (t10 / 10) << "." << (t10 % 10) << " C   " << mv << " mV";
+    if sv > 0 { jout << "   power saving on"; }
+    jout << "\n";
+    return 0;
+}
+
+i64 cmd_thermal(Opt o) {
+    if !si_load() { return need_app("thermal"); }
+    i64 t10 = num(si_value("battery_temp_c10"));
+    String st = si_value("thermal_status");
+    if o.json {
+        jout << "{\"battery_temp_c\":" << (t10 / 10) << "." << (t10 % 10) << ",\"status\":\"" << thermal_text(num(st)) << "\"}\n";
+        return 0;
+    }
+    jout << "battery  " << (t10 / 10) << "." << (t10 % 10) << " C\n";
+    if st.len > 0 { jout << "heat     " << thermal_text(num(st)) << "  (what Android says: it slows the phone when this grows)\n"; }
+    else { jout << "heat     not told (Android 10 or newer tells it)\n"; }
+    return 0;
+}
+
+i64 cmd_uptime(Opt o) {
+    if !si_load() { return need_app("uptime"); }
+    i64 up = num(si_value("uptime_ms"));
+    i64 aw = num(si_value("awake_ms"));
+    if o.json { jout << "{\"uptime_ms\":" << up << ",\"awake_ms\":" << aw << "}\n"; return 0; }
+    jout << "up       " << days_text(up) << "   (since the phone started)\n";
+    jout << "awake    " << days_text(aw) << "   (the screen or the work kept it awake; the rest it slept)\n";
+    return 0;
+}
+
+i64 cmd_disk(Opt o) {
+    if !si_load() { return need_app("disk"); }
+    String[] ls = si_text.split("\n");
+    bool first = true;
+    if o.json { jout << "["; }
+    for i in 0..ls.len {
+        String l = ls[i] + "";
+        if l.starts_with("disk ") {
+            String[] w = l.split(" ");
+            if w.len < 4 { continue; }
+            i64 total = num(w[2] + "") / 1024;
+            i64 free = num(w[3] + "") / 1024;
+            i64 used = total - free;
+            if o.json { if !first { jout << ","; } jout << "{\"path\":\"" << w[1] << "\",\"total_kb\":" << total << ",\"free_kb\":" << free << "}"; first = false; }
+            else if total > 0 { jout << w[1] << "  " << plain_bar(used, total, 24) << "  " << gb(used) << " used of " << gb(total) << "  (" << (used * 100 / total) << "%)  " << gb(free) << " free\n"; }
+        }
+    }
+    if o.json { jout << "]\n"; }
+    return 0;
+}
+
 i64 cmd_kill(String[] pids, Opt o) {
     i64 sig = signal_number(o.signal);
     if sig < 0 { jerr << "task: unknown signal \"" << o.signal << "\"  (TERM KILL INT HUP)\n"; return 2; }
@@ -918,7 +1122,7 @@ i64 main() {
             if more { if help_page(a[i + 1] + "") { return 0; } jerr << "task: no help page \"" << a[i + 1] << "\"\npages: list watch info kill\nsee: top help\n"; return 2; }
             help(); return 0;
         }
-        else if cmd.len == 0 && (x == "list" || x == "watch" || x == "info" || x == "kill") { cmd = x + ""; }
+        else if cmd.len == 0 && (x == "list" || x == "watch" || x == "info" || x == "kill" || x == "mem" || x == "cpu" || x == "power" || x == "thermal" || x == "uptime" || x == "disk") { cmd = x + ""; }
         else if (x == "-s" || x == "--sort") && more && cmd != "kill" { i += 1; i64 sc = sort_code(a[i] + ""); if sc < 0 { jerr << "task: unknown sort \"" << a[i] << "\"  (cpu mem pid time name threads)\n"; return 2; } o.sort = sc; }
         else if (x == "-s" || x == "--signal") && more && cmd == "kill" { i += 1; o.signal = a[i] + ""; }
         else if x == "--signal" && more { i += 1; o.signal = a[i] + ""; }
@@ -947,6 +1151,12 @@ i64 main() {
         i += 1;
     }
     if legacy_n { jerr << "task: -n 1 is  top list  now (-n N is the first N rows)\n"; cmd = "list"; o.count = 0; }
+    if cmd == "mem" { return cmd_mem(o); }
+    if cmd == "cpu" { return cmd_cpu(o); }
+    if cmd == "power" { return cmd_power(o); }
+    if cmd == "thermal" { return cmd_thermal(o); }
+    if cmd == "uptime" { return cmd_uptime(o); }
+    if cmd == "disk" { return cmd_disk(o); }
     if cmd == "kill" { return cmd_kill(rest, o); }
     if cmd == "info" { return cmd_info(rest); }
     if cmd == "list" { return cmd_list(o, false); }

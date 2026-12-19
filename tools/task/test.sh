@@ -9,6 +9,11 @@ T="$PWD/_out/task"
 out=$("$T" list)
 echo "$out" | grep -q "PID  *USER  *NI  *VIRT  *RES  *S  *%CPU  *%MEM  *TIME+  *NAME" || { echo "task test: no header: $out"; exit 1; }
 echo "$out" | grep -q "^ *$$ " || { echo "task test: this shell ($$) is not in the list"; exit 1; }
+# the phone groups: memory and cores
+"$T" mem | grep -q "^memory  \[" || { echo "task test: task mem"; exit 1; }
+"$T" mem --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['total_kb']>0 and d['used_kb']>0" || { echo "task test: mem --json"; exit 1; }
+"$T" cpu | grep -q "^cpu0 " || { echo "task test: task cpu"; exit 1; }
+python3 test_app.py || exit 1
 rc=0; "$T" --nothing >/dev/null 2>&1 || rc=$?; [ "$rc" = 2 ] || { echo "task test: a wrong option must fail with 2"; exit 1; }
 # the old forms still work and say the new one
 "$T" -n 1 2>&1 | grep -q "task list" || { echo "task test: the old  top -n 1  must name  task list"; exit 1; }
