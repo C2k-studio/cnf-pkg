@@ -130,6 +130,7 @@ SURL="http://127.0.0.1:$(cat "$SB/port")"
 export AUTHCLI_SUPABASE_KEY=anon-key-123 AUTHCLI_SUPABASE_EMAIL=me@example.org AUTHCLI_SUPABASE_PASSWORD=good-pass
 export AUTHCLI_DIR="$SB/a"; "$A" add github $SECRET > /dev/null
 "$A" sync help supabase | grep -q "create policy" || fail "the help of supabase has the SQL"
+"$A" sync help supabase | awk 'length($0) > 38 && /auth\.uid|create|alter/ { bad=1 } END { exit bad }' || fail "the SQL is in short lines (a long line is cut by the screen when it is copied: owner, 2026-12-19)"
 rc=0; out=$("$A" sync setup supabase "$SURL" 2>&1) || rc=$?; [ $rc = 1 ] && echo "$out" | grep -q "auth password" || fail "an unlocked vault must not be synced to Supabase: $out"
 "$A" passwd > /dev/null
 rc=0; out=$("$A" sync setup supabase http://example.org 2>&1) || rc=$?; [ $rc = 2 ] && echo "$out" | grep -q "https" || fail "an address that is not https is refused: $out"

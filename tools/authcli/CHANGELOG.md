@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+* **Bug fixed: the SQL of `authcli sync help supabase` broke when copied** (owner, 2026-12-19: `syntax error at or near "id"`): a long line was cut by the screen in the middle of `auth.uid()`. The SQL is now printed in short lines (30 letters at most), and a test checks that no line is longer.
 * **Supabase is easier to connect** (owner, 2026-12-19: "connect authcli to supabase first"): `authcli sync setup supabase URL --signup` makes the user in Supabase Auth when it is not there (no dashboard step; when the project asks for a confirmed email it says so); the address can come from `AUTHCLI_SUPABASE_URL` (so `authcli sync setup supabase --signup` is enough); the setup tells at once when the login works but the table is missing; **`authcli sync test`** checks every step on its own (the project answers, the login, the table) and says which one is wrong. Tests with the pretend Supabase (`fake_supabase.py`: signup and settings added).
 
 ## 0.1.0
