@@ -76,12 +76,13 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String version() { return "0.3.1"; }
+String version() { return "0.3.2"; }
 
 i64 wrong(String why) { jerr << "drago: " << why << "\n(drago --help)\n"; return 2; }
 
 void help() {
     jout << "drago: a binary analysis tool (stage 0.1)\n\n";
+    jout << "USAGE\n";
     jout << "  drago hex FILE [-n N] [-s AT]\n";
     jout << "      the bytes of FILE, 16 to a line\n";
     jout << "      -n N   stop after N bytes\n";
@@ -744,6 +745,35 @@ i64 do_disasm(String[] a) {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# drago " << version() << "\n";
+        jout << "cmd   hex        \n";
+        jout << "arg   hex        FILE [-n N] [-s AT]\n";
+        jout << "flag  drago    -n  stop after N bytes\n";
+        jout << "flag  drago    -s  start at byte AT\n";
+        jout << "cmd   info       \n";
+        jout << "arg   info       FILE\n";
+        jout << "cmd   sections   (ELF, PE)\n";
+        jout << "arg   sections   FILE\n";
+        jout << "cmd   segments   (ELF)\n";
+        jout << "arg   segments   FILE\n";
+        jout << "cmd   symbols    (ELF)\n";
+        jout << "arg   symbols    FILE\n";
+        jout << "cmd   strings    \n";
+        jout << "arg   strings    FILE [-n MIN]\n";
+        jout << "cmd   find       \n";
+        jout << "arg   find       FILE PATTERN\n";
+        jout << "cmd   patch      \n";
+        jout << "arg   patch      FILE AT HEX [-o OUT | -y]\n";
+        jout << "flag  drago    -o  writes a copy, -y changes\n";
+        jout << "cmd   unhex      \n";
+        jout << "arg   unhex      TEXTFILE OUT\n";
+        jout << "cmd   disasm     \n";
+        jout << "arg   disasm     FILE [--arch arm64] [-s AT] [-n N]\n";
+        jout << "flag  drago    -s  start at byte AT (into .text, or the file with --raw)\n";
+        jout << "flag  drago    -n  stop after N instructions\n";
+        return 0;
+    }
     if a.len < 2 || a[1] == "--help" || a[1] == "-h" || a[1] == "help" { help(); return 0; }
     if a[1] == "--version" || a[1] == "-V" { jout << "drago " << version() << "\n"; return 0; }
     if a[1] == "hex" { return do_hex(a); }
