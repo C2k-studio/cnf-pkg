@@ -17,4 +17,5 @@ out=$(CMF_API="$S" "$P" --once) || { kill $FP; echo "compass test: --once"; exit
 [ "$out" = "NE 47" ] || { kill $FP; echo "compass test: --once said '$out'"; exit 1; }
 python3 test_pty.py "$P" "$S" || { kill $FP; exit 1; }
 kill $FP 2>/dev/null || true
+python3 test_hangup.py "$P" || { echo "compass test: a dead session must end the program"; exit 1; }
 echo "compass test: ok"
