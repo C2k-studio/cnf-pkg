@@ -64,10 +64,11 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.1"; }
+String version() { return "0.1.2"; }
 
 void help() {
     jout << "mixsf: mix sounds (WAV files) into one sound\n\n";
+    jout << "USAGE\n";
     jout << "  mixsf -o out.wav voice.wav music.wav            mix them (the sound is as long as the longest one)\n";
     jout << "  -v 1,0.25          the volume of each file (1 = as it is, 0.25 = quieter)         default 1\n";
     jout << "  -s 0,2.5           the second where each file starts                              default 0\n";
@@ -116,6 +117,19 @@ String seconds_text(i64 frames, i64 rate) {
 
 i64 main() {
     String[] av = Env::args();
+    if av.len == 2 && av[1] == "--words" {
+        jout << "# mixsf " << version() << "\n";
+        jout << "arg   mixsf    -o out.wav voice.wav music.wav   mix them (the sound is as long as the longest one)\n";
+        jout << "flag  mixsf    -v  1,0.25          the volume of each file (1 = as it is, 0.25 = quieter)         default 1\n";
+        jout << "flag  mixsf    -s  0,2.5           the second where each file starts                              default 0\n";
+        jout << "flag  mixsf    --duck  [LEVEL]     the files after the first get quieter (LEVEL, default 0.3) while the first one speaks\n";
+        jout << "flag  mixsf    --fade-in  the mix rises from silence in S seconds\n";
+        jout << "flag  mixsf    --fade-out  the mix falls to silence in the last S seconds\n";
+        jout << "flag  mixsf    --norm  make the loudest place 0.89 of the top (about -1 dB)\n";
+        jout << "flag  mixsf    --info  only say what is in the files (rate, channels, length, loudest place)\n";
+        jout << "flag  mixsf    -o  the new file (16 bit WAV; the rate of the first file; stereo if one file is stereo)\n";
+        return 0;
+    }
     String out_path = "";
     String[] files = arr(4);
     double[] vols = arr(1);
