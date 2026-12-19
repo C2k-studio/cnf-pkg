@@ -65,7 +65,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.4"; }
+String version() { return "0.1.5"; }
 
 void help() {
     jout << "dig: ask a name server about a name\n\n";
