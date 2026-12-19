@@ -45,6 +45,8 @@ String tool_state(String name, String desc) {
         if kind == "bug" || kind == "dead" { return kind + "|" + p[2]; }
     }
     if desc.starts_with("Old name") || desc.starts_with("Moved to") || desc.starts_with("(") { return "dead|" + desc; }
+    String here = tool_installed_version(default_bin_dir(), name);                  // a bug found HERE (cnf scanbug) or reported by the person, for the version that is installed
+    if here.len > 0 { String found = bugs_state(name, here); if found.len > 0 { return "bug|" + found; } }
     return "";
 }
 

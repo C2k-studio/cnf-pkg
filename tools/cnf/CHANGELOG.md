@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## Unreleased
+* **Added: `cnf scanbug [NAME...]`** tests the installed tools (`--version`, `--help`, `--words` must answer and must not crash) on a radar and writes the result in a log of its own (`~/.local/share/cnf/bugs.log`); **`cnf report TOOL "text"`** writes a bug that a person saw into the same log and prints the text of an issue and the command that sends it (nothing is sent by cnf). `cnf scanup`, `cnf search` and the radar tell a tool that failed here (or was reported) red: BUG. A new version of the tool starts clean. A test in `test_bugs.py`.
+
 ## 0.35.13
 * **Changed: the bar of a download is a sliding marker `[   <>   ]`** with a shaded trail (library cgate 0.6.0): plain, the percent and the speed say how far it is; a finished file is a full green bar.
 
