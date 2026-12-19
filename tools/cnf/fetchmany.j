@@ -121,7 +121,7 @@ void pic_put(String text, i64 lines) {
 void radar_tick_sound() {
     i64 t = Time::now_ms() - g_pic_t0;
     i64 turn = t / Anim::turn_ms() + 1;
-    if turn != g_pic_tick_at { g_pic_tick_at = turn; if Ex::inside() { Sfx::play("radar_tick"); } }
+    if turn != g_pic_tick_at { g_pic_tick_at = turn; if Sfx::real() { Sfx::play("radar_tick"); } }
 }
 
 // the first picture of a run
@@ -211,7 +211,7 @@ void search_picture(String[] ls, String word, bool as_group) {
         if word.len == 0 { hit = true; }                                          // cnf search: everything
         if as_group { String grp = ""; if p.len >= 3 { grp = p[2].lower() + ""; } hit = grp == word; }       // cnf search media: the tools of the group
         String st = tool_state(p[0] + "", p[1] + "");
-        if hit && !g_scan_hit_sound { g_scan_hit_sound = true; if Ex::inside() { Sfx::play("target_acquired"); } }          // the first thing found: a sound (in the app)
+        if hit && !g_scan_hit_sound { g_scan_hit_sound = true; if Sfx::real() { Sfx::play("target_acquired"); } }          // the first thing found: a sound (in the app)
         if hit { pic_dot(p[0] + "", state_dot(st)); scan_say("found  " + p[0] + state_tag(st)); nfound += 1; if nfound <= 14 { if names.len > 0 { names = names + ", "; } names = names + p[0]; } }
         if i % 3 == 2 || i + 1 == total { scan_draw("for " + word, i + 1, total); }
     }
@@ -230,6 +230,7 @@ void search_picture(String[] ls, String word, bool as_group) {
 // a sound of the library animsfx (in the app cmf a real tone; on a plain terminal only the end rings the bell); never a sound in a pipe
 void scan_sound(String name) {
     if !g_scan_live && !pic_live() { return; }
+    if name == "radar_ping" { g_ping_played = true; }
     Sfx::play(name);
 }
 
@@ -355,6 +356,7 @@ i64 pkg_install_all(String index, String[] names) {
         }
     }
     Busy::done();
+    if finished > 0 { g_installed_any = true; }
     if failed > 0 { return 1; }
     return 0;
 }

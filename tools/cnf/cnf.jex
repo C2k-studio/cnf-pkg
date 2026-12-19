@@ -23,7 +23,7 @@
 #import "status"
 #import "scanup"
 
-String ex_version() { return "0.35.6"; }
+String ex_version() { return "0.35.7"; }
 
 i64 fail(String msg) {
     jerr << "cnf: " << msg << "\n";
@@ -952,7 +952,23 @@ void remove_old_name() {
     err("cnf: the old name ex is gone: cnf does it all now\n");
 }
 
+// the end of an install or an update is heard (owner, 2026-12-19: "in Termux and elsewhere too"): the app cmf, or a player of the machine (library animsfx); the bell where nothing else is
+void done_sound(String word, i64 rc) {
+    if rc != 0 { return; }
+    if word != "install" && word != "upgrade" && word != "update" && word != "prepare" && word != "add" { return; }
+    if Sys::isatty(1) != 0 && Sys::isatty(2) != 0 { return; }                  // a pipe or a script hears nothing
+    if g_ping_played && !g_installed_any { return; }                          // the scan said its end already and nothing was brought
+    Sfx::play("signal_detected");
+}
+
 i64 main() {
+    String[] av = Env::args();
+    i64 rc = cnf_main();
+    if av.len > 1 { done_sound(av[1] + "", rc); }
+    return rc;
+}
+
+i64 cnf_main() {
     String[] a = Env::args();
     remove_old_name();
     if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "cnf " << ex_version() << "\n"; return 0; }
