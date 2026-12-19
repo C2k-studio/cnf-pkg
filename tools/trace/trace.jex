@@ -306,12 +306,43 @@ bool shown(String name) {
     return g_filter_names.find(key) >= 0;
 }
 
-// ---------------------------------------------------------------- one call
-String[] e_txt;
-i64 e_nr;
-i64 e_t0;
-i64^ e_a;
-String e_sig;
+// ---------------------------------------------------------------- one call (state for each traced process: a slot)
+String[] s_txt;         // the argument texts of the call in progress, joined with \x01
+String[] s_sig;
+i64[] s_pid;
+i64[] s_in;             // 1 inside a call
+i64[] s_nr;
+i64[] s_t0;
+i64[] s_fresh;          // 1 until its first stop was taken
+i64^ s_a;               // 6 arguments for each slot
+i64 g_over;             // the time one stop costs (measured at the start), taken off every call
+bool g_multi;           // more than one process was seen: lines start with [pid N]
+
+i64 slot_of(i64 pid) {
+    for i = 0 < s_pid.len; i++ { if s_pid[i] == pid { return i; } }
+    return -1;
+}
+
+i64 slot_add(i64 pid) {
+    i64 f = slot_of(pid);
+    if f >= 0 { return f; }
+    for i = 0 < s_pid.len; i++ {
+        if s_pid[i] == 0 {
+            s_pid[i] = pid; s_in[i] = 0; s_fresh[i] = 1; s_txt[i] = ""; s_sig[i] = "";
+            return i;
+        }
+    }
+    s_pid.push(pid); s_in.push(0); s_nr.push(0); s_t0.push(0); s_fresh.push(1); s_txt.push(""); s_sig.push("");
+    i64 k = s_pid.len - 1;
+    if k >= 64 { return k - 1; }
+    return k;
+}
+
+i64 slots_alive() {
+    i64 n = 0;
+    for i = 0 < s_pid.len; i++ { if s_pid[i] != 0 { n += 1; } }
+    return n;
+}
 
 i64 arg_count(String sig) {
     if sig == "-" { return 0; }
@@ -319,22 +350,24 @@ i64 arg_count(String sig) {
     return sig.len;
 }
 
-void call_entry(i64 nr) {
-    e_nr = nr;
-    e_t0 = now_ns();
-    for i = 0 < 6; i++ { e_a[i] = g_regs[i]; }
-    e_sig = "";
-    if nr >= 0 && nr < 512 { e_sig = sg[nr] + ""; }
-    e_txt = arr(8);
-    i64 n = arg_count(e_sig);
-    String sig = e_sig + "";
+void call_entry(i64 sl, i64 nr) {
+    s_nr[sl] = nr;
+    s_t0[sl] = now_ns();
+    for i = 0 < 6; i++ { s_a[sl * 6 + i] = g_regs[i]; }
+    String sig = "";
+    if nr >= 0 && nr < 512 { sig = sg[nr] + ""; }
+    s_sig[sl] = sig;
+    i64 n = arg_count(sig);
+    String txt = "";
     for i = 0 < n; i++ {
         String letter = "x";
         if sig.len > 0 && sig != "-" { letter = sig.slice(i, i + 1); }
         i64 nxt = 0;
-        if i + 1 < 6 { nxt = e_a[i + 1]; }
-        if letter == "B" { e_txt.push("?"); } else { e_txt.push(arg_text(letter + "", e_a[i], nxt, 0)); }
+        if i + 1 < 6 { nxt = s_a[sl * 6 + i + 1]; }
+        if i > 0 { txt = txt + "\x01"; }
+        if letter == "B" { txt = txt + "?"; } else { txt = txt + arg_text(letter + "", s_a[sl * 6 + i], nxt, 0); }
     }
+    s_txt[sl] = txt;
 }
 
 String ret_text(String name, i64 ret) {
@@ -342,27 +375,27 @@ String ret_text(String name, i64 ret) {
     return stg(ret);
 }
 
-void call_exit(i64 ret, bool unfinished) {
-    i64 dt = now_ns() - e_t0;
+void call_exit(i64 sl, i64 ret, bool unfinished) {
+    i64 dt = now_ns() - s_t0[sl] - g_over;
+    if dt < 0 { dt = 0; }
+    i64 nr = s_nr[sl];
     String name = "";
-    if e_nr >= 0 && e_nr < 512 { name = sn[e_nr] + ""; }
-    if name.len == 0 { name = "syscall_" + stg(e_nr); }
+    if nr >= 0 && nr < 512 { name = sn[nr] + ""; }
+    if name.len == 0 { name = "syscall_" + stg(nr); }
     bool err = ret < 0 && ret >= -4095;
-    if e_nr >= 0 && e_nr < 512 {
-        c_n[e_nr] = c_n[e_nr] + 1;
-        c_t[e_nr] = c_t[e_nr] + dt;
-        if err { c_e[e_nr] = c_e[e_nr] + 1; }
+    if nr >= 0 && nr < 512 && !unfinished {
+        c_n[nr] = c_n[nr] + 1;
+        c_t[nr] = c_t[nr] + dt;
+        if err { c_e[nr] = c_e[nr] + 1; }
     }
     if g_sum { return; }
     if !shown(name + "") { return; }
-    String sig = e_sig + "";
-    i64 n = arg_count(sig);
-    for i = 0 < n; i++ {
-        if sig.len > 0 && sig != "-" {
-            if sig.slice(i, i + 1) == "B" && !unfinished {
-                i64 nxt = 0;
-                e_txt[i] = arg_text("B", e_a[i], nxt, ret);
-            }
+    String sig = s_sig[sl] + "";
+    String[] parts = (s_txt[sl] + "").split("\x01");
+    if s_txt[sl].len == 0 { parts = arr(1); }
+    for i = 0 < parts.len; i++ {
+        if sig.len > i && sig != "-" {
+            if sig.slice(i, i + 1) == "B" && !unfinished { parts[i] = arg_text("B", s_a[sl * 6 + i], 0, ret); }
         }
     }
     String rt = "?";
@@ -370,11 +403,12 @@ void call_exit(i64 ret, bool unfinished) {
     if !unfinished {
         if err { rt = "-1"; en = errno_text(0 - ret, false); } else { rt = ret_text(name + "", ret); }
     }
+    i64 pid = s_pid[sl];
     if g_json {
-        String j = "{\"call\":" + json_text(name + "") + ",\"args\":[";
-        for i = 0 < e_txt.len; i++ {
+        String j = "{\"pid\":" + stg(pid) + ",\"call\":" + json_text(name + "") + ",\"args\":[";
+        for i = 0 < parts.len; i++ {
             if i > 0 { j = j + ","; }
-            j = j + json_text(e_txt[i] + "");
+            j = j + json_text(parts[i] + "");
         }
         j = j + "],\"ret\":";
         if unfinished { j = j + "null"; } else { j = j + stg(ret); }
@@ -382,16 +416,19 @@ void call_exit(i64 ret, bool unfinished) {
         out(j);
         return;
     }
-    String line = name + "(";
-    for i = 0 < e_txt.len; i++ {
+    String line = "";
+    if g_multi { line = "[pid " + stg(pid) + "] "; }
+    line = line + name + "(";
+    for i = 0 < parts.len; i++ {
         if i > 0 { line = line + ", "; }
-        line = line + e_txt[i];
+        line = line + parts[i];
     }
     line = line + ") = " + rt;
     if err { line = line + " " + errno_text(0 - ret, true); }
-    line = line + " <" + secs_text(dt) + ">\n";
-    out(line);
+    if !unfinished { line = line + " <" + secs_text(dt) + ">"; }
+    out(line + "\n");
 }
+
 
 // ---------------------------------------------------------------- the summary
 void summary() {
@@ -444,8 +481,50 @@ String find_program(String p) {
     return p;
 }
 
+// how much one stop costs: a helper process calls getpid 40 times under ptrace; the smallest time from the entry stop to the exit stop is the cost
+i64 calibrate() {
+    i64 pid = Sys::fork();
+    if pid < 0 { return 0; }
+    if pid == 0 {
+        Sys::call(117, 0, 0, 0, 0, 0, 0);
+        Sys::kill(Sys::call(172, 0, 0, 0, 0, 0, 0), 19);
+        for k in 0..40 { Sys::call(172, 0, 0, 0, 0, 0, 0); }
+        Sys::exit(0);
+    }
+    i64 status = 0;
+    Sys::wait(pid, @status);
+    Sys::call(117, 16896, pid, 0, 1, 0, 0);
+    i64 best = 1000000000;
+    i64 t = 0;
+    bool inside = false;
+    i64 sig = 0;
+    while true {
+        if Sys::call(117, 24, pid, 0, sig, 0, 0) != 0 { break; }
+        sig = 0;
+        if Sys::wait(pid, @status) < 0 { break; }
+        if (status & 255) != 127 { break; }
+        i64 s = (status >> 8) & 255;
+        if s != 133 { if s != 5 && s != 19 { sig = s; } continue; }
+        i64 now = now_ns();
+        g_iov[0] = (i64)g_regs;
+        g_iov[1] = 320;
+        Sys::call(117, 16900, pid, 1, (i64)g_iov, 0, 0);
+        if g_regs[8] != 172 { continue; }
+        if !inside { t = now; inside = true; }
+        else { if now - t < best { best = now - t; } inside = false; }
+    }
+    if best >= 1000000000 { return 0; }
+    return best;
+}
+
+// the stop of a process: go on with it (sig is given to the program)
+void resume(i64 pid, i64 sig) {
+    Sys::call(117, 24, pid, 0, sig, 0, 0);
+}
+
 i64 run(String[] a, i64 first) {
     String prog = find_program(a[first] + "");
+    g_over = calibrate();
     i64 pid = Sys::fork();
     if pid < 0 { jerr << "trace: cannot start a process\n"; return 1; }
     if pid == 0 {
@@ -463,50 +542,67 @@ i64 run(String[] a, i64 first) {
         jerr << "trace: cannot run " << a[first] << "\n";
         Sys::exit(127);
     }
-    g_pid = pid;
     i64 status = 0;
     Sys::wait(pid, @status);                                                 // the stop at the end of exec
-    if (status & 127) == 0 {
-        i64 code = (status >> 8) & 255;
-        if code == 127 { return 127; }
-        return code;
-    }
-    Sys::call(117, 16896, pid, 0, 1048577, 0, 0);                              // PTRACE_SETOPTIONS: TRACESYSGOOD (1) + EXITKILL (0x100000)
-    bool inside = false;
-    i64 sig = 0;
+    if (status & 127) == 0 { return (status >> 8) & 255; }
+    // TRACESYSGOOD 1 + TRACEFORK 2 + TRACEVFORK 4 + TRACECLONE 8 + EXITKILL 0x100000
+    Sys::call(117, 16896, pid, 0, 1048591, 0, 0);
+    i64 main_pid = pid;
+    slot_add(pid);
+    i64 m = slot_of(pid);
+    s_fresh[m] = 0;
+    resume(pid, 0);
     i64 result = 0;
-    while true {
-        if Sys::call(117, 24, pid, 0, sig, 0, 0) != 0 { break; }              // PTRACE_SYSCALL
-        sig = 0;
+    while slots_alive() > 0 {
         status = 0;
-        if Sys::wait(pid, @status) < 0 { break; }
+        i64 w = Sys::call(260, -1, (i64)@status, 1073741824, 0, 0, 0);       // wait4(-1, ..., __WALL)
+        if w < 0 { break; }
+        g_pid = w;
+        i64 sl = slot_of(w);
+        if sl < 0 { sl = slot_add(w); g_multi = true; }
         if (status & 255) == 127 {
             i64 s = (status >> 8) & 255;
-            if s == 133 {                                                    // SIGTRAP | 0x80: the stop of a system call
+            i64 ev = (status >> 16) & 255;
+            if ev != 0 {                                                     // fork, vfork or clone: the new process is traced too
+                i64 np = 0;
+                Sys::call(117, 16897, w, 0, (i64)@np, 0, 0);               // PTRACE_GETEVENTMSG
+                if np > 0 { slot_add(np); g_multi = true; }
+                resume(w, 0);
+            } else if s == 133 {                                             // SIGTRAP | 0x80: the stop of a system call
                 g_iov[0] = (i64)g_regs;
                 g_iov[1] = 320;
-                Sys::call(117, 16900, pid, 1, (i64)g_iov, 0, 0);               // PTRACE_GETREGSET, NT_PRSTATUS
-                if !inside { call_entry(g_regs[8]); inside = true; }
-                else { call_exit(g_regs[0], false); inside = false; }
-            } else if s != 5 {
-                sig = s;
+                Sys::call(117, 16900, w, 1, (i64)g_iov, 0, 0);               // PTRACE_GETREGSET, NT_PRSTATUS
+                if s_in[sl] == 0 { call_entry(sl, g_regs[8]); s_in[sl] = 1; }
+                else { call_exit(sl, g_regs[0], false); s_in[sl] = 0; }
+                resume(w, 0);
+            } else if s == 5 {
+                resume(w, 0);
+            } else if s == 19 && s_fresh[sl] == 1 {                          // the first stop of a new process
+                s_fresh[sl] = 0;
+                resume(w, 0);
+            } else {
+                s_fresh[sl] = 0;
                 if !g_sum && !g_json { out("--- " + signal_name(s) + " ---\n"); }
+                resume(w, s);
             }
         } else {
-            if inside { call_exit(0, true); }
+            if s_in[sl] == 1 { call_exit(sl, 0, true); }
+            i64 code = 0;
             if (status & 127) == 0 {
-                result = (status >> 8) & 255;
-                if !g_sum && !g_json { out("+++ exited with " + stg(result) + " +++\n"); }
+                code = (status >> 8) & 255;
+                if !g_sum && !g_json { String pre = ""; if g_multi { pre = "[pid " + stg(w) + "] "; } out(pre + "+++ exited with " + stg(code) + " +++\n"); }
             } else {
-                result = 128 + (status & 127);
-                if !g_sum && !g_json { out("+++ killed by " + signal_name(status & 127) + " +++\n"); }
+                code = 128 + (status & 127);
+                if !g_sum && !g_json { String pre = ""; if g_multi { pre = "[pid " + stg(w) + "] "; } out(pre + "+++ killed by " + signal_name(status & 127) + " +++\n"); }
             }
-            break;
+            if w == main_pid { result = code; }
+            s_pid[sl] = 0;
         }
     }
     if g_sum { summary(); }
     return result;
 }
+
 
 // ---------------------------------------------------------------- help and words
 void usage() {
@@ -518,7 +614,7 @@ void usage() {
     jout << "  -o FILE            write the trace to FILE (it goes to the error output otherwise)\n";
     jout << "  --words            the words of this tool for the shell\n";
     jout << "EXAMPLES\n  trace ls /tmp\n  trace --filter file cat a.txt\n  trace --summary make\n";
-    jout << "The program runs as usual; its own output is not touched. Children that it starts are not followed yet.\n";
+    jout << "The program runs as usual; its own output is not touched. Processes and threads that it starts are followed ([pid N] shows which one).\n";
 }
 
 void words() {
@@ -541,9 +637,9 @@ i64 main() {
     g_buf = (char^)Mem::alloc(256);
     g_regs = (i64^)Mem::alloc(40 * 8);
     g_iov = (i64^)Mem::alloc(16);
-    e_a = (i64^)Mem::alloc(6 * 8);
-    e_sig = "";
-    e_nr = 0; e_t0 = 0;
+    s_a = (i64^)Mem::alloc(65 * 6 * 8);
+    s_txt = arr(8); s_sig = arr(8); s_pid = arr(8); s_in = arr(8); s_nr = arr(8); s_t0 = arr(8); s_fresh = arr(8);
+    g_over = 0; g_multi = false;
     g_pid = 0;
     tables_init();
     i64 i = 1;

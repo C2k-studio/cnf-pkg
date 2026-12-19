@@ -10,7 +10,7 @@ trace --json cat a.txt             one JSON object per call
 trace -o out.txt PROGRAM           write the trace to a file (the error output otherwise)
 ```
 
-The program runs as usual and its exit code is the exit code of `trace`. The time of a call includes the stops of the tracer (about 0.3 ms each), so it shows the order and the weight of calls, not exact times. Children that the program starts are not followed yet. `trace --help`, `trace --words`.
+The program runs as usual and its exit code is the exit code of `trace`. Processes and threads that the program starts are followed; their lines start with `[pid N]`. The time of a call is measured at the stops of the tracer; the cost of a stop (measured when `trace` starts) is taken off, so the times are close to the real ones but not exact. `trace --help`, `trace --words`.
 
 ## Install
 ```

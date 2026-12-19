@@ -32,5 +32,7 @@ tr --json --filter write cat "$W/a.txt" | python3 -I -c "import json,sys; d=json
 "$T" -o "$W/t.txt" true >/dev/null 2>&1; grep -q "^+++ exited with 0" "$W/t.txt" || fail "-o FILE"
 rc=0; "$T" sh -c 'exit 3' >/dev/null 2>&1 || rc=$?; [ "$rc" = 3 ] || fail "trace exits with the program's code (got $rc)"
 rc=0; "$T" nosuchprogram_x >/dev/null 2>&1 || rc=$?; [ "$rc" = 127 ] || fail "a missing program exits 127 (got $rc)"
+tr sh -c "/bin/true" | grep -q "^\[pid [0-9]*\] execve(" || fail "a child process is followed (its lines start with [pid N])"
+tr sh -c "/bin/true" | grep -c "+++ exited" | grep -q "^2$" || fail "both processes end with an exit line"
 python3 -I test_ctrlc.py || fail "ctrl-c"
 echo "trace test: ok"
