@@ -72,6 +72,7 @@ String version() { return "0.2.6"; }
 
 void help() {
     jout << "vaken: look at a 3D model\n\n";
+    jout << "USAGE\n";
     jout << "  vaken FILE       in a window (cmf)\n";
     jout << "  vaken --info FILE   what is in it\n\n";
     jout << "OBJ, STL (text, binary), PLY (text, binary), GLB and glTF (the colour of the material; not the textures; a Draco or meshopt file says so)\n";
@@ -998,6 +999,15 @@ i64 cmd_show(String path) {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# vaken " << version() << "\n";
+        jout << "arg   vaken    FILE   in a window (cmf)\n";
+        jout << "arg   vaken    --info FILE   what is in it\n";
+        jout << "arg   vaken    ship.obj\n";
+        jout << "arg   vaken    part.stl\n";
+        jout << "arg   vaken    --info scan.ply\n";
+        return 0;
+    }
     if a.len >= 2 && (a[1] == "--help" || a[1] == "-h") { help(); return 0; }
     if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "vaken " << version() << "\n"; return 0; }
     if a.len < 2 { jerr << "vaken: vaken FILE   (vaken --help)\n"; return 2; }

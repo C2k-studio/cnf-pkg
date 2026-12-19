@@ -1,5 +1,8 @@
 # vaken changelog
 
+## Unreleased
+* The standard of the command line (docs: CLI-STANDARD): `--words` (commands, arguments, flags) and a USAGE page.
+
 ## 0.2.6
 * Built again with the libraries that were fixed (see the CHANGELOG of the library).
 

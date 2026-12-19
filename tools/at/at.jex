@@ -67,6 +67,7 @@ String version() { return "0.1.2"; }
 
 void help() {
     jout << "at: run a command later\n\n";
+    jout << "USAGE\n";
     jout << "  at +10m COMMAND        in 10 minutes (+30s  +10m  +2h  +1d)\n";
     jout << "  at 18:30 COMMAND       at 18:30 (the next time it is 18:30; the time of the region, see below)\n";
     jout << "  at -l                  the jobs: number, when, state, command\n";
@@ -249,6 +250,16 @@ i64 cmd_list() {
 
 i64 main() {
     String[] av = Env::args();
+    if av.len == 2 && av[1] == "--words" {
+        jout << "# at " << version() << "\n";
+        jout << "arg   at       +10m COMMAND   in 10 minutes (+30s  +10m  +2h  +1d)\n";
+        jout << "arg   at       18:30 COMMAND   at 18:30 (the next time it is 18:30; the time of the region, see below)\n";
+        jout << "arg   at       -l   the jobs: number, when, state, command\n";
+        jout << "arg   at       -c N   what job N said (its output)\n";
+        jout << "arg   at       -d N   cancel job N (it is taken out of the list)\n";
+        jout << "arg   at       --clear   take the finished jobs out of the list\n";
+        return 0;
+    }
     if av.len < 2 { help(); return 2; }
     String a = av[1];
     if a == "--version" || a == "-V" { jout << "at " << version() << "\n"; return 0; }

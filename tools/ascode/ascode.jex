@@ -334,7 +334,7 @@ i64 run_loop(String task) {
 }
 
 i64 usage() {
-    jout << "ascode: a harness for a model\n\n";
+    jout << "ascode: a harness for a model\n\nUSAGE\n";
     jout << "  ascode          a session (the\n                  first time:\n                  who, key, model)\n";
     jout << "  ascode \"task\"   one task\n";
     jout << "  ascode setup    choose again\n";
@@ -408,6 +408,26 @@ i64 wrong_flag(String word) {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# ascode\n";
+        jout << "arg   ascode   a session (the\n";
+        jout << "arg   ascode   \"task\"   one task\n";
+        jout << "cmd   setup      choose again\n";
+        jout << "cmd   config     the settings\n";
+        jout << "cmd   reset      forget them\n";
+        jout << "flag  ascode   --provider  NAME claude openrouter\n";
+        jout << "flag  ascode   --model  its model\n";
+        jout << "flag  ascode   --url  local, custom\n";
+        jout << "flag  ascode   --mode  ask      ask before a\n";
+        jout << "flag  ascode   --mode  read     refuse changes\n";
+        jout << "flag  ascode   --mode  auto     change inside\n";
+        jout << "flag  ascode   --version  the version\n";
+        jout << "flag  ascode   --continue  the last talk\n";
+        jout << "flag  ascode   --resume  a kept talk\n";
+        jout << "arg   ascode   \"list the files\"\n";
+        jout << "arg   ascode   --mode read\n";
+        return 0;
+    }
     g_root = "";
     String model = "";
     String provider = "";

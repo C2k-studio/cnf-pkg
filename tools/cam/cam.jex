@@ -103,7 +103,7 @@ String work_dir() {
 }
 
 void usage() {
-    jout << "cam 0.4.0: the camera of the phone (the terminal of the Jaric app)\n";
+    jout << "cam: the camera of the phone (the terminal of the Jaric app)\n\nUSAGE\n";
     jout << "  cam photo [OUT.jpg] [--front] [--after SECONDS]    touch the round button (or wait --after seconds): the picture is saved\n";
     jout << "  cam scan [--front] [--timeout 60] [--keep FILE]    reads a QR code with the camera and prints its text\n";
     jout << "  cam video [--front]                                the camera in the film mode: touch the red button to start and end, the path of the film is printed\n";
@@ -270,6 +270,19 @@ bool unlink_ok(String p) { return Sys::unlink(p.c()) == 0; }
 
 i64 main() {
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# cam\n";
+        jout << "cmd   photo      touch the round button (or wait --after seconds): the picture is saved\n";
+        jout << "arg   photo      [OUT.jpg] [--front] [--after SECONDS]\n";
+        jout << "cmd   scan       reads a QR code with the camera and prints its text\n";
+        jout << "arg   scan       [--front] [--timeout 60] [--keep FILE]\n";
+        jout << "cmd   video      the camera in the film mode: touch the red button to start and end, the path of the film is printed\n";
+        jout << "arg   video      [--front]\n";
+        jout << "arg   cam      the camera with VIDEO, PHOTO and SCAN (swipe across to change); a QR code is read in every mode\n";
+        jout << "cmd   history    the codes that were read, the newest first\n";
+        jout << "arg   history    [-n N]\n";
+        return 0;
+    }
     if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "cam 0.4.3\n"; return 0; }
     if a.len >= 2 && (a[1] == "help" || a[1] == "--help" || a[1] == "-h") { usage(); return 0; }
     String cmd = "ui";

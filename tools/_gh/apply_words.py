@@ -32,7 +32,7 @@ for ln in page.split("\n"):
             lines.append(("arg", t, (m.group(1) + ("   " + m.group(2) if m.group(2) else "")).strip()))
 if not lines: lines.append(("arg", t, "(see " + t + " --help)"))
 def q(x): return x.replace("\\", "\\\\").replace('"', '\\"')
-body = '        jout << "# ' + t + ' " << version() << "\\n";\n'
+body = '        jout << "# ' + t + '\\n";\n'
 for k, n, x in lines[:40]:
     if k in ("cmd", "arg") and n != t: body += f'        jout << "{k:<5} {q(n):<10} {q(x)}\\n";\n'
     else: body += f'        jout << "{k:<5} {t:<8} {q(n) if k == "flag" else ""}{"  " if k == "flag" else ""}{q(x)}\\n";\n'

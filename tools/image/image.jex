@@ -363,7 +363,7 @@ Image normal_map(Image im, double strength) {
 }
 
 void usage() {
-    jout << "image 0.3.0: pictures (photos, drawings) for a game; reads PNG and JPEG, writes PNG\n";
+    jout << "image: pictures (photos, drawings) for a game; reads PNG and JPEG, writes PNG\n\nUSAGE\n";
     jout << "  image FILE | FOLDER                   look at pictures in a window (cmf): n p or touch go on, q ends   (also: image view ...)\n";
     jout << "  image info FILE\n  image convert IN OUT\n";
     jout << "  image cut IN OUT [--tol 24] [--bg RRGGBB] [--pad 0] [--hard]     the background goes see-through, the picture is trimmed\n";
@@ -655,6 +655,29 @@ i64 v_run(String[] a, i64 from) {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# image\n";
+        jout << "arg   image    FILE | FOLDER   look at pictures in a window (cmf): n p or touch go on, q ends   (also: image view ...)\n";
+        jout << "cmd   info       \n";
+        jout << "arg   info       FILE\n";
+        jout << "cmd   convert    \n";
+        jout << "arg   convert    IN OUT\n";
+        jout << "cmd   cut        the background goes see-through, the picture is trimmed\n";
+        jout << "arg   cut        IN OUT [--tol 24] [--bg RRGGBB] [--pad 0] [--hard]\n";
+        jout << "cmd   scale      \n";
+        jout << "arg   scale      IN OUT (--width N | --height N | --factor F)\n";
+        jout << "cmd   meter      the object gets its real height in pixels\n";
+        jout << "arg   meter      IN OUT --height-m 110 [--ppm 8]\n";
+        jout << "cmd   slice      cuts across at those heights (0 top .. 1 bottom)\n";
+        jout << "arg   slice      IN OUTPREFIX --at 0.25,0.6\n";
+        jout << "cmd   normal     a normal map for shaders (lit metal)\n";
+        jout << "arg   normal     IN OUT [--strength 2.0]\n";
+        jout << "cmd   scan       the text of the QR code in a picture (exit 1 when there is none)\n";
+        jout << "arg   scan       FILE\n";
+        jout << "cmd   credit     \n";
+        jout << "arg   credit     FILE --source TEXT --license TEXT [--file CREDITS.md]\n";
+        return 0;
+    }
     if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "image 0.3.3\n"; return 0; }
     if a.len < 2 || a[1] == "help" || a[1] == "--help" || a[1] == "-h" { usage(); return 0; }
     String cmd = a[1];
