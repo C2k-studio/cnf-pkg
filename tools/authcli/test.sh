@@ -154,6 +154,7 @@ export AUTHCLI_DIR="$SB/o" AUTHCLI_SUPABASE_EMAIL=other@example.org AUTHCLI_SUPA
 "$A" sync setup supabase "$SURL" > /dev/null || fail "setup of another user"
 "$A" sync > /dev/null || fail "another user syncs"
 "$A" list | grep -q "^github\|^gitlab" && fail "another user must not see the accounts of the first one"
+python3 -I test_box.py "$A" || fail "the box of sync help supabase (test_box.py)"
 # sync test says every step; a user that is not there is made with --signup (no dashboard); the address may come from AUTHCLI_SUPABASE_URL
 export AUTHCLI_DIR="$SB/a" AUTHCLI_SUPABASE_EMAIL=me@example.org AUTHCLI_SUPABASE_PASSWORD=good-pass
 "$A" sync test | grep -q "^ok    login of me@example.org" || fail "sync test: the login step"

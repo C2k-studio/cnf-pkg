@@ -599,6 +599,31 @@ i64 sync_supabase(Account[] accts, String[] cf) {
 
 String supabase_sql() { return "create table if not exists\n  authj_vault (\n  user_id uuid primary key\n    default auth.uid(),\n  data text not null,\n  updated_at timestamptz\n    not null default now()\n);\nalter table authj_vault\n  enable row level security;\ncreate policy \"own row\"\n  on authj_vault for all\n  using (auth.uid() = user_id)\n  with check\n    (auth.uid() = user_id);\n"; }
 
+// the text goes to the clipboard: the app cmf holds it (Ex::copy); a terminal that knows OSC 52 takes it from this line
+bool copy_text(String text) {
+    if Ex::inside() { return Ex::copy(text); }
+    jerr << "\x1b]52;c;" << Base64::encode(text) << "\x07";
+    return true;
+}
+
+// a text in a box (the lines of the box are not part of what is copied: the key c copies the text itself)
+String sql_box(String text) {
+    String[] ls = text.trim().split("\n");
+    i64 w = 0;
+    for i in 0..ls.len { if ls[i].len > w { w = ls[i].len; } }
+    i64 bar = w + 2;
+    String top = "┌";
+    String bot = "└";
+    for k in 0..bar { top = top + "─"; bot = bot + "─"; }
+    String r = top + "┐\n";
+    for i in 0..ls.len {
+        String l = ls[i] + "";
+        while l.len < w { l = l + " "; }
+        r = r + "│ " + l + " │\n";
+    }
+    return r + bot + "┘\n";
+}
+
 // authcli sync test: every step on its own, so that the first one that is wrong is the one that is told (the address, the key, the user, the table, the row)
 i64 sync_test() {
     bool cok = false;
@@ -633,7 +658,25 @@ i64 cmd_sync(String[] a, Account[] accts) {
         return 0;
     }
     if sub == "help" && a.len > 3 && a[3] == "supabase" {
-        jout << "Supabase: a locked copy of the vault in one row of your own project (nothing but the locked text; the passphrase stays here).\n\n1. In the SQL editor of the project run:\n\n" << supabase_sql() << "\n2. Authentication > Users > Add user: an email and a password (confirm it).\n3. Settings > API: the Project URL and the anon public key.\n4. Here:  authcli sync setup supabase https://YOURPROJECT.supabase.co   (it asks the key, the email, the password)\n5. authcli sync\n";
+        String sql = supabase_sql();
+        jout << "Supabase: a locked copy of the vault in one row of your own project (nothing but the locked text; the passphrase stays here).\n\n1. In the SQL editor of the project run this:\n\n";
+        bool screen = Sys::isatty(0) == 0 && Sys::isatty(1) == 0;
+        if has_flag(a, "--copy") {
+            if !copy_text(sql) { jerr << "authcli: the text could not be copied\n"; return 1; }
+            jout << sql << "\n(copied to the clipboard)\n";
+        } else if screen {
+            jout << sql_box(sql) << "\n   press  c  to copy it to the clipboard, any other key to go on: ";
+            bool raw = Term::raw_keys();
+            char kb[2];
+            i64 kn = Sys::read(0, @kb, 1);
+            if raw { Term::raw_off(); }
+            jout << "\n";
+            if kn > 0 && (kb[0] == 'c' || kb[0] == 'C') {
+                if copy_text(sql) { jout << "copied: paste it in the SQL editor\n"; } else { jout << "the text could not be copied\n"; }
+            }
+            jout << "\n";
+        } else { jout << sql << "\n"; }
+        jout << "2. Authentication > Users > Add user: an email and a password (confirm it; or  authcli sync setup supabase URL --signup  makes the user).\n3. Settings > API: the Project URL and the anon public key.\n4. Here:  authcli sync setup supabase https://YOURPROJECT.supabase.co   (it asks the key, the email, the password)\n5. authcli sync test, then authcli sync\n";
         return 0;
     }
     if sub == "setup" && a.len > 3 && a[3] == "supabase" { return sync_supabase_setup(a, accts); }
