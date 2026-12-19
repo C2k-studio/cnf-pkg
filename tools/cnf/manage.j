@@ -628,6 +628,11 @@ i64 cmd_tool(String[] av, i64 at) {
         String name = wanted[k];
         if wanted.len >= 2 { pic_show(name + "", k, wanted.len); }          // the picture of the install (library anim), between the items
         if name == "jexcmp" { with_jex = true; jout << "cnf: jexcmp is the compiler with its standard library and the command jex (a library you need later: jex install NAME)" << nl; }       // the whole toolchain at once
+        if name.starts_with("http://") || name.starts_with("https://") {          // a link: cnf takes a tool or a package by NAME, a program by its .cpk file
+            err("cnf: a link is not a name: " + name + "\n  to get a tool or a package:  cnf install NAME   (cnf search WORD finds the name)\n  to install a program that you downloaded:  cnf install FILE.cpk\n");
+            rc = 1;
+            continue;
+        }
         bool known = false;
         String[] ls = text.split("\n");
         for i in 0..ls.len { if ls[i].starts_with(name + "|") { known = true; } }

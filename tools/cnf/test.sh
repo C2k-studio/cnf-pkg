@@ -103,3 +103,10 @@ rc=0; "$E" install all >/dev/null 2>&1 || rc=$?
 "$E" restart 2>&1 | grep -q "cmsh 0.1.4 or newer" || { echo "cnf test: restart names cmsh"; exit 1; }
 if "$E" restart 2>&1 | grep -q "jsh"; then echo "cnf test: restart still names jsh"; exit 1; fi
 echo "cnf tests: ok"
+# a folder with the name of a tool does not hide the tool; a link is not a name
+D=$(mktemp -d); mkdir "$D/nginx"
+( cd "$D"
+  out=$("$E" install nginx 2>&1 || true); case "$out" in *"cannot read"*) echo "cnf test: a folder named nginx hid the tool"; exit 1 ;; esac
+  rc=0; out=$("$E" install https://example.org/x 2>&1) || rc=$?; [ "$rc" = 1 ] || { echo "cnf test: a link must exit 1 (got $rc)"; exit 1; }
+  case "$out" in *"a link is not a name"*) ;; *) echo "cnf test: a link must say so: $out"; exit 1 ;; esac )
+rm -rf "$D"

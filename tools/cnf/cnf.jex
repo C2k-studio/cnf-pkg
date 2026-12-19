@@ -307,8 +307,11 @@ i64 run_other(String prog, String[] words) {              // another program of 
 // a package file: the name .cpk (owner, 2026-12-19: ".jc is .cpk"); the old name .jc still works (it is the same zip file for now)
 bool is_cpk_name(String what) { return what.ends_with(".cpk") || what.ends_with(".jc"); }
 
-bool is_package_name(String what) {                        // FILE.cpk or a path: a package; NAME: a tool; ID.with.dots: the store
-    return is_cpk_name(what) || what.contains("/") || Fs::exists(what);
+bool is_package_name(String what) {                        // FILE.cpk or a path to a file: a package; NAME: a tool; ID.with.dots: the store
+    if what.starts_with("http://") || what.starts_with("https://") { return false; }       // a link is not a file here (it used to be read as one: "cannot read https://...")
+    if is_cpk_name(what) { return true; }
+    // a path (it has a slash) that is a file; a bare NAME is always a tool, even when a folder or a file of that name is in the current folder (the folder nginx hid the tool nginx)
+    return what.contains("/") && Fs::exists(what) && !Dir::exists(what);
 }
 
 // `cnf` alone, as `pkg` does it: the few things to know first, one line each (the whole list is `cnf help`)
@@ -1147,6 +1150,10 @@ i64 cnf_main() {
         return cmd_tool(wa, 1);
     }
     if a[1] == "install" && a.len >= 3 && !is_package_name(a[2]) {
+        if a[2].contains("://") {                                  // a link: not a name (it was sent to the store because it has dots, and said nothing)
+            err("cnf: a link is not a name: " + a[2] + "\n  to get a tool or a package:  cnf install NAME   (cnf search WORD finds the name)\n  to install a program that you downloaded:  cnf install FILE.cpk\n");
+            return 1;
+        }
         String[] w = arr(a.len + 2);
         if a[2].contains(".") {
             w.push("install");

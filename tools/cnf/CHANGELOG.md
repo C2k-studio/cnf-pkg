@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## Unreleased
+* **Fixed: `cnf install nginx` said "cannot read nginx" when a folder called nginx was in the current folder** (any file or folder with the name of a tool was taken for a package file). A bare name is always a tool now; a package file is `FILE.cpk` or a path to a file. A link (`cnf install https://...`) said "cannot read" or nothing: it says that a link is not a name and what to do.
+
 ## 0.35.18
 * **Fixed: a program that waits for the app ends when the session dies** (the terminal is closed) instead of hanging (library exapi 0.1.5: a request to the app watches the terminal). `tools/_gh/check_ctrlc.py` checks Ctrl-C and a dead session on 16 commands: all end within 3 s and leave no process behind.
 
