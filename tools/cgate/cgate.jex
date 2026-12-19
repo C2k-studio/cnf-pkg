@@ -39,7 +39,7 @@ using stdlib;
 #import "core"
 #import "request"
 
-String cgate_version() { return "0.6.8"; }
+String cgate_version() { return "0.6.9"; }
 
 // the folder for songs: $MUJIC_DIR, else ~/music
 String music_folder() {
