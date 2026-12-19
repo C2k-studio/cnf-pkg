@@ -1,6 +1,6 @@
 # Changelog (the tool was called jurl until 0.3.x)
 
-## Unreleased
+## 0.6.8
 * **Changed: the bar of a download is a sliding marker `[   <>   ]`** with a shaded trail (library cgate 0.6.0): plain, the percent and the speed say how far it is; a finished file is a full green bar.
 
 ## 0.6.7
