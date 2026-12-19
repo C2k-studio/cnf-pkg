@@ -1,6 +1,6 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
-## Unreleased
+## 0.35.16
 * **Added: `cnf scanup` and `cnf search` look at the PACKAGES of cnf-pkg too** (clang, rust, python, nodejs, git ... every package that brings a program): the radar has a dot for each, the log says new / ok / old with the version and the size of the download (`new  rust 1.100.1  (package, download 250 MB)  (not installed)`); a library that only others need is not listed. The summary says "tools and packages". A test (`test_pkgscan.py`, a local list and a local server).
 
 ## 0.35.15
