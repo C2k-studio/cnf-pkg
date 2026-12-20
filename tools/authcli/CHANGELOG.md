@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+* **Bug fixed: `authcli sync` said only "Supabase said 403"** (owner, 2026-12-20). The cause: Supabase no longer gives the Data API rights on a table that the SQL editor made; the table needs `grant select, insert, update, delete on table authj_vault to authenticated;`. The SQL of `authcli sync help supabase` has the grant now, and a 403 says what to run. Checked on the project itself (anon, read only): `permission denied for table authj_vault (42501)`.
 * The pictures (QR codes) are read with the libraries `<jpeg>` and `<qr>` of Jcmp-libs; the copies in this folder are gone (one home for each library).
 
 ## 0.1.2

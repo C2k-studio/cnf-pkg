@@ -1,6 +1,6 @@
 # a pretend Supabase for the tests of authj sync: Auth (password login -> an access token) and the table authj_vault with the rule "a row belongs to the user who made it"
 import base64, http.server, json, re, sys
-USERS = {'me@example.org': ('good-pass', 'uuid-me'), 'other@example.org': ('other-pass', 'uuid-other')}
+USERS = {'me@example.org': ('good-pass', 'uuid-me'), 'other@example.org': ('other-pass', 'uuid-other'), 'noaccess@example.org': ('no-pass-1', 'uuid-noaccess')}
 ANON = 'anon-key-123'
 TOKENS = {}
 ROWS = {}                         # user_id -> data
@@ -11,6 +11,8 @@ class H(http.server.BaseHTTPRequestHandler):
         body = json.dumps(obj).encode() if obj is not None else b''
         self.send_response(code); self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body)
     def user(self):
+        a0 = self.headers.get('Authorization', '')
+        if a0 == 'Bearer tok-uuid-noaccess': self.send(403, {'code': '42501', 'message': 'permission denied for table authj_vault'}); return None
         if self.headers.get('apikey') != ANON: self.send(401, {'message': 'Invalid API key'}); return None
         a = self.headers.get('Authorization', '')
         u = TOKENS.get(a[7:]) if a.startswith('Bearer ') else None

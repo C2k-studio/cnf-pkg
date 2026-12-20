@@ -491,6 +491,7 @@ String sb_why() {
     if sb_status == 0 { return "no answer from Supabase (" + sb_body + ")"; }
     if sb_status == 400 || sb_status == 401 { return "Supabase said " + stg(sb_status) + " (the email or the password or the key is not right)"; }
     if sb_status == 404 { return "Supabase said 404 (the table authj_vault is not there: run the SQL of  authcli sync help supabase )"; }
+    if sb_status == 403 || sb_status == 401 && sb_body.contains("42501") { return "Supabase said " + stg(sb_status) + " (permission denied for the table authj_vault: the table has no rights for the logged in role. In the SQL editor run:  grant select, insert, update, delete on table authj_vault to authenticated;   it is the last lines of  authcli sync help supabase )"; }
     return "Supabase said " + stg(sb_status);
 }
 
@@ -640,7 +641,7 @@ i64 sync_supabase(Account[] accts, String[] cf) {
     return 0;
 }
 
-String supabase_sql() { return "create table if not exists\n  authj_vault (\n  user_id uuid primary key\n    default auth.uid(),\n  data text not null,\n  updated_at timestamptz\n    not null default now()\n);\nalter table authj_vault\n  enable row level security;\ncreate policy \"own row\"\n  on authj_vault for all\n  using (auth.uid() = user_id)\n  with check\n    (auth.uid() = user_id);\n"; }
+String supabase_sql() { return "create table if not exists\n  authj_vault (\n  user_id uuid primary key\n    default auth.uid(),\n  data text not null,\n  updated_at timestamptz\n    not null default now()\n);\nalter table authj_vault\n  enable row level security;\ncreate policy \"own row\"\n  on authj_vault for all\n  using (auth.uid() = user_id)\n  with check\n    (auth.uid() = user_id);\ngrant select, insert, update,\n  delete on table authj_vault\n  to authenticated;\n"; }
 
 // the text goes to the clipboard: the app cmf holds it (Ex::copy); a terminal that knows OSC 52 takes it from this line
 bool copy_text(String text) {

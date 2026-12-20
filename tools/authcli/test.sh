@@ -169,6 +169,13 @@ echo "$out" | grep -q "is made in Supabase" || fail "--shared makes the user: $o
 "$A" sync info 2>/dev/null | grep -q "^key=anon-key-123" || fail "sync info shows the address and the public key"
 "$A" sync info 2>&1 | grep -q "sharedpw1" && fail "sync info must not show the password"
 unset AUTHCLI_SHARED_URL AUTHCLI_SHARED_KEY
+# a table without rights for the logged in role (Supabase answers 403): the message says what to run
+export AUTHCLI_DIR="$SB/q" AUTHCLI_SUPABASE_EMAIL=noaccess@example.org AUTHCLI_SUPABASE_PASSWORD=no-pass-1 AUTHCLI_SUPABASE_KEY=anon-key-123
+"$A" add qq $SECRET > /dev/null; "$A" passwd > /dev/null
+"$A" sync setup supabase "$SURL" > /dev/null 2>&1 || true
+out=$("$A" sync 2>&1) || true
+echo "$out" | grep -q "grant select, insert, update, delete on table authj_vault to authenticated" || fail "403 says what to grant: $out"
+"$A" sync help supabase | grep -q "to authenticated;" || fail "the SQL has the grant"
 # sync test says every step; a user that is not there is made with --signup (no dashboard); the address may come from AUTHCLI_SUPABASE_URL
 export AUTHCLI_DIR="$SB/a" AUTHCLI_SUPABASE_EMAIL=me@example.org AUTHCLI_SUPABASE_PASSWORD=good-pass
 "$A" sync test | grep -q "^ok    login of me@example.org" || fail "sync test: the login step"
