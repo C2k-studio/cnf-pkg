@@ -508,6 +508,17 @@ String sb_login(String base, String anon, String email, String pw) {
     return "";
 }
 
+// the address of the project is the scheme and the host only: what follows (/rest/v1/, /auth/v1, a slash) is cut
+String sb_host_only(String u) {
+    String t = u.trim() + "";
+    i64 sch = t.find("://");
+    if sch < 0 { return t; }
+    String rest = t.slice(sch + 3, t.len) + "";
+    i64 slash = rest.find("/");
+    if slash >= 0 { rest = rest.slice(0, slash) + ""; }
+    return t.slice(0, sch + 3) + rest;
+}
+
 bool sb_url_ok(String u) {
     if u.starts_with("https://") { return true; }
     return u.starts_with("http://127.0.0.1") || u.starts_with("http://localhost");
@@ -517,7 +528,7 @@ i64 sync_supabase_setup(String[] a, Account[] accts) {
     String base = Env::get("AUTHCLI_SUPABASE_URL").or("");                  // the address: after the word supabase, or the variable (set it once in the shell)
     for ai in 4..a.len { String cand = a[ai] + ""; if !cand.starts_with("--") { base = cand; break; } }
     if base.len == 0 { jerr << "authcli: authcli sync setup supabase URL [--signup]   (the address of the project, like https://abcd.supabase.co; or set AUTHCLI_SUPABASE_URL)\n"; return 2; }
-    while base.ends_with("/") { base = base.slice(0, base.len - 1) + ""; }
+    base = sb_host_only(base);                                          // https://abc.supabase.co/rest/v1/ (the page Data API shows it so) is the project  https://abc.supabase.co
     if !sb_url_ok(base) { jerr << "authcli: the address must be https:// (a key and a password do not travel in the clear)\n"; return 2; }
     if !need_lock(accts) { return 1; }
     String anon = Env::get("AUTHCLI_SUPABASE_KEY").or("");
@@ -536,6 +547,7 @@ i64 sync_supabase_setup(String[] a, Account[] accts) {
         tok = sb_login(base, anon, email, pw);
         if tok.len == 0 { jerr << "authcli: Supabase wants the email confirmed first: open the mail it sent, press the link, then run the same command again (or turn off  Confirm email  in Authentication > Providers > Email)\n"; return 1; }
     }
+    if tok.len == 0 && sb_status == 404 { jerr << "authcli: Supabase said 404 at the login: the address is not a project (" << base << "). It looks like  https://abcdefgh.supabase.co  (Project Settings > Data API > Project URL)\n"; return 1; }
     if tok.len == 0 { jerr << "authcli: " << sb_why() << "\n"; return 1; }
     sb_do("GET", base + "/rest/v1/authj_vault?select=data", "apikey: " + anon + "\r\nAuthorization: Bearer " + tok, "");
     if sb_status == 404 { jerr << "authcli: the login works, but the table is not there yet: run the SQL of  authcli sync help supabase  in the SQL editor (then  authcli sync test )\n"; }
