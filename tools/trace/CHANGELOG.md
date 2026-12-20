@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
 * Starts faster: the tables of names are built only when a program is traced (`--version` 2.2 ms -> 1.5 ms, measured side by side, 400 runs each).
 
 ## 0.1.0

@@ -3,7 +3,7 @@
 // trace: run a program and show every system call it makes (ptrace, Linux ARM64).   (designed by the AI at the owner's order 2026-12-19, adjustable)
 #import <stdlib>
 
-String trace_version() { return "0.1.0"; }
+String trace_version() { return "0.1.1"; }
 
 String SYS_NAMES;
 String SIGS;
