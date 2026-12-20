@@ -58,7 +58,7 @@ qrcode 0.1.1
 redev 0.1.2
 rg 0.1.3
 sci 0.1.0
-simucli 0.6.12
+simucli 0.6.13
 split 0.1.2
 tar 0.1.0
 tarj 0.1.3
