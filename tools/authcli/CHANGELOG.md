@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
 * **Bug fixed: after `auth forget` the old vault of authj came back** (owner, 2026-12-20: `auth login` copied `~/.authj/vault` again and asked the old passphrase). `forget` now leaves a mark (`.no-migrate`); no copy is made while the mark or `vault.old` is there.
 * **`authcli sync help supabase` shows the SQL in a box and asks `c`** (owner, 2026-12-19): on a screen the SQL is drawn in a box; press `c` and it goes to the clipboard (the app cmf, or any terminal that knows OSC 52), any other key goes on; `--copy` copies without asking; in a pipe it is plain text. The lines of the box are not in what is copied.
 * **Bug fixed: the SQL of `authcli sync help supabase` broke when copied** (owner, 2026-12-19: `syntax error at or near "id"`): a long line was cut by the screen in the middle of `auth.uid()`. The SQL is now printed in short lines (30 letters at most), and a test checks that no line is longer.

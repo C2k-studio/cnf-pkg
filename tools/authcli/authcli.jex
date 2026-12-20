@@ -832,7 +832,7 @@ String url_decode(String s) {
 }
 
 // ---------------------------------------------------------------- authcli: the commands (gh style: authcli auth login, add, edit, get, list, history ...)
-String authcli_version() { return "0.1.0"; }
+String authcli_version() { return "0.1.1"; }
 
 bool g_raw = false;               // --raw: only the digits of a code, one for each line
 bool g_yes = false;
