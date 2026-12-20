@@ -560,7 +560,21 @@ void take_offer() {
     Fs::remove(f);
 }
 
+// one step at a time (owner 2026-12-20): the grey guess shows only the rest of the word that is typed, or the next word, never the whole line of an old command
+// (typing `cg` offers `ate`, then a space and the next word on the next step, not `ate https://...`)
+String one_step(String g) {
+    if g.len == 0 { return g; }
+    i64 i = 0;
+    while i < g.len && g[i] == ' ' { i += 1; }                           // the guess starts with a space: the next word
+    while i < g.len && g[i] != ' ' { i += 1; }
+    return g.slice(0, i);
+}
+
 String suggestion_for(String line) {
+    return one_step(suggestion_full(line));
+}
+
+String suggestion_full(String line) {
     if g_next.len > line.len && g_next.starts_with(line) { return g_next.slice(line.len, g_next.len); }
     if line.len == 0 { return ""; }
     if second_of_tool(line) {                                         // after "cnf ": the history first (the whole line), else the command of the tool that is typed most (the words of the tool)

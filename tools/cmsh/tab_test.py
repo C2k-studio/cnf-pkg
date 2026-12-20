@@ -64,7 +64,12 @@ expect("what is typed most comes first", run("cd D", ["\t"], ["cd Download", "cd
 expect("the menu goes in the order of use", run("cd D", ["\t", "\t"], ["cd Download", "cd Download", "ls Docs"]), "cd Docs/")
 expect("Tab after cnf and a space offers the command (upgrade)", run("cnf up", ["\t"]), "cnf upgrade")
 # Tab takes the grey text: the same thing the person sees
-expect("Tab takes the grey text of the history (whole line)", run("cnf ins", ["\t"], ["cnf install clang"]), "cnf install clang")
+r1 = run("cnf ins", ["\t", "#"], ["cnf install clang"])
+expect("Tab takes one word of the history guess", r1, "cnf install#")
+if "clang" in r1: print("FAIL the guess showed the whole old line, not one word:", repr(r1)); bad += 1
+r2 = run("cg", ["\t", "#"], ["cgate https://example.com/a"])
+expect("cg then Tab gives cgate first (one step)", r2, "cgate#")
+if "https" in r2: print("FAIL the first step took the old address too:", repr(r2)); bad += 1
 expect("Tab takes the grey text after a space", run("cnf install ", ["\t"], ["cnf install clang"]), "cnf install clang")
 expect("Tab after cnf and a space with nothing typed takes a command", run("cnf ", ["\t"]), "cnf install")
 expect("Tab on a flag of a command", run("cnf install --a", ["\t"]), "cnf install --all")

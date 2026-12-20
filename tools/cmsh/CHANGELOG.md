@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+* **Changed: the grey guess shows one step at a time** (owner 2026-12-20): typing `cg` offers `ate` (so `cgate`), not the whole old line `cgate https://...` with the old addresses; the next word is offered on the next step. Test in `tab_test.py`.
+
 ## 0.3.4
 * **Fixed: an `exit` in a script closed the whole session** (owner: `./configure` of nginx ended with `exit 1`, the session hung and Ctrl-C did nothing). A script of the usual kind (`#!/bin/sh`, `#!/usr/bin/env bash`, `.sh`) whose interpreter is on the phone now runs in a process of its own with that interpreter (so everything a real shell knows works, `exit` ends only the script, Ctrl-C reaches it); a script of cmsh itself (`#!cmsh`, `.cm`, `source`) runs here and its `exit` ends only the script. A test (`test_exit.py`) that fails on the old cmsh.
 
