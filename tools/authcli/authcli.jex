@@ -641,7 +641,7 @@ i64 sync_supabase(Account[] accts, String[] cf) {
     return 0;
 }
 
-String supabase_sql() { return "create table if not exists\n  authj_vault (\n  user_id uuid primary key\n    default auth.uid(),\n  data text not null,\n  updated_at timestamptz\n    not null default now()\n);\nalter table authj_vault\n  enable row level security;\ncreate policy \"own row\"\n  on authj_vault for all\n  using (auth.uid() = user_id)\n  with check\n    (auth.uid() = user_id);\ngrant select, insert, update,\n  delete on table authj_vault\n  to authenticated;\n"; }
+String supabase_sql() { return "create table if not exists\n  authj_vault (\n  user_id uuid primary key\n    default auth.uid(),\n  data text not null,\n  updated_at timestamptz\n    not null default now()\n);\nalter table authj_vault\n  enable row level security;\ndrop policy if exists \"own row\"\n  on authj_vault;\ncreate policy \"own row\"\n  on authj_vault for all\n  using (auth.uid() = user_id)\n  with check\n    (auth.uid() = user_id);\ngrant select, insert, update,\n  delete on table authj_vault\n  to authenticated;\n"; }
 
 // the text goes to the clipboard: the app cmf holds it (Ex::copy); a terminal that knows OSC 52 takes it from this line
 bool copy_text(String text) {
