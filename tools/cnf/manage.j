@@ -320,6 +320,14 @@ i64 tool_unstall(String[] av, i64 at, String dir) {
 
 // the roots of a tool: its settings, data and cache in the places of the standard (~/.config/NAME, ~/.local/share/NAME, ~/.cache/NAME) go with it.
 // Asked first at a terminal; -y deletes without asking; with no terminal and no -y they stay.
+// the places in the home folder that hold data of a tool that cannot be made again (a name in the home folder, without the first /)
+String[] precious_roots(String name) {
+    String[] r = arr(4);
+    if name == "authcli" { r.push(".authcli"); r.push(".authj"); }
+    if name == "authj" { r.push(".authj"); }
+    return r;
+}
+
 void unstall_roots(String name) {
     String home = env_or("HOME", "");
     if home.len == 0 || name.len == 0 || name.contains("/") { return; }
@@ -329,12 +337,30 @@ void unstall_roots(String name) {
     places.push(home + "/.local/share/" + name);
     places.push(home + "/.cache/" + name);
     for i in 0..places.len { if Fs::exists(places[i] + "") { here.push(places[i] + ""); } }
+    // the data that cannot be made again (the vault of keys of authcli, owner 2026-12-20: "unstall does not ask to delete its memory"): asked ALWAYS at a terminal, and -y does not delete it
+    String[] precious = arr(4);
+    String[] extra = precious_roots(name + "");
+    for i in 0..extra.len { String ex = home + "/" + extra[i]; if Fs::exists(ex) { here.push(ex); precious.push(ex); } }
     if here.len == 0 { return; }
     bool yes = g_yes;
+    if yes && precious.len > 0 {
+        yes = false;
+        if Sys::isatty(0) == 0 {
+            jout << name << ": -y does not delete what cannot be made again:" << nl;
+            for i in 0..precious.len { jout << "  " << precious[i] << nl; }
+            jout << "delete it too? the keys in it are lost [y/n] ";
+            String pa = Input::line().trim();
+            yes = pa == "y" || pa == "Y" || pa == "yes";
+        } else { jout << name << ": kept " << precious[0] << " (it cannot be made again; run cnf unstall " << name << " at a terminal to delete it)" << nl; }
+        if yes { for i in 0..here.len { remove_tree(here[i] + ""); } jout << "removed the settings and data of " << name << nl; }
+        else { for i in 0..here.len { bool keep = false; for k in 0..precious.len { if precious[k] == here[i] { keep = true; } } if !keep { remove_tree(here[i] + ""); } } jout << "kept the data that cannot be made again" << nl; }
+        return;
+    }
     if !yes {
         if Sys::isatty(0) != 0 { jout << name << ": its settings and data stay (cnf unstall -y " << name << " deletes them too):" << nl; for i in 0..here.len { jout << "  " << here[i] << nl; } return; }
         jout << name << " also has settings and data:" << nl;
         for i in 0..here.len { jout << "  " << here[i] << nl; }
+        if precious.len > 0 { jout << "(the keys in " << precious[0] << " cannot be made again: they are lost with it)" << nl; }
         jout << "delete them too? [y/n] ";
         String ans = Input::line().trim();
         yes = ans == "y" || ans == "Y" || ans == "yes";
