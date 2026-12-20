@@ -127,7 +127,7 @@ String nearest_word(String w, String words) {
     return best;
 }
 
-String jex_commands() { return "search install remove update list info new publish installed doctor help"; }
+String jex_commands() { return "search install remove update list info new publish test installed doctor help"; }
 
 bool help_page(String c) {
     if c == "install" { jout << "USAGE   jex install NAME...\n\nFetches one or more libraries from the index (checked by their SHA-256).\nEXAMPLES   jex install png      jex install png tilemap\n"; return true; }
@@ -140,6 +140,7 @@ bool help_page(String c) {
     if c == "info" { jout << "USAGE   jex info NAME\n\nOne library in full: what it is, the version of the index and the one that is installed, how to import it, where it comes from, its SHA-256 and its page.\nEXAMPLES   jex info png\n"; return true; }
     if c == "new" { jout << "USAGE   jex new NAME\n\nMakes a folder NAME with a library to fill in: NAME.j (header and license), test_NAME.jex and README.md. The name is small letters, digits and _.\nEXAMPLES   jex new mylib\n"; return true; }
     if c == "publish" { jout << "USAGE   jex publish [DIR]\n\nChecks the library of the folder (header, version, license, README, a test that builds) and says how to send it to the index: a pull request to Jcmp-libs. Nothing is uploaded.\nEXAMPLES   cd mylib && jex publish\n"; return true; }
+    if c == "test" { jout << "USAGE   jex test [DIR] [--phone]\n\nRuns every test_*.jex of the folder: built and run on the phone, then (when simucli is here) the same program on simucli as ARM64, x86-64 and Windows. The output and the exit code of every target must be the one of the phone, and the file test_NAME.out when it is there. --phone: the phone only.\nEXAMPLES   cd mylib && jex test\n"; return true; }
     if c == "doctor" { jout << "USAGE   jex doctor\n\nSays if the compiler and the folder of the libraries are there. Exit 0: whole, 1: something is missing.\nEXAMPLES   jex doctor\n"; return true; }
     return false;
 }
@@ -203,6 +204,7 @@ i64 main() {
     if a[1] == "info" { return cmd_info(a); }
     if a[1] == "new" { return cmd_new(a); }
     if a[1] == "publish" { return cmd_publish(a); }
+    if a[1] == "test" { return cmd_test(a); }
     if a[1] == "doctor" { return doctor(); }
     return wrong_command(a[1] + "");
 }

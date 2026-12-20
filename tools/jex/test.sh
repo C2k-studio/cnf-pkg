@@ -48,4 +48,12 @@ if command -v jexcmp >/dev/null 2>&1 || [ -n "${JCMP:-}" ]; then
 fi
 printf '// mylib broken\n' > mylib/mylib.j
 rc=0; (cd mylib && HOME="$T" "$J" publish > "$T/o" 2>&1) || rc=$?; [ "$rc" = 1 ] && grep -q "FAIL" "$T/o" || jbad "publish of a broken header must fail"
+# jex test: a library test on the phone (and on simucli when it is here); a wrong .out must fail
+if command -v jexcmp >/dev/null 2>&1; then
+    mkdir -p tl && printf '#import <stdlib>\ni64 main() { jout << 6 * 7 << "\\n"; return 0; }\n' > tl/test_a.jex
+    printf '42\n' > tl/test_a.out
+    rc=0; "$J" test tl --phone > "$T/o" 2>&1 || rc=$?; [ "$rc" = 0 ] && grep -q "1 test(s) ok" "$T/o" || jbad "jex test of a good test"
+    printf '43\n' > tl/test_a.out
+    rc=0; "$J" test tl --phone > "$T/o" 2>&1 || rc=$?; [ "$rc" = 1 ] && grep -q "FAIL" "$T/o" || jbad "jex test of a wrong .out must fail"
+fi
 echo "jex test: ok"

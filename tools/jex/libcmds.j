@@ -197,3 +197,86 @@ i64 cmd_publish(String[] a) {
     jout << "  3. open a pull request: the library is in the index when it is merged" << nl;
     return 0;
 }
+
+// ---------------------------------------------------------------- jex test [DIR] [--phone]: the tests of a library on the phone and on simucli
+String test_q(String s) { return "'" + s.replace("'", "'\\''") + "'"; }
+i64 test_sh(String cmd) {
+    String[] a = arr(4);
+    a.push("-c"); a.push(cmd + "");
+    Result<i64, Error> r = Proc::run("sh", a);
+    if r.is_err() { return 127; }
+    return r.take();
+}
+String test_read(String path) {
+    switch Fs::read_text(path + "") { Result::Ok(t): { return t; } Result::Err(e): { } }
+    return "";
+}
+String test_tmp() {
+    switch Env::get("TMPDIR") { Option::Some(t): { if t.len > 0 { return t + ""; } } Option::None: { } }
+    return "/tmp";
+}
+
+// one test file: built and run on the phone, then (when simucli is there) the same ARM64 program, an x86-64 build and a Windows build on simucli;
+// every output and exit code must be the one of the phone (and the file NAME.out when it is there). Returns the number of differences.
+i64 test_one(String dir, String file, bool sim) {
+    String w = test_tmp() + "/jextest_" + stg(Sys::getpid());
+    test_sh("mkdir -p " + test_q(w + ""));
+    String src = dir + "/" + file;
+    String inc = "-I " + test_q(dir + "");
+    i64 bad = 0;
+    jout << file << nl;
+    i64 brc = test_sh("jexcmp " + inc + " " + test_q(src) + " -o " + test_q(w + "/p") + " 2> " + test_q(w + "/p.err"));
+    if brc != 0 { jout << "  FAIL  the build for the phone\n"; jout << test_read(w + "/p.err").slice(0, 300) << nl; test_sh("rm -rf " + test_q(w)); return 1; }
+    i64 prc = test_sh(test_q(w + "/p") + " > " + test_q(w + "/p.out") + " 2>/dev/null </dev/null");
+    String pout = test_read(w + "/p.out");
+    String want = dir + "/" + file.slice(0, file.len - 4) + ".out";
+    bool has_want = Fs::exists(want + "");
+    if has_want {
+        if test_read(want + "") == pout { jout << "  ok    phone (output is the " << file.slice(0, file.len - 4) << ".out)\n"; }
+        else { jout << "  FAIL  phone: the output differs from " << want << nl; bad += 1; }
+    } else if prc == 0 { jout << "  ok    phone (exit 0; no .out file to compare)\n"; }
+    else { jout << "  FAIL  phone: exit " << prc << nl; bad += 1; }
+    if sim {
+        String[] tg = arr(3);
+        tg.push("arm64"); tg.push("x64"); tg.push("win64");
+        for i in 0..tg.len {
+            String t = tg[i] + "";
+            String exe = w + "/p";
+            if t != "arm64" {
+                exe = w + "/" + t;
+                i64 xrc = test_sh("jexcmp -target " + t + " " + inc + " " + test_q(src) + " -o " + test_q(exe) + " 2> " + test_q(w + "/e.err"));
+                if xrc != 0 { jout << "  FAIL  simucli " << t << ": the build fails\n"; bad += 1; continue; }
+            }
+            i64 src_rc = test_sh("timeout 600 simucli run " + test_q(exe) + " > " + test_q(w + "/s.out") + " 2>/dev/null </dev/null");
+            String sout = test_read(w + "/s.out");
+            if sout == pout && src_rc == prc { jout << "  ok    simucli " << t << " (same output, exit " << src_rc << ")\n"; }
+            else { jout << "  FAIL  simucli " << t << ": output or exit differs (phone exit " << prc << ", simucli exit " << src_rc << ")\n"; bad += 1; }
+        }
+    }
+    test_sh("rm -rf " + test_q(w));
+    return bad;
+}
+
+i64 cmd_test(String[] a) {
+    String dir = ".";
+    bool phone_only = false;
+    for i in 2..a.len {
+        String x = a[i] + "";
+        if x == "--phone" { phone_only = true; } else { dir = x + ""; }
+    }
+    Result<String[], Error> r = Dir::list(dir);
+    if r.is_err() { jerr << "jex: cannot read " << dir << "\n"; return 1; }
+    String[] names = r.take();
+    i64 src0 = test_sh("command -v simucli >/dev/null 2>&1");
+    bool sim = !phone_only && src0 == 0;
+    if !phone_only && !sim { jout << "(simucli is not here: only the phone is tried;  cnf install simucli  adds the others)\n"; }
+    i64 bad = 0; i64 n = 0;
+    for i in 0..names.len {
+        String f = names[i] + "";
+        if f.starts_with("test_") && f.ends_with(".jex") { n += 1; bad += test_one(dir + "", f, sim); }
+    }
+    if n == 0 { jerr << "jex: no test_*.jex in " << dir << "   (jex new NAME makes one)\n"; return 1; }
+    if bad > 0 { jerr << "jex test: " << bad << " difference(s) in " << n << " test(s)\n"; return 1; }
+    jout << "jex test: " << n << " test(s) ok" << nl;
+    return 0;
+}
