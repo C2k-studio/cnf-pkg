@@ -524,23 +524,18 @@ bool sb_url_ok(String u) {
     return u.starts_with("http://127.0.0.1") || u.starts_with("http://localhost");
 }
 
-// the shared project of authcli (owner, 2026-12-20: "the central one"): the address and the anon key (public by design) are in the file shared.txt of the repository, so the project can change
-// without a new release; the variables AUTHCLI_SHARED_URL and AUTHCLI_SHARED_KEY come first (tests, another host)
+// the shared project of authcli (owner, 2026-12-20: "central one; NOT in git, built into the program"): the address and the public key are put into the program when it is built
+// (build.sh reads the local file shared.local, which is not in git, and puts it in place of the two marks below); the variables AUTHCLI_SHARED_URL and AUTHCLI_SHARED_KEY come first (tests)
 String g_sh_url;
 String g_sh_key;
 
 bool shared_load() {
     g_sh_url = Env::get("AUTHCLI_SHARED_URL").or("");
     g_sh_key = Env::get("AUTHCLI_SHARED_KEY").or("");
-    if g_sh_url.len > 0 && g_sh_key.len > 0 { return true; }
-    sb_do("GET", "https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/tools/authcli/shared.txt", "", "");
-    if sb_status != 200 { return false; }
-    String[] ls = sb_body.split("\n");
-    for i in 0..ls.len {
-        String l = ls[i].trim() + "";
-        if l.starts_with("url=") { g_sh_url = l.slice(4, l.len) + ""; }
-        if l.starts_with("key=") { g_sh_key = l.slice(4, l.len) + ""; }
-    }
+    if g_sh_url.len == 0 { g_sh_url = "@SHARED_URL@"; }
+    if g_sh_key.len == 0 { g_sh_key = "@SHARED_KEY@"; }
+    if g_sh_url.starts_with("@") { g_sh_url = ""; }
+    if g_sh_key.starts_with("@") { g_sh_key = ""; }
     return g_sh_url.len > 0 && g_sh_key.len > 0;
 }
 
@@ -550,7 +545,7 @@ i64 sync_supabase_setup(String[] a, Account[] accts) {
     bool shared = has_flag(a, "--shared");
     g_sh_url = ""; g_sh_key = "";
     if shared {
-        if !shared_load() { jerr << "authcli: the shared project is not published yet (no shared.txt with url= and key=); use your own: authcli sync help supabase\n"; return 1; }
+        if !shared_load() { jerr << "authcli: this build has no shared project in it; use your own: authcli sync help supabase\n"; return 1; }
         base = g_sh_url + "";
     }
     if base.len == 0 { jerr << "authcli: authcli sync setup supabase URL [--signup]   (the address of the project, like https://abcd.supabase.co; or set AUTHCLI_SUPABASE_URL)\n"; return 2; }
@@ -684,7 +679,7 @@ i64 sync_info() {
     String[] cf = ctext.trim().split("\t");
     if cf[0] != "supabase" || cf.len < 5 { jout << "sync: GitHub " << cf[0] << "\n"; return 0; }
     jout << "url=" << cf[1] << "\nkey=" << cf[2] << "\n";
-    jerr << "(the user is " << cf[3] << "; the password is not shown. url= and key= are what shared.txt holds)\n";
+    jerr << "(the user is " << cf[3] << "; the password is not shown. url= and key= are what shared.local holds when the program is built)\n";
     return 0;
 }
 

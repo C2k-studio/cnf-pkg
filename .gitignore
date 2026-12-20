@@ -1,3 +1,5 @@
 dist/
 _out/
 spc.md
+tools/authcli/shared.local
+tools/authcli/_authcli_build.jex
