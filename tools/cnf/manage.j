@@ -307,6 +307,7 @@ i64 tool_unstall(String[] av, i64 at, String dir) {
         if name == "python" { extra.push("python3"); extra.push("pip"); extra.push("pip3"); extra.push("python-android"); }
         else if name == "xtorch" { extra.push("xr"); extra.push("xaiorin"); }
         else if name == "yt-dlp" { extra.push("yt-dlp.pyz"); }
+        else if name == "jvp4" { extra.push("jvp4-audio"); }
         else if name == "jexcmp" { extra.push("Library"); extra.push("coderin-extensions"); extra.push("jexc"); extra.push("jcmp"); extra.push(".jcmp.version"); }
         for i in 0..extra.len { if Fs::exists(dir + "/" + extra[i]) { remove_tree(dir + "/" + extra[i]); } }
         remove_tree(dir + "/" + name);

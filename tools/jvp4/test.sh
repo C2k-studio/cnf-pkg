@@ -3,6 +3,17 @@
 set -eu
 cd "$(dirname "$0")"; sh build.sh >/dev/null
 [ "$(./_out/jvp4 --version)" = "jvp4 $(cat VERSION)" ] || { echo "jvp4 test: --version differs from VERSION"; exit 1; }
+# jvp4 is a static program (starts in about 1 ms); the part that needs <native> is the helper jvp4-audio
+python3 - _out/jvp4 _out/jvp4-audio <<'PY' || { echo "jvp4 test: jvp4 must be static and jvp4-audio dynamic"; exit 1; }
+import struct, sys
+def dyn(p):
+    d = open(p, 'rb').read(4096); phoff = struct.unpack_from('<Q', d, 32)[0]; phsz = struct.unpack_from('<H', d, 54)[0]; phn = struct.unpack_from('<H', d, 56)[0]
+    return any(struct.unpack_from('<I', d, phoff + i * phsz)[0] == 3 for i in range(phn))
+sys.exit(0 if (not dyn(sys.argv[1]) and dyn(sys.argv[2])) else 1)
+PY
+[ "$(./_out/jvp4-audio --version | cut -d' ' -f1)" = "jvp4-audio" ] || { echo "jvp4 test: jvp4-audio --version"; exit 1; }
+T0=$(mktemp -d); cp _out/jvp4 "$T0/jvp4"; rc=0; out=$("$T0/jvp4" play x.wav 2>&1) || rc=$?; rm -rf "$T0"
+[ "$rc" = 1 ] && echo "$out" | grep -q "helper jvp4-audio is not here" || { echo "jvp4 test: without the helper play says so ($rc: $out)"; exit 1; }
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 python3 - "$T/t.mp4" <<'PY'
 import struct,sys
