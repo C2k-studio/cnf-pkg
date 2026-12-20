@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.35.23
+* Built again with the libraries that were fixed (see the CHANGELOG of the library).
+
 ## 0.35.22
 * `cnf unstall jvp4` also removes its helper `jvp4-audio` (the helper comes in `jvp4-files.tar`, next to the program).
 * `<zipcore>` comes from Jcmp-libs (no local copy).
