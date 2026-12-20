@@ -15,6 +15,9 @@ authcli sync setup github|supabase ...     authcli export FILE | import FILE
 
 The vault is `~/.authcli/vault` (the vault of `~/.authj` is copied the first time). The history has no code in it. The help pages never open the vault. `authcli help COMMAND`, `authcli --words`.
 
+## The shared project (nothing to set up)
+`authcli auth login`, then `authcli sync setup supabase --shared` (an email and a password of your own for the shared project; a new user is made when it is not known), then `authcli sync`. Only the locked text goes up: the person who keeps the shared project cannot read it. Keep a copy too (`authcli export FILE`): if the project is closed, what is in it goes with it.
+
 ## Supabase (a locked copy in your own project)
 1. `authcli sync help supabase` shows the SQL in a box: press `c` and it is in the clipboard (the app cmf, or a terminal that knows OSC 52); paste it in the SQL editor of the project and run it (one table, one row for each user, row level security). `--copy` copies without asking.
 2. Settings > API: the Project URL and the anon key. `export AUTHCLI_SUPABASE_URL=https://YOURPROJECT.supabase.co` once, if you like.

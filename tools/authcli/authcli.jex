@@ -524,22 +524,53 @@ bool sb_url_ok(String u) {
     return u.starts_with("http://127.0.0.1") || u.starts_with("http://localhost");
 }
 
+// the shared project of authcli (owner, 2026-12-20: "the central one"): the address and the anon key (public by design) are in the file shared.txt of the repository, so the project can change
+// without a new release; the variables AUTHCLI_SHARED_URL and AUTHCLI_SHARED_KEY come first (tests, another host)
+String g_sh_url;
+String g_sh_key;
+
+bool shared_load() {
+    g_sh_url = Env::get("AUTHCLI_SHARED_URL").or("");
+    g_sh_key = Env::get("AUTHCLI_SHARED_KEY").or("");
+    if g_sh_url.len > 0 && g_sh_key.len > 0 { return true; }
+    sb_do("GET", "https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/tools/authcli/shared.txt", "", "");
+    if sb_status != 200 { return false; }
+    String[] ls = sb_body.split("\n");
+    for i in 0..ls.len {
+        String l = ls[i].trim() + "";
+        if l.starts_with("url=") { g_sh_url = l.slice(4, l.len) + ""; }
+        if l.starts_with("key=") { g_sh_key = l.slice(4, l.len) + ""; }
+    }
+    return g_sh_url.len > 0 && g_sh_key.len > 0;
+}
+
 i64 sync_supabase_setup(String[] a, Account[] accts) {
     String base = Env::get("AUTHCLI_SUPABASE_URL").or("");                  // the address: after the word supabase, or the variable (set it once in the shell)
     for ai in 4..a.len { String cand = a[ai] + ""; if !cand.starts_with("--") { base = cand; break; } }
+    bool shared = has_flag(a, "--shared");
+    g_sh_url = ""; g_sh_key = "";
+    if shared {
+        if !shared_load() { jerr << "authcli: the shared project is not published yet (no shared.txt with url= and key=); use your own: authcli sync help supabase\n"; return 1; }
+        base = g_sh_url + "";
+    }
     if base.len == 0 { jerr << "authcli: authcli sync setup supabase URL [--signup]   (the address of the project, like https://abcd.supabase.co; or set AUTHCLI_SUPABASE_URL)\n"; return 2; }
     base = sb_host_only(base);                                          // https://abc.supabase.co/rest/v1/ (the page Data API shows it so) is the project  https://abc.supabase.co
     if !sb_url_ok(base) { jerr << "authcli: the address must be https:// (a key and a password do not travel in the clear)\n"; return 2; }
     if !need_lock(accts) { return 1; }
     String anon = Env::get("AUTHCLI_SUPABASE_KEY").or("");
+    if shared { anon = g_sh_key + ""; }
     if anon.len == 0 { anon = read_hidden("the anon (public) key of the project: "); }
     String email = Env::get("AUTHCLI_SUPABASE_EMAIL").or("");
-    if email.len == 0 { jerr << "the email of the user you made in Supabase (Authentication): "; String typed = read_line_text(); email = typed.trim() + ""; }
+    String ewho = "the email of the user you made in Supabase (Authentication): ";
+    if shared { ewho = "your email for the shared project (it is your login there; a new one is made when it is not known): "; }
+    if email.len == 0 { jerr << ewho; String typed = read_line_text(); email = typed.trim() + ""; }
     String pw = Env::get("AUTHCLI_SUPABASE_PASSWORD").or("");
-    if pw.len == 0 { pw = read_hidden("the password of that user (it stays here, locked with your passphrase): "); }
+    String pwho = "the password of that user (it stays here, locked with your passphrase): ";
+    if shared { pwho = "a password for the shared project (6 letters at least; it stays here, locked with your passphrase): "; }
+    if pw.len == 0 { pw = read_hidden(pwho); }
     if anon.len == 0 || email.len == 0 || pw.len == 0 { jerr << "authcli: the key, the email and the password are all needed\n"; return 1; }
     String tok = sb_login(base, anon, email, pw);
-    bool want_signup = has_flag(a, "--signup");
+    bool want_signup = has_flag(a, "--signup") || shared;
     if tok.len == 0 && sb_status == 400 && want_signup {                  // the user is not there yet: make it (Supabase Auth sign up), no dashboard needed
         sb_do("POST", base + "/auth/v1/signup", "apikey: " + anon + "\r\nContent-Type: application/json", "{\"email\":" + jq(email) + ",\"password\":" + jq(pw) + "}");
         if sb_status != 200 && sb_status != 201 { jerr << "authcli: the sign up failed: " << sb_why() << "\n"; return 1; }
@@ -641,6 +672,22 @@ String sql_box(String text) {
     return r + bot + "┘\n";
 }
 
+// authcli sync info: what is set (the address and the public key can be copied to a file shared.txt; the password is never shown)
+i64 sync_info() {
+    Result<String, Error> cr = Fs::read_bytes(sync_path());
+    if cr.is_err() { jerr << "authcli: sync is not set\n"; return 1; }
+    Account[] none = arr(1);
+    if !need_lock(none) { return 1; }
+    bool cok = false;
+    String ctext = unseal(cr.take(), g_pass, @cok);
+    if !cok { jerr << "authcli: this passphrase does not open the sync setup\n"; return 1; }
+    String[] cf = ctext.trim().split("\t");
+    if cf[0] != "supabase" || cf.len < 5 { jout << "sync: GitHub " << cf[0] << "\n"; return 0; }
+    jout << "url=" << cf[1] << "\nkey=" << cf[2] << "\n";
+    jerr << "(the user is " << cf[3] << "; the password is not shown. url= and key= are what shared.txt holds)\n";
+    return 0;
+}
+
 // authcli sync test: every step on its own, so that the first one that is wrong is the one that is told (the address, the key, the user, the table, the row)
 i64 sync_test() {
     bool cok = false;
@@ -698,6 +745,7 @@ i64 cmd_sync(String[] a, Account[] accts) {
     }
     if sub == "setup" && a.len > 3 && a[3] == "supabase" { return sync_supabase_setup(a, accts); }
     if sub == "test" { return sync_test(); }
+    if sub == "info" { return sync_info(); }
     if sub == "setup" {
         if a.len < 5 || !(a[3] == "github") { jerr << "authcli: authcli sync setup github USER/REPO [--path FILE]\n"; return 2; }
         String repo = a[4] + "";
@@ -723,7 +771,7 @@ i64 cmd_sync(String[] a, Account[] accts) {
         jout << "sync is set: " << repo << " (private), the file " << path << "   now: authcli sync\n";
         return 0;
     }
-    if sub.len > 0 { jerr << "authcli: authcli sync [setup github USER/REPO | setup supabase URL [--signup] | test | help supabase | off]\n"; return 2; }
+    if sub.len > 0 { jerr << "authcli: authcli sync [setup github USER/REPO | setup supabase URL [--signup] | setup supabase --shared | test | info | help supabase | off]\n"; return 2; }
     // the two ways: what is in GitHub comes in, what is only here goes up
     if !need_lock(accts) { return 1; }
     Result<String, Error> cr = Fs::read_bytes(sync_path());

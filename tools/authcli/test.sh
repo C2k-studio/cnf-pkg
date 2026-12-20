@@ -156,6 +156,15 @@ export AUTHCLI_DIR="$SB/o" AUTHCLI_SUPABASE_EMAIL=other@example.org AUTHCLI_SUPA
 "$A" list | grep -q "^github\|^gitlab" && fail "another user must not see the accounts of the first one"
 python3 -I test_box.py "$A" || fail "the box of sync help supabase (test_box.py)"
 rc=0; out=$(AUTHCLI_DIR="$SB/a" AUTHCLI_SUPABASE_EMAIL=me@example.org AUTHCLI_SUPABASE_PASSWORD=good-pass "$A" sync setup supabase "$SURL/rest/v1/" 2>&1) || rc=$?; [ $rc = 0 ] || fail "an address with /rest/v1/ at the end (as the page Data API shows it) must be cut to the project: $out"
+# the shared project: the address and the key come from the variables (or from shared.txt), the user is made when it is not known
+export AUTHCLI_DIR="$SB/s" AUTHCLI_SUPABASE_EMAIL=shared1@example.org AUTHCLI_SUPABASE_PASSWORD=sharedpw1 AUTHCLI_SHARED_URL="$SURL" AUTHCLI_SHARED_KEY=anon-key-123
+"$A" add sh $SECRET > /dev/null; "$A" passwd > /dev/null
+out=$("$A" sync setup supabase --shared 2>&1) || fail "setup --shared: $out"
+echo "$out" | grep -q "is made in Supabase" || fail "--shared makes the user: $out"
+"$A" sync test | grep -q "^sync is ready" || fail "sync test of the shared project"
+"$A" sync info 2>/dev/null | grep -q "^key=anon-key-123" || fail "sync info shows the address and the public key"
+"$A" sync info 2>&1 | grep -q "sharedpw1" && fail "sync info must not show the password"
+unset AUTHCLI_SHARED_URL AUTHCLI_SHARED_KEY
 # sync test says every step; a user that is not there is made with --signup (no dashboard); the address may come from AUTHCLI_SUPABASE_URL
 export AUTHCLI_DIR="$SB/a" AUTHCLI_SUPABASE_EMAIL=me@example.org AUTHCLI_SUPABASE_PASSWORD=good-pass
 "$A" sync test | grep -q "^ok    login of me@example.org" || fail "sync test: the login step"
