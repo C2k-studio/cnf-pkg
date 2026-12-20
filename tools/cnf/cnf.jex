@@ -12,7 +12,7 @@
 #import <cgate>
 #import <busy>
 #import <animsfx>
-#import "zipcore"
+#import <zipcore>
 #import "core"
 #import "pkg"
 #import "manage"

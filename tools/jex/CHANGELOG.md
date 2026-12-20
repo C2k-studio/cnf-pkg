@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+* `<zipcore>` comes from Jcmp-libs (no local copy).
+
 ## 0.2.9
 * The standard of the command line (docs: CLI-STANDARD): `--words` and a USAGE page.
 

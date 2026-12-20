@@ -1,5 +1,8 @@
 # authj changelog
 
+## Unreleased
+* The pictures are read with the libraries `<jpeg>` and `<qr>` of Jcmp-libs (no local copies).
+
 ## 0.4.6
 * Built again with the libraries that were fixed (see the CHANGELOG of the library).
 

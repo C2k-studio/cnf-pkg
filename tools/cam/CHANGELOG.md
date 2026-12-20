@@ -1,5 +1,8 @@
 # cam changelog
 
+## Unreleased
+* `<jpeg>` and `<qr>` come from Jcmp-libs (no local copies; qr is 0.2.1 now).
+
 ## 0.4.4
 * The standard of the command line (docs: CLI-STANDARD): `--words` (commands, arguments, flags) and a USAGE page.
 

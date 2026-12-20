@@ -5,7 +5,7 @@
 // forward here. Parts: zpart.j (zip), tpart.j (tar, gzip), zipcore.j (the zip and deflate code).
 #import <stdlib>
 #import <deflate>
-#import "zipcore"
+#import <zipcore>
 #import "zpart"
 #import "tpart"
 #import "charfile"

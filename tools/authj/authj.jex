@@ -5,8 +5,8 @@
 #import <web>
 #import <png>
 using stdlib;
-#import "jpeg"
-#import "qr"
+#import <jpeg>
+#import <qr>
 // authj 0.4.0 -- one-time codes for two-step logins (TOTP, RFC 6238: the codes of Google Authenticator, GitHub, GitLab ...).   (license: MPL-2.0)
 //   authj add NAME SECRET [--digits 6] [--period 30] [--algo sha1]    keep an account (SECRET is the base32 text the site shows)
 //   authj add-uri 'otpauth://totp/GitHub:me?secret=ABC...&issuer=GitHub'   the same from the text of a QR code

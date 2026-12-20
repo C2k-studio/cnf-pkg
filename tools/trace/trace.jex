@@ -641,7 +641,6 @@ i64 main() {
     s_txt = arr(8); s_sig = arr(8); s_pid = arr(8); s_in = arr(8); s_nr = arr(8); s_t0 = arr(8); s_fresh = arr(8);
     g_over = 0; g_multi = false;
     g_pid = 0;
-    tables_init();
     i64 i = 1;
     String outfile = "";
     while i < a.len {
@@ -658,6 +657,7 @@ i64 main() {
         else { break; }
     }
     if i >= a.len { usage(); return 2; }
+    tables_init();                                                   // the tables of names are built only when a program is to be traced (not for --version, --help, --words)
     if outfile.len > 0 {
         g_fd = Sys::open_write(outfile.c());
         if g_fd < 0 { jerr << "trace: cannot write " << outfile << "\n"; return 1; }

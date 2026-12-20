@@ -1,5 +1,5 @@
 #import <stdlib>
-#import "zipcore"                       // the zip writer and reader of zipj (tools/zipj): the same source, built with  -I ../zipj
+#import <zipcore>                       // the zip writer and reader of zipj (tools/zipj): the same source, built with  -I ../zipj
 #import "axml"
 #import "sign"
 #import "der"

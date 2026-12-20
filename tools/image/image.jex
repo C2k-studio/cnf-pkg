@@ -3,8 +3,8 @@
 #import <deflate>
 #import <png>
 using stdlib;
-#import "jpeg"
-#import "qr"
+#import <jpeg>
+#import <qr>
 
 // ---- the standard of docs/CLI-STANDARD.md: a wrong option is marked with the word that was meant
 i64 typo_cost(String a, String b) {

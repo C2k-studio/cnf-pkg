@@ -5,8 +5,8 @@
 #import <web>
 #import <png>
 using stdlib;
-#import "jpeg"
-#import "qr"
+#import <jpeg>
+#import <qr>
 #import <exapi>
 // authcli 0.1.0 -- (was authj) your keys, tokens and two-step codes in one locked vault: authcli auth login, add, edit, get, list, history. One-time codes (TOTP, RFC 6238).  Old note: one-time codes for two-step logins (TOTP, RFC 6238: the codes of Google Authenticator, GitHub, GitLab ...).   (license: MPL-2.0)
 //   authcli add NAME SECRET [--digits 6] [--period 30] [--algo sha1]    keep an account (SECRET is the base32 text the site shows)

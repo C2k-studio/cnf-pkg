@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+* `<wav>` comes from Jcmp-libs (the copy shared with mixsf is gone).
+
 ## 0.1.2
 * The standard of the command line (docs: CLI-STANDARD): `--words` and a USAGE page.
 

@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+* The pictures (QR codes) are read with the libraries `<jpeg>` and `<qr>` of Jcmp-libs; the copies in this folder are gone (one home for each library).
+
 ## 0.1.2
 * Built again with the libraries that were fixed (see the CHANGELOG of the library).
 

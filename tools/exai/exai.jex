@@ -9,7 +9,7 @@
 #import <crypto>
 #import <npu>
 using stdlib;
-#import "jpeg"
+#import <jpeg>
 #import "model"
 #import "detect"
 #import "pic"

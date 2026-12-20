@@ -3,8 +3,8 @@
 #import <deflate>
 #import <png>
 using stdlib;
-#import "jpeg"
-#import "qr"
+#import <jpeg>
+#import <qr>
 // cam 0.3.2 -- the camera of the phone for the programs of the terminal of the Jaric app: pictures and QR codes.   (license: MPL-2.0)
 //   cam                                               the camera with two tabs (PHOTO, SCAN): point it at a code and a card shows what it is; touch a link to open it
 //   cam photo [OUT.jpg] [--front] [--after SECONDS]   shows the camera; touch the round button to take the picture (or --after: it is taken by itself)

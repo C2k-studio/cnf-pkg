@@ -3,7 +3,7 @@
 // mixsf 0.1.0: mix sounds (WAV files) into one: a voice over a song, with volumes, starts, fades, ducking and a safe level.
 #import <stdlib>
 using stdlib;
-#import "wav"
+#import <wav>
 
 // ---- the standard of docs/CLI-STANDARD.md: a wrong option is marked with the word that was meant
 i64 typo_cost(String a, String b) {

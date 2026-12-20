@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## Unreleased
+* `<zipcore>` comes from Jcmp-libs (no local copy).
+
 ## 0.35.21
 * **`cnf unstall authcli` asks about the vault** (owner, 2026-12-20: "unstall does not ask to delete the memory"): the keys of authcli are in `~/.authcli` (and `~/.authj`), not in the standard places that were asked about. Now it asks `delete them too? [y/n]` and says that the keys cannot be made again; `-y` does NOT delete them (it asks anyway at a terminal, and keeps them without one).
 * **Bug fixed: a long trail of radars on a short screen** (owner, 2026-12-19: `cnf install authcli` left pieces of the radar all over the screen). The radar page is up to 22 lines; on a screen with fewer than 26 lines it scrolled and every frame stayed. Now such a screen gets the bars only (no radar).

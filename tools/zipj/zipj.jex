@@ -2,7 +2,7 @@
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // zipj and unj: make and open .zip files (and open .gz). One program: it acts as unj or as zipj by its name (a link or a copy).
 #import <stdlib>
-#import "zipcore"
+#import <zipcore>
 
 i64 fail(String who, String msg) {
     jerr << who << ": " << msg << "\n";
