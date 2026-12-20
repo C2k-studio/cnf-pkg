@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
 * **Added: `data join A B --on COL [--left]`** (two tables by a column; the other columns of B follow; a name that is in A too gets _2; `--left` keeps the rows of A that B does not have).
 
 ## 0.1.0

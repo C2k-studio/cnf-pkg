@@ -53,7 +53,7 @@ String jex_commands() { return "install remove list installed lib update doctor 
 
 
 
-String data_version() { return "0.1.0"; }
+String data_version() { return "0.1.1"; }
 
 // ---------------------------------------------------------------- the table: the names of the columns, the cells row by row
 String[] g_cols;
