@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.2
+* Built again with the libraries that were fixed (see the CHANGELOG of the library).
+
 ## 0.1.1
 * **Bug fixed: after `auth forget` the old vault of authj came back** (owner, 2026-12-20: `auth login` copied `~/.authj/vault` again and asked the old passphrase). `forget` now leaves a mark (`.no-migrate`); no copy is made while the mark or `vault.old` is there.
 * **`authcli sync help supabase` shows the SQL in a box and asks `c`** (owner, 2026-12-19): on a screen the SQL is drawn in a box; press `c` and it goes to the clipboard (the app cmf, or any terminal that knows OSC 52), any other key goes on; `--copy` copies without asking; in a pipe it is plain text. The lines of the box are not in what is copied.
