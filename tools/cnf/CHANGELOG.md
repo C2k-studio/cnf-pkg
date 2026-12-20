@@ -1,6 +1,6 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
-## Unreleased
+## 0.35.21
 * **`cnf unstall authcli` asks about the vault** (owner, 2026-12-20: "unstall does not ask to delete the memory"): the keys of authcli are in `~/.authcli` (and `~/.authj`), not in the standard places that were asked about. Now it asks `delete them too? [y/n]` and says that the keys cannot be made again; `-y` does NOT delete them (it asks anyway at a terminal, and keeps them without one).
 * **Bug fixed: a long trail of radars on a short screen** (owner, 2026-12-19: `cnf install authcli` left pieces of the radar all over the screen). The radar page is up to 22 lines; on a screen with fewer than 26 lines it scrolled and every frame stayed. Now such a screen gets the bars only (no radar).
 * One radar from the question to the end (owner, 2026-12-19): after `y` the radar of the question goes on turning (it did not: the picture stood still for seconds while the lists of versions were fetched), and the radar of the download takes over at the same place of its sweep (library cgate 0.6.3: `radar_from`, `hold`). The lines `installed X` are written under the radar as a log while it turns; at the end the radar goes and the log stays.
