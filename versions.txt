@@ -42,7 +42,7 @@ jexcmp 1.2.49.5
 jgit 0.5.6
 jpty 0.1.6
 jsh 0.16.13
-jvp4 0.3.5
+jvp4 0.3.6
 less 0.1.2
 lint 0.1.0
 makej 0.12.9
