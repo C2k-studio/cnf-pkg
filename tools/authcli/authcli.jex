@@ -741,6 +741,11 @@ i64 cmd_sync(String[] a, Account[] accts) {
     if sub == "setup" && a.len > 3 && a[3] == "supabase" { return sync_supabase_setup(a, accts); }
     if sub == "test" { return sync_test(); }
     if sub == "info" { return sync_info(); }
+    if sub == "shared" {                                                        // which shared project this program has (the address only)
+        if !shared_load() { jout << "no shared project in this build\n"; return 0; }
+        jout << "shared project: " << g_sh_url << "   (authcli sync setup supabase --shared)\n";
+        return 0;
+    }
     if sub == "setup" {
         if a.len < 5 || !(a[3] == "github") { jerr << "authcli: authcli sync setup github USER/REPO [--path FILE]\n"; return 2; }
         String repo = a[4] + "";
@@ -766,7 +771,7 @@ i64 cmd_sync(String[] a, Account[] accts) {
         jout << "sync is set: " << repo << " (private), the file " << path << "   now: authcli sync\n";
         return 0;
     }
-    if sub.len > 0 { jerr << "authcli: authcli sync [setup github USER/REPO | setup supabase URL [--signup] | setup supabase --shared | test | info | help supabase | off]\n"; return 2; }
+    if sub.len > 0 { jerr << "authcli: authcli sync [setup github USER/REPO | setup supabase URL [--signup] | setup supabase --shared | shared | test | info | help supabase | off]\n"; return 2; }
     // the two ways: what is in GitHub comes in, what is only here goes up
     if !need_lock(accts) { return 1; }
     Result<String, Error> cr = Fs::read_bytes(sync_path());

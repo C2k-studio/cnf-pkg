@@ -159,7 +159,7 @@ rc=0; out=$(AUTHCLI_DIR="$SB/a" AUTHCLI_SUPABASE_EMAIL=me@example.org AUTHCLI_SU
 # the shared project is NOT in the source (git) and IS in the program when shared.local was there at the build
 [ -f shared.local ] && { k=$(sed -n 's/^key=//p' shared.local | head -1); u=$(sed -n 's/^url=//p' shared.local | head -1); grep -qF "$k" authcli.jex && fail "the key of the shared project must not be in the source"; grep -qF "$u" authcli.jex && fail "the address of the shared project must not be in the source"; } || true
 grep -q "sb_publishable_" authcli.jex && fail "the shared project must not be in the source"
-if [ -f shared.local ]; then grep -q "$(sed -n 's/^url=//p' shared.local | head -1)" _out/authcli || fail "the shared project must be built into the program"; fi
+if [ -f shared.local ]; then env -u AUTHCLI_SHARED_URL -u AUTHCLI_SHARED_KEY "$A" sync shared | grep -qF "$(sed -n 's/^url=//p' shared.local | head -1)" || fail "the shared project must be built into the program"; else env -u AUTHCLI_SHARED_URL -u AUTHCLI_SHARED_KEY "$A" sync shared | grep -q "no shared project" || fail "without shared.local there is no shared project"; fi
 # the shared project: the address and the key come from the variables (the program has its own built in: shared.local), the user is made when it is not known
 export AUTHCLI_DIR="$SB/s" AUTHCLI_SUPABASE_EMAIL=shared1@example.org AUTHCLI_SUPABASE_PASSWORD=sharedpw1 AUTHCLI_SHARED_URL="$SURL" AUTHCLI_SHARED_KEY=anon-key-123
 "$A" add sh $SECRET > /dev/null; "$A" passwd > /dev/null
