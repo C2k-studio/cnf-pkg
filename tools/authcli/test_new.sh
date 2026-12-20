@@ -71,5 +71,9 @@ out=$(env -u AUTHCLI_DIR HOME="$H" AUTHCLI_PASS= "$A" list 2>&1)
 echo "$out" | grep -q "github  \[totp\]" || fail "the vault of authj must be read: $out"
 [ -f "$H/.authcli/vault" ] || fail "the vault of authj must be copied to ~/.authcli"
 [ -f "$H/.authj/vault" ] || fail "the old vault must stay"
+# after forget the vault of authj does not come back by itself (owner, 2026-12-20: the login asked the old passphrase again)
+printf 'FORGET\n' | env -u AUTHCLI_DIR HOME="$H" AUTHCLI_PASS= "$A" auth forget >/dev/null 2>&1 || fail "forget of the copied vault"
+out=$(env -u AUTHCLI_DIR HOME="$H" AUTHCLI_PASS= "$A" list 2>&1) || true
+[ -f "$H/.authcli/vault" ] && fail "after forget the vault of authj must not be copied again: $out"
 rm -rf "$H"
 echo "authcli test (new): ok"

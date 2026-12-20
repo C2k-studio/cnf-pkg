@@ -251,6 +251,11 @@ String vault_dir() {
 void migrate_old_vault() {
     if Env::get("AUTHCLI_DIR").is_some() { return; }
     if Fs::exists(vault_path()) { return; }
+    String dir = vault_dir();
+    String mark = dir + "/.no-migrate";
+    String oldv = dir + "/vault.old";
+    if Fs::exists(mark) { return; }
+    if Fs::exists(oldv) { return; }        // forget was said: the vault of authj does not come back (owner, 2026-12-20)
     String home = Env::get("HOME").or("");
     if home.len == 0 { return; }
     String old = home + "/.authj/vault";
@@ -1065,6 +1070,8 @@ i64 cmd_auth(String[] a) {
         if r.is_ok() { Fs::write_text(vault_dir() + "/vault.old", r.take()); Sys::chmod((vault_dir() + "/vault.old").c(), MODE_PRIVATE); }
         Fs::remove(vault_path());
         Fs::remove(session_path());
+        Fs::write_text(vault_dir() + "/.no-migrate", "forget\n");                       // the old vault of authj is not copied again by the next login
+        Sys::chmod((vault_dir() + "/.no-migrate").c(), MODE_PRIVATE);
         history_add("forget", "-");
         jout << "the vault is gone (vault.old keeps the old file). Start again: authcli auth login\n";
         return 0;
