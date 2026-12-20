@@ -64,6 +64,9 @@ expect("what is typed most comes first", run("cd D", ["\t"], ["cd Download", "cd
 expect("the menu goes in the order of use", run("cd D", ["\t", "\t"], ["cd Download", "cd Download", "ls Docs"]), "cd Docs/")
 expect("Tab after cnf and a space offers the command (upgrade)", run("cnf up", ["\t"]), "cnf upgrade")
 # Tab takes the grey text: the same thing the person sees
+r3 = run("cd Download/i", ["\t", "#"], ["cd Download/inner_gone"])
+expect("a word of the history whose folder is gone is not offered", r3, "cd Download/inner/#")
+if "gone" in r3: print("FAIL an old name that is not there was offered:", repr(r3)); bad += 1
 r1 = run("cnf ins", ["\t", "#"], ["cnf install clang"])
 expect("Tab takes one word of the history guess", r1, "cnf install#")
 if "clang" in r1: print("FAIL the guess showed the whole old line, not one word:", repr(r1)); bad += 1

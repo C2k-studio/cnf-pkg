@@ -570,8 +570,43 @@ String one_step(String g) {
     return g.slice(0, i);
 }
 
+// the guess from the files that are there now (owner 2026-12-20: an old word of the history whose file is gone must not be offered)
+String cand_guess(String line) {
+    String[] c = candidates(line);
+    if c.len == 0 { return ""; }
+    i64 sp = 0 - 1;
+    for k in 0..line.len { if line[k] == ' ' { sp = k; } }
+    String word = line.slice(sp + 1, line.len);
+    i64 slash = 0 - 1;
+    for k in 0..word.len { if word[k] == '/' { slash = k; } }
+    String part = word.slice(slash + 1, word.len);
+    if part.len == 0 { return ""; }
+    return c[0].slice(part.len, c[0].len);
+}
+
+// does the guess name something that exists? A hint in brackets, a word that is not a path and a new name (the last word of cp, mv, ln) pass.
+bool guess_exists(String line, String g) {
+    if g.len == 0 || g.starts_with("  (") { return true; }
+    String full = line + g;
+    String first = first_word_of(full);
+    if !takes_paths(first) { return true; }
+    String[] words = full.split(" ");
+    if words.len < 2 { return true; }
+    String w0 = words[words.len - 1] + "";
+    if w0.len == 0 || w0.starts_with("-") { return true; }
+    bool pathy = false;
+    for k in 0..w0.len { if w0[k] == '/' || w0[k] == ':' || w0[k] == '~' { pathy = true; } }
+    if !pathy { return true; }
+    bool dest = (first == "cp" || first == "mv" || first == "ln") && words.len >= 3;
+    if dest { return true; }
+    String w = real_word(w0);
+    return Fs::exists(w) || Dir::exists(w);
+}
+
 String suggestion_for(String line) {
-    return one_step(suggestion_full(line));
+    String g = suggestion_full(line);
+    if !guess_exists(line, g) { g = cand_guess(line); }
+    return one_step(g);
 }
 
 String suggestion_full(String line) {
