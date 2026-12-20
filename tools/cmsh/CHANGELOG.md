@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.5
 * **Changed: the grey guess shows one step at a time** (owner 2026-12-20): typing `cg` offers `ate` (so `cgate`), not the whole old line `cgate https://...` with the old addresses; the next word is offered on the next step. Test in `tab_test.py`.
 
 ## 0.3.4
