@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.11
 * **Added: `jex test [DIR] [--phone]`** (owner's order): every `test_*.jex` of the folder is built and run on the phone, then, when simucli is here, the same program on simucli as ARM64, x86-64 and Windows; each output and exit code must equal the phone's (and `test_NAME.out` when it is there). Exit 1 on a difference.
 
 ## 0.2.10
