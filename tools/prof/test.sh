@@ -26,6 +26,9 @@ grep -q "^prof: [0-9]* samples" "$W/err" || fail "the header line"
 sed -n '/function (module)/{n;p;}' "$W/err" | grep -q "hot (busy)" || fail "hot must be the biggest function"
 "$P" --top 1 --every 2 "$W/busy" 2>&1 >/dev/null | grep -q "hot (busy)" || fail "--top and --every"
 "$P" --json --top 2 "$W/busy" 2>/dev/null | python3 -I -c "import json,sys; d=json.loads(sys.stdin.readlines()[-1]); assert d['samples']>0 and d['functions'][0]['name']=='hot'" || fail "--json"
+if "${JCMP:-jexcmp}" "$W/busy.jex" -o "$W/busyl" -xmap "$W/busyl.map" -xlines "$W/busyl.lines" >/dev/null 2>&1; then
+    "$P" "$W/busyl" 2>&1 >/dev/null | grep -q "busy.jex:2 *hot" || fail "--lines: the rows must be source lines (busy.jex:2)"
+fi
 mv "$W/busy.map" "$W/other.map"
 "$P" --map "$W/other.map" "$W/busy" 2>&1 >/dev/null | grep -q "hot (busy)" || fail "--map FILE"
 "$P" "$W/busy" 2>&1 >/dev/null | grep -q "no symbols" || fail "a program without labels says [no symbols]"

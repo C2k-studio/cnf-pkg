@@ -28,6 +28,12 @@ i64^ g_iov;
 i64 g_pid;
 String g_map;           // a label file of jexcmp (-xmap) for the program itself
 String g_prog;
+String g_lines;         // a line table of jexcmp (-xlines) for the program itself: the report is by source line
+i64[] ln_s;
+i64[] ln_e;
+i64[] ln_f;
+i64[] ln_l;
+String[] ln_names;
 
 // ---------------------------------------------------------------- small helpers
 i64 hex_val(String s) {
@@ -42,6 +48,33 @@ i64 hex_val(String s) {
         v = v * 16 + d;
     }
     return v;
+}
+
+// the line table: "START END FILE LINE" and "# ID NAME"
+void lines_load() {
+    String txt = read_file(g_lines);
+    String[] ls = txt.split("\n");
+    for i = 0 < ls.len; i++ {
+        String[] f = ls[i].split(" ");
+        if f.len == 4 {
+            ln_s.push(hex_val(f[0] + "")); ln_e.push(hex_val(f[1] + "")); ln_f.push((f[2] + "").to_int()); ln_l.push((f[3] + "").to_int());
+        } else if f.len >= 3 && f[0] == "#" {
+            ln_names.push(base_name(f[2] + ""));
+        }
+    }
+}
+
+// "file:line" of the address rel (a line table is sorted by address), or ""
+String line_of(i64 rel) {
+    i64 a = 0; i64 b = ln_s.len - 1; i64 best = -1;
+    while a <= b {
+        i64 mid = (a + b) / 2;
+        if ln_s[mid] <= rel { best = mid; a = mid + 1; } else { b = mid - 1; }
+    }
+    if best < 0 || rel >= ln_e[best] { return ""; }
+    String fn = "?";
+    if ln_f[best] < ln_names.len { fn = ln_names[ln_f[best]] + ""; }
+    return fn + ":" + stg(ln_l[best]);
 }
 
 String read_file(String path) {
@@ -212,6 +245,10 @@ String name_of(i64 pc) {
     }
     if best < 0 { return "[before the first symbol]"; }
     if sym_size[best] > 0 && rel >= sym_addr[best] + sym_size[best] { return "[no symbol]"; }
+    if g_lines.len > 0 && path == g_prog {
+        String lo2 = line_of(rel);
+        if lo2.len > 0 { return lo2 + "  " + sym_name[best]; }
+    }
     return sym_name[best] + "";
 }
 
@@ -327,6 +364,11 @@ i64 run(String[] a, i64 first, i64 every_ms, i64 top, bool json) {
         String guess = g_prog + ".map";
         if Sys::access(guess.c()) == 0 { g_map = guess; }
     }
+    if g_lines.len == 0 {
+        String lguess = g_prog + ".lines";
+        if Sys::access(lguess.c()) == 0 { g_lines = lguess; }
+    }
+    if g_lines.len > 0 { lines_load(); }
     i64 pid = Sys::fork();
     if pid < 0 { jerr << "prof: cannot start a process\n"; return 1; }
     if pid == 0 {
@@ -392,6 +434,7 @@ void usage() {
     jout << "  prof [OPTIONS] PROGRAM [ARGS...]\n\nOPTIONS\n";
     jout << "  --every MS      look at the program every MS milliseconds (default 5)\n";
     jout << "  --top N         show the N biggest functions (default 20)\n";
+    jout << "  --lines FILE    the line table of a program made by jexcmp (jexcmp x.jex -o x -xlines x.lines); PROGRAM.lines is used when it is there: the rows are source lines\n";
     jout << "  --map FILE      the label file of a program made by jexcmp (jexcmp x.jex -o x -xmap x.map); PROGRAM.map is used when it is there\n";
     jout << "  --json          the table as JSON (on the output)\n";
     jout << "  --words         the words of this tool for the shell\n";
@@ -415,11 +458,12 @@ i64 main() {
     g_buf = (char^)Mem::alloc(65536);
     g_regs = (i64^)Mem::alloc(40 * 8);
     g_iov = (i64^)Mem::alloc(16);
-    g_map = ""; g_prog = ""; g_mod_name = ""; g_pid = 0;
+    g_map = ""; g_lines = ""; g_prog = ""; g_mod_name = ""; g_pid = 0;
     m_path = arr(16); m_first = arr(16); m_count = arr(16);
     sym_addr = arr(4096); sym_size = arr(4096); sym_name = arr(4096);
     r_start = arr(8); r_end = arr(8); r_mod = arr(8); r_bias = arr(8); r_path = arr(8);
     k_name = arr(64); k_mod = arr(64); k_n = arr(64);
+    ln_s = arr(64); ln_e = arr(64); ln_f = arr(64); ln_l = arr(64); ln_names = arr(8);
     i64 every = 5;
     i64 top = 20;
     bool json = false;
@@ -432,6 +476,7 @@ i64 main() {
         if o == "--json" { json = true; i += 1; }
         else if o == "--every" { if i + 1 >= a.len { jerr << "prof: --every needs a number\n"; return 2; } every = a[i + 1].to_int(); if every < 1 { jerr << "prof: --every needs a number of 1 or more\n"; return 2; } i += 2; }
         else if o == "--top" { if i + 1 >= a.len { jerr << "prof: --top needs a number\n"; return 2; } top = a[i + 1].to_int(); if top < 1 { top = 1; } i += 2; }
+        else if o == "--lines" { if i + 1 >= a.len { jerr << "prof: --lines needs a file\n"; return 2; } g_lines = a[i + 1] + ""; i += 2; }
         else if o == "--map" { if i + 1 >= a.len { jerr << "prof: --map needs a file\n"; return 2; } g_map = a[i + 1] + ""; i += 2; }
         else if o == "--" { i += 1; break; }
         else if o.starts_with("-") { return bad_option(o); }
