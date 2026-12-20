@@ -1,9 +1,8 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // jex: the command of the language (Jex). It fetches the libraries of the language and keeps the compiler up to date:
-//   jex install NAME ... | remove NAME | list | installed              the libraries (#import <name>); `jex lib ...` means the same
-//   jex lib update                                                     the newer versions of the libraries here
-//   jex update                                                       the compiler jexcmp and its Library
+//   jex search WORD | install NAME ... | remove NAME | update | list | info NAME | new NAME | publish    the libraries (#import <name>); `jex lib ...` means the same
+//   jex update                                                       the newer versions of the libraries here (the compiler: cnf update jexcmp)
 //   jex doctor                                                       is the toolchain whole
 // Tools and apps of the system are the job of ex; building a project is the job of makej.
 #import <stdlib>
@@ -12,6 +11,7 @@
 #import "core"
 #import "pkg"
 #import "manage"
+#import "libcmds"
 
 String env_or(String name, String fallback) {
     switch Env::get(name) {
@@ -27,12 +27,15 @@ i64 usage() {
     jout << "jex: the command of the language\n\n";
     jout << "USAGE\n  jex COMMAND\n\n";
     jout << "Commands:\n";
+    jout << "  search WORD    find a library\n";
     jout << "  install NAME   fetch a library\n";
     jout << "  remove NAME    remove it\n";
+    jout << "  update         fetch the newer\n                 versions (libraries)\n";
     jout << "  list           the libraries\n";
+    jout << "  info NAME      one library in full\n";
+    jout << "  new NAME       a folder for a\n                 library of yours\n";
+    jout << "  publish        check it, say how\n                 to send it\n";
     jout << "  installed      the ones here\n";
-    jout << "  lib update     fetch the newer\n                 versions\n";
-    jout << "  update         the compiler\n                 and its Library\n";
     jout << "  doctor         is it whole\n";
     jout << "  --version      the version\n\n";
     jout << "Tools and apps: cnf install NAME\n";
@@ -124,7 +127,7 @@ String nearest_word(String w, String words) {
     return best;
 }
 
-String jex_commands() { return "install remove list installed lib update doctor help"; }
+String jex_commands() { return "search install remove update list info new publish installed doctor help"; }
 
 bool help_page(String c) {
     if c == "install" { jout << "USAGE   jex install NAME...\n\nFetches one or more libraries from the index (checked by their SHA-256).\nEXAMPLES   jex install png      jex install png tilemap\n"; return true; }
@@ -132,7 +135,11 @@ bool help_page(String c) {
     if c == "list" { jout << "USAGE   jex list\n\nThe libraries of the index; a * marks the ones that are installed.\nEXAMPLES   jex list\n"; return true; }
     if c == "installed" { jout << "USAGE   jex installed\n\nThe libraries that are here.\nEXAMPLES   jex installed\n"; return true; }
     if c == "lib" { jout << "USAGE   jex lib update | jex lib list | jex lib install NAME\n\nThe same words as the short commands, and  lib update : every library that is here is fetched again, a newer one replaces the older.\nEXAMPLES   jex lib update\n"; return true; }
-    if c == "update" { jout << "USAGE   jex update\n\nGets a newer compiler and its Library (the work is done by  cnf update jexcmp ).\nEXAMPLES   jex update\n"; return true; }
+    if c == "update" { jout << "USAGE   jex update\n\nFetches again every library that is here: a newer version replaces the older. The compiler and its Library: cnf update jexcmp.\nEXAMPLES   jex update\n"; return true; }
+    if c == "search" { jout << "USAGE   jex search [WORD]\n\nThe libraries of the index whose name or description has the word (no word: all). A * marks the ones that are installed.\nEXAMPLES   jex search json      jex search compress\n"; return true; }
+    if c == "info" { jout << "USAGE   jex info NAME\n\nOne library in full: what it is, the version of the index and the one that is installed, how to import it, where it comes from, its SHA-256 and its page.\nEXAMPLES   jex info png\n"; return true; }
+    if c == "new" { jout << "USAGE   jex new NAME\n\nMakes a folder NAME with a library to fill in: NAME.j (header and license), test_NAME.jex and README.md. The name is small letters, digits and _.\nEXAMPLES   jex new mylib\n"; return true; }
+    if c == "publish" { jout << "USAGE   jex publish [DIR]\n\nChecks the library of the folder (header, version, license, README, a test that builds) and says how to send it to the index: a pull request to Jcmp-libs. Nothing is uploaded.\nEXAMPLES   cd mylib && jex publish\n"; return true; }
     if c == "doctor" { jout << "USAGE   jex doctor\n\nSays if the compiler and the folder of the libraries are there. Exit 0: whole, 1: something is missing.\nEXAMPLES   jex doctor\n"; return true; }
     return false;
 }
@@ -157,8 +164,14 @@ i64 main() {
         jout << "arg   remove     NAME\n";
         jout << "cmd   list       the libraries\n";
         jout << "cmd   installed  the ones here\n";
-        jout << "cmd   lib        library commands (lib update: fetch the newer versions)\n";
-        jout << "cmd   update     the compiler and its Library\n";
+        jout << "cmd   search     find a library by a word\n";
+        jout << "arg   search     WORD\n";
+        jout << "cmd   info       one library in full\n";
+        jout << "arg   info       NAME\n";
+        jout << "cmd   new        a folder for a library of yours\n";
+        jout << "arg   new        NAME\n";
+        jout << "cmd   publish    check a library and say how to send it\n";
+        jout << "cmd   update     fetch the newer versions of the libraries here\n";
         jout << "cmd   doctor     is it whole\n";
         jout << "flag  --version  the version\n";
         return 0;
@@ -181,15 +194,15 @@ i64 main() {
     if a[1] == "install" || a[1] == "remove" || a[1] == "unstall" || a[1] == "uninstall" || a[1] == "list" || a[1] == "installed" {
         return cmd_library(a, 1);                        // the short words: jex install png tilemap, jex list
     }
-    if a[1] == "update" {
-        String[] w = arr(2);                       // ex does the tools: install brings the compiler (and its Library when it is missing), update a newer one
-        w.push("update");
-        w.push("jexcmp");
-        if !has_compiler() { w[0] = "install"; }
-        Result<i64, Error> u = Proc::run("cnf", w);
-        if u.is_err() { jerr << "jex: the command cnf is not here; install the compiler with the install script of github.com/C2k-studio/cnf-pkg\n"; return 1; }
-        return u.take();
+    if a[1] == "update" {                              // the libraries that are here (owner, 2026-12-20); the compiler is cnf's: cnf update jexcmp
+        i64 urc = lib_update();
+        jout << "(the compiler and its Library: cnf update jexcmp)" << nl;
+        return urc;
     }
+    if a[1] == "search" { return cmd_search(a); }
+    if a[1] == "info" { return cmd_info(a); }
+    if a[1] == "new" { return cmd_new(a); }
+    if a[1] == "publish" { return cmd_publish(a); }
     if a[1] == "doctor" { return doctor(); }
     return wrong_command(a[1] + "");
 }

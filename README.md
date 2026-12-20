@@ -17,7 +17,7 @@ The app cmf can be asked for things of the phone (notes, notifications, windows,
 | [makej](tools/makej/README.md) | the build tool: `makej`, `-j N` (many cores, a bar for each job and each core), `init`, `init -pro`, `init -game`, `init -ai` (a project that trains an AI into a `.jw`), `apk`, `pack` (.jc), `dist`, `targets` |
 | [cmsh](tools/cmsh/README.md) | the new name of jsh (the shell of Chemora OS): scripts `#!cmsh` and `.cm`, the drive `h:`, the cover CMF. [jsh](tools/jsh/README.md) is kept for three releases. The old text: line editing, ghost text, pipes, redirects, scripts (first line `[#jsh]`, `$1 $#`), aliases, `start PROGRAM` (a new tab), `jaric setting` in sections, `jaric -restart`, `jaric video` (MPL-2.0) |
 | [ascode](tools/ascode/README.md) | a harness for a model (like the claude command): tools, modes ask / read / auto (MPL-2.0) |
-| [jex](tools/jex/README.md) | the command of the language: `jex install NAME`, `jex update`, `jex doctor` (MPL-2.0) |
+| [jex](tools/jex/README.md) | the command of the language: `jex search`, `jex install NAME`, `jex update`, `jex info`, `jex new`, `jex publish` (MPL-2.0) |
 | [jene](tools/jene/README.md) | make, build and run a game: `jene -c NAME`, `-b`, `-rc` (the game tool of Jexcmp; needs `cnf install jex`) (MPL-2.0) |
 | [fd](tools/fd/README.md) | find files and folders by name: `fd report`, `fd -e pdf`, `fd -t d config` (MPL-2.0) |
 | [exai](tools/exai/README.md) | small AI on the NPU of the phone: `exai faces photo.jpg` finds faces (MPL-2.0; model YuNet, MIT) |

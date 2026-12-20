@@ -31,4 +31,21 @@ rc=0; got=$("$J" instll 2>&1) || rc=$?
 case "$got" in *'unknown command "instll"'*'^^^^^^'*'did you mean:  jex install'*) ;; *) echo "jex test: the message of a wrong command: $got"; exit 1 ;; esac
 rc=0; "$J" help nosuch >/dev/null 2>&1 || rc=$?
 [ "$rc" = 2 ] || { echo "jex test: help of a page that does not exist must exit 2"; exit 1; }
+# search, info (with the table of docs/README.md next to the index), update, new, publish (owner, 2026-12-20)
+mkdir docs
+printf '| Library | Version | What |\n|---|---|---|\n| [`<demo>`](demo.md) | 1.0 | a demonstration of counting bytes |\n' > docs/README.md
+X search byte || jbad "search"; grep -q "demo" "$T/o" && grep -q "counting bytes" "$T/o" || jbad "search finds a word of the description"
+rc=0; X search nothingmatches || rc=$?; [ "$rc" = 1 ] || jbad "search with no hit must exit 1"
+X info demo || jbad "info"; grep -q "what       a demonstration" "$T/o" && grep -q "use        #import <demo>" "$T/o" && grep -q "sha256" "$T/o" || jbad "info says what, use and sha256"
+rc=0; X info nosuchlib || rc=$?; [ "$rc" = 1 ] || jbad "info of an unknown library must exit 1"
+X install demo || jbad "install"; X update || jbad "update"; grep -q "cnf update jexcmp" "$T/o" || jbad "update says where the compiler is updated"
+X new mylib || jbad "new"; [ -f mylib/mylib.j ] && [ -f mylib/test_mylib.jex ] && [ -f mylib/README.md ] || jbad "new writes three files"
+rc=0; X new mylib || rc=$?; [ "$rc" = 1 ] || jbad "new on an existing folder must exit 1"
+rc=0; X new Bad-Name || rc=$?; [ "$rc" = 2 ] || jbad "a bad name must exit 2"
+rc=0; (cd mylib && HOME="$T" "$J" publish > "$T/o" 2>&1) || rc=$?
+if command -v jexcmp >/dev/null 2>&1 || [ -n "${JCMP:-}" ]; then
+    [ "$rc" = 0 ] && grep -q "ok    the test builds" "$T/o" || jbad "publish of a new library (with the compiler)"
+fi
+printf '// mylib broken\n' > mylib/mylib.j
+rc=0; (cd mylib && HOME="$T" "$J" publish > "$T/o" 2>&1) || rc=$?; [ "$rc" = 1 ] && grep -q "FAIL" "$T/o" || jbad "publish of a broken header must fail"
 echo "jex test: ok"

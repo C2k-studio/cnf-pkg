@@ -1,42 +1,50 @@
-# jex: the command of the language
+# Changelog
 
-`jex` fetches the libraries of the language Jex and keeps the compiler up to date. Tools and apps are the job of `ex`; building a project is the job of `makej`.
+## Unreleased
+* **New words, as the owner listed them (2026-12-20):** `jex search WORD`, `jex info NAME`, `jex new NAME`, `jex publish [DIR]` (checks a library folder and says how to send it; nothing is uploaded). **Changed: `jex update`** now fetches the newer versions of the installed libraries (it was the compiler: that is `cnf update jexcmp`, and `jex update` says so); `jex lib ...` still works. The descriptions of `search` and `info` come from `docs/README.md` of Jcmp-libs (next to the index).
 
-```
-jex install NAME ...  fetch libraries: then  #import <name>  works
-jex list              all the libraries (a * marks the ones here)
-jex installed         the ones here
-jex remove NAME       remove one
-jex lib update        fetch the newer versions of the ones here
-jex update            the compiler jexcmp and its Library (through ex)
-jex doctor            is the toolchain whole
-```
-License: MPL-2.0. Build: `JCMP=path sh build.sh`. Test: `sh test.sh`.
+## 0.2.9
+* The standard of the command line (docs: CLI-STANDARD): `--words` and a USAGE page.
 
-## Commands
-| command | what it does | example |
-|---|---|---|
-| `jex install NAME ...` | fetch libraries from the index, check their SHA-256, put them in `~/.j2k/Library` | `jex install png sprite` |
-| `jex list` | every library with its version; `*` = installed | `jex list` |
-| `jex installed` | only the installed ones | `jex installed` |
-| `jex remove NAME` | delete a library | `jex remove png` |
-| `jex lib update` | fetch the newer versions of the installed ones | `jex lib update` |
-| `jex update` | update the compiler (runs `cnf update jexcmp`) | `jex update` |
-| `jex doctor` | is the compiler here, where the libraries are | `jex doctor` |
-| `jex help`, `jex --version` | the list of commands, the version | |
+## 0.2.8 (2026-12-15)
+* **Added: `jex --words`** (design 46: the commands, their operands and the flags, one on a line: `cmd`, `arg`, `flag`), so that the shell and the guess know the words of the tool.
 
-The long words `jex lib install NAME`, `jex lib list` ... mean the same.
-After `jex install png`, write `#import <png>` in a program. What each library does, with an example: <https://github.com/C2k-studio/Jcmp-libs/tree/main/docs>.
+## 0.2.7 (2026-12-14)
+* **Changed:** hands the work of the compiler and the libraries to `cnf` (the command `ex` is gone).
 
-## A short lesson
-```
-cnf install jexcmp     # the compiler and jex
-jex list
-jex install png
-```
+## 0.2.6 (2026-12-13)
+* **Added: help like `gh`**: `jex help COMMAND` and `jex COMMAND --help` give the page of every command; a wrong command is marked with `^`, the word that was meant is named and the commands are listed (exit 2).
 
-## Install
-```
-cnf install jex
-curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s jex
-```
+## 0.2.5
+* **Changed:** system calls are made by name (`Sys::tty_get`, `Sys::read_at` ...) instead of by number.
+* **Changed:** the old `str(x)` is `stg(x)` in the source (`str` stops working in jexcmp 1.2.42.0).
+
+## 0.2.4
+* **Changed:** the addresses of the repository are `C2k-studio` now (the organisation was renamed); the old ones still lead to the same place.
+
+## 0.2.3
+* **Changed:** messages say `ex` where they said `jget`.
+
+## 0.2.2
+* **Fixed:** a tar with long names (PAX) was unpacked under cut names.
+
+## 0.2.1
+* **Changed:** `jex doctor` names `jex install NAME`.
+
+## 0.2.0
+* **Added:** short commands: `jex install NAME ...`, `jex list`, `jex installed`, `jex remove NAME` (the `jex lib ...` words still work).
+* **Changed:** the compiler is `jexcmp` everywhere: `jex update` calls `ex update jexcmp` (or install), `jex doctor` looks for jexcmp.
+
+## 0.1.3
+* **Fixed:** `jex lib install` and `jex lib remove` took only the first name (`jex lib install png sprite tilemap` installed png only).
+
+## 0.1.2
+* **Added:** none.
+* **Fixed:** unpacking an archive no longer writes through a link that is already there.
+
+## 0.1.1
+* **Added:** none.
+* **Fixed:** `jex update` took the word `install` for the name of a tool.
+
+## 0.1.0
+* **Added:** `jex`, the command of the language (decision 119): `jex lib list | installed | install NAME | remove NAME | update` (the libraries of the language), `jex update` (the compiler jcmp and its Library), `jex doctor`, `--version`; the help is in the standard look (lines of at most 38 characters).
