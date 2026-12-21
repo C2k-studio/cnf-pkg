@@ -2,6 +2,14 @@
 
 The versions of jexcmp are the versions of the compiler: the details are in the CHANGELOG of the Jexcmp repository.
 
+## 1.2.49.8
+**A small version: the first step of the ownership system (`own`, `own(p)`, `unsafe { }`, `-Wown`), the release in four complete packages, and the tests of the name searches.**
+Ownership system, step 10.5a (docs/syntax-design.md 135, 135.1, 135.2; the owner chose way B, `own`, `unsafe`, `own(p)` at the call). **Not an error or a warning of old code: only new words.**
+* **Added: the parameter modifier `own`** (`void eat(own int^ x)`): the function takes the ownership of the pointer and frees it at every way out of its body (the same records as a local made by `alloc`). Before, `eat(move(p))` with a plain parameter leaked the block (measured: `-d` reported 1 block, 16 bytes never freed); with `own` there is no leak. `own` is read as a modifier only before a pointer parameter and only when no struct is named `own`; a name `own` (`int own = 5;`) works as before. jc_stmt.j `parse_function`.
+* **Added: `own(p)` at the call** is read as `move(p)` (one token rewrite in jc_lex.j, so the text path and the tree path do not change); it is read so only when no function is named `own`.
+* **Added: an `own` parameter must be given with `own(p)` or `move(p)`**; a plain `eat(p)` is an error: "this parameter takes the ownership (it is an own parameter)" with the help "give it away at the call: write own(p) (or move(p)); a plain name only lends". New table `fpown[16 * function]` in jc_expr.j, checked in `parse_args`.
+* **Added: the block `unsafe { ... }`** (a block for the unchecked pointer oper
+
 ## 1.2.49.7
 **A small version: the compiler builds a program about 17 % faster, and `bootstrap.sh` can be repeated.**
 Measured on the phone (hello with `#import <stdlib>`, best of 7, no cache): 282 ms -> 235 ms (-17 %); the self-compile of the compiler is unchanged in output (jcmp2 == jcmp3 byte for byte); the suite: 1034 passed + docs_gate.
