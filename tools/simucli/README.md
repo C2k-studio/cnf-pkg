@@ -1,4 +1,4 @@
-# simu-cpu — `simucli`, a CPU simulator for ARM64, ARM32 and x86-64
+# simucli — the terminal front end of simu-cpu (a CPU simulator for ARM64 and x86-64; ARM32 is planned)
 
 *Also known as simu86 and simucli (the old names of the project). Keywords: CPU simulator, emulator, ARM64 / AArch64, ARM32, x86-64, bare metal, kernel and OS development, command line, Termux, Android, Windows PE, Jex.*
 
@@ -20,6 +20,7 @@ simucli stats prog-x86    # run it and say what kinds of instructions it did, an
 simucli trace prog-x86 20 # the address and the bytes of the first 20 instructions
 simucli info FILE         # what a program file is, and whether simucli can run it
 simucli map               # the memory map of the empty machine: RAM, the devices and their registers
+simucli pc BOOT.img        # run a PC boot sector (real mode, BIOS in the simulator; the first steps of a PC)
 simucli cpus              # what each CPU can do
 simucli demo                     # a small machine is built, run and explained
 simucli examples/hello.jex       # build and run a program for the empty machine
@@ -45,6 +46,7 @@ simucli> /run
 | `/dir [FOLDER]`, `/cd FOLDER`, `/pwd` | look for files (folders end with `/`, `*` marks a `.jex`); `~/` `:/` `f:/` are home, `0:/` the phone storage |
 | `/boot FILE` | load it on the empty machine (a raw kernel linked at a low address; a source with `#target` or `#!library` is recognised by itself) |
 | `/load FILE [ARGS]` | a `.jex` source (built with `jexcmp`) or a static ARM64 program |
+| `/recent`, `/fload [N\|NAME]`, `/save NAME`, `/cache [clear]` | the last loads, load one again, give the loaded program a name (type the name to load it), the cache of builds (`/set cache off` stops it) |
 | `/run` | run to the end, to a break point or to the limit |
 | `/step [N]` | one instruction (or N): address, instruction word, its kind, the registers that changed |
 | `/regs` | x0..x30, sp, pc, the flags (and the exception level on the empty machine) |

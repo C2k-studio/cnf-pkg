@@ -45,7 +45,7 @@ column|Text in columns: column -t lines up a table, column makes a list that fit
 split|Cut a file into pieces: split -l 1000 FILE, split -b 1m FILE|basics
 bc|A calculator language: bc, scale=3, sqrt, bc -l (doubles, about 15 digits; feed it with a pipe)|basics
 du|Folder sizes: du -sh DIR, du -t -h (biggest first), -d N, -a|basics
-simucli|Run a program on a simulated CPU (ARM64, ARM32 and x86-64) and look inside: step, registers, memory, a machine with no OS (simucli demo)|learn
+simucli|Run a program on a simulated CPU (ARM64 and x86-64; ARM32 is planned) and look inside: step, registers, memory, a machine with no OS (simucli demo)|learn
 mipo|Mipo, the browser: open a page in a window (a site, localhost, a file or a folder); the work of the web is airn, the checks are airc|net
 image|Pictures: look at pictures and PDF pages in a window, and prepare pictures for a game (cut, scale, normal maps, credits); was imgj|media
 todo|A list of things to do in one plain text file: todo add, done, rm|basics
