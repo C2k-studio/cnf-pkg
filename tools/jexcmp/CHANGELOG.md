@@ -2,6 +2,14 @@
 
 The versions of jexcmp are the versions of the compiler: the details are in the CHANGELOG of the Jexcmp repository.
 
+## 1.2.49.7
+**A small version: the compiler builds a program about 17 % faster, and `bootstrap.sh` can be repeated.**
+Measured on the phone (hello with `#import <stdlib>`, best of 7, no cache): 282 ms -> 235 ms (-17 %); the self-compile of the compiler is unchanged in output (jcmp2 == jcmp3 byte for byte); the suite: 1034 passed + docs_gate.
+* **Changed: `find_define` (jcmp/jc_lex.j).** New table `def_fc[256]` (1 = some `#define` name starts with this character). `find_define` returns -1 at once when the first character of the name is not in the table, and compares the first character of an entry before it calls `str_eq`. The table is filled in `add_define` and where a program `#define` ends its name, and cleared in `lex_init`. Before: every identifier of the source was compared with every define by `str_eq` (15 % of the build time in the profile).
+* **Changed: first-character test before `str_eq` in 7 more searches:** `find_struct`, `find_field`, `find_enum`, `find_local` (jcmp/jc_expr.j), the template search `gen_find_tpl` (jc_gen.j), the name search of the IR (jc_ir.j), the local search of the AST (jc_ast.j) and the function table of the AST lowering (jc_astlow.j). The result is the same; the call is not made when the first characters differ.
+* **Changed: `hint_add` (jcmp/jc_expr.j).** The entry is made in a small local buffer and copied to `hint_buf + hint_len`; before, `str_len` scanned the whole buffer (up to 16 KB) three times for every entry.
+* **Changed: `bootstrap.sh` compiles 
+
 ## 1.2.49.6
 **A small version: words for a kernel (memory access, sections, `isr`), a line table, and two x86-64 fixes.**
 * **Added: `Mem::read8/16/32/64` and `Mem::write8/16/32/64`** (decision 134.1): library functions for a device register or a physical address.
