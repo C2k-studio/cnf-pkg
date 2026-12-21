@@ -2,6 +2,13 @@
 
 The versions of jexcmp are the versions of the compiler: the details are in the CHANGELOG of the Jexcmp repository.
 
+## 1.2.49.10
+**A small version: three more checks of the ownership system, a time out on the sockets of a network client, and the answer of an HTTP request as one type (`HttpResponse`, `Net::request`).**
+* **Added: ownership m4, the warning `-Wown` "this returns the address of a local variable"** (`jcmp/jc_stmt.j` `return`, `jcmp/jc_expr.j` the `@` handler sets `at_local_plain`): `return @x;` where `x` is a plain local (not a pointer, not a dynamic array, no `[ ]` `.` `^` after it); not inside `unsafe { }`. **Limit (written in docs/plan-parts.md):** only this plain form is found. Test `t852_own_return_local` (+ `.warn`, `.out`).
+* **Added: ownership m5, the warning `-Wown` "this pointer is only lent to the function; storing it here keeps it ..."** (`jc_stmt.j` `parse_assign_core`): `target = p;` where `target` is a field, an element or a global and `p` is a parameter without `own`. **Limit:** only this plain form. Test `t853_own_lent_store` (+ `.warn`, `.out`).
+* **Added: ownership m6, the warning `-Wown` "points into the array ... that has grown since (push may move it)"** (`jc_expr.j`: `lloan[]`, `lloanbad[]`, `at_arr_li`, `loan_break`, `loan_read`; `jc_stmt.j` declarations and `parse_assign`): `int^ first = @a[i];` then `a.push(...)` then a read of `first`, on the straight line of one function. **Limit:** one function, the straight line. Test `t854_own_array_loan`. The six audit programs of `test/ms_audit` (m1 .. m6) each give their warning now.
+* **Changed: the ownership check found a
+
 ## 1.2.49.9
 **A small version: the second check of the ownership system (a lent pointer cannot be freed), and the x86-64 test kit is published.**
 * **Added: `-Wown` warning "this pointer is only lent to the function, it cannot be freed here"** (ownership step m3, docs/syntax-design.md 135): a pointer parameter without `own` that is given to `Mem::free` inside the function. `own int^ p` is not warned; a block `unsafe { }` is not checked. Files: `jcmp/jc_stmt.j` (parse_function records the offsets of the lent pointer parameters in `bpar_off[16]`, `bpar_n` is reset for each function), `jcmp/jc_expr.j` (the check at the call of `Mem__free`; `unsafe_depth` moved here from jc_stmt.j so that it is declared before use).
