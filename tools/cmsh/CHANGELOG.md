@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+* **Changed: `jgit` is no longer named** (the tool was removed on 2026-12-21; use the real `git`): the list of the tools of the program that the line editor knows and the tip "jgit clone URL ..." now says `git clone URL gets a repository (cnf install git)`.
+
 ## 0.3.5
 * **Changed: the grey guess shows one step at a time** (owner 2026-12-20): typing `cg` offers `ate` (so `cgate`), not the whole old line `cgate https://...` with the old addresses; the next word is offered on the next step. Test in `tab_test.py`.
 

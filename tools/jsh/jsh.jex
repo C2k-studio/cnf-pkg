@@ -1812,7 +1812,7 @@ String tool_names() {
             Result::Err(e): { }
         }
     }
-    return "ex jurl makej jx86 jsh fd exai rg jbox jpty fcode ascode jex jene apkj zipj tarj authj jrawser exlink cam mujic jvp4 yt-dlp jash xtorch jgit drive calc cal wget unzip tar netscan jexcmp top nc hash dig drago multi alarm xxd column split bc du simucli simu86 mipo image todo watch less at view mixsf denoise note vaken airc airn files qrcode";
+    return "ex jurl makej jx86 jsh fd exai rg jbox jpty fcode ascode jex jene apkj zipj tarj authj jrawser exlink cam mujic jvp4 yt-dlp jash xtorch drive calc cal wget unzip tar netscan jexcmp top nc hash dig drago multi alarm xxd column split bc du simucli simu86 mipo image todo watch less at view mixsf denoise note vaken airc airn files qrcode";
 }
 
 // "  (did you mean git?)" for a command that is not there: a tool that is not installed (exact name: how to install it), else the nearest name
@@ -3986,7 +3986,7 @@ void cover() {
     tips.push("In braces after a dollar: name%.txt cuts the end of a variable, name:-x gives x when it is empty.");
     tips.push("jurl URL downloads a file with a progress bar.");
     tips.push("cnf doctor says what is in place and what to do.");
-    tips.push("jgit clone URL gets a repository; authj keeps your two-step codes.");
+    tips.push("git clone URL gets a repository (cnf install git); authj keeps your two-step codes.");
     tips.push("!! is not needed: the up arrow brings back the last line, and Tab completes it.");
     tips.push("help shows all the commands of the shell; type a name wrongly and jsh guesses.");
     i64 day = Time::now_ms() / 86400000;

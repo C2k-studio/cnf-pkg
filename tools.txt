@@ -1,76 +1,75 @@
 # The tools of cnf-pkg: NAME|what it is
-cnf|The package tool and the commands of the system: cnf install, upgrade, checkup, search, history, verify, run, the settings of the app (was ex)|basics
-cgate|Get things from the web: cgate LINK saves the file; commands written for curl work (-fsSL, -LO, -I, -d), https|net
-makej|A build tool for Jex projects: the build file is a plain file (nano makej) or a Jex program|code
-jsh|(now cmsh; kept for three releases) A small shell for Jex machines: line editing, ghost text, pipes, variables, aliases, scripts|basics
-cmsh|The shell of Chemora OS (a skeleton made from jsh): #!cmsh and .cm scripts, the drive h:, the cover CMF|basics
-fd|Find files and folders by name: fd report, fd -e pdf, fd -t d config|basics
-exai|Small AI on the NPU: exai faces PHOTO finds the faces|learn
-rg|Search for text in the files of a folder: rg total, rg -e jex total, rg -C 2 word|basics
-jbox|The basic commands in one program (dir cat cp mv rm mkdir grep sort ...); installs links so every shell finds them|basics
-jpty|Run a program on a pseudo terminal, driven through two pipes (for apps and tools)|code
-fcode|A code editor for the terminal (colours, select, copy and paste, find)|code
-ascode|An assistant in a folder (Claude, OpenRouter, OpenAI, Gemini, a local server ...): reads, edits and runs with a y before a change|code
-jex|The command of the language: fetch libraries, update the compiler (jex install NAME)|code
-jene|Make and run games with jex: jene -c NAME, -b, -rc|games
-apkj|Builds an Android apk of a Jex app with no Android tools (zip, binary manifest, signing); makej apk uses it|code
-cmsize|Compress and make archives: cmsize pack | open | list for .zip .tar .tar.gz .gz and our own .char (replaces zipj, unj, tarj, gzj)|basics
-zipj|Old name of cmsize (zip files: zipj, unj); kept for three releases|basics
-tarj|Old name of cmsize (tar and gzip: tarj, gzj); kept for three releases|basics
-authj|Old name of authcli (one-time codes for two-step logins); kept for three releases, use authcli|basics
-cnflink|Links the terminal to the apps of the phone: open links, share, install an apk (-ins), call, start apps, notifications (-viw -snd -sh -cll -ap -aps -ntf); was jearlink|basics
-cam|The camera of the phone: film, photo and QR codes in one screen, full screen or in a window (-popup)|media
-mujic|A music player for the terminal: your songs, free songs to fetch, synced lyrics (mujic)|media
-jvp4|Play films and songs in cmf (jvp4 play FILE) and read what is in an mp4 / mov file|media
-yt-dlp|Downloads audio and video from many sites with yt-dlp (needs the tool python); use it only for what you may download|media
-jash|The settings of your programs in one file (~/.jash) and the command to read and change it (jash list, get, set, edit, import)|basics
-xtorch|Small AI models on the phone: train a GPT (attention) or a small model on your text, chat with it, run GGUF models, the assistant xaiorin (xr)|learn
-jgit|git written in Jex: init, add, commit, status, log, diff, branch, switch; the repositories are the repositories of git, also packed ones clone (--depth 1), fetch, pull, push over https|code
-drive|New drives for Jaric: a new place or a name for a folder (drive, drive new NAME [PATH], drive remove NAME)|basics
-calc|A calculator on the keyboard: dec hex bin oct sci, logic and bits, science functions and constants (calc "0xff xor 0x0f")|basics
-cal|A calendar for the terminal: cal, cal YEAR, cal MONTH YEAR|basics
-wget|Download a file (the common words); forwards to jurl|net
-unzip|Open a .zip file (the common words); forwards to zipj|basics
-tar|Pack and open .tar files (the common words); forwards to tarj|basics
-jexcmp|The Jex compiler, with its standard library (the command jex comes with it)|code
-task|The running programs with charts: task list / watch / info / kill; gauges and sparklines of the cpu and the memory; by cpu, memory, pid or time; a tree, JSON, live on a screen of its own|basics
-nc|Talk over a TCP connection: connect, listen (-l), test a port (-z)|net
-hash|Checksums: md5 sha1 sha256 sha512 crc32; check a value; identify a hash|basics
-dig|Ask a name server: dig NAME [A AAAA MX NS TXT ...] [@SERVER] [+short] [-x ADDRESS]|net
-drago|Look inside binary files: hex, ELF/PE sections and symbols, strings, find, patch bytes (stage 0.2)|security
-multi|Sessions that go on in the background: multi new, attach, ls, send, log (replaces tmux)|basics
-alarm|A timer and an alarm clock: alarm 10m tea, alarm 07:30; a notification and a vibration in the app|basics
-xxd|Hex dump of a file and back: xxd FILE, xxd -p, xxd -r (the format of the usual xxd)|basics
-column|Text in columns: column -t lines up a table, column makes a list that fits the screen|basics
-split|Cut a file into pieces: split -l 1000 FILE, split -b 1m FILE|basics
-bc|A calculator language: bc, scale=3, sqrt, bc -l (doubles, about 15 digits; feed it with a pipe)|basics
-du|Folder sizes: du -sh DIR, du -t -h (biggest first), -d N, -a|basics
-simucli|Run a program on a simulated CPU (ARM64 and x86-64; ARM32 is planned) and look inside: step, registers, memory, a machine with no OS (simucli demo)|learn
-mipo|Mipo, the browser: open a page in a window (a site, localhost, a file or a folder); the work of the web is airn, the checks are airc|net
-image|Pictures: look at pictures and PDF pages in a window, and prepare pictures for a game (cut, scale, normal maps, credits); was imgj|media
-todo|A list of things to do in one plain text file: todo add, done, rm|basics
-watch|Run a command again and again on a screen of its own: watch df -h, watch -n 0.5 date|basics
-less|Read a long text page by page: less FILE, or the output of a command; search, line numbers|basics
-at|Run a command later: at +10m COMMAND, at 18:30 COMMAND; list, output, cancel|basics
-view|Look at any file: a picture, PDF, video, song, text, the bytes or a folder; it opens the right tool|basics
-mixsf|Mix sounds (WAV) into one: a voice over a song with volumes, starts, ducking, fades|media
-denoise|Take the wind rumble, the hum and steady hiss out of a recording (WAV)|media
-note|Short notes, one text file each: note add, find, edit, rm|basics
-vaken|Look at 3D models (OBJ, STL, PLY, GLB, glTF): turn with a finger, zoom with two, solid or wire|media
 airc|Check a network or a web server you own or may test: scan ports, check headers and sites, a safe load test, dns / tcp / ip / ssh|security
 airn|The work of the web: get, post, serve a folder, log, download|net
+alarm|A timer and an alarm clock: alarm 10m tea, alarm 07:30; a notification and a vibration in the app|basics
+apkj|Builds an Android apk of a Jex app with no Android tools (zip, binary manifest, signing); makej apk uses it|code
+ascode|An assistant in a folder (Claude, OpenRouter, OpenAI, Gemini, a local server ...): reads, edits and runs with a y before a change|code
+ask|Find the answer in your own documents: a search (BM25) over .md, .txt and .jex files, no model, no network|learn
+at|Run a command later: at +10m COMMAND, at 18:30 COMMAND; list, output, cancel|basics
+authcli|Your keys, tokens and two-step codes in one locked vault, like gh auth: login, add (a paste box), edit, get, code, history, sync|basics
+authj|Old name of authcli (one-time codes for two-step logins); kept for three releases, use authcli|basics
+bc|A calculator language: bc, scale=3, sqrt, bc -l (doubles, about 15 digits; feed it with a pipe)|basics
+cal|A calendar for the terminal: cal, cal YEAR, cal MONTH YEAR|basics
+calc|A calculator on the keyboard: dec hex bin oct sci, logic and bits, science functions and constants (calc "0xff xor 0x0f")|basics
+cam|The camera of the phone: film, photo and QR codes in one screen, full screen or in a window (-popup)|media
+cgate|Get things from the web: cgate LINK saves the file; commands written for curl work (-fsSL, -LO, -I, -d), https|net
+cmsh|The shell of Chemora OS (a skeleton made from jsh): #!cmsh and .cm scripts, the drive h:, the cover CMF|basics
+cmsize|Compress and make archives: cmsize pack | open | list for .zip .tar .tar.gz .gz and our own .char (replaces zipj, unj, tarj, gzj)|basics
+cnf|The package tool and the commands of the system: cnf install, upgrade, checkup, search, history, verify, run, the settings of the app (was ex)|basics
+cnflink|Links the terminal to the apps of the phone: open links, share, install an apk (-ins), call, start apps, notifications (-viw -snd -sh -cll -ap -aps -ntf); was jearlink|basics
+column|Text in columns: column -t lines up a table, column makes a list that fits the screen|basics
+compass|The compass of the phone on a radar: the letters N E S W turn as the phone turns, with the way in words and degrees|basics
+config|Show, get or set a setting of the build file (makej)|code
+data|Tables and numbers in csv, tsv and json files or a pipe: show, where, sort, sum, stats, group, convert|code
+denoise|Take the wind rumble, the hum and steady hiss out of a recording (WAV)|media
+dig|Ask a name server: dig NAME [A AAAA MX NS TXT ...] [@SERVER] [+short] [-x ADDRESS]|net
+discli|Discord bot commands: send and read messages of a channel, watch it live, run a small reply bot (a bot token; discli login)|net
+drago|Look inside binary files: hex, ELF/PE sections and symbols, strings, find, patch bytes (stage 0.2)|security
+drive|New drives for Jaric: a new place or a name for a folder (drive, drive new NAME [PATH], drive remove NAME)|basics
+du|Folder sizes: du -sh DIR, du -t -h (biggest first), -d N, -a|basics
+exai|Small AI on the NPU: exai faces PHOTO finds the faces|learn
+fcode|A code editor for the terminal (colours, select, copy and paste, find)|code
+fd|Find files and folders by name: fd report, fd -e pdf, fd -t d config|basics
+fedcpk|For the person who looks after packages: fedcpk check (is the upstream newer), build, test, new; never publishes|code
 files|A few things cp/mv/rm do not: sizes, trash can (undoable delete), find duplicate files|basics
+format|Format Jex code (the formatter of the compiler): check, print or write the files|code
+hash|Checksums: md5 sha1 sha256 sha512 crc32; check a value; identify a hash|basics
+image|Pictures: look at pictures and PDF pages in a window, and prepare pictures for a game (cut, scale, normal maps, credits); was imgj|media
+jash|The settings of your programs in one file (~/.jash) and the command to read and change it (jash list, get, set, edit, import)|basics
+jbox|The basic commands in one program (dir cat cp mv rm mkdir grep sort ...); installs links so every shell finds them|basics
+jene|Make and run games with jex: jene -c NAME, -b, -rc|games
+jex|The command of the language: fetch libraries, update the compiler (jex install NAME)|code
+jexcmp|The Jex compiler, with its standard library (the command jex comes with it)|code
+jpty|Run a program on a pseudo terminal, driven through two pipes (for apps and tools)|code
+jsh|(now cmsh; kept for three releases) A small shell for Jex machines: line editing, ghost text, pipes, variables, aliases, scripts|basics
+jvp4|Play films and songs in cmf (jvp4 play FILE) and read what is in an mp4 / mov file|media
+less|Read a long text page by page: less FILE, or the output of a command; search, line numbers|basics
+lint|The warnings and errors of a Jex build, counted; --strict fails on a warning|code
+makej|A build tool for Jex projects: the build file is a plain file (nano makej) or a Jex program|code
+mipo|Mipo, the browser: open a page in a window (a site, localhost, a file or a folder); the work of the web is airn, the checks are airc|net
+mixsf|Mix sounds (WAV) into one: a voice over a song with volumes, starts, ducking, fades|media
+mujic|A music player for the terminal: your songs, free songs to fetch, synced lyrics (mujic)|media
+multi|Sessions that go on in the background: multi new, attach, ls, send, log (replaces tmux)|basics
+nc|Talk over a TCP connection: connect, listen (-l), test a port (-z)|net
+note|Short notes, one text file each: note add, find, edit, rm|basics
+prof|Run a program and show which functions use the time (sampling profiler on ptrace, ELF symbols and jexcmp label files)|code
 qrcode|Makes a QR code from a text (in the terminal or as a PNG picture) and reads one from a PNG picture|media
 redev|Apply to register a tool of yours (to be a developer of ex): a form, a file, a mail or an issue|other
-fedcpk|For the person who looks after packages: fedcpk check (is the upstream newer), build, test, new; never publishes|code
-discli|Discord bot commands: send and read messages of a channel, watch it live, run a small reply bot (a bot token; discli login)|net
-ask|Find the answer in your own documents: a search (BM25) over .md, .txt and .jex files, no model, no network|learn
-compass|The compass of the phone on a radar: the letters N E S W turn as the phone turns, with the way in words and degrees|basics
-format|Format Jex code (the formatter of the compiler): check, print or write the files|code
-lint|The warnings and errors of a Jex build, counted; --strict fails on a warning|code
-config|Show, get or set a setting of the build file (makej)|code
-authcli|Your keys, tokens and two-step codes in one locked vault, like gh auth: login, add (a paste box), edit, get, code, history, sync|basics
-data|Tables and numbers in csv, tsv and json files or a pipe: show, where, sort, sum, stats, group, convert|code
+rg|Search for text in the files of a folder: rg total, rg -e jex total, rg -C 2 word|basics
 sci|Numbers with units, constants and conversions: calc with units, convert, const, base, stats|code
+simucli|Run a program on a simulated CPU (ARM64 and x86-64; ARM32 is planned) and look inside: step, registers, memory, a machine with no OS (simucli demo)|learn
+split|Cut a file into pieces: split -l 1000 FILE, split -b 1m FILE|basics
+tar|Pack and open .tar files (the common words); forwards to tarj|basics
+tarj|Old name of cmsize (tar and gzip: tarj, gzj); kept for three releases|basics
+task|The running programs with charts: task list / watch / info / kill; gauges and sparklines of the cpu and the memory; by cpu, memory, pid or time; a tree, JSON, live on a screen of its own|basics
+todo|A list of things to do in one plain text file: todo add, done, rm|basics
 trace|Run a program and show every system call it makes (ptrace): decoded arguments, results, time, summary, filter, JSON|code
-prof|Run a program and show which functions use the time (sampling profiler on ptrace, ELF symbols and jexcmp label files)|code
+unzip|Open a .zip file (the common words); forwards to zipj|basics
+vaken|Look at 3D models (OBJ, STL, PLY, GLB, glTF): turn with a finger, zoom with two, solid or wire|media
+view|Look at any file: a picture, PDF, video, song, text, the bytes or a folder; it opens the right tool|basics
+watch|Run a command again and again on a screen of its own: watch df -h, watch -n 0.5 date|basics
+wget|Download a file (the common words); forwards to jurl|net
+xtorch|Small AI models on the phone: train a GPT (attention) or a small model on your text, chat with it, run GGUF models, the assistant xaiorin (xr)|learn
+xxd|Hex dump of a file and back: xxd FILE, xxd -p, xxd -r (the format of the usual xxd)|basics
+yt-dlp|Downloads audio and video from many sites with yt-dlp (needs the tool python); use it only for what you may download|media
+zipj|Old name of cmsize (zip files: zipj, unj); kept for three releases|basics

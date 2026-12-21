@@ -3,6 +3,7 @@
 [English](../NEWS.md)
 
 ## 2026-12-21
+* **ลบ `jgit` แล้ว** (ตามที่เจ้าของสั่ง): ใช้ `git` ตัวจริง (`cnf install git`) ลบโฟลเดอร์ `install-jgit.sh` บรรทัดใน `tools.txt` `versions.txt` แถวใน README และรายการในแพ็ก `dev` release เก่ายังอยู่บน GitHub ผู้ที่ติดตั้ง `jgit` ไว้ใช้ต่อได้ แต่ `cnf update` ไม่หารุ่นใหม่ให้อีก รายการเครื่องมือใน README และ `tools.txt` เรียง a-z แล้ว
 * **`simucli` 0.6.16** (`cnf install simucli`): แยกซอร์สเป็นโฟลเดอร์ต่อชิ้นส่วน (แกน ARM64, แกน x86-64 และพีซี, ชั้น Windows, โปรไฟล์เครื่อง, หน้าบ้านเทอร์มินัล) มีตัวตรวจชั้น `tools/check_layers.py`; คำสั่ง `machine list`, `machine info NAME`, `machine use NAME` อ่านโปรไฟล์ใน `machine/*.machine` **แก้ข้อความ:** ที่เคยบอกว่า simucli รัน ARM32 ได้ ที่จริงยังไม่มีแกน ARM32 (อยู่ในแผน) ตอนนี้หน้าเอกสารบอกว่า ARM64 และ x86-64
 * **`cnf` 0.35.24:** เครื่องมือถูกดึงจาก repo ของเจ้าของ (`sources.txt`, `cnf install NAME --repo OWNER/REPO`) อ่าน release จาก repo แล้วตรวจกับ `SHA256SUMS` ของ release นั้น และ `cnf history` บอกว่าแต่ละขั้นมาจากไหน; ภาพเรดาร์ไม่ค้างบนจอหลัง `cnf update` อีกต่อไป (ทุกเฟรมวาดจากบนสุดและเคอร์เซอร์พักที่บนสุด)
 * **Jexcmp 1.2.49.9** ออกแล้ว (ฟังก์ชันที่ถูกยืมพอยน์เตอร์มาเรียก free ไม่ได้: คำเตือน `-Wown`)

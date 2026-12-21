@@ -4,4 +4,3 @@ makej
 cgate
 tarj
 zipj
-jgit

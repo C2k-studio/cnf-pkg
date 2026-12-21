@@ -141,7 +141,7 @@ String[] command_names() {
 // what could the last word of the line become: commands (first word) or files
 // ---- the words of the tools (design 46): `TOOL --words` lists the commands and the flags; Tab after "TOOL " offers them (only for our own tools: a program of another
 // maker is never started to ask for its words)
-String tw_known() { return " cnf cgate task airc airn jex makej ask discli jgit drive cmsize authj fedcpk cmsh "; }
+String tw_known() { return " cnf cgate task airc airn jex makej ask discli drive cmsize authj fedcpk cmsh "; }
 
 // a tool that cnf installed has the marker .NAME.version beside it (in a folder of the PATH): its words may be asked (a program of another maker has none)
 bool tw_installed_by_cnf(String tool) {
@@ -2145,7 +2145,7 @@ String tool_names() {
             Result::Err(e): { }
         }
     }
-    return "cnf cgate makej jsh fd exai rg jbox jpty fcode ascode jex jene apkj zipj tarj authj cnflink cam mujic jvp4 yt-dlp jash xtorch jgit drive calc cal wget unzip tar jexcmp nc hash dig drago multi alarm xxd column split bc du simucli simu86 mipo image todo watch less at view mixsf denoise note vaken airc airn files qrcode";
+    return "cnf cgate makej jsh fd exai rg jbox jpty fcode ascode jex jene apkj zipj tarj authj cnflink cam mujic jvp4 yt-dlp jash xtorch drive calc cal wget unzip tar jexcmp nc hash dig drago multi alarm xxd column split bc du simucli simu86 mipo image todo watch less at view mixsf denoise note vaken airc airn files qrcode";
 }
 
 // "  (did you mean git?)" for a command that is not there: a tool that is not installed (exact name: how to install it), else the nearest name
@@ -4583,7 +4583,7 @@ void cover() {
     tips.push("In braces after a dollar: name%.txt cuts the end of a variable, name:-x gives x when it is empty.");
     tips.push("cgate URL downloads a file with a progress bar.");
     tips.push("cnf doctor says what is in place and what to do.");
-    tips.push("jgit clone URL gets a repository; authj keeps your two-step codes.");
+    tips.push("git clone URL gets a repository (cnf install git); authj keeps your two-step codes.");
     tips.push("!! is not needed: the up arrow brings back the last line, and Tab completes it.");
     tips.push("help shows all the commands of the shell; type a name wrongly and cmsh guesses.");
     i64 day = Time::now_ms() / 86400000;
