@@ -2,6 +2,14 @@
 
 The versions of jexcmp are the versions of the compiler: the details are in the CHANGELOG of the Jexcmp repository.
 
+## 1.2.49.9
+**A small version: the second check of the ownership system (a lent pointer cannot be freed), and the x86-64 test kit is published.**
+* **Added: `-Wown` warning "this pointer is only lent to the function, it cannot be freed here"** (ownership step m3, docs/syntax-design.md 135): a pointer parameter without `own` that is given to `Mem::free` inside the function. `own int^ p` is not warned; a block `unsafe { }` is not checked. Files: `jcmp/jc_stmt.j` (parse_function records the offsets of the lent pointer parameters in `bpar_off[16]`, `bpar_n` is reset for each function), `jcmp/jc_expr.j` (the check at the call of `Mem__free`; `unsafe_depth` moved here from jc_stmt.j so that it is declared before use).
+* **Changed: the expected messages of `t171_warn_owner`** (`test/t171_warn_owner.warn`): its function `take(void^ p) { free(p); }` frees a pointer that is only lent, so it now gets the new warning (2 warnings -> 3).
+* **Added: the x86-64 test kit of this version is a file of the release** (`x86kit-1.2.49.8.tar.gz` / `.zip` + `SHA256SUMS`, built by `tools/mkx86kit.sh`: 409 Linux programs, 404 Windows programs; every Windows program gives the expected output on simucli) (the project runs it on real x86-64 machines first; the issue #2 is the place for the results). The kit of 1.2.49.9 is built the same way.
+* **Measured:** the whole suite with the J2K compiler: 1059 passed, 0 failed (before this change 1057 + the new test t851 and the changed t171).
+* **Added test:** `t851_own_lent_
+
 ## 1.2.49.8
 **A small version: the first step of the ownership system (`own`, `own(p)`, `unsafe { }`, `-Wown`), the release in four complete packages, and the tests of the name searches.**
 Ownership system, step 10.5a (docs/syntax-design.md 135, 135.1, 135.2; the owner chose way B, `own`, `unsafe`, `own(p)` at the call). **Not an error or a warning of old code: only new words.**
