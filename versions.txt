@@ -14,7 +14,7 @@ cam 0.4.4
 cgate 0.6.10
 cmsh 0.3.5
 cmsize 0.1.2
-cnf 0.35.23
+cnf 0.35.24
 cnflink 0.4.2
 column 0.1.2
 compass 0.1.3

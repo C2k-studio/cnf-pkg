@@ -4,6 +4,7 @@
 
 ## 2026-12-21
 * **`simucli` 0.6.16** (`cnf install simucli`; 0.6.14 and 0.6.15 came earlier today): the source is split into one folder for each part (the ARM64 core, the x86-64 core and the PC, the Windows layer, the machine profiles, the terminal front end) and the layers have a check (`tools/check_layers.py`); `machine list`, `machine info NAME` and `machine use NAME` read the profiles of `machine/*.machine`; a Host lets the engine be separate from the front end. **Correction:** earlier texts said that simucli runs ARM32; there is no ARM32 core yet (planned), so the pages now say ARM64 and x86-64. The full list is in the [changelog](../tools/simucli/CHANGELOG.md).
+* **`cnf` 0.35.24:** a tool is taken from the repository of its owner (`sources.txt`; `cnf install NAME --repo OWNER/REPO`), the release is read from the repository and checked with the `SHA256SUMS` of that release, and `cnf history` says where each step came from; the picture of the radar no longer stays on the screen after `cnf update` (every frame is drawn from the top and the cursor rests at the top).
 * **Jexcmp 1.2.49.9** is out (a function that is only lent a pointer cannot free it: warning `-Wown`); the x86-64 test kit of 1.2.49.8 is a file of its release.
 
 ## 2026-12-19
