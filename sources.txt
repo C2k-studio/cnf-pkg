@@ -1,0 +1,3 @@
+# The repository of the owner of a tool: NAME OWNER/REPO [TAG]  (TAG holds {V}; no TAG: the file cnf-package.txt in the root of the repository says it, or v{V})
+# cnf looks there for the newest release and downloads from there (checks the SHA256SUMS of that release); a tool that is not here comes from the releases of cnf-pkg.
+simucli C2k-studio/simu-cpu

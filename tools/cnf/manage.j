@@ -283,6 +283,118 @@ String tool_versions_text(String dir) {
     return t;
 }
 
+// ---- the repository of the tool itself (owner, 2026-12-21: "cnf pulls a tool from the repository of its owner, and when it updates it looks at that repository
+// whether a release is there"). sources.txt of cnf-pkg: lines  NAME OWNER/REPO [TAG]  (TAG holds {V} for the version; the default is v{V}). A repository that is
+// not in the list can be named for one run: cnf install NAME --repo OWNER/REPO. The newest release is read from the feed of the repository (releases.atom: no
+// API, no token, no rate limit). A tool without a line, or a repository that cannot be read: the releases of cnf-pkg, as before.
+String g_sources_text;
+bool g_sources_loaded;
+String g_repo_seen;                          // "name=version=repo=tag" lines: what was read from the repositories in this run
+String g_repo_force;                         // --repo OWNER/REPO: the repository for the tool named on the line
+String tool_sources_text(String dir) {
+    if g_sources_loaded { return g_sources_text; }
+    g_sources_loaded = true;
+    String f = dir + "/.sources.txt";
+    g_sources_text = "";
+    g_mute = true; g_last_err = "";                                   // a repository without the list: everything comes from the releases of cnf-pkg, nothing to say
+    bool got_src = download(bust(tools_raw() + "/sources.txt"), f, true);
+    g_mute = false;
+    if !got_src { return ""; }
+    switch Fs::read_text(f) {
+        Result::Ok(x): { g_sources_text = x; }
+        Result::Err(e): { }
+    }
+    Fs::remove(f);
+    return g_sources_text;
+}
+
+// "OWNER/REPO TAG" of a tool, or "" when it has no repository of its own
+String tool_source(String dir, String name) {
+    if g_repo_force.len > 0 {
+        String ft = repo_declared_tag(dir, g_repo_force, name);
+        if ft.len == 0 { ft = "v{{V}}"; }
+        return g_repo_force + " " + ft;
+    }
+    String[] ls = tool_sources_text(dir).split("\n");
+    for i in 0..ls.len {
+        String[] w = ls[i].trim().split(" ");
+        if w.len >= 2 && w[0] == name && w[1].len > 0 && w[0][0] != '#' {
+            String tag = "";
+            if w.len >= 3 && w[2].len > 0 { tag = w[2] + ""; }
+            else { tag = repo_declared_tag(dir, w[1] + "", name); }
+            if tag.len == 0 { tag = "v{{V}}"; }
+            return w[1] + " " + tag;
+        }
+    }
+    return "";
+}
+
+// a repository can say it itself: the file cnf-package.txt in its root, lines  NAME TAG  (TAG holds {{V}}); "" when it has no such file or no line for the tool
+String repo_declared_tag(String dir, String repo, String name) {
+    String f = dir + "/." + name + ".declared";
+    g_mute = true; g_last_err = "";                                   // no file is not an error: the tag is then v{{V}}
+    bool got_decl = download(bust("https://raw.githubusercontent.com/" + repo + "/main/cnf-package.txt"), f, true);
+    g_mute = false;
+    if !got_decl { return ""; }
+    String tag = "";
+    switch Fs::read_text(f) {
+        Result::Ok(t): {
+            String[] ls = t.split("\n");
+            for i in 0..ls.len {
+                String[] w = ls[i].trim().split(" ");
+                if w.len >= 2 && w[0] == name && tag.len == 0 { tag = w[1] + ""; }
+            }
+        }
+        Result::Err(e): { }
+    }
+    Fs::remove(f);
+    return tag;
+}
+
+// the newest version in the feed of the repository whose tag fits the pattern ("" when it cannot be read or none fits)
+String repo_latest(String dir, String name, String src) {
+    String[] sp = src.split(" ");
+    if sp.len < 2 { return ""; }
+    String mark = name + " " + src + "=";
+    String[] seen = g_repo_seen.split("\n");
+    for i in 0..seen.len { if seen[i].starts_with(mark) { return seen[i].slice(mark.len, seen[i].len) + ""; } }
+    String f = dir + "/." + name + ".atom";
+    if !download(bust("https://github.com/" + sp[0] + "/releases.atom"), f, true) { return ""; }
+    String feed = "";
+    switch Fs::read_text(f) {
+        Result::Ok(x): { feed = x; }
+        Result::Err(e): { }
+    }
+    Fs::remove(f);
+    String pre = sp[1];
+    String post = "";
+    i64 at = sp[1].find("{{V}}");
+    if at >= 0 { pre = sp[1].slice(0, at) + ""; post = sp[1].slice(at + 3, sp[1].len) + ""; }
+    String ver = "";
+    String key = "/releases/tag/";
+    i64 from = 0;
+    while ver.len == 0 {
+        String rest = feed.slice(from, feed.len) + "";
+        i64 k = rest.find(key);
+        if k < 0 { break; }
+        i64 b = from + k + key.len;
+        i64 e = b;
+        while e < feed.len && feed[e] != '"' && feed[e] != '<' && feed[e] != ' ' { e += 1; }
+        String tag = feed.slice(b, e) + "";
+        from = e;
+        if tag.starts_with(pre) && tag.ends_with(post) && tag.len > pre.len + post.len { ver = tag.slice(pre.len, tag.len - post.len) + ""; }
+    }
+    g_repo_seen = g_repo_seen + mark + ver + "\n";
+    return ver;
+}
+
+// the address of the files of a release of the repository
+String repo_base(String src, String ver) {
+    String[] sp = src.split(" ");
+    String tag = sp[1].replace("{{V}}", ver);
+    return "https://github.com/" + sp[0] + "/releases/download/" + tag;
+}
+
 String tool_latest(String vtext, String name) {
     String[] ls = vtext.split("\n");
     for i in 0..ls.len {
@@ -478,8 +590,14 @@ i64 cmd_tool(String[] av, i64 at) {
     bool want_update = false;
     bool dry = false;
     bool all_tools = false;                                    // cnf install --all (-a): every tool of the list that is not here yet
+    g_repo_force = "";
+    g_repo_seen = "";
+    g_sources_text = "";
+    g_sources_loaded = false;
+    for k in at..av.len { if av[k] == "--repo" && k + 1 < av.len { g_repo_force = av[k + 1] + ""; } }
     for k in at..av.len {
         if av[k] == "update" { want_update = true; }
+        else if av[k] == "--repo" || (g_repo_force.len > 0 && av[k] == g_repo_force) { }
         else if av[k] == "all" { err("cnf: \"all\" is not a tool: use the flag   cnf install --all   (or cnf upgrade to bring the installed ones up to date)\n"); return 2; }
         else if av[k] == "--all" || av[k] == "-a" { all_tools = true; }
         else if av[k] == "-n" { dry = true; }
@@ -545,6 +663,8 @@ i64 cmd_tool(String[] av, i64 at) {
             if have.len == 0 && name != "jsh" { continue; }                                      // not installed: update does not add tools (jsh is the base)
             if have == "unknown" && name != "jsh" { continue; }                                  // a file that ex did not install (no marker, no NAME X.Y.Z): leave it alone
             String lat = tool_latest(vtext, name);
+            String srcx = tool_source(dir, name);                                                // the repository of the tool itself, when it has one: look there whether a release is out
+            if srcx.len > 0 { String rl = repo_latest(dir, name, srcx); if rl.len > 0 { lat = rl; } }
             if lat.len == 0 {                                                                    // no versions.txt: ask the tool itself
                 String lv0 = dir + "/." + name + ".latest";
                 g_mute = true; g_last_err = "";
@@ -702,6 +822,10 @@ i64 cmd_tool(String[] av, i64 at) {
         }
         if !g_versions_loaded { g_versions_text = tool_versions_text(dir); g_versions_loaded = true; }
         String ver = tool_latest(g_versions_text, name);                      // the same list that  cnf update  showed (one file, so the two cannot disagree)
+        String src = tool_source(dir, name);
+        String repo_note = "";
+        if src.len > 0 { String rv = repo_latest(dir, name, src); if rv.len > 0 { ver = rv; String[] srcw = src.split(" "); repo_note = srcw[0] + ""; }
+            else if g_repo_force.len > 0 { String[] srcv = src.split(" "); err("cnf: no release of " + name + " was found in the repository " + g_repo_force + " (tag " + srcv[1] + "); nothing was installed\n"); rc = 1; failed = failed + " " + name; continue; } }
         if ver.len == 0 {
             String lv = dir + "/." + name + ".latest";
             if !download(bust(tools_raw() + "/tools/" + name + "/LATEST"), lv, true) { rc = 1; failed = failed + " " + name; continue; }
@@ -713,6 +837,7 @@ i64 cmd_tool(String[] av, i64 at) {
         }
         if ver.len == 0 { err("cnf: cannot read the newest version of " + name + "\n"); rc = 1; failed = failed + " " + name; continue; }
         String base = tools_dl() + "/" + name + "-v" + ver;
+        if repo_note.len > 0 { base = repo_base(src, ver); }                         // the release of the owner of the tool
         String tmp = dir + "/." + name + ".new";
         String sums = dir + "/." + name + ".sums";
         if !download(base + "/SHA256SUMS", sums, true) { rc = 1; failed = failed + " " + name; continue; }
@@ -768,7 +893,9 @@ i64 cmd_tool(String[] av, i64 at) {
         if Fs::exists(dir + "/." + name + ".version") { switch Fs::read_text(dir + "/." + name + ".version") { Result::Ok(t): { before = t.trim() + ""; } Result::Err(e): { } } }
         String how = "install";
         if before.len > 0 { how = "upgrade"; }
-        history_add(dir, how, name, ver, before);
+        String hist_old = before;
+        if repo_note.len > 0 { hist_old = before + " from " + repo_note; }
+        history_add(dir, how, name, ver, hist_old);
         Fs::write_text(dir + "/." + name + ".version", ver);
         if wanted.len >= 2 && pic_live() && g_pic_lines > 0 { g_scan_log = g_scan_log + "installed " + shown_name(name) + " " + ver + "\n"; }
         else { jout << "installed " << shown_name(name) << " " << ver << nl; }

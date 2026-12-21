@@ -27,6 +27,7 @@ i64 cmd_history(String[] a, String dir) {
         String line = "  " + stg(i + 1) + "  " + w[1] + " " + w[2];
         if w.len > 3 && w[3].len > 0 { line.append(" " + w[3]); }
         if w.len > 4 && w[4].len > 0 && w[1] == "upgrade" { line.append(" (from " + w[4] + ")"); }
+        for wi in 4..w.len { if w[wi] == "from" && wi + 1 < w.len { line.append("  [taken from the repository " + w[wi + 1] + "]"); } }      // the repository of the owner of the tool (cnf update / install from its release)
         jout << line << "   t=" << when << nl;
     }
     return 0;

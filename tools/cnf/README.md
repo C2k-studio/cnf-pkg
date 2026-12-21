@@ -73,6 +73,7 @@ cnf update
 |---|---|---|
 | `cnf tools` | every tool and program that can be installed | `cnf tools` |
 | `cnf install NAME ...` | get tools or programs (asks first; `-y` does not) | `cnf install jexcmp git` |
+| `cnf install NAME --repo OWNER/REPO` | take the newest release of that repository of GitHub (SHA256SUMS of the release is checked; nothing else is tried when it fails) | `cnf install simucli --repo C2k-studio/simu-cpu` |
 | `cnf list` | what is installed | `cnf list` |
 | `cnf update [NAME]` | newer versions; also repairs the compiler when its folder `Library` is missing; `-n` only shows | `cnf update` |
 | `cnf unstall NAME` | remove a tool (`cnf unstall -y NAME` also its settings) | `cnf unstall nc` |
@@ -87,6 +88,8 @@ cnf update
 | `cnf restart`, `cnf app update` | restart the shell; the newest app | |
 
 Libraries of the language: `jex install NAME`.
+
+**Where a tool comes from.** The file `sources.txt` of cnf-pkg names the repository of the owner of a tool (`simucli C2k-studio/simu-cpu`). `cnf update` and `cnf install` read the newest release in the feed of that repository (`releases.atom`: no API, no token), download the program from that release and check it against the `SHA256SUMS` of that release; a tool without a line, or a repository that cannot be read, comes from the releases of cnf-pkg as before. A repository can say its own tag in a file `cnf-package.txt` at its root (`NAME TAG`, the tag holds `{V}` for the version). `cnf history` shows `[taken from the repository OWNER/REPO]` for such a step.
 
 ## Install
 ```
