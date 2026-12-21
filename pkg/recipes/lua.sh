@@ -2,7 +2,7 @@
 # needs: clang make python
 # test: lua -v
 # upstream: html-link https://www.lua.org/ftp/ lua-([0-9.]+)\.tar\.gz
-NAME=lua; VER=5.4.7
+NAME=lua; VER=5.5.1
 . "$(dirname "$0")/lib.sh"
 : > "$DIST/$NAME.source"
 cd "$W"; fetch "https://www.lua.org/ftp/lua-$VER.tar.gz" src.tgz; untgz src.tgz; cd lua-$VER
