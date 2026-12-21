@@ -1,5 +1,11 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## Unreleased
+* **Fixed: the picture of the radar stayed on the screen after `cnf update` / `cnf install` of several tools** (owner: "the frame sticks, it is not smooth"). Found with a terminal that was simulated from the raw bytes: after `y` the frames of the three writers of the picture (cnf, the process that keeps the radar turning, and the bars of Cgate) went up by the height that each had counted for itself; one frame was drawn with no count (two frames of 15 lines in a row, then an up of 15), and the picture ended 2 to 3 lines lower than where it began, so the erase at the end (up by 16 lines) left the first lines of the radar on the screen for good.
+* **Changed: `pic_put` and `pic_erase` (`fetchmany.j`) no longer count lines.** Every frame is drawn from the top of the picture, ends with `ESC[J` (what is left of a longer frame is cleared) and with the cursor back at the TOP of the picture (the number of lines to go up is counted from the text that is really written, `nl_count`); taking the picture away is `ESC[J` alone. The jump after `y` (`pic_put(page2, 12)` followed by `ESC[12A`) is now one `pic_put`.
+* **Tested in a simulated terminal** (a pseudo-terminal and a small screen emulator, only in a temporary folder with fake old tools; the tools of the person were not touched): `cnf update` with `y` and with `n`, 60, 90 and 120 columns, 30, 40 and 50 rows: no line of the radar is left (before: 3 lines of the radar left with `y` at 90 x 40).
+* Needs the library `cgate` 0.6.6 (it clears the last frame of the held picture when it ends the process: Jcmp-libs).
+
 ## 0.35.23
 * Built again with the libraries that were fixed (see the CHANGELOG of the library).
 

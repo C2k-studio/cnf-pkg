@@ -109,22 +109,32 @@ bool pic_live() {
     return true;
 }
 
+// THE PICTURE LIVES UNDER ONE RULE (owner, 2026-12-21: "the frame stays on the screen, it is not smooth"): after every frame the cursor is back at the TOP of the picture, so the
+// next frame, the end of the picture and the writers that share the place (the radar that turns while cnf works, the bars of Cgate) never count lines: a frame is drawn from
+// the top, what is left of a longer frame is cleared with ESC[J, and taking the picture away is only ESC[J. (Before, each frame went up by the HEIGHT OF THE LAST FRAME as
+// the program had counted it: one frame drawn without that count, or a height that was wrong by a line, left the top of the picture on the screen for good.)
+i64 nl_count(String t) {
+    i64 n = 0;
+    for i in 0..t.len { if t[i] == '\n' { n += 1; } }
+    return n;
+}
+
 void pic_erase() {
-    if g_pic_lines > 0 { jout << Anim::glow_on() << "\x1b[" << stg(g_pic_lines) << "A\x1b[J"; g_pic_lines = 0; }
+    if g_pic_lines > 0 { jout << Anim::glow_on() << "\x1b[J"; g_pic_lines = 0; }
 }
 
 // draws a frame OVER the last one, without clearing the screen first (erase-then-draw made the radar blink): up to the top of the old picture, every line is written
 // over the old one with a clear to the end of its line, and what is left of a longer old picture is cleared at the end
 void pic_put(String text, i64 lines) {
-    String f = "";                                                              // the whole frame in ONE write (owner, 2026-12-20: "run it as one chunk")
-    if g_pic_lines > 0 { f = "\x1b[" + stg(g_pic_lines) + "A"; }
-    f = f + Anim::glow_off() + text.replace("\n", "\x1b[K\n");
-    if g_pic_lines > lines { f = f + "\x1b[J"; }
+    String body = text.replace("\n", "\x1b[K\n");
+    i64 rows = nl_count(text);                                                  // the lines that are really written (the `lines` of the caller is only a flag that a picture is there)
+    String f = Anim::glow_off() + body + "\x1b[J";                              // the whole frame in ONE write (owner, 2026-12-20: "run it as one chunk")
+    if rows > 0 { f = f + "\x1b[" + stg(rows) + "A"; }                          // and the cursor is back at the top of the picture
     jout << f;
     g_pic_lines = lines;
+    if g_pic_lines < 1 { g_pic_lines = 1; }
     radar_tick_sound();
 }
-
 // a quiet blip once a turn of the sweep (owner, 2026-12-15: "the sound of the radar while it spins"); never in a pipe (Sfx::play checks that itself)
 void radar_tick_sound() {
     i64 t = Time::now_ms() - g_pic_t0;
@@ -503,8 +513,7 @@ bool lock_ask(String question, String above) {
         String page2 = "";
         for i in 0..11 { page2 = page2 + rl2[i] + "\n"; }
         page2 = page2 + Anim::fit("  \x1b[1;92minstalling...\x1b[0m", cw2 + 12) + "\n";
-        pic_put(page2, 12);
-        jout << "\x1b[12A";
+        pic_put(page2, 12);                                           // the cursor is back at the top of the page
         g_pic_lines = 0;
         g_radar_t0 = t0;
         pic_hold_start(blips2);
