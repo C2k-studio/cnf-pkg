@@ -440,29 +440,6 @@ bool scan_ask(String question, i64 found) {
 // away when it is answered; writing the list and the answer is the job of the caller (scan_ask) or of this function.
 bool satellite_ask(String question, String above) { return lock_ask(question, above); }
 
-// between y and the first picture of the download there is work with the network (the lists of versions): the radar keeps turning meanwhile, in a process of its own
-// that writes whole frames (one write each) and ends when the parent ends or says so (pic_hold_stop)
-void pic_hold_start(String blips) {
-    if !pic_live() || g_radar_t0 == 0 || g_hold_pid != 0 { return; }
-    i64 parent = Sys::call(172, 0, 0, 0, 0, 0, 0);
-    i64 pid = Sys::fork();
-    if pid < 0 { return; }
-    if pid == 0 {
-        while true {
-            if Sys::call(173, 0, 0, 0, 0, 0, 0) != parent { Sys::exit(0); }
-            i64 cw = pic_cols();
-            String r = Anim::scanup_fit(Time::now_ms() - g_radar_t0, 23, 11, blips, "", 0, 0, "", cw);
-            String[] rl = r.split("\n");
-            String page = "";
-            for i in 0..11 { page = page + rl[i] + "\x1b[K\n"; }
-            page = page + Anim::fit("  \x1b[1;92minstalling...\x1b[0m", cw + 12) + "\x1b[K\n\x1b[12A";
-            Sys::write(1, page.c(), page.len);
-            Sys::sleep_ms(60);
-        }
-    }
-    g_hold_pid = pid;
-}
-
 bool lock_ask(String question, String above) {
     if g_yes || g_agreed || Sys::isatty(0) != 0 { return person_agrees(question); }
     // no radar (owner, 2026-12-22): the question stays, in red, and ONE key answers it (y goes on; n, Esc, Enter, Ctrl-C do not); in a pipe, or with NO_COLOR, it is a line
@@ -480,91 +457,6 @@ bool lock_ask(String question, String above) {
     Term::raw_off();
     if answer { jout << "y\n"; } else { jout << "n\n"; }
     return answer;
-}
-
-// the question with the radar of the old days: no longer reached (pic_live is off); kept until the pictures are taken out of the file
-bool lock_ask_radar(String question, String above) {
-    i64 t0 = Time::now_ms();
-    String[] ls = above.split("\n");
-    i64 n = ls.len;
-    if above.len == 0 { n = 0; }
-    i64 from = n - 6;
-    if from < 0 { from = 0; }
-    String list = "";
-    for i in from..n { list = list + Anim::fit("  " + ls[i], pic_cols() - 1) + "\n"; }
-    i64 lines = 11 + 1 + (n - from) + 1;
-    bool locked = false;
-    bool yes = false;
-    bool decided = false;
-    while !decided {
-        i64 t = Time::now_ms() - t0;
-        i64 cw = pic_cols();
-        String blips = pic_blips();
-        String status = "  looking for the target...";
-        if t > 1400 {
-            if !locked { locked = true; if Sfx::real() { Sfx::play("target_lock"); } }
-            bool[] reds = arr(1);
-            String ringed = pic_blips_locked(reds);
-            if ringed.len > 0 { blips = ringed; }                         // a ring on every dot: green it can be installed, red it is broken
-            if reds.len > 0 { status = "  \x1b[1;91mTARGET LOCKED: broken\x1b[0m   (green ring: can be installed, red ring: broken)"; }
-            else { status = "  \x1b[1;92mTARGET LOCKED\x1b[0m   (green ring: it can be installed)"; }
-        }
-        String radar = Anim::scanup_fit(t, 23, 11, blips, "", 0, 0, "", cw);
-        String[] rl = radar.split("\n");
-        String pic = "";
-        for i in 0..11 { pic = pic + rl[i] + "\n"; }
-        pic = pic + Anim::fit(status, cw + 12) + "\n" + list;
-        pic = pic + "\x1b[91m" + Anim::fit("  " + question + " [y/n] ", cw - 1) + "\x1b[0m\n";          // the warning is red
-        pic_put(pic, lines);
-        i64 k = key_poll(70);
-        if k == 'y' || k == 'Y' { yes = true; decided = true; }
-        else if k == 'n' || k == 'N' || k == 27 || k == 3 || k == 13 || k == 10 || k == 0 - 2 { decided = true; }
-    }
-    Term::raw_off();
-    if yes && g_pic_lines > 0 {
-        // y: no blank screen between the question and the download (owner: "smooth"): the page is drawn once more with the radar only (the list and the red question go),
-        // then the cursor goes back to the top of the page WITHOUT clearing: the radar of the download is drawn over this one in the same place
-        i64 cw2 = pic_cols();
-        bool[] reds2 = arr(1);
-        String blips2 = pic_blips_locked(reds2);
-        String radar2 = Anim::scanup_fit(Time::now_ms() - t0, 23, 11, blips2, "", 0, 0, "", cw2);
-        String[] rl2 = radar2.split("\n");
-        String page2 = "";
-        for i in 0..11 { page2 = page2 + rl2[i] + "\n"; }
-        page2 = page2 + Anim::fit("  \x1b[1;92minstalling...\x1b[0m", cw2 + 12) + "\n";
-        pic_put(page2, 12);                                           // the cursor is back at the top of the page
-        g_pic_lines = 0;
-        g_radar_t0 = t0;
-        pic_hold_start(blips2);
-        return true;
-    }
-    pic_erase();
-    return yes;
-}
-
-// the blips when the target is LOCKED (owner, 2026-12-19: "not a cross: a circle on the radar, by colour: green found, red broken; green on the dot means it can be installed"):
-// every dot gets a ring (the letter O) in green (it can be installed) or red (it is broken or obsolete)
-String pic_blips_locked(bool[] any_red) {
-    pic_init();
-    String[] es = g_pic_list.split(";");
-    String out = "";
-    for i in 0..es.len {
-        String[] p = (es[i] + "").split(":");
-        if p.len < 2 { continue; }
-        String name = p[0] + "";
-        i64 hv = 7;
-        for ci in 0..name.len { hv = (hv * 31 + (name[ci] & 255)) % 100000; }
-        i64 ring = 3 + hv % 8;
-        i64 ang = (hv / 8) % 360;
-        i64 bdx = (ring * Anim::sin1000(ang)) / 1000;
-        i64 bdy = 0 - (ring * 5 / 10 * Anim::cos1000(ang)) / 1000;
-        String colour = "g";
-        String want = p[1] + "";
-        if want == "r" { colour = "r"; any_red.push(true); }
-        if out.len > 0 { out = out + ";"; }
-        out = out + stg(bdx) + " " + stg(bdy) + " " + colour + " O";
-    }
-    return out;
 }
 
 // the key of the colours of the map (green new, white normal, red bug or obsolete, yellow an older version is installed)

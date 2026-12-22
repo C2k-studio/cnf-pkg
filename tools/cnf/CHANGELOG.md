@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## Unreleased
+* **Removed: three dead functions of the old radar** in `fetchmany.j`: `lock_ask_radar` (59 lines; 0 callers), `pic_blips_locked` (24; only `lock_ask_radar` called it), `pic_hold_start` (22; only `lock_ask_radar` called it): 585 -> 477 lines. `sh tools/cnf/test.sh` ok (43 s), the build has the same 5 warnings, and the output of 9 commands (`--help`, `help install`, `install`, `list`, `search` x2, `scanup`, `update`, `tools`) on a local fixture is identical before and after (CN-1).
+
 ## 0.35.25 (2026-12-22)
 * **Removed: the radar, its spinner and its sounds** (owner, 2026-12-22: "only the [ ] bar, take the radar out"): `pic_live()` in `fetchmany.j` is always false (no picture for `cnf install`, `update`, `scanup`, `search`, `scanbug`, no dots, no `radar_tick`, no `radar_ping`, no `target_lock`), `download_look()` is always `none` (`CNF_LOOK` is not read); a download shows only the bars of the library cgate.
 * **Changed: the question `[y/n]` keeps working without the radar** (`fetchmany.j` `lock_ask`): on a screen it is written in red and ONE key answers it (`y` goes on; `n`, Esc, Enter, Ctrl-C do not); without a screen or with `NO_COLOR` it is a line, as before. (First try: only the line question was left and the screen waited for Enter after `y`: found by `test_lock.py`, fixed in the same step.) The old function with the radar stays as `lock_ask_radar`, not called.
