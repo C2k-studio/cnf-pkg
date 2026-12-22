@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """scorecard.py: the quality standard of the charter (orders/ECOSYSTEM.md section 5, EC-1) measured for every tool of tools.txt.
 Static items are done for every tool; the items that need the program (smoke, UTF-8, pipes, exit codes, --help, --version) are done only when the
-program is on the PATH (installed by cnf) and are `unknown` otherwise. Read only: it changes nothing. Usage: python3 -I tools/scorecard.py [--md]."""
+program is on the PATH (installed by cnf) and are `unknown` otherwise. Read only: it changes nothing. Usage: python3 -I tools/scorecard.py [--md] [--detail] [--bin DIR] [--jbox PATH].
+--bin DIR: the programs built from tools/NAME/NAME.jex are in DIR (a program of the same NAME on the PATH is only used when its --version says our version: cal, du, less, tar, xxd ... exist on a phone as system programs)."""
 import glob, os, re, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BIN = sys.argv[sys.argv.index('--bin') + 1] if '--bin' in sys.argv else None
 SRC = ('.j', '.jex')
 HARD = re.compile(r'/data/data/com\.termux|/sdcard|/system/bin|/system/')
 
@@ -66,8 +68,16 @@ def score(name, ver):
     sh, sv = '--help' in txt, '--version' in txt
     row['helpver_static'] = ('yes' if sh and sv else 'no' if txt else 'unknown', '--help %s, --version %s in the source' % ('found' if sh else 'not found', 'found' if sv else 'not found') if txt else 'no Jex source here')
     # runtime items only when the program is installed
-    exe = shutil.which(name)
-    if exe:
+    exe = None
+    if BIN and os.path.isfile(os.path.join(BIN, name)): exe = os.path.join(BIN, name)      # --bin DIR: the tools built from the source of this repository
+    if exe is None: exe = shutil.which(name)
+    ours = False
+    if exe:                                                 # a program of that NAME on the PATH may be the system's (cal, du, less, tar, xxd ...): it counts only when its --version names our version
+        rc0, out0, err0 = run([exe, '--version'])
+        ours = bool(ver) and ver in (out0 + err0)
+    if exe and not ours:
+        for k in ('version_run', 'help_run', 'exit_bad_option'): row[k] = ('unknown', '%s on the PATH is not ours (its --version does not say %s): not measured' % (exe, ver))
+    elif exe:
         rc, out, err = run([exe, '--version'])
         row['version_run'] = ('yes' if rc == 0 and out.strip() else 'no', '%s --version -> rc %s, %d bytes on stdout' % (name, rc, len(out)))
         rc, out, err = run([exe, '--help'])
