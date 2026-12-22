@@ -1,0 +1,491 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// afsicli 0.1.0: the music of afsic in the terminal: scan a folder (tags of FLAC, ID3 of MP3, WAV length), list, search, and play from a menu through mujic, in a popup window or on the terminal.
+#import <stdlib>
+using stdlib;
+
+
+// ---- the standard of docs/CLI-STANDARD.md: a wrong option is marked with the word that was meant
+i64 typo_cost(String a, String b) {
+    i64 d[1681];
+    i64 n = a.len; i64 m = b.len;
+    if n > 40 || m > 40 { return 99; }
+    for i = 0 < n + 1; i++ { d[i * 41] = i; }
+    for j = 0 < m + 1; j++ { d[j] = j; }
+    for i = 1 < n + 1; i++ {
+        for j = 1 < m + 1; j++ {
+            i64 sub = 1; if a[i - 1] == b[j - 1] { sub = 0; }
+            i64 v = d[(i - 1) * 41 + j - 1] + sub;
+            i64 u = d[(i - 1) * 41 + j] + 1; if u < v { v = u; }
+            i64 l = d[i * 41 + j - 1] + 1; if l < v { v = l; }
+            if i > 1 && j > 1 {
+                if a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] { i64 tr = d[(i - 2) * 41 + j - 2] + 1; if tr < v { v = tr; } }
+            }
+            d[i * 41 + j] = v;
+        }
+    }
+    return d[n * 41 + m];
+}
+
+String nearest_word(String w, String words) {
+    String best = "";
+    i64 cost = 99;
+    String one = "";
+    for i = 0 < words.len + 1; i++ {
+        bool end = i == words.len;
+        if !end { end = words[i] == ' '; }
+        if end {
+            if one.len > 0 {
+                i64 c = typo_cost(w + "", one + "");
+                bool starts = false;
+                if w.len >= 2 { starts = one.starts_with(w + ""); }
+                if starts { c = 1; }
+                if c < cost { cost = c; best = one + ""; }
+            }
+            one = "";
+        } else { one = one + words[i]; }
+    }
+    i64 most = 2; if w.len <= 3 { most = 1; }
+    if cost > most { return ""; }
+    return best;
+}
+
+// says what is wrong, marks it, names the word that was meant and lists the valid ones (the caller returns 2)
+void wrong_option(String tool, String word, String words) {
+    jerr << tool << ": unknown option \"" << word << "\"\n\n  " << tool << " " << word << "\n  ";
+    for i = 0 < tool.len; i++ { jerr << " "; }
+    jerr << " ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    String near = nearest_word(word + "", words + "");
+    if near.len > 0 { jerr << "\ndid you mean:  " << tool << " " << near << "\n"; }
+    jerr << "\noptions: " << words << "\nsee: " << tool << " --help\n";
+}
+
+String version() { return "0.1.0"; }
+
+void help() {
+    jout << "afsicli: your music in the terminal\n\n";
+    jout << "  afsicli scan [DIR ...]\n";
+    jout << "      read the tags of the songs\n";
+    jout << "      under DIR into the library\n";
+    jout << "  afsicli list [WORDS]\n";
+    jout << "      the library (a search on\n";
+    jout << "      title, artist, album)\n";
+    jout << "  afsicli [WORDS]\n";
+    jout << "      a menu: a number plays it,\n";
+    jout << "      m picks popup or terminal\n";
+    jout << "  afsicli play WORDS\n";
+    jout << "      play the first match\n";
+    jout << "  afsicli mode popup|terminal\n";
+    jout << "      how songs are played\n";
+    jout << "Exit: 0 ok, 1 nothing found,\n";
+    jout << "2 wrong words.\n";
+}
+
+String env_or(String name, String fallback) {
+    switch Env::get(name) {
+        Option::Some(v): { if v.len > 0 { return v; } }
+        Option::None: { }
+    }
+    return fallback;
+}
+
+String lib_dir() { return env_or("AFSIC_HOME", env_or("HOME", "/data/data/com.termux/files/home") + "/.afsic"); }
+String lib_file() { return lib_dir() + "/library.tsv"; }
+String mode_file() { return lib_dir() + "/mode"; }
+
+// the first n bytes of a file ("" when it cannot be opened)
+String head(String path, i64 n) {
+    i64 fd = Sys::open_read(path.c());
+    if fd < 0 { return ""; }
+    String out = "";
+    char buf[4096];
+    while out.len < n {
+        i64 want = n - out.len;
+        if want > 4096 { want = 4096; }
+        i64 got = Sys::read(fd, @buf, want);
+        if got <= 0 { break; }
+        for i in 0..got { out.push(buf[i]); }
+    }
+    Sys::close(fd);
+    return out;
+}
+
+i64 byte_at(String s, i64 i) { if i < 0 || i >= s.len { return 0; } return s[i] & 255; }
+i64 be32(String s, i64 i) { return byte_at(s, i) * 16777216 + byte_at(s, i + 1) * 65536 + byte_at(s, i + 2) * 256 + byte_at(s, i + 3); }
+i64 le32(String s, i64 i) { return byte_at(s, i) + byte_at(s, i + 1) * 256 + byte_at(s, i + 2) * 65536 + byte_at(s, i + 3) * 16777216; }
+i64 synch(String s, i64 i) { return (byte_at(s, i) & 127) * 2097152 + (byte_at(s, i + 1) & 127) * 16384 + (byte_at(s, i + 2) & 127) * 128 + (byte_at(s, i + 3) & 127); }
+
+String slice(String s, i64 a, i64 n) {
+    String o = "";
+    if a < 0 { return o; }
+    i64 e = a + n;
+    if e > s.len { e = s.len; }
+    for i in a..e { o.push(s[i]); }
+    return o;
+}
+
+// no tab, new line or control character inside a field of the library
+String clean(String s) {
+    String o = "";
+    for i in 0..s.len {
+        i64 c = s[i] & 255;
+        if c < 32 { if c == 9 || c == 10 || c == 13 { o.push(' '); } continue; }
+        o.push(s[i]);
+    }
+    return o.trim() + "";
+}
+
+void put_utf8(String o, i64 cp) {
+    if cp < 128 { o.push((char)cp); }
+    else if cp < 2048 { o.push((char)(192 + (cp >> 6))); o.push((char)(128 + (cp & 63))); }
+    else { o.push((char)(224 + (cp >> 12))); o.push((char)(128 + ((cp >> 6) & 63))); o.push((char)(128 + (cp & 63))); }
+}
+
+// the text of an ID3 frame body: the first byte tells the coding (0 Latin-1, 1 UTF-16 with BOM, 2 UTF-16 BE, 3 UTF-8)
+String id3_text(String b) {
+    if b.len < 2 { return ""; }
+    i64 enc = byte_at(b, 0);
+    String o = "";
+    if enc == 1 || enc == 2 {
+        bool le = false;
+        i64 i = 1;
+        if enc == 1 && byte_at(b, 1) == 255 && byte_at(b, 2) == 254 { le = true; i = 3; }
+        else if enc == 1 && byte_at(b, 1) == 254 && byte_at(b, 2) == 255 { i = 3; }
+        while i + 1 < b.len {
+            i64 cp = 0;
+            if le { cp = byte_at(b, i) + byte_at(b, i + 1) * 256; } else { cp = byte_at(b, i) * 256 + byte_at(b, i + 1); }
+            i += 2;
+            if cp == 0 { break; }
+            put_utf8(o, cp);
+        }
+        return clean(o);
+    }
+    for i in 1..b.len {
+        i64 c = byte_at(b, i);
+        if c == 0 { break; }
+        if enc == 0 && c >= 128 { put_utf8(o, c); } else { o.push((char)c); }
+    }
+    return clean(o);
+}
+
+struct Tags { String title; String artist; String album; i64 secs; }
+
+Tags no_tags() { Tags t; t.title = ""; t.artist = ""; t.album = ""; t.secs = 0; return t; }
+
+Tags read_id3(String d) {
+    Tags t = no_tags();
+    String m3 = slice(d, 0, 3);
+    if d.len < 10 || m3 != "ID3" { return t; }
+    i64 ver = byte_at(d, 3);
+    i64 end = 10 + synch(d, 6);
+    if end > d.len { end = d.len; }
+    i64 p = 10;
+    while p + 10 <= end {
+        String id = slice(d, p, 4);
+        i64 sz = 0;
+        if ver == 4 { sz = synch(d, p + 4); } else { sz = be32(d, p + 4); }
+        if byte_at(d, p) == 0 || sz <= 0 || p + 10 + sz > d.len { break; }
+        String body = slice(d, p + 10, sz);
+        if id == "TIT2" { t.title = id3_text(body); }
+        else if id == "TPE1" { t.artist = id3_text(body); }
+        else if id == "TALB" { t.album = id3_text(body); }
+        p += 10 + sz;
+    }
+    return t;
+}
+
+Tags read_flac(String d) {
+    Tags t = no_tags();
+    if slice(d, 0, 4) != "fLaC" { return t; }
+    i64 p = 4;
+    while p + 4 <= d.len {
+        i64 h = byte_at(d, p);
+        i64 len = byte_at(d, p + 1) * 65536 + byte_at(d, p + 2) * 256 + byte_at(d, p + 3);
+        i64 type = h & 127;
+        if type == 0 && p + 4 + 18 <= d.len {
+            i64 rate = byte_at(d, p + 14) * 4096 + byte_at(d, p + 15) * 16 + (byte_at(d, p + 16) >> 4);
+            i64 total = (byte_at(d, p + 17) & 15) * 4294967296 + be32(d, p + 18);
+            if rate > 0 { t.secs = total / rate; }
+        } else if type == 4 && p + 4 + len <= d.len {
+            i64 q = p + 4;
+            q += 4 + le32(d, q);
+            i64 n = le32(d, q);
+            q += 4;
+            while n > 0 && q + 4 <= p + 4 + len {
+                i64 l = le32(d, q);
+                String kv = slice(d, q + 4, l);
+                q += 4 + l;
+                n -= 1;
+                i64 eq = kv.find("=");
+                if eq < 1 { continue; }
+                String key = Net::http_lower_ascii(slice(kv, 0, eq));
+                String val = clean(slice(kv, eq + 1, kv.len));
+                if key == "title" { t.title = val; }
+                else if key == "artist" { t.artist = val; }
+                else if key == "album" { t.album = val; }
+            }
+        }
+        if (h & 128) != 0 { break; }
+        p += 4 + len;
+    }
+    return t;
+}
+
+Tags read_wav(String d, i64 size) {
+    Tags t = no_tags();
+    String m1 = slice(d, 0, 4);
+    String m2 = slice(d, 8, 4);
+    if m1 != "RIFF" || m2 != "WAVE" { return t; }
+    i64 p = 12;
+    i64 rate = 0;
+    while p + 8 <= d.len {
+        String id = slice(d, p, 4);
+        i64 len = le32(d, p + 4);
+        if id == "fmt " { rate = le32(d, p + 16); }
+        if id == "data" {
+            if rate > 0 { i64 n = len; if p + 8 + n > size { n = size - p - 8; } t.secs = n / rate; }
+            break;
+        }
+        p += 8 + len + (len & 1);
+    }
+    return t;
+}
+
+i64 whole(String s) {
+    if s.len == 0 || s.len > 15 { return -1; }
+    i64 v = 0;
+    for k in 0..s.len { if s[k] < '0' || s[k] > '9' { return -1; } v = v * 10 + (s[k] - '0'); }
+    return v;
+}
+
+String lower(String s) { return Net::http_lower_ascii(s + "") + ""; }
+
+String ext_of(String name) {
+    i64 dot = -1;
+    for i in 0..name.len { if name[i] == '.' { dot = i; } }
+    if dot < 0 { return ""; }
+    return lower(slice(name, dot + 1, name.len));
+}
+
+bool is_music(String ext) {
+    return ext == "flac" || ext == "wav" || ext == "mp3" || ext == "m4a" || ext == "ogg" || ext == "opus" || ext == "aac";
+}
+
+String base_noext(String name) {
+    i64 dot = -1;
+    for i in 0..name.len { if name[i] == '.' { dot = i; } }
+    if dot < 1 { return name + ""; }
+    return slice(name, 0, dot);
+}
+
+String parent_name(String dir) {
+    i64 s = -1;
+    for i in 0..dir.len { if dir[i] == '/' { s = i; } }
+    return slice(dir, s + 1, dir.len);
+}
+
+i64 g_count;
+i64 g_dirs;
+String[] g_out;
+
+void scan_dir(String dir, i64 depth) {
+    Result<String[], Error> r = Dir::list(dir);
+    if r.is_err() { return; }
+    String[] names = r.take();
+    g_dirs += 1;
+    for i in 0..names.len {
+        String n = names[i] + "";
+        if n.starts_with(".") { continue; }
+        String path = dir + "/" + n;
+        String ext = ext_of(n);
+        if is_music(ext) {
+            i64 size = 0;
+            switch Fs::size(path) { Result::Ok(v): { size = v; } Result::Err(e): { } }
+            String d = head(path, 262144);
+            Tags t = no_tags();
+            if ext == "flac" { t = read_flac(d); }
+            else if ext == "mp3" { t = read_id3(d); }
+            else if ext == "wav" { t = read_wav(d, size); }
+            String title = t.title + "";
+            if title.len == 0 { title = base_noext(n); }
+            String album = t.album + "";
+            if album.len == 0 { album = parent_name(dir); }
+            g_out.push(path + "\t" + title + "\t" + t.artist + "\t" + album + "\t" + stg(t.secs) + "\t" + ext + "\t" + stg(size) + "\n");
+            g_count += 1;
+        } else if depth < 12 {
+            Result<String[], Error> sub = Dir::list(path);
+            if sub.is_ok() { scan_dir(path, depth + 1); }
+        }
+    }
+}
+
+i64 do_scan(String[] a, i64 from) {
+    g_out = [];
+    String[] roots = [];
+    for i in from..a.len { roots.push(a[i] + ""); }
+    if roots.len == 0 {
+        String m = env_or("MUJIC_DIR", "");
+        if m.len > 0 { roots.push(m); } else { roots.push("/sdcard/Music"); roots.push("/sdcard/jsong"); }
+    }
+    for i in 0..roots.len {
+        String r = roots[i] + "";
+        while r.len > 1 && r.ends_with("/") { r = slice(r, 0, r.len - 1); }
+        scan_dir(r, 0);
+    }
+    Sys::mkdir(lib_dir().c(), 493);
+    String all = "";
+    for i in 0..g_out.len { all = all + g_out[i]; }
+    Fs::write_text(lib_file(), all);
+    jout << g_count << " songs in " << g_dirs << " folders -> " << lib_file() << "\n";
+    if g_count == 0 { return 1; }
+    return 0;
+}
+
+struct Song { String path; String title; String artist; String album; i64 secs; String ext; }
+
+Song[] load(String words) {
+    Song[] all = [];
+    Result<String, Error> r = Fs::read_text(lib_file());
+    if r.is_err() { return all; }
+    String text = r.take();
+    String[] lines = text.split("\n");
+    String[] want = lower(words).split(" ");
+    for i in 0..lines.len {
+        String l = lines[i] + "";
+        if l.len == 0 { continue; }
+        String[] f = l.split("\t");
+        if f.len < 7 { continue; }
+        String hay = lower(f[1] + " " + f[2] + " " + f[3]);
+        bool ok = true;
+        for k in 0..want.len {
+            String w = want[k] + "";
+            if w.len > 0 && hay.find(w) < 0 { ok = false; }
+        }
+        if !ok { continue; }
+        Song s;
+        s.path = f[0] + ""; s.title = f[1] + ""; s.artist = f[2] + ""; s.album = f[3] + "";
+        s.secs = whole(f[4] + ""); s.ext = f[5] + "";
+        all.push(s);
+    }
+    return all;
+}
+
+String clock(i64 s) {
+    String sec = stg(s % 60);
+    if sec.len < 2 { sec = "0" + sec; }
+    return stg(s / 60) + ":" + sec;
+}
+
+String mode_get() {
+    Result<String, Error> r = Fs::read_text(mode_file());
+    if r.is_ok() { String t = r.take().trim() + ""; if t == "popup" || t == "terminal" { return t; } }
+    return "terminal";
+}
+
+i64 mode_set(String m) { Sys::mkdir(lib_dir().c(), 493); Fs::write_text(mode_file(), m + "\n"); return 0; }
+
+void show(Song[] s, i64 from, i64 n) {
+    for i in from..from + n {
+        if i >= s.len { break; }
+        String num = stg(i + 1);
+        while num.len < 3 { num = " " + num; }
+        String who = s[i].artist + "";
+        if who.len > 0 { who = "  " + who; }
+        String t = "";
+        if s[i].secs > 0 { t = "  " + clock(s[i].secs); }
+        jout << num << "  " << s[i].title << who << t << "\n";
+    }
+}
+
+// plays one song with mujic: on the terminal, or in the popup window of the app
+i64 play(Song s, String mode) {
+    String dir = ".";
+    i64 slash = -1;
+    for i in 0..s.path.len { if s.path[i] == '/' { slash = i; } }
+    if slash >= 0 { dir = slice(s.path, 0, slash); }
+    String file = slice(s.path, slash + 1, s.path.len);
+    String[] args = ["MUJIC_DIR=" + dir, "mujic", "play", file];
+    if mode == "popup" { args.push("-b"); }
+    __flush();
+    Result<i64, Error> r = Proc::run("env", args);
+    if r.is_err() { jerr << "afsicli: cannot run mujic (is it installed?)\n"; return 1; }
+    if mode == "popup" { jout << "\e]7777;music;window\a"; __flush(); }
+    return r.take();
+}
+
+String read_line() {
+    String o = "";
+    char c[1];
+    while true {
+        i64 n = Sys::read(0, @c, 1);
+        if n <= 0 { if o.len == 0 { return "\x04"; } break; }
+        if c[0] == 10 { break; }
+        o.push(c[0]);
+    }
+    return o.trim() + "";
+}
+
+i64 menu(String words) {
+    Song[] s = load(words);
+    if s.len == 0 { jerr << "afsicli: the library is empty or nothing matches (afsicli scan DIR)\n"; return 1; }
+    i64 page = 0;
+    i64 per = 15;
+    String mode = mode_get();
+    while true {
+        jout << "\n" << s.len << " songs  mode: " << mode << "   (number plays, / search, m mode, n p page, q quit)\n";
+        show(s, page * per, per);
+        jout << "> "; __flush();
+        String l = read_line();
+        if l == "\x04" || l == "q" { return 0; }
+        if l == "m" { if mode == "popup" { mode = "terminal"; } else { mode = "popup"; } mode_set(mode); continue; }
+        if l == "n" { if (page + 1) * per < s.len { page += 1; } continue; }
+        if l == "p" { if page > 0 { page -= 1; } continue; }
+        if l.starts_with("/") { s = load(slice(l, 1, l.len)); page = 0; if s.len == 0 { jout << "nothing matches\n"; s = load(""); } continue; }
+        i64 k = whole(l);
+        if k >= 1 && k <= s.len { play(s[k - 1], mode); }
+        else if l.len > 0 { jout << "?\n"; }
+    }
+    return 0;
+}
+
+i64 main() {
+    String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# afsicli " << version() << "\n";
+        jout << "cmd   scan     read the tags of the songs under DIR into the library\n";
+        jout << "arg   scan     DIR ...\n";
+        jout << "cmd   list     the library (a search on title, artist, album)\n";
+        jout << "arg   list     WORDS\n";
+        jout << "cmd   play     play the first match\n";
+        jout << "arg   play     WORDS\n";
+        jout << "cmd   mode     how songs are played\n";
+        jout << "arg   mode     popup|terminal\n";
+        return 0;
+    }
+    if a.len >= 2 {
+        String x = a[1] + "";
+        if x == "-h" || x == "--help" { help(); return 0; }
+        if x == "--version" || x == "-V" { jout << "afsicli " << version() << "\n"; return 0; }
+        if x == "scan" { return do_scan(a, 2); }
+        if x == "list" || x == "play" {
+            String w = "";
+            for i in 2..a.len { w = w + " " + a[i]; }
+            Song[] s = load(w.trim() + "");
+            if s.len == 0 { jerr << "afsicli: nothing found\n"; return 1; }
+            if x == "list" { show(s, 0, s.len); return 0; }
+            return play(s[0], mode_get());
+        }
+        if x == "mode" {
+            if a.len < 3 { jout << "mode: " << mode_get() << "\n"; return 0; }
+            String m = a[2] + "";
+            if m != "popup" && m != "terminal" { jerr << "afsicli: mode is popup or terminal\n"; return 2; }
+            return mode_set(m);
+        }
+        if x.starts_with("-") && x.len > 1 { wrong_option("afsicli", x + "", "scan list play mode --help --version --words"); return 2; }
+    }
+    String w = "";
+    for i in 1..a.len { w = w + " " + a[i]; }
+    return menu(w.trim() + "");
+}

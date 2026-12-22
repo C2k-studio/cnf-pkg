@@ -14,6 +14,7 @@ The app cmf can be asked for things of the phone (notes, notifications, windows,
 
 | tool | what it does |
 |---|---|
+| [afsicli](tools/afsicli/README.md) | scan your music folder, list and search it, and play from a menu (popup or on the terminal) (MPL-2.0) |
 | [airc](tools/airc/README.md) | check a network or web server you own or may test: `scan` ports, `vuln`, `inspect`, `site`, `dns` `tcp` `ip` `ssh` (MPL-2.0) |
 | [airn](tools/airn/README.md) | the work of the web: `airn get`, `post`, `serve` a folder, `log`, `download` (MPL-2.0) |
 | [alarm](tools/alarm/README.md) | a timer and an alarm clock that goes on in the background |

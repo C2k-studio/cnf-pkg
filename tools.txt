@@ -1,4 +1,5 @@
 # The tools of cnf-pkg: NAME|what it is
+afsicli|The music of afsic in the terminal: scan a folder into a library, list, search, and play from a menu in a popup or on the terminal|media
 airc|Check a network or a web server you own or may test: scan ports, check headers and sites, a safe load test, dns / tcp / ip / ssh|security
 airn|The work of the web: get, post, serve a folder, log, download|net
 alarm|A timer and an alarm clock: alarm 10m tea, alarm 07:30; a notification and a vibration in the app|basics

@@ -1,3 +1,4 @@
+afsicli 0.1.0
 airc 0.5.17
 airn 0.1.9
 alarm 0.1.6
