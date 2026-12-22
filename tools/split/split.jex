@@ -63,13 +63,15 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.2"; }
+String version() { return "0.1.3"; }
 
 void help() {
     jout << "split: cut a file into pieces\n\n";
     jout << "USAGE\n";
-    jout << "  split -l N FILE [PREFIX]   N lines a piece\n";
-    jout << "  split -b N FILE [PREFIX]   N bytes a piece\n";
+    jout << "  split -l N FILE [PREFIX]\n";
+    jout << "      N lines a piece\n";
+    jout << "  split -b N FILE [PREFIX]\n";
+    jout << "      N bytes a piece\n";
     jout << "The pieces are PREFIXaa, PREFIXab ...\n(PREFIX is x when not given).\n";
     jout << "No FILE or -: the standard input.\n";
 }
