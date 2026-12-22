@@ -72,19 +72,27 @@ i64 unit;                       // 1024, or 1 with -b
 String[] row_name;              // -t keeps the rows to sort them
 i64[] row_size;
 
-String version() { return "0.1.3"; }
+String version() { return "0.1.4"; }
 
 void help() {
     jout << "du: how much room folders and files take\n\n";
     jout << "USAGE\n";
-    jout << "  du [FOLDER|FILE...]   a size for every folder below (default .)\n";
-    jout << "  du -h                 sizes like 4.2M\n";
-    jout << "  du -s                 only the total of each argument\n";
-    jout << "  du -d N               show folders at most N deep\n";
+    jout << "  du [FOLDER|FILE...]\n";
+    jout << "      a size for every folder below\n";
+    jout << "      (default .)\n";
+    jout << "  du -h\n";
+    jout << "      sizes like 4.2M\n";
+    jout << "  du -s\n";
+    jout << "      only the total of each argument\n";
+    jout << "  du -d N\n";
+    jout << "      show folders at most N deep\n";
     jout << "  du -a                 show files too\n";
-    jout << "  du -t                 the biggest first (one list)\n";
+    jout << "  du -t\n";
+    jout << "      the biggest first (one list)\n";
     jout << "  du -b                 sizes in bytes (default: 1K blocks)\n\n";
-    jout << "The size is the length of the files (not the blocks of the disk). A link is not followed.\n";
+    jout << "The size is the length of the files\n";
+    jout << "  (not the blocks of the disk). A link\n";
+    jout << "  is not followed.\n";
 }
 
 bool is_link(String path) {
