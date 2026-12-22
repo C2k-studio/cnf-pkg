@@ -63,15 +63,17 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.2"; }
+String version() { return "0.1.3"; }
 
 void help() {
     jout << "column: text in columns\n\n";
     jout << "USAGE\n";
     jout << "  column -t [FILE]      a table: the fields of a\n                        line are lined up\n";
-    jout << "  column -t -s , FILE   fields split at ,\n";
+    jout << "  column -t -s , FILE\n";
+    jout << "      fields split at ,\n";
     jout << "  column [FILE]         a list in columns that\n                        fit the screen\n";
-    jout << "  -o STR  put STR between the table columns\n";
+    jout << "  -o STR  put STR between the table\n";
+    jout << "          columns\n";
     jout << "No FILE: the standard input.\n";
 }
 
