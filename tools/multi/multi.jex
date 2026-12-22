@@ -78,21 +78,28 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.5"; }
+String version() { return "0.1.6"; }
 
 void help() {
     jout << "multi: terminal sessions that stay alive\n\n";
     jout << "USAGE\n";
     jout << "  multi new [-d] [-s NAME] [CMD..]\n";
-    jout << "      start a session (the shell if no CMD) and\n";
-    jout << "      attach; -d: leave it in the background\n";
-    jout << "  multi ls                  the sessions\n";
-    jout << "  multi attach NAME         go to a session\n";
-    jout << "  multi send NAME TEXT..    type TEXT into it\n";
-    jout << "                            (-n: and Enter)\n";
+    jout << "      start a session (the shell if\n";
+    jout << "        no CMD) and\n";
+    jout << "      attach; -d: leave it in the\n";
+    jout << "        background\n";
+    jout << "  multi ls\n";
+    jout << "      the sessions\n";
+    jout << "  multi attach NAME\n";
+    jout << "      go to a session\n";
+    jout << "  multi send NAME TEXT..\n";
+    jout << "      type TEXT into it\n";
+    jout << "                            (-n: and\n";
+    jout << "                              Enter)\n";
     jout << "  multi log [-r] NAME       what it printed lately\n                            (-r: with the terminal codes)\n";
     jout << "  multi kill NAME           end it\n";
-    jout << "Inside a session: Ctrl-B d leaves it (it goes on),\n";
+    jout << "Inside a session: Ctrl-B d leaves it\n";
+    jout << "  (it goes on),\n";
     jout << "Ctrl-B Ctrl-B sends a Ctrl-B to the program.\n\n";
     jout << "Examples:\n";
     jout << "  multi new -d -s web airn serve\n";
