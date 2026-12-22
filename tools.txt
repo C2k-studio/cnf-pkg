@@ -39,6 +39,7 @@ files|A few things cp/mv/rm do not: sizes, trash can (undoable delete), find dup
 format|Format Jex code (the formatter of the compiler): check, print or write the files|code
 hash|Checksums: md5 sha1 sha256 sha512 crc32; check a value; identify a hash|basics
 image|Pictures: look at pictures and PDF pages in a window, and prepare pictures for a game (cut, scale, normal maps, credits); was imgj|media
+install|Copy files and set their mode: install -m 755 SRC DEST, install -d DIR, -D makes the folders, -t DIR|basics
 jash|The settings of your programs in one file (~/.jash) and the command to read and change it (jash list, get, set, edit, import)|basics
 jbox|The basic commands in one program (dir cat cp mv rm mkdir grep sort ...); installs links so every shell finds them|basics
 jene|Make and run games with jex: jene -c NAME, -b, -rc|games

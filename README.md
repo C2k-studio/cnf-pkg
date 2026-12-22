@@ -54,6 +54,7 @@ The app cmf can be asked for things of the phone (notes, notifications, windows,
 | [format](tools/format/README.md) | format Jex code (the formatter of the compiler) |
 | [hash](tools/hash/README.md) | makes and checks checksums |
 | [image](tools/image/README.md) | look at pictures and PDF pages in a window, and prepare pictures for a game (was imgj) (MPL-2.0) |
+| [install](tools/install/README.md) | copy files and set their mode, make folders (GNU install: -m -d -D -t -v -p) (MPL-2.0) |
 | [jash](tools/jash/README.md) | the settings of your programs in one file `~/.jash` and the command `jash list / get / set / unset / edit / import / reset` (MPL-2.0) |
 | [jbox](tools/jbox/README.md) | about 60 small commands in one program: `dir cat grep sort sed find tree rev paste printf base64 sha256sum ...` (MPL-2.0) |
 | [jene](tools/jene/README.md) | make, build and run a game: `jene -c NAME`, `-b`, `-rc` (the game tool of Jexcmp; needs `cnf install jex`) (MPL-2.0) |
