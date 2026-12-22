@@ -5,7 +5,7 @@
 #import <stdlib>
 using Input;
 
-String jsh_version() { return "0.4.2"; }
+String jsh_version() { return "0.4.3"; }
 String[] history;
 String g_kill_text;                                             // what Ctrl-K / Ctrl-U / Ctrl-W cut last (Ctrl-Y puts it back)
 i64 last_status;
@@ -1437,6 +1437,12 @@ String[] words_of(String line) {
                     char nx = line[i + 1];
                     if nx == '$' || nx == '`' || nx == '"' || nx == '\\' { i += 1; push_lit(cur, line[i], true); }      // in double quotes a backslash only makes these plain
                     else { cur.push('\\'); }
+                } else if line[i] == '`' {
+                    cur.push((char)4);
+                    cur.push('$'); cur.push('(');
+                    i += 1;
+                    while i < line.len && line[i] != '`' { cur.push(line[i]); i += 1; }
+                    cur.push(')');
                 } else if line[i] == '$' && i + 1 < line.len && line[i + 1] == '(' {      // "$( ... )": the command inside is left as it is (it is run later)
                     cur.push((char)4);                                           // the mark \x04: what this $ gives is in double quotes, it is not split into words
                     i64 depth = 0;
@@ -1468,6 +1474,12 @@ String[] words_of(String line) {
                 if d == ')' { depth -= 1; if depth == 0 { break; } }
                 i += 1;
             }
+        } else if c == '`' {
+            have = true;                                            // `command` is $(command)
+            cur.push('$'); cur.push('(');
+            i += 1;
+            while i < line.len && line[i] != '`' { cur.push(line[i]); i += 1; }
+            cur.push(')');
         } else if c == '#' && !have {
             i = line.len;                                           // a comment: the rest of the line is ignored
         } else if c == ' ' || c == '\t' {
@@ -1539,12 +1551,20 @@ bool is_sh_only(String name) {
 void mark_exported(String name) {
     for i in 0..sh_only.len { if sh_only[i] == name { sh_only.remove(i); return; } }
 }
+i64 ro_hit;                                                   // 1 when a set or unset was refused (the status of that command is 1)
+String[] ro_names;                                            // readonly NAME: the name cannot be set or unset again
+bool is_readonly(String name) {
+    for i in 0..ro_names.len { if ro_names[i] == name { return true; } }
+    return false;
+}
 void setv(String name, String val) {
+    if ro_names.len > 0 && is_readonly(name) { jerr << "cmsh: " << name << ": readonly variable\n"; ro_hit = 1; return; }
     i64 k = findv(name);
     String e = name + "=" + val;
     if k >= 0 { envv[k] = e; } else { envv.push(e); if sh_init_done == 1 { sh_only.push(name); } }
 }
 void unsetv(String name) {
+    if ro_names.len > 0 && is_readonly(name) { jerr << "cmsh: " << name << ": cannot unset: readonly variable\n"; ro_hit = 1; return; }
     mark_exported(name);
     i64 k = findv(name);
     if k < 0 { return; }
@@ -2967,7 +2987,7 @@ bool have_program(String name) {
 }
 
 bool is_builtin_name(String n) {
-    return n == "set" || n == "eval" || n == "__grp" || n == "__sub" || n == "shift" || n == "local" || n == "getopts" || n == "pushd" || n == "popd" || n == "dirs" || n == "trap" || n == "command" || n == "exit" || n == "cd" || n == "pwd" || n == "echo" || n == "history" || n == "help" || n == "export" || n == "unset"
+    return n == "set" || n == "readonly" || n == "eval" || n == "__grp" || n == "__sub" || n == "shift" || n == "local" || n == "getopts" || n == "pushd" || n == "popd" || n == "dirs" || n == "trap" || n == "command" || n == "exit" || n == "cd" || n == "pwd" || n == "echo" || n == "history" || n == "help" || n == "export" || n == "unset"
         || n == "cmf" || n == "env" || n == "jaric" || n == "drive" || n == "start" || n == "install" || n == "update" || n == "unstall" || n == "break" || n == "continue" || n == "read" || n == "jobs" || n == "disown" || n == "wait" || n == "kill" || n == "fg" || n == "bg" || n == "test" || n == "[" || n == "[[" || n == "return" || n == "jaric-core" || n == "jaric-setup-folder" || n == "alias" || n == "unalias" || n == "type" || n == "which" || n == "source" || n == ".";
 }
 bool is_jbox_name(String n) {
@@ -3656,6 +3676,18 @@ bool builtin(String[] a) {
         }
         return true;
     }
+    if name == "readonly" {                                   // readonly NAME[=value]...: set, then lock; no words: the list
+        bcode = 0;
+        if a.len == 1 { for i in 0..ro_names.len { jout << "readonly " << ro_names[i] << "=" << getv(ro_names[i] + "") << "\n"; } return true; }
+        for i in 1..a.len {
+            String w = a[i] + "";
+            i64 eq = w.find("=");
+            String nm = w;
+            if eq > 0 { nm = w.slice(0, eq); setv(nm, w.slice(eq + 1, w.len)); }
+            if !is_readonly(nm) { ro_names.push(nm); }
+        }
+        return true;
+    }
     if name == "unset" {
         for i in 1..a.len { unsetv(a[i]); }
         bcode = 0;
@@ -4309,6 +4341,7 @@ String capture(String cmd) {
 bool cmd_pos(String[] t, i64 k) {
     if k == 0 { return true; }
     String p = t[k - 1];
+    if p.len > 2 && p.ends_with("()") { return true; }                 // g() { ... }: the { after a function name opens a body
     return p == ";" || p == "then" || p == "do" || p == "else" || p == "elif" || p == "{" || p == "&&" || p == "||" || p == "|" || p == "!" || p == "if" || p == "while" || p == "until";
 }
 
@@ -4726,6 +4759,7 @@ i64 run_tokens(String[] t) {
 
 // a text of one or many lines (a script, a pasted block, the line of the keyboard)
 i64 run_script_text(String text) {
+    i64 here_base = here_files.len;
     String[] ls = text.split("\n");
     String[] all = arr(16);
     i64 i = 0;
@@ -4770,7 +4804,9 @@ i64 run_script_text(String text) {
         for k in 0..w.len { all.push(w[k]); }
         all.push(";");
     }
-    return run_tokens(all);
+    i64 rc_text = run_tokens(all);
+    while here_files.len > here_base { Fs::remove(here_files[here_files.len - 1]); here_files.pop(); }       // the temporary files of the here-documents of this text (an outer text keeps its own)
+    return rc_text;
 }
 
 // the words of the shell that are not words of a command: pipes, redirects, the end of a command, background
@@ -4845,11 +4881,15 @@ void run_words(String[] raw0) {
         raw = viajbox;
     }
     String[] w = arr(raw.len);
+    bool lead_assign = true;
     for i in 0..raw.len {
         String e = raw[i];
         if e == "|" || e == "<" || e == ">" || e == ">>" || e == "&" || e == "2>" || e == "2>>" || e == "2>&1" || e == "1>&2" || e == ">&2" || e == ">&1" || e == "1>" || e == "1>>" || e == "&>" || e == "&>>" || e == "<<<" { w.push(e); }
         else {
-            String[] fields = expand_fields(e);                                       // $x, $(cmd), $@ cut into words where they are not in quotes
+            String[] fields = arr(1);
+            String an = assign_name_of(e);
+            if lead_assign && an.len > 0 { fields.push(expand(e)); }       // NAME=$(cmd a b): the value of an assignment is not cut into words
+            else { lead_assign = false; fields = expand_fields(e); }                  // $x, $(cmd), $@ cut into words where they are not in quotes
             for fi in 0..fields.len {
                 String x = fields[fi];
                 bool star = raw_has_glob(e);
@@ -5006,8 +5046,6 @@ void run_words(String[] raw0) {
             say_signal(g_wait_raw);
             if (g_wait_raw & 127) == 2 { interrupted = 1; }          // the shell did not get Ctrl-C (only the job did): a script stops its loop
         }
-        for h in 0..here_files.len { Fs::remove(here_files[h]); }
-        here_files = arr(2);
         return;
     }
     for k in 0..npid {
@@ -5015,8 +5053,6 @@ void run_words(String[] raw0) {
         Sys::wait(pids[k], @raw_status);
         if k == npid - 1 { last_status = status_of(raw_status); say_signal(raw_status); }
     }
-    for h in 0..here_files.len { Fs::remove(here_files[h]); }
-    here_files = arr(2);
 }
 
 // the prompt shows ~ for the home folder, $PREFIX for the programs, and a deeper path as ../parent/folder (pwd gives the full path)
@@ -5109,6 +5145,7 @@ void run_andor(String[] all) {
                     for q in 1..cur.len { rest.push(cur[q] + ""); }
                     if rest.len == 0 { last_status = 1; } else { run_words(rest); if last_status == 0 { last_status = 1; } else { last_status = 0; } }
                 } else { run_words(cur); }
+                if ro_hit == 1 { ro_hit = 0; last_status = 1; }                // shortcut: bash -c stops the script here; cmsh goes on with status 1
                 bool listed = t == "&&" || t == "||";                  // the failure of what is before && or || is not a failure of the script
                 if opt_e == 1 && suppress_e == 0 && last_status != 0 && !listed && !negated {
                     if script_depth > 0 { script_exit = 1; script_code = last_status; } else { running = 0; }
@@ -5324,6 +5361,7 @@ i64 main() {
     fn_bodies = arr(8);
     grp_bodies = arr(8);
     sh_only = arr(8);
+    ro_names = arr(4);
     i64 nenv = 0;
     while Sys::arg(Sys::argc() + 1 + nenv) != null {          // the environment of the shell starts as the one it was given
         String ev = "";
