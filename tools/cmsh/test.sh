@@ -52,5 +52,6 @@ check "cmf with no KEY is a wrong use" "$(HOME="$H" "$S" -c 'cmf set 2>/dev/null
 check "cmf help says it was cnf setting" "$(HOME="$H" "$S" -c 'cmf help' | grep -c 'Was  cnf setting')" "1"
 if python3 test_exit.py "$S" > "$T/exit.txt" 2>&1; then P=$((P+1)); else F=$((F+1)); echo "FAIL  exit in a script: $(tail -3 "$T/exit.txt")"; fi
 if python3 test_posix.py "$S" > "$T/posix.txt" 2>&1; then P=$((P+1)); else F=$((F+1)); echo "FAIL  differs from bash: $(tail -12 "$T/posix.txt")"; fi
+if python3 measure_pty.py "$S" 2>&1 | grep -q "terminal cases: 11 of 11 pass"; then P=$((P+1)); else F=$((F+1)); echo "FAIL  the terminal cases of measure_pty.py (Tab, history, !!, Ctrl-Z, jobs) are not all well"; fi
 echo "passed $P, failed $F"
 [ "$F" = 0 ]

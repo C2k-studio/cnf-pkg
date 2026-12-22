@@ -5,7 +5,7 @@
 #import <stdlib>
 using Input;
 
-String jsh_version() { return "0.3.6"; }
+String jsh_version() { return "0.4.0"; }
 String[] history;
 String g_kill_text;                                             // what Ctrl-K / Ctrl-U / Ctrl-W cut last (Ctrl-Y puts it back)
 i64 last_status;
@@ -29,7 +29,16 @@ i64 script_depth;                                             // how many script
 i64 script_exit;                                              // 1: an exit was said inside a script: it ends, the shell goes on
 i64 script_code;
 i64 returning;                                                // 1 while a function returns
+i64 bcode;                                                    // the exit code of a built-in
 String[] fn_names;
+i64 opt_e;                             // set -e: a command that fails ends the script
+i64 opt_u;                             // set -u: an unset variable is an error
+i64 opt_x;                             // set -x: every command is shown on the error output with a +
+i64 suppress_e;                        // above 0 while a condition (if, while, until, !) is tested: -e does not apply there
+i64 getopts_sub;                       // getopts: the letter inside a bundle such as -abc where the next call goes on (1 = the first letter after the -)
+i64 getopts_idx;                       // the OPTIND that getopts left: when the script sets OPTIND itself, the position inside a bundle starts again
+String trap_exit;                      // trap 'commands' EXIT: run when the shell ends
+String[] dir_stack;                    // pushd / popd / dirs
 String[] local_names;                  // `local`: the names that a running function made its own, with the value they had before (restored when it ends)
 String[] local_olds;
 bool[] local_was_set;
@@ -1840,6 +1849,13 @@ String drive_expand(String w, i64^ taken) {
     return root + "/";
 }
 
+// set -u: a variable that is not set is an error: the message, and the command is not run (the script ends)
+void unbound(String name) {
+    jerr << "cmsh: " << name << ": unbound variable\n";
+    last_status = 1; script_exit = 1; script_code = 1; expand_abort = 1;
+    if script_depth == 0 { running = 0; }
+}
+
 // ${...}: the value of a variable with a change: ${x:-d} ${x:=d} ${x:+d} ${#x} ${x:off:len} ${x#p} ${x##p} ${x%p} ${x%%p} ${x/p/r} ${x//p/r}
 String param_exp(String body) {
     if body.len > 1 && body[0] == '#' { return stg(getv(body.slice(1, body.len)).len); }
@@ -1847,7 +1863,7 @@ String param_exp(String body) {
     String name = "";
     while k < body.len && ((body[k] >= 'A' && body[k] <= 'Z') || (body[k] >= 'a' && body[k] <= 'z') || body[k] == '_' || (body[k] >= '0' && body[k] <= '9')) { name.push(body[k]); k += 1; }
     String v = getv(name);
-    if k >= body.len { return v; }
+    if k >= body.len { if opt_u == 1 && findv(name) < 0 { unbound(name); } return v; }
     String rest = body.slice(k, body.len);
     if rest.starts_with(":-") { if v.len == 0 { return expand(rest.slice(2, rest.len)); } return v; }
     if rest.starts_with(":=") { if v.len == 0 { v = expand(rest.slice(2, rest.len)); setv(name, v); } return v; }
@@ -2001,6 +2017,7 @@ String expand(String w) {
             String name = "";
             while j < w.len && ((w[j] >= 'A' && w[j] <= 'Z') || (w[j] >= 'a' && w[j] <= 'z') || w[j] == '_' || (w[j] >= '0' && w[j] <= '9')) { name.push(w[j]); j += 1; }
             if name.len > 0 {
+                if opt_u == 1 && findv(name) < 0 && name != "RANDOM" && name != "PPID" { unbound(name); }
                 r = r + getv(name);
                 i = j;
                 continue;
@@ -2444,6 +2461,12 @@ i64 spawn(String[] argv, i64 in_fd, i64 out_fd, i64 out_flags_append, String in_
         else if err_mode == 4 { Sys::dup2(2, 1); }
         bool slash = false;
         for i in 0..argv[0].len { if argv[0][i] == '/' { slash = true; } }
+        String bn = argv[0];
+        if !slash && (bn == "type" || bn == "command" || bn == "alias" || bn == "export" || bn == "unset" || bn == "set" || bn == "getopts" || bn == "trap" || bn == "dirs" || bn == "pushd" || bn == "popd" || bn == "local" || bn == "shift" || bn == "jobs") {
+            builtin(argv);                                    // a builtin in a pipeline runs in the process of its own (a subshell, as POSIX says): its output goes into the pipe
+            __flush();
+            Sys::exit(bcode);
+        }
         if slash {
             i64 er = Sys::execve(argv[0].c(), av, envp_for(argv[0], envp));           // comes back only when it failed
             if er == 0 - 2 && file_mode_of(argv[0]) >= 0 { exec_shebang(argv[0] + "", av, envp); }
@@ -2878,7 +2901,6 @@ void setting_screen() {
 }
 
 // ---------------------------------------------------------------- built-ins
-i64 bcode;                                                    // the exit code of a built-in
 // is there a program of this name in the PATH (or is it a file named like that in the folder of jsh)
 bool have_program(String name) {
     String path = getv("PATH");
@@ -2894,7 +2916,7 @@ bool have_program(String name) {
 }
 
 bool is_builtin_name(String n) {
-    return n == "set" || n == "shift" || n == "local" || n == "trap" || n == "command" || n == "exit" || n == "cd" || n == "pwd" || n == "echo" || n == "history" || n == "help" || n == "export" || n == "unset"
+    return n == "set" || n == "shift" || n == "local" || n == "getopts" || n == "pushd" || n == "popd" || n == "dirs" || n == "trap" || n == "command" || n == "exit" || n == "cd" || n == "pwd" || n == "echo" || n == "history" || n == "help" || n == "export" || n == "unset"
         || n == "cmf" || n == "env" || n == "jaric" || n == "drive" || n == "start" || n == "install" || n == "update" || n == "unstall" || n == "break" || n == "continue" || n == "read" || n == "jobs" || n == "disown" || n == "wait" || n == "kill" || n == "fg" || n == "bg" || n == "test" || n == "[" || n == "[[" || n == "return" || n == "jaric-core" || n == "jaric-setup-folder" || n == "alias" || n == "unalias" || n == "type" || n == "which" || n == "source" || n == ".";
 }
 bool is_jbox_name(String n) {
@@ -3147,7 +3169,17 @@ bool builtin(String[] a) {
     }
     if name == "cd" {
         String target = "";
+        bool dash = false;
         if a.len > 1 { target = a[1]; }
+        if a.len > 1 && a[1] == "-" {                                  // cd - : the folder before (OLDPWD), and it is told
+            target = getv("OLDPWD");
+            dash = true;
+            if target.len == 0 { jerr << "cmsh: cd: OLDPWD not set\n"; bcode = 1; return true; }
+        }
+        String before = getv("PWD");
+        char cb1[512];
+        if Sys::getcwd(@cb1, 512) > 0 { before = (char^)@cb1; }
+        if a.len > 1 { }
         else {
             // cd alone steps out: from inside a folder of a drive to the root of that drive (u:/Download -> u:/), and from the root of a drive to home
             target = getv("HOME");
@@ -3178,7 +3210,41 @@ bool builtin(String[] a) {
             bcode = 0;
             char cwdbuf[512];
             if Sys::getcwd(@cwdbuf, 512) > 0 { setv("PWD", (char^)@cwdbuf); }
+            setv("OLDPWD", before);
+            if dash { jout << target << "\n"; }
         }
+        return true;
+    }
+    if name == "pushd" || name == "popd" || name == "dirs" {          // the stack of folders: pushd DIR goes there and keeps the folder it left; popd goes back; dirs shows them
+        char cb2[512];
+        String here = getv("PWD");
+        if Sys::getcwd(@cb2, 512) > 0 { here = (char^)@cb2; }
+        bcode = 0;
+        if name == "pushd" {
+            if a.len < 2 {                                              // pushd alone: swap the top two
+                if dir_stack.len == 0 { jerr << "cmsh: pushd: no other directory\n"; bcode = 1; return true; }
+                String top = dir_stack[dir_stack.len - 1] + "";
+                dir_stack.pop(); dir_stack.push(here);
+                if Sys::chdir(top.c()) < 0 { jerr << "cmsh: pushd: " << top << ": cannot enter\n"; bcode = 1; return true; }
+            } else {
+                if Sys::chdir(a[1].c()) < 0 { jerr << "cmsh: pushd: " << a[1] << ": no such folder\n"; bcode = 1; return true; }
+                dir_stack.push(here);
+            }
+        } else if name == "popd" {
+            if dir_stack.len == 0 { jerr << "cmsh: popd: directory stack empty\n"; bcode = 1; return true; }
+            String back = dir_stack[dir_stack.len - 1] + "";
+            if Sys::chdir(back.c()) < 0 { jerr << "cmsh: popd: " << back << ": cannot enter\n"; bcode = 1; return true; }
+            dir_stack.pop();
+        }
+        char cb3[512];
+        String now = here;
+        if Sys::getcwd(@cb3, 512) > 0 { now = (char^)@cb3; }
+        setv("PWD", now);
+        if name != "dirs" { setv("OLDPWD", here); }
+        String line = now;
+        i64 k = dir_stack.len;
+        while k > 0 { k -= 1; line = line + " " + dir_stack[k]; }
+        jout << line << "\n";
         return true;
     }
     if name == "cmf" { bcode = cmf_command(a); return true; }
@@ -3552,7 +3618,8 @@ bool builtin(String[] a) {
         for i in 1..a.len {
             String what = a[i];
             if find_alias(what) >= 0 { jout << what << " is an alias for " << alias_v[find_alias(what)] << "\n"; continue; }
-            if is_builtin_name(what) { jout << what << " is a jsh built-in\n"; continue; }
+            if find_fn(what) >= 0 { jout << what << " is a function\n"; continue; }
+            if is_builtin_name(what) { jout << what << " is a shell builtin\n"; continue; }
             String found = "";
             String path = getv("PATH");
             i64 start = 0;
@@ -3570,12 +3637,31 @@ bool builtin(String[] a) {
         return true;
     }
     // the small POSIX words that scripts such as install.sh need
-    if name == "set" {                                         // set -e -u -x ...: accepted and ignored; set -- a b c: the positional parameters
+    if name == "set" {                                         // set -e -u -x (and +e +u +x), set -o / +o NAME (accepted), set -- a b c: the positional parameters
         bcode = 0;
-        if a.len >= 2 && a[1] == "--" {
-            for i in 1..10 { setv(stg(i), ""); }
-            for i in 2..a.len { if i - 1 < 10 { setv(stg(i - 1), a[i]); } }
-            setv("#", stg(a.len - 2));
+        i64 si = 1;
+        while si < a.len {
+            String o = a[si];
+            if o == "--" {
+                for i in 1..10 { unsetv(stg(i)); }
+                for i in si + 1..a.len { if i - si < 10 { setv(stg(i - si), a[i]); } }
+                setv("#", stg(a.len - si - 1));
+                return true;
+            }
+            if o == "-o" || o == "+o" { si += 2; continue; }
+            if (o.starts_with("-") || o.starts_with("+")) && o.len > 1 {
+                i64 on = 0;
+                if o.starts_with("-") { on = 1; }
+                for k in 1..o.len {
+                    if o[k] == 'e' { opt_e = on; } else if o[k] == 'u' { opt_u = on; } else if o[k] == 'x' { opt_x = on; }
+                }
+                si += 1;
+                continue;
+            }
+            for i in 1..10 { unsetv(stg(i)); }                       // set a b c (no --): the same
+            for i in si..a.len { if i - si + 1 < 10 { setv(stg(i - si + 1), a[i]); } }
+            setv("#", stg(a.len - si));
+            return true;
         }
         return true;
     }
@@ -3609,10 +3695,75 @@ bool builtin(String[] a) {
         bcode = 0;
         return true;
     }
-    if name == "trap" { bcode = 0; return true; }              // signals of a script are not handled here
+    if name == "getopts" {                                     // getopts OPTSTRING NAME [ARG...]: one option at a time into NAME, its value in OPTARG, the place in OPTIND
+        if a.len < 3 { jerr << "cmsh: getopts: OPTSTRING and NAME are needed\n"; bcode = 2; return true; }
+        String optstr = a[1];
+        String vname = a[2];
+        bool silent = optstr.starts_with(":");
+        String[] args = arr(8);
+        if a.len > 3 { for k in 3..a.len { args.push(a[k]); } }
+        else { i64 pc = 0; String pcs = getv("#"); if is_number(pcs) { pc = (i64)pcs.to_int(); } for k in 1..pc + 1 { args.push(getv(stg(k))); } }
+        i64 idx = 1;
+        String ois = getv("OPTIND");
+        if is_number(ois) && ois.to_int() > 0 { idx = (i64)ois.to_int(); }
+        if idx != getopts_idx { getopts_sub = 1; }
+        if getopts_sub < 1 { getopts_sub = 1; }
+        unsetv("OPTARG");
+        bcode = 1;
+        if idx > args.len { setv(vname, "?"); return true; }
+        String cur = args[idx - 1];
+        if cur == "--" { setv("OPTIND", stg(idx + 1)); getopts_idx = idx + 1; getopts_sub = 1; setv(vname, "?"); return true; }
+        if cur.len < 2 || cur[0] != '-' { setv(vname, "?"); return true; }
+        if getopts_sub >= cur.len { getopts_sub = 1; idx += 1; setv("OPTIND", stg(idx)); getopts_idx = idx; if idx > args.len { setv(vname, "?"); return true; } cur = args[idx - 1]; if cur.len < 2 || cur[0] != '-' { setv(vname, "?"); return true; } }
+        char oc = cur[getopts_sub];
+        bool last_of_arg = getopts_sub + 1 >= cur.len;
+        i64 where = optstr.find(oc);
+        if oc == ':' { where = 0 - 1; }
+        bcode = 0;
+        if where < 0 {                                                // an option that the string does not know
+            if silent { setv("OPTARG", one_char(oc)); } else { jerr << "cmsh: illegal option -- " << oc << "\n"; }
+            setv(vname, "?");
+            if last_of_arg { getopts_sub = 1; setv("OPTIND", stg(idx + 1)); getopts_idx = idx + 1; } else { getopts_sub += 1; getopts_idx = idx; }
+            return true;
+        }
+        bool needs = where + 1 < optstr.len && optstr[where + 1] == ':';
+        if !needs {
+            setv(vname, one_char(oc));
+            if last_of_arg { getopts_sub = 1; setv("OPTIND", stg(idx + 1)); getopts_idx = idx + 1; } else { getopts_sub += 1; getopts_idx = idx; }
+            return true;
+        }
+        if !last_of_arg { setv("OPTARG", cur.slice(getopts_sub + 1, cur.len)); setv(vname, one_char(oc)); getopts_sub = 1; setv("OPTIND", stg(idx + 1)); getopts_idx = idx + 1; return true; }
+        if idx + 1 > args.len {                                        // the value is missing
+            getopts_sub = 1; setv("OPTIND", stg(idx + 1)); getopts_idx = idx + 1;
+            if silent { setv(vname, ":"); setv("OPTARG", one_char(oc)); } else { jerr << "cmsh: option requires an argument -- " << oc << "\n"; setv(vname, "?"); }
+            return true;
+        }
+        setv("OPTARG", args[idx]); setv(vname, one_char(oc));
+        getopts_sub = 1; setv("OPTIND", stg(idx + 2)); getopts_idx = idx + 2;
+        return true;
+    }
+    if name == "trap" {                                        // trap 'commands' EXIT (or 0): run when the shell ends; trap - EXIT takes it away; the signals are accepted and not delivered
+        bcode = 0;
+        if a.len == 1 { if trap_exit.len > 0 { jout << "trap -- '" << trap_exit << "' EXIT\n"; } return true; }
+        i64 ti = 1;
+        if a[1] == "-p" { if trap_exit.len > 0 { jout << "trap -- '" << trap_exit << "' EXIT\n"; } return true; }
+        String action = a[1];
+        if a[1] == "--" && a.len > 2 { ti = 2; action = a[2]; }
+        for k in ti + 1..a.len {
+            if a[k] == "EXIT" || a[k] == "0" {
+                if action == "-" { trap_exit = ""; } else { trap_exit = action; }
+            }
+        }
+        return true;
+    }
     if name == "command" && a.len >= 3 && a[1] == "-v" {
         String w = a[2];
-        if is_builtin_name(w) || is_jbox_name(w) || find_alias(w) >= 0 || have_program(w) { jout << w << "\n"; bcode = 0; } else { bcode = 1; }
+        bcode = 0;
+        if find_alias(w) >= 0 { jout << "alias " << w << "='" << alias_v[find_alias(w)] << "'\n"; }
+        else if find_fn(w) >= 0 || is_builtin_name(w) { jout << w << "\n"; }
+        else if have_program(w) { String pp = find_in_path(w); if pp.len > 0 { jout << pp << "\n"; } else { jout << w << "\n"; } }       // POSIX: a program is shown with its path
+        else if is_jbox_name(w) { jout << w << "\n"; }
+        else { bcode = 1; }
         return true;
     }
     if name == "source" || name == "." {
@@ -3972,7 +4123,9 @@ void run_if(String[] b) {
     while returning == 0 {
         i64 th = find_kw(b, pos, "then", "");
         if th < 0 { bad_script("if without then"); return; }
+        suppress_e += 1;                                         // set -e does not apply to the condition
         run_tokens(slice_t(b, pos, th));
+        suppress_e -= 1;
         i64 ok = last_status;
         i64 nx = find_kw(b, th + 1, "elif", "else");
         i64 stop = nx;
@@ -3992,7 +4145,9 @@ void run_while(String[] b, bool until) {
     i64 rounds = 0;
     last_status = 0;
     while running == 1 && script_exit == 0 && returning == 0 && interrupted == 0 && rounds < 1000000 {
+        suppress_e += 1;
         run_tokens(cond);
+        suppress_e -= 1;
         bool yes = last_status == 0;
         if until { yes = !yes; }
         if !yes { last_status = 0; return; }
@@ -4077,6 +4232,60 @@ void call_fn(i64 f, String[] words) {
     setv("#", old_count);
     returning = 0;
     loop_ctl = 0;
+}
+
+String one_char(char c) { String s = ""; s.push(c); return s; }
+
+// history expansion (only when a person types): returns the line with !! !N !-N !text replaced; "!failed" when there is no such event (the message is told)
+String history_expand(String line) {
+    String r = "";
+    i64 i = 0;
+    bool single = false;
+    while i < line.len {
+        char c = line[i];
+        if c == '\'' { single = !single; }
+        if c == '!' && !single && i + 1 < line.len && line[i + 1] != ' ' && line[i + 1] != '=' && line[i + 1] != '(' {
+            String ev = "";
+            i64 j = i + 1;
+            if line[j] == '!' { j += 1; if history.len < 1 { jerr << "cmsh: !!: event not found\n"; return "!failed"; } ev = history[history.len - 1]; }
+            else {
+                String key = "";
+                bool neg = false;
+                if line[j] == '-' { neg = true; j += 1; }
+                while j < line.len && line[j] != ' ' && line[j] != ';' && line[j] != '&' && line[j] != '|' { key.push(line[j]); j += 1; }
+                if key.len > 0 && is_number(key) {
+                    i64 n = (i64)key.to_int();
+                    i64 at = n - 1;
+                    if neg { at = history.len - n; }
+                    if at < 0 || at >= history.len { jerr << "cmsh: !" << key << ": event not found\n"; return "!failed"; }
+                    ev = history[at];
+                } else if key.len > 0 && !neg {
+                    i64 f = history.len - 1;
+                    while f >= 0 && !history[f].starts_with(key) { f -= 1; }
+                    if f < 0 { jerr << "cmsh: !" << key << ": event not found\n"; return "!failed"; }
+                    ev = history[f];
+                } else { r.push(c); i += 1; continue; }
+            }
+            r = r + ev;
+            i = j;
+            continue;
+        }
+        r.push(c);
+        i += 1;
+    }
+    return r;
+}
+
+// the trap of EXIT runs once, when the shell ends (the status of the shell stays what it was)
+void fire_exit_trap() {
+    if trap_exit.len == 0 { return; }
+    String text = trap_exit;
+    trap_exit = "";
+    i64 keep = last_status;
+    script_exit = 0;
+    running = 1;                                               // `exit` made it 0: the trap still has to run
+    run_script_text(text);
+    last_status = keep;
 }
 
 // the statements of a list of words (the new lines are ";"): the compound ones here, the simple ones by run_andor
@@ -4321,6 +4530,7 @@ void run_words(String[] raw0) {
         bool more = i < nwords;
         if more { i += 1; }
         if expand_abort == 1 { expand_abort = 0; last_status = 1; return; }
+        if opt_x == 1 { String shown = "+"; for ai in 0..argv.len { shown = shown + " " + argv[ai]; } __flush(); jerr << shown << "\n"; }
         if argv.len == 0 { jerr << "cmsh: an empty command\n"; last_status = 2; return; }
         i64 out_pipe_read = 0 - 1;
         i64 out_pipe_write = 0 - 1;
@@ -4357,6 +4567,20 @@ void run_words(String[] raw0) {
             last_status = status_of(rs);
             return;
         }
+        if npid == 0 && !more && out_file.len > 0 && (argv[0] == "pushd" || argv[0] == "popd" || argv[0] == "dirs") {
+            // these change the shell itself, so they run here; the output goes to the file and then the screen is back (fd 63 keeps it)
+            __flush();
+            Sys::dup2(1, 63);
+            i64 og = 0;
+            if append == 1 { og = Sys::open_append(out_file.c()); } else { og = Sys::open_write(out_file.c()); }
+            if og >= 0 { Sys::dup2(og, 1); Sys::close(og); }
+            builtin(argv);
+            __flush();                                            // jout is buffered: what the builtin wrote goes to the file before the screen comes back
+            Sys::dup2(63, 1);
+            Sys::close(63);
+            last_status = bcode;
+            return;
+        }
         if npid == 0 && !more && builtin(argv) {
             last_status = bcode;
             return;
@@ -4376,7 +4600,7 @@ void run_words(String[] raw0) {
     if background {
         job_add(pids[npid - 1], g_next_pg, false, pipe_text);
         g_next_pg = 0;
-        jout << "[" << jobs.len << "] " << pids[npid - 1] << "\n";
+        if g_jc { jout << "[" << jobs.len << "] " << pids[npid - 1] << "\n"; }          // only a shell with a terminal and job control says it (bash: only an interactive one)
         return;
     }
     if g_jc && npid > 0 && g_next_pg > 0 {
@@ -4492,7 +4716,14 @@ void run_andor(String[] all) {
             bool go = true;
             if link == 2 && last_status != 0 { go = false; }
             if link == 3 && last_status == 0 { go = false; }
-            if go && cur.len > 0 { run_words(cur); }
+            if go && cur.len > 0 {
+                run_words(cur);
+                bool negated = cur[0] == "!";
+                bool listed = t == "&&" || t == "||";                  // the failure of what is before && or || is not a failure of the script
+                if opt_e == 1 && suppress_e == 0 && last_status != 0 && !listed && !negated {
+                    if script_depth > 0 { script_exit = 1; script_code = last_status; } else { running = 0; }
+                }
+            }
             cur = arr(8);
             if t == "&&" { link = 2; } else if t == "||" { link = 3; } else { link = 0; }
         } else { cur.push(t); }
@@ -4693,6 +4924,8 @@ i64 main() {
     alias_n.push("upgrade");                                   // the cover says so: upgrade = cnf upgrade
     alias_v.push("cnf upgrade");
     fn_names = arr(8);
+    dir_stack = arr(8);
+    trap_exit = "";
     local_names = arr(8); local_olds = arr(8); local_was_set = arr(8);
     jobs = arr(8);
     job_pg = arr(8);
@@ -4761,11 +4994,13 @@ i64 main() {
     }
     if cmdline.len > 1 {                                      // jsh -c "commands"   or   jsh script
         running = 1;
-        if cmdline[1] == "-c" && cmdline.len > 2 { run_line(cmdline[2]); return last_status; }
+        if cmdline[1] == "-c" && cmdline.len > 2 { run_line(cmdline[2]); fire_exit_trap(); return last_status; }
         for i in 2..cmdline.len { if i - 1 < 10 { setv(stg(i - 1), cmdline[i]); } }     // jsh script a b : $1 = a, $2 = b, $# = 2
         setv("#", stg(cmdline.len - 2));
         setv("0", cmdline[1]);
-        return run_file(cmdline[1]);
+        i64 file_rc = run_file(cmdline[1]);
+        fire_exit_trap();
+        return file_rc;
     }
     running = 1;
     char act[32];
@@ -4811,6 +5046,11 @@ i64 main() {
         }
         String t = line.trim();
         if t.len == 0 { continue; }
+        if tty && t.contains("!") {                                 // history expansion: !! the last command, !N the number N, !-N the Nth from the end, !text the last that begins with text
+            String ex = history_expand(t);
+            if ex == "!failed" { last_status = 1; continue; }
+            if ex != t { jout << ex << "\n"; t = ex; }
+        }
         history.push(t);
         char cwb[512];
         String cwd_now = "";
@@ -4822,5 +5062,6 @@ i64 main() {
         log_event(t, last_status);
         interrupted = 0;
     }
+    fire_exit_trap();
     return last_status;
 }
