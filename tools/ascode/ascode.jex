@@ -8,7 +8,7 @@
 #import <busy>
 using stdlib;
 
-String ascode_version() { return "0.7.8"; }
+String ascode_version() { return "0.7.9"; }
 
 String g_mode;          // ask: ask before a change (write, edit, run); read: changes are refused; auto: changes inside the folder are done
 String g_root;          // the folder of the work: a path outside it is always asked, also in auto
@@ -409,7 +409,7 @@ i64 wrong_flag(String word) {
 i64 main() {
     String[] a = Env::args();
     if a.len == 2 && a[1] == "--words" {
-        jout << "# ascode\n";
+        jout << "# ascode " << ascode_version() << "\n";
         jout << "arg   ascode   a session (the\n";
         jout << "arg   ascode   \"task\"   one task\n";
         jout << "cmd   setup      choose again\n";
