@@ -3,6 +3,9 @@
 set -eu
 cd "$(dirname "$0")"; sh build.sh >/dev/null; ROOT=$(pwd)
 [ "$(./_out/jsh --version)" = "jsh $(cat VERSION)" ] || { echo "jsh test: --version differs from VERSION"; exit 1; }
+# --words: the words of the tool (docs/CLI-STANDARD.md section 11): the first line names the tool and its version, then cmd / flag lines
+./_out/jsh --words | head -1 | grep -q "^# jsh $(cat VERSION)$" || { echo "jsh test: --words: the first line"; exit 1; }
+./_out/jsh --words | grep -q "^cmd   " || { echo "jsh test: --words: no cmd line"; exit 1; }
 T0=$PWD
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 cd "$T"

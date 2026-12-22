@@ -3117,7 +3117,97 @@ bool jbox_wrong_long_option(String app, String[] a) {
 
 i64 main() {
     String[] args = Env::args();
-    if args.len > 1 && (args[1] == "--version" || args[1] == "-V") { jout << "jbox 0.17.7\n"; return 0; }
+    if args.len == 2 && args[1] == "--words" {                       // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11): every applet, and the flags that `jbox --help` names
+        jout << "# jbox 0.17.8\n";
+        jout << "cmd   ip\n";
+        jout << "cmd   ifconfig\n";
+        jout << "cmd   time\n";
+        jout << "cmd   watch\n";
+        jout << "cmd   dir\n";
+        jout << "cmd   tree\n";
+        jout << "cmd   find\n";
+        jout << "cmd   date\n";
+        jout << "cmd   du\n";
+        jout << "cmd   stat\n";
+        jout << "cmd   xargs\n";
+        jout << "cmd   sed\n";
+        jout << "cmd   less\n";
+        jout << "cmd   man\n";
+        jout << "cmd   ln\n";
+        jout << "cmd   chmod\n";
+        jout << "cmd   cut\n";
+        jout << "cmd   tr\n";
+        jout << "cmd   diff\n";
+        jout << "cmd   cat\n";
+        jout << "cmd   head\n";
+        jout << "cmd   tail\n";
+        jout << "cmd   wc\n";
+        jout << "cmd   nl\n";
+        jout << "cmd   tac\n";
+        jout << "cmd   rev\n";
+        jout << "cmd   yes\n";
+        jout << "cmd   uname\n";
+        jout << "cmd   hostname\n";
+        jout << "cmd   whoami\n";
+        jout << "cmd   realpath\n";
+        jout << "cmd   base64\n";
+        jout << "cmd   sha256sum\n";
+        jout << "cmd   cmp\n";
+        jout << "cmd   paste\n";
+        jout << "cmd   fold\n";
+        jout << "cmd   printf\n";
+        jout << "cmd   uptime\n";
+        jout << "cmd   free\n";
+        jout << "cmd   nproc\n";
+        jout << "cmd   mkdir\n";
+        jout << "cmd   rmdir\n";
+        jout << "cmd   rm\n";
+        jout << "cmd   touch\n";
+        jout << "cmd   cp\n";
+        jout << "cmd   mv\n";
+        jout << "cmd   grep\n";
+        jout << "cmd   sort\n";
+        jout << "cmd   jq\n";
+        jout << "cmd   patch\n";
+        jout << "cmd   uniq\n";
+        jout << "cmd   tee\n";
+        jout << "cmd   seq\n";
+        jout << "cmd   basename\n";
+        jout << "cmd   dirname\n";
+        jout << "cmd   sleep\n";
+        jout << "cmd   clear\n";
+        jout << "cmd   env\n";
+        jout << "cmd   kill\n";
+        jout << "cmd   true\n";
+        jout << "cmd   false\n";
+        jout << "cmd   df\n";
+        jout << "cmd   ps\n";
+        jout << "cmd   hex\n";
+        jout << "cmd   uuidgen\n";
+        jout << "cmd   md5sum\n";
+        jout << "cmd   file\n";
+        jout << "flag  dir -a -l -h -1 -t -S -r\n";
+        jout << "flag  tree -a -d -s -L N\n";
+        jout << "flag  find -name P -type f|d -maxdepth N\n";
+        jout << "flag  ln -s\n";
+        jout << "flag  cut -d X -f N\n";
+        jout << "flag  tr -d\n";
+        jout << "flag  head -n N\n";
+        jout << "flag  tail -n N\n";
+        jout << "flag  wc -l -w -c\n";
+        jout << "flag  mkdir -p\n";
+        jout << "flag  rm -f -r\n";
+        jout << "flag  cp -r -v -n\n";
+        jout << "flag  mv -v -n\n";
+        jout << "flag  diff -u\n";
+        jout << "flag  patch -p N -R -i FILE\n";
+        jout << "flag  jq -r -c FILTER\n";
+        jout << "flag  grep -n -v -i\n";
+        jout << "flag  sort -r\n";
+        jout << "flag  tee -a\n";
+        return 0;
+    }
+    if args.len > 1 && (args[1] == "--version" || args[1] == "-V") { jout << "jbox 0.17.8\n"; return 0; }
     String self_name = Path::name(args[0]);
     if args.len > 1 && (args[1] == "--help" || args[1] == "-h") && self_name == "jbox" { return do_help(); }
     if args.len > 1 && (args[1] == "--install" || args[1] == "--post-install") { return do_install(args); }

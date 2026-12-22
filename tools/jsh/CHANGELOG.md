@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.16.14
+* **Added: `jsh --words`** (the words of the tool for the shell and the guess: `# jsh 0.16.14`, then `cmd` / `arg` / `flag` lines; docs/CLI-STANDARD.md section 11): one of the 10 tools of the catalog that did not have it. Test in `test.sh`. **Known, not fixed:** `sh tools/jsh/test.sh` stops at step 26 (`cnf restart`: the screen check fails on the prompt line) **with the code from before this change too** (checked with `git archive HEAD` in a scratch folder): not caused by `--words`.
+
 ## Unreleased
 * **Changed: `jgit` is no longer named** (the tool was removed on 2026-12-21; use the real `git`): the list of the tools of the program that the line editor knows and the tip "jgit clone URL ..." now says `git clone URL gets a repository (cnf install git)`.
 

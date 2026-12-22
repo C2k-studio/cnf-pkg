@@ -5,7 +5,7 @@
 #import <stdlib>
 using Input;
 
-String jsh_version() { return "0.16.13"; }
+String jsh_version() { return "0.16.14"; }
 String[] history;
 String g_kill_text;                                             // what Ctrl-K / Ctrl-U / Ctrl-W cut last (Ctrl-Y puts it back)
 i64 last_status;
@@ -4054,6 +4054,14 @@ i64 main() {
     setv("JSH_HINT_FILE", tmpdir + "/.jsh_hint." + stg(Sys::getpid()));
     setv("PWD", cwd0);
     String[] cmdline = Env::args();
+    if cmdline.len == 2 && cmdline[1] == "--words" {                  // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
+        jout << "# jsh " << jsh_version() << "\n";
+        jout << "cmd   jsh       a small shell: the prompt, or a script\n";
+        jout << "arg   jsh       FILE [arguments]   run a script\n";
+        jout << "flag  jsh -c COMMAND   run one line\n";
+        jout << "flag  jsh --version    the version\n";
+        return 0;
+    }
     if cmdline.len > 1 && (cmdline[1] == "--version" || cmdline[1] == "-V") { jout << "jsh " << jsh_version() << "\n"; return 0; }
     bool wants_help = cmdline.len > 1 && (cmdline[1] == "--help" || cmdline[1] == "-h");
     if cmdline.len > 1 && cmdline[1] == "help" {

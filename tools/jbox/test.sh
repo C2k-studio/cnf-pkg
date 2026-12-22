@@ -4,6 +4,9 @@ set -eu
 cd "$(dirname "$0")"; ROOT_DIR="$PWD"; sh build.sh >/dev/null
 "$PWD/_out/jbox" --help 2>&1 | grep -q "examples" || { echo "jbox test: --help has examples"; exit 1; }
 [ "$(./_out/jbox --version)" = "jbox $(cat VERSION)" ] || { echo "jbox test: --version differs from VERSION"; exit 1; }
+# --words: the words of the tool (docs/CLI-STANDARD.md section 11): the first line names the tool and its version, then cmd / flag lines
+./_out/jbox --words | head -1 | grep -q "^# jbox $(cat VERSION)$" || { echo "jbox test: --words: the first line"; exit 1; }
+./_out/jbox --words | grep -q "^cmd   " || { echo "jbox test: --words: no cmd line"; exit 1; }
 J="$PWD/_out/jbox"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 cd "$T"
