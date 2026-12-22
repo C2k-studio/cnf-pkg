@@ -90,7 +90,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.5.15"; }
+String version() { return "0.5.16"; }
 
 void help() {
     jout << "airc: look at the network around you, and check what you are allowed to check\n\n";
@@ -537,39 +537,46 @@ i64 cmd_vuln(String[] a) {
     Result<HttpResponse, Error> rr = Web::request("GET", url, "", "");
     Busy::done();
     i64 vuln_took = now_ms() - vuln_t0;
-    HttpResponse r;
+    i64 status = 0;                                                    // what is read from the answer inside the switch: the answer frees itself, so it cannot be copied out (it is a pointer there)
+    String hsts = "";
+    String csp = "";
+    String xfo = "";
+    String xcto = "";
+    String server = "";
     switch rr {
-        Result::Ok(v): { r = v; }
+        Result::Ok(v): {
+            status = v.status;
+            hsts = v.header("Strict-Transport-Security");
+            csp = v.header("Content-Security-Policy");
+            xfo = v.header("X-Frame-Options");
+            xcto = v.header("X-Content-Type-Options");
+            server = v.header("Server");
+        }
         Result::Err(e): { jerr << "airc: cannot reach " << url << ": " << e.message << "\n"; return 1; }
     }
     i64 warnings = 0;
-    jout << "airc vuln: " << url << "  (status " << r.status << ")\n";
+    jout << "airc vuln: " << url << "  (status " << status << ")\n";
     if want_time { jout << "  time: " << vuln_took << " ms\n"; }
     if url.starts_with("http://") {
         jout << "  [warn] plain http: the page and any password typed on it travel unencrypted\n";
         warnings += 1;
     }
-    String hsts = r.header("Strict-Transport-Security");
     if url.starts_with("https://") && hsts.len == 0 {
         jout << "  [warn] no Strict-Transport-Security: a later visit could be downgraded to http\n";
         warnings += 1;
     }
-    String csp = r.header("Content-Security-Policy");
     if csp.len == 0 {
         jout << "  [warn] no Content-Security-Policy: less protection if the page is tricked into running a stranger's script\n";
         warnings += 1;
     }
-    String xfo = r.header("X-Frame-Options");
     if xfo.len == 0 && csp.len == 0 {
         jout << "  [warn] no X-Frame-Options (and no frame-ancestors in CSP): the page can be framed by another site\n";
         warnings += 1;
     }
-    String xcto = r.header("X-Content-Type-Options");
     if xcto.lower() != "nosniff" {
         jout << "  [warn] no X-Content-Type-Options: nosniff\n";
         warnings += 1;
     }
-    String server = r.header("Server");
     if server.len > 0 {
         jout << "  [note] Server: " << server << " (a stranger now knows the software; consider hiding it)\n";
     }

@@ -1,5 +1,8 @@
 # airc changelog
 
+## 0.5.16
+* **Fixed: `airc` did not build with the current compiler** (`airc.jex:542`, `cmd_vuln`: `error: a value that frees itself can only be taken from a call or from a local variable (it moves); use a pointer for the rest 'HttpResponse'`): the answer of `Web::request` has a `free(self)`, so `r = v;` (copying it out of the `switch`) is refused. `cmd_vuln` now reads the status and the five headers it needs (`Strict-Transport-Security`, `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Server`) **inside** the `Result::Ok(v)` arm, where the answer is a pointer, into plain `String` variables; the checks and the text they print are the same. `sh tools/airc/test.sh` ("airc tests passed", "airc cli test: ok") passes with `jcmp` of 2026-12-22. Found by building every tool of the catalog from source (EC-1).
+
 ## 0.5.15
 * **Fixed: a program that waits for the app ends when the session dies** (the terminal is closed) instead of hanging (library exapi 0.1.5: a request to the app watches the terminal). `tools/_gh/check_ctrlc.py` checks Ctrl-C and a dead session on 16 commands: all end within 3 s and leave no process behind.
 
