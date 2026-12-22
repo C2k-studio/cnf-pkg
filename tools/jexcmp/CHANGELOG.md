@@ -2,6 +2,12 @@
 
 The versions of jexcmp are the versions of the compiler: the details are in the CHANGELOG of the Jexcmp repository.
 
+## 1.2.49.11
+**A fix version: wrong code from the optimizer is fixed, the tables of the compiler grow with the program, and the C99 minimum limits are met.** The list below is everything of this version.
+* **Added: `itf` grows (spec 138).** A method with a body inside an `itf` is a default: a struct that says `impl Name` may leave it out (`t865_itf_default_method`; new table `svbody`, flag `abs_semi`). `impl Name for Type { methods }` gives an interface to a struct that already exists (new `parse_impl_for`, table `imp_ty/imp_it`; error "this impl does not write a method of its interface", `t868`). A generic may ask for it: `T largest<T impl Shape>(T a, T b)` (new table `tpl_bound`; error "the type 'X' does not implement the interface 'Shape'", `t867`; `t866`). Tested on ARM64, ARM32 and x86-64. Not yet: a default method through `impl ... for` (an error says so), `Name^` of a struct that got its interface by `impl ... for`, `alias` (waits for the owner).
+* **Changed: expected pictures of `t242_gfx_solar`, `t245_blackhole_color`, `t246_logo`** (3 `.out` files): the library `screen` 0.9.189 made `Screen::glow` symmetric (the second blur round read the buffer it was writing), so the glow of these pictures changed; x64 check 409 same as ARM64.
+* **Fixed: `j2k_asm.jex` and `gen_std.sh` after the table change:** the stand-alone assembler cuts its tables itself (`tbl_get`, `tables_init_jc_asm`); `gen_std.sh` no longer writes the old `@lvl_name` text back into `jc_std.j` (a regeneration had made `
+
 ## 1.2.49.10
 **A small version: three more checks of the ownership system, a time out on the sockets of a network client, and the answer of an HTTP request as one type (`HttpResponse`, `Net::request`).**
 * **Added: ownership m4, the warning `-Wown` "this returns the address of a local variable"** (`jcmp/jc_stmt.j` `return`, `jcmp/jc_expr.j` the `@` handler sets `at_local_plain`): `return @x;` where `x` is a plain local (not a pointer, not a dynamic array, no `[ ]` `.` `^` after it); not inside `unsafe { }`. **Limit (written in docs/plan-parts.md):** only this plain form is found. Test `t852_own_return_local` (+ `.warn`, `.out`).
