@@ -893,7 +893,7 @@ String url_decode(String s) {
 }
 
 // ---------------------------------------------------------------- authcli: the commands (gh style: authcli auth login, add, edit, get, list, history ...)
-String authcli_version() { return "0.1.3"; }
+String authcli_version() { return "0.1.4"; }
 
 bool g_raw = false;               // --raw: only the digits of a code, one for each line
 bool g_yes = false;
@@ -1432,13 +1432,22 @@ bool help_page(String c) {
 
 void usage() {
     jout << "authcli " << authcli_version() << ": your keys, tokens and two-step codes in one locked vault\n\nUSAGE\n";
-    jout << "  authcli auth login | logout | status | password | forget\n";
-    jout << "  authcli add NAME [--kind K] [--description TEXT]    a paste box takes the code\n";
-    jout << "  authcli edit NAME [--name N] [--description T] [--code]\n";
-    jout << "  authcli get NAME [--show|--copy]     authcli code [NAME]     authcli list     authcli remove NAME\n";
+    jout << "  authcli auth login | logout |\n";
+    jout << "    status | password | forget\n";
+    jout << "  authcli add NAME [--kind K]\n";
+    jout << "    [--description TEXT]    a paste\n";
+    jout << "    box takes the code\n";
+    jout << "  authcli edit NAME [--name N]\n";
+    jout << "    [--description T] [--code]\n";
+    jout << "  authcli get NAME [--show|--copy]\n";
+    jout << "      authcli code [NAME]     authcli\n";
+    jout << "      list     authcli remove NAME\n";
     jout << "  authcli history [-n N]\n";
-    jout << "  authcli export FILE | import FILE | sync ...\n";
-    jout << "More: authcli help COMMAND   (the vault is ~/.authcli/vault; AUTHCLI_DIR changes it)\n";
+    jout << "  authcli export FILE | import FILE\n";
+    jout << "    | sync ...\n";
+    jout << "More: authcli help COMMAND\n";
+    jout << "    (the vault is ~/.authcli/vault;\n";
+    jout << "    AUTHCLI_DIR changes it)\n";
 }
 
 i64 wrong_word(String word, String names) {

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.4
+* **Changed: the lines of `authcli --help` are at most 38 columns** (docs/CLI-STANDARD.md, Screen): the long lines of the help text were broken at a word, a description after a label goes on the next line. Only the text of the help changed.
+
 ## 0.1.3
 * The SQL of `authcli sync help supabase` can be run again and again: it drops the policy `own row` before it makes it (owner, 2026-12-20: `policy "own row" already exists` when the whole text was run a second time).
 * **Bug fixed: `authcli sync` said only "Supabase said 403"** (owner, 2026-12-20). The cause: Supabase no longer gives the Data API rights on a table that the SQL editor made; the table needs `grant select, insert, update, delete on table authj_vault to authenticated;`. The SQL of `authcli sync help supabase` has the grant now, and a 403 says what to run. Checked on the project itself (anon, read only): `permission denied for table authj_vault (42501)`.
