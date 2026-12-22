@@ -2191,7 +2191,7 @@ i64 do_remove_cli(String[] a) {
 
 i64 main() {
     g_album = "";
-    String mj_version = "0.15.5";
+    String mj_version = "0.15.6";
     String[] args = Env::args();
     if args.len == 2 && args[1] == "--words" {
         jout << "# mujic " << mj_version << "\n";
@@ -2308,13 +2308,30 @@ i64 main() {
         }
         if c == "help" || c == "-h" || c == "--help" {
             jout << "mujic: a music player for the terminal (songs in " << music_dir() << ")\n\nUSAGE\n";
-            jout << "  mujic                 the player      mujic play NAME   start with a song\n";
-            jout << "  mujic list            the songs       mujic catalog     free songs to fetch\n";
-            jout << "  mujic window          the window of the player in the Jaric app (cover, buttons, the queue)   mujic cd   the same as a CD deck\n";
-            jout << "  mujic play NAME -b    play in the background (the prompt stays free)   mujic pause | resume | next | prev | stop\n";
-            jout << "  mujic get NAME|URL|archive:ID [-n NAME]   fetch a song      mujic find WORDS   search archive.org\n";
-            jout << "  mujic lyrics NAME [-q WORDS]              fetch the lyrics (kept as NAME.lrc)\n";
-            jout << "  keys in the player: up/down enter space n p < > l g v s q;  put your own .lrc/.txt next to a song\n";
+            jout << "  mujic\n";
+            jout << "      the player      mujic play NAME\n";
+            jout << "      start with a song\n";
+            jout << "  mujic list\n";
+            jout << "      the songs       mujic catalog\n";
+            jout << "      free songs to fetch\n";
+            jout << "  mujic window\n";
+            jout << "      the window of the player in the\n";
+            jout << "      Jaric app (cover, buttons, the\n";
+            jout << "      queue)   mujic cd   the same as\n";
+            jout << "      a CD deck\n";
+            jout << "  mujic play NAME -b\n";
+            jout << "      play in the background (the\n";
+            jout << "      prompt stays free)   mujic pause\n";
+            jout << "      | resume | next | prev | stop\n";
+            jout << "  mujic get NAME|URL|archive:ID [-n\n";
+            jout << "    NAME]   fetch a song      mujic\n";
+            jout << "    find WORDS   search archive.org\n";
+            jout << "  mujic lyrics NAME [-q WORDS]\n";
+            jout << "      fetch the lyrics (kept as\n";
+            jout << "      NAME.lrc)\n";
+            jout << "  keys in the player: up/down enter\n";
+            jout << "    space n p < > l g v s q;  put your\n";
+            jout << "    own .lrc/.txt next to a song\n";
             return 0;
         }
         if c.len > 2 && c.starts_with("--") {                          // an unknown long option is not the name of a song: exit 2 (CLI-STANDARD section 3)
