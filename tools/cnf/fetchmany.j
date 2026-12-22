@@ -124,34 +124,8 @@ void pic_erase() {
     if g_pic_lines > 0 { jout << Anim::glow_on() << "\x1b[J"; g_pic_lines = 0; }
 }
 
-// draws a frame OVER the last one, without clearing the screen first (erase-then-draw made the radar blink): up to the top of the old picture, every line is written
-// over the old one with a clear to the end of its line, and what is left of a longer old picture is cleared at the end
-void pic_put(String text, i64 lines) {
-    String body = text.replace("\n", "\x1b[K\n");
-    i64 rows = nl_count(text);                                                  // the lines that are really written (the `lines` of the caller is only a flag that a picture is there)
-    String f = Anim::glow_off() + body + "\x1b[J";                              // the whole frame in ONE write (owner, 2026-12-20: "run it as one chunk")
-    if rows > 0 { f = f + "\x1b[" + stg(rows) + "A"; }                          // and the cursor is back at the top of the picture
-    jout << f;
-    g_pic_lines = lines;
-    if g_pic_lines < 1 { g_pic_lines = 1; }
-    radar_tick_sound();
-}
-// a quiet blip once a turn of the sweep (owner, 2026-12-15: "the sound of the radar while it spins"); never in a pipe (Sfx::play checks that itself)
-void radar_tick_sound() {
-    i64 t = Time::now_ms() - g_pic_t0;
-    i64 turn = t / Anim::turn_ms() + 1;
-    if turn != g_pic_tick_at { g_pic_tick_at = turn; if Sfx::real() { Sfx::play("radar_tick"); } }
-}
-
 // the first picture of a run
 void pic_start() { pic_init(); pic_erase(); g_pic_t0 = Time::now_ms(); if g_radar_t0 > 0 { g_pic_t0 = g_radar_t0; } g_pic_list = ""; g_pic_verb = ""; }
-
-// the width of the screen (the pictures must never write a line that is wider: it wraps, the picture gets taller than the count and the frames pile up)
-i64 pic_cols() {
-    i64 c = Term::cols();
-    if c < 20 { c = 70; }
-    return c;
-}
 
 bool g_pic_init;
 // the strings of the picture are null until they are set: every function that reads them calls this first (a single install has no pic_start)
@@ -161,63 +135,6 @@ void pic_init() {
     g_pic_list = "";
     g_pic_verb = "";
     g_scan_log = "";
-}
-
-// a dot for a tool (a new colour for a name that has a dot already: a yellow one turns green when the tool is brought up to date)
-void pic_dot(String name, String colour_word) {
-    pic_init();
-    String[] es = g_pic_list.split(";");
-    String out = "";
-    bool had = false;
-    for i in 0..es.len {
-        String e = es[i] + "";
-        if e.len == 0 { continue; }
-        if e.starts_with(name + ":") { e = name + ":" + colour_word; had = true; }
-        if out.len > 0 { out = out + ";"; }
-        out = out + e;
-    }
-    if !had { if out.len > 0 { out = out + ";"; } out = out + name + ":" + colour_word; }
-    g_pic_list = out;
-}
-
-// where the dots are (the place follows from the name: the same on every run)
-String pic_blips() {
-    pic_init();
-    String[] es = g_pic_list.split(";");
-    String out = "";
-    for i in 0..es.len {
-        String[] p = (es[i] + "").split(":");
-        if p.len < 2 { continue; }
-        String name = p[0] + "";
-        i64 hv = 7;
-        for ci in 0..name.len { hv = (hv * 31 + (name[ci] & 255)) % 100000; }
-        i64 ring = 3 + hv % 8;
-        i64 ang = (hv / 8) % 360;
-        i64 bdx = (ring * Anim::sin1000(ang)) / 1000;
-        i64 bdy = 0 - (ring * 5 / 10 * Anim::cos1000(ang)) / 1000;
-        if out.len > 0 { out = out + ";"; }
-        out = out + stg(bdx) + " " + stg(bdy) + " " + (p[1] + "");
-    }
-    return out;
-}
-
-// three frames of the sweep with the name that is next; ends with the picture taken away
-void pic_show(String next, i64 done, i64 total) {
-    if !pic_live() { return; }
-    String shown = g_scan_log;                                              // the log of what was installed stays UNDER the radar (owner, 2026-12-19); the radar is not taken away between the items
-    if shown.len > 0 { shown = shown.slice(0, shown.len - 1) + ""; }
-    for f in 0..3 {
-        i64 t = Time::now_ms() - g_pic_t0;
-        String pic = Anim::scanup_fit(t, 23, 11, pic_blips(), g_pic_verb + " " + next, done, total, shown, pic_cols());
-        pic_put(pic, Anim::scanup_lines(11, shown));
-        Time::sleep_ms(70);
-    }
-}
-
-// the install is over: the radar goes, the log (the lines "installed X") stays on the screen
-void pic_finish() {
-    if g_pic_lines > 0 { pic_erase(); }
-    if g_scan_log.len > 0 { jout << g_scan_log; g_scan_log = ""; }
 }
 
 // ---- the animation "scanup" while the tools are looked at (cnf update, cnf scanup): the radar, a dot for each tool (green: the newest, yellow: older), the log of what is found
@@ -236,35 +153,6 @@ void scan_begin() {
 
 void scan_say(String line) {
     if g_scan_live { g_scan_log = g_scan_log + line + "\n"; } else { jout << line << "\n"; }
-}
-
-// one frame before the tool `name` (done of total looked at)
-void scan_draw(String name, i64 done, i64 total) {
-    if !g_scan_live { return; }
-    i64 t = Time::now_ms() - g_pic_t0;
-    String shown = g_scan_log;
-    if shown.len > 0 { shown = shown.slice(0, shown.len - 1) + ""; }
-    pic_put(Anim::scanup_fit(t, 23, 11, pic_blips(), "looking at " + name, done, total, shown, pic_cols()), Anim::scanup_lines(11, shown));          // over the last one: no blink
-    Time::sleep_ms(30);
-}
-
-// the picture goes, the lines stay; a "ting" says that the scan is done (the bell of the terminal: the app plays a tone, `cmf set bell off` for none)
-void scan_end() {
-    if !g_scan_live { return; }
-    pic_erase();
-    jout << g_scan_log;
-    g_scan_log = "";
-    g_scan_live = false;
-    scan_sound("radar_ping");
-}
-
-// the picture goes and the log goes with it (the tool writes its own result), the "ting" sounds
-void scan_end_quiet() {
-    if !g_scan_live { return; }
-    pic_erase();
-    g_scan_log = "";
-    g_scan_live = false;
-    scan_sound("radar_ping");
 }
 
 // the archives of packages (and of what they need) that are not here yet, fetched together with the scene combo: used before cnf install NAME and cnf update of packages

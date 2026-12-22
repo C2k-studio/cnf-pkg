@@ -7,19 +7,8 @@ i64 g_exec;                  // -x: make the downloaded file executable
 i64 g_radar_t0;              // the clock of the radar of the question (cnf asks y/n with a radar): the radar of the download goes on from it
 i64 g_hold_pid;              // the process that keeps the radar turning between y and the download (pic_hold_start in fetchmany.j)
 
-// the radar stops turning by itself: the process is ended (idempotent)
-void pic_hold_stop() {
-    if g_hold_pid > 0 {
-        Sys::kill(g_hold_pid, 9);
-        i64 st = 0;
-        Sys::wait(g_hold_pid, @st);
-        g_hold_pid = 0;
-    }
-}
-
 // the error output (the language has no cerr yet)
 void err(String m) {
-    pic_hold_stop();
     Sys::write(2, m.c(), m.len);
 }
 
