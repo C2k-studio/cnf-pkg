@@ -4,7 +4,7 @@
 #import <stdlib>
 #import <math>
 
-String sci_version() { return "0.1.0"; }
+String sci_version() { return "0.1.1"; }
 
 // ---------------------------------------------------------------- units: a value in SI and the powers of  m kg s K byte angle
 struct Q { double v; i64[] d; }       // the dimensions: 0 m, 1 kg, 2 s, 3 K, 4 byte, 5 angle
@@ -484,9 +484,14 @@ bool help_page(String c) {
 
 void usage() {
     jout << "sci " << sci_version() << ": numbers with units, constants and conversions\n\nUSAGE\n";
-    jout << "  sci calc 'EXPRESSION' [--in UNIT]     sci convert VALUE FROM TO     sci const [NAME]\n";
-    jout << "  sci base NUMBER --from B --to B       sci stats N N N...            sci units\n";
-    jout << "More: sci help COMMAND   (--json on any output)\n";
+    jout << "  sci calc 'EXPRESSION' [--in UNIT]\n";
+    jout << "      sci convert VALUE FROM TO\n";
+    jout << "      sci const [NAME]\n";
+    jout << "  sci base NUMBER --from B --to B\n";
+    jout << "      sci stats N N N...\n";
+    jout << "      sci units\n";
+    jout << "More: sci help COMMAND\n";
+    jout << "    (--json on any output)\n";
 }
 
 i64 typo_cost(String a, String b) {
