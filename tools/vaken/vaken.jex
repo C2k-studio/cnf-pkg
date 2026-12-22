@@ -68,14 +68,17 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.2.8"; }
+String version() { return "0.2.9"; }
 
 void help() {
     jout << "vaken: look at a 3D model\n\n";
     jout << "USAGE\n";
     jout << "  vaken FILE       in a window (cmf)\n";
     jout << "  vaken --info FILE   what is in it\n\n";
-    jout << "OBJ, STL (text, binary), PLY (text, binary), GLB and glTF (the colour of the material; not the textures; a Draco or meshopt file says so)\n";
+    jout << "OBJ, STL (text, binary), PLY (text,\n";
+    jout << "  binary), GLB and glTF (the colour of\n";
+    jout << "  the material; not the textures; a\n";
+    jout << "  Draco or meshopt file says so)\n";
     jout << "A finger turns it, two fingers zoom.\n";
     jout << "Keys: arrows turn, + - size,\n";
     jout << "  w solid/wire/both, s spin,\n";
