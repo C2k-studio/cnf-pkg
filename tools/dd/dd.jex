@@ -1,0 +1,271 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// dd 0.1.0: copy and convert a file in blocks with the operands of GNU dd (if of bs ibs obs count skip seek conv status) and its records report.
+#import <stdlib>
+using stdlib;
+
+
+// ---- the standard of docs/CLI-STANDARD.md: a wrong option is marked with the word that was meant
+i64 typo_cost(String a, String b) {
+    i64 d[1681];
+    i64 n = a.len; i64 m = b.len;
+    if n > 40 || m > 40 { return 99; }
+    for i = 0 < n + 1; i++ { d[i * 41] = i; }
+    for j = 0 < m + 1; j++ { d[j] = j; }
+    for i = 1 < n + 1; i++ {
+        for j = 1 < m + 1; j++ {
+            i64 sub = 1; if a[i - 1] == b[j - 1] { sub = 0; }
+            i64 v = d[(i - 1) * 41 + j - 1] + sub;
+            i64 u = d[(i - 1) * 41 + j] + 1; if u < v { v = u; }
+            i64 l = d[i * 41 + j - 1] + 1; if l < v { v = l; }
+            if i > 1 && j > 1 {
+                if a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] { i64 tr = d[(i - 2) * 41 + j - 2] + 1; if tr < v { v = tr; } }
+            }
+            d[i * 41 + j] = v;
+        }
+    }
+    return d[n * 41 + m];
+}
+
+String nearest_word(String w, String words) {
+    String best = "";
+    i64 cost = 99;
+    String one = "";
+    for i = 0 < words.len + 1; i++ {
+        bool end = i == words.len;
+        if !end { end = words[i] == ' '; }
+        if end {
+            if one.len > 0 {
+                i64 c = typo_cost(w + "", one + "");
+                bool starts = false;
+                if w.len >= 2 { starts = one.starts_with(w + ""); }
+                if starts { c = 1; }
+                if c < cost { cost = c; best = one + ""; }
+            }
+            one = "";
+        } else { one = one + words[i]; }
+    }
+    i64 most = 2; if w.len <= 3 { most = 1; }
+    if cost > most { return ""; }
+    return best;
+}
+
+// says what is wrong, marks it, names the word that was meant and lists the valid ones (the caller returns 2)
+void wrong_option(String tool, String word, String words) {
+    jerr << tool << ": unknown option \"" << word << "\"\n\n  " << tool << " " << word << "\n  ";
+    for i = 0 < tool.len; i++ { jerr << " "; }
+    jerr << " ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    String near = nearest_word(word + "", words + "");
+    if near.len > 0 { jerr << "\ndid you mean:  " << tool << " " << near << "\n"; }
+    jerr << "\noptions: " << words << "\nsee: " << tool << " --help\n";
+}
+
+String version() { return "0.1.0"; }
+
+void help() {
+    jout << "dd: copy a file in blocks\n\n";
+    jout << "  dd if=IN of=OUT [bs=N]\n";
+    jout << "     [ibs=N] [obs=N] [count=N]\n";
+    jout << "     [skip=N] [seek=N]\n";
+    jout << "     [conv=LIST] [status=S]\n";
+    jout << "  N may end in c w b k K M G\n";
+    jout << "  (kB MB GB = powers of 1000)\n";
+    jout << "  skip: input blocks to jump\n";
+    jout << "  seek: output blocks to jump\n";
+    jout << "  conv: notrunc sync noerror\n";
+    jout << "  status: none noxfer progress\n";
+    jout << "No if=: standard input; no\n";
+    jout << "of=: standard output.\n";
+    jout << "The report goes to stderr.\n";
+    jout << "Exit: 0 ok, 1 an I/O error,\n";
+    jout << "2 wrong words.\n";
+}
+
+// a size with GNU suffixes: c 1, w 2, b 512, k and K 1024, kB 1000, M 1048576, MB 1000000, G, GB (also KiB MiB GiB); -1 when it is not one
+i64 size_of(String s) {
+    i64 i = 0;
+    i64 v = 0;
+    while i < s.len && s[i] >= '0' && s[i] <= '9' { v = v * 10 + (s[i] - '0'); i += 1; if v > 1000000000000000 { return -1; } }
+    if i == 0 { return -1; }
+    String suf = "";
+    for k in i..s.len { suf.push(s[k]); }
+    i64 m = 1;
+    if suf == "" || suf == "c" { m = 1; }
+    else if suf == "w" { m = 2; }
+    else if suf == "b" { m = 512; }
+    else if suf == "k" || suf == "K" || suf == "KiB" { m = 1024; }
+    else if suf == "kB" || suf == "KB" { m = 1000; }
+    else if suf == "M" || suf == "MiB" { m = 1048576; }
+    else if suf == "MB" { m = 1000000; }
+    else if suf == "G" || suf == "GiB" { m = 1073741824; }
+    else if suf == "GB" { m = 1000000000; }
+    else { return -1; }
+    return v * m;
+}
+
+String fmt_unit(i64 n, i64 base, String list) {
+    // GNU style: one decimal under 10 (rounded to the nearest), a whole number from 10: 1.5 kB, 10 kB, 9.8 KiB
+    String[] names = list.split(" ");
+    i64 u = 0;
+    i64 d = 1;
+    while n / d >= base && u < names.len { d = d * base; u += 1; }
+    if u == 0 { return stg(n) + " B"; }
+    i64 t = (n * 10 + d / 2) / d;
+    if t >= 100 {
+        i64 whole = (n + d / 2) / d;
+        if whole >= base && u < names.len { d = d * base; u += 1; t = (n * 10 + d / 2) / d; return stg(t / 10) + "." + stg(t % 10) + " " + names[u - 1]; }
+        return stg(whole) + " " + names[u - 1];
+    }
+    return stg(t / 10) + "." + stg(t % 10) + " " + names[u - 1];
+}
+
+String per_second(i64 bytes, i64 ms) {
+    if ms < 1 { ms = 1; }
+    i64 bps = bytes * 1000 / ms;
+    return fmt_unit(bps, 1000, "kB MB GB TB") + "/s";
+}
+
+String secs(i64 ms) {
+    String frac = stg(ms % 1000);
+    while frac.len < 3 { frac = "0" + frac; }
+    return stg(ms / 1000) + "." + frac;
+}
+
+void report(i64 rf, i64 rp, i64 wf, i64 wp, i64 bytes, i64 t0, bool bare) {
+    jerr << rf << "+" << rp << " records in\n";
+    jerr << wf << "+" << wp << " records out\n";
+    i64 ms = Net::http_now_ms() - t0;
+    String h = "";
+    if bytes >= 1000 {
+        h = " (" + fmt_unit(bytes, 1000, "kB MB GB TB");
+        if bytes >= 1024 { h = h + ", " + fmt_unit(bytes, 1024, "KiB MiB GiB TiB"); }
+        h = h + ")";
+    }
+    jerr << bytes << " bytes" << h << " copied, " << secs(ms) << " s, " << per_second(bytes, ms) << "\n";
+}
+
+// writes all n bytes; false on an error
+bool write_all(i64 fd, char^ b, i64 n) {
+    i64 off = 0;
+    while off < n {
+        i64 w = Sys::write(fd, (char^)((i64)b + off), n - off);
+        if w <= 0 { return false; }
+        off += w;
+    }
+    return true;
+}
+
+i64 bad(String what) { jerr << "dd: " << what << "\ntry: dd --help\n"; return 2; }
+
+i64 main() {
+    String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# dd " << version() << "\n";
+        jout << "arg   dd        if=FILE   read FILE, not the standard input\n";
+        jout << "arg   dd        of=FILE   write FILE, not the standard output\n";
+        jout << "arg   dd        bs=N   block size in bytes\n";
+        jout << "arg   dd        ibs=N   input block size\n";
+        jout << "arg   dd        obs=N   output block size\n";
+        jout << "arg   dd        count=N   copy N input blocks\n";
+        jout << "arg   dd        skip=N   skip N input blocks\n";
+        jout << "arg   dd        seek=N   skip N output blocks\n";
+        jout << "arg   dd        conv=LIST   notrunc sync noerror\n";
+        jout << "arg   dd        status=S   none noxfer progress\n";
+        return 0;
+    }
+    String inf = ""; String outf = ""; String conv = ""; String status = "";
+    i64 ibs = 512; i64 obs = 512; i64 bs = -1; i64 count = -1; i64 skip = 0; i64 seek = 0;
+    for i in 1..a.len {
+        String x = a[i] + "";
+        if x == "-h" || x == "--help" { help(); return 0; }
+        if x == "-V" || x == "--version" { jout << "dd " << version() << "\n"; return 0; }
+        i64 eq = x.find("=");
+        if eq < 1 { wrong_option("dd", x + "", "if= of= bs= ibs= obs= count= skip= seek= conv= status= --help --version"); return 2; }
+        String k = ""; for j in 0..eq { k.push(x[j]); }
+        String v = ""; for j in eq + 1..x.len { v.push(x[j]); }
+        if k == "if" { inf = v + ""; }
+        else if k == "of" { outf = v + ""; }
+        else if k == "conv" { conv = v + ""; }
+        else if k == "status" { status = v + ""; }
+        else if k == "bs" || k == "ibs" || k == "obs" || k == "count" || k == "skip" || k == "seek" {
+            i64 n = size_of(v + "");
+            if n < 0 || ((k == "bs" || k == "ibs" || k == "obs") && n == 0) { return bad("invalid number: '" + v + "'"); }
+            if k == "bs" { bs = n; } else if k == "ibs" { ibs = n; } else if k == "obs" { obs = n; }
+            else if k == "count" { count = n; } else if k == "skip" { skip = n; } else { seek = n; }
+        }
+        else { wrong_option("dd", k + "=", "if= of= bs= ibs= obs= count= skip= seek= conv= status="); return 2; }
+    }
+    if bs > 0 { ibs = bs; obs = bs; }
+    if ibs > 268435456 || obs > 268435456 { return bad("block size too large"); }
+    bool notrunc = conv.find("notrunc") >= 0;
+    bool sync = conv.find("sync") >= 0;
+    bool noerror = conv.find("noerror") >= 0;
+    if conv.len > 0 {
+        String[] cs = conv.split(",");
+        for i in 0..cs.len { String c = cs[i] + ""; if c != "notrunc" && c != "sync" && c != "noerror" { return bad("invalid conversion: '" + c + "'"); } }
+    }
+    if status.len > 0 && status != "none" && status != "noxfer" && status != "progress" { return bad("invalid status level: '" + status + "'"); }
+    i64 t0 = Net::http_now_ms();
+    i64 ifd = 0;
+    if inf.len > 0 {
+        ifd = Sys::open_read(inf.c());
+        if ifd < 0 { jerr << "dd: failed to open '" << inf << "': No such file or directory\n"; return 1; }
+    }
+    i64 ofd = 1;
+    if outf.len > 0 {
+        i64 flags = 1 | 64;                                // write only, create
+        if !notrunc && seek == 0 { flags = flags | 512; }
+        ofd = Sys::open(outf.c(), flags, 420);
+        if ofd < 0 { jerr << "dd: failed to open '" << outf << "'\n"; return 1; }
+        if seek > 0 { Sys::lseek(ofd, seek * obs, 0); }
+    }
+    char^ ib = (char^)Mem::alloc(ibs + 1);
+    char^ ob = (char^)Mem::alloc(obs + 1);
+    if ib == null || ob == null { return bad("memory"); }
+    if skip > 0 {
+        if Sys::lseek(ifd, skip * ibs, 0) < 0 {
+            for s in 0..skip { if Sys::read(ifd, ib, ibs) <= 0 { break; } }
+        }
+    }
+    i64 rf = 0; i64 rp = 0; i64 wf = 0; i64 wp = 0; i64 bytes = 0;
+    i64 fill = 0;
+    i64 rc = 0;
+    while count < 0 || rf + rp < count {
+        i64 n = Sys::read(ifd, ib, ibs);
+        if n < 0 {
+            jerr << "dd: error reading '" << inf << "'\n";
+            rc = 1;
+            if !noerror { break; }
+            n = 0;
+            if !sync { break; }
+        }
+        if n == 0 && rc == 0 { break; }
+        if n == ibs { rf += 1; } else { rp += 1; }
+        if n < ibs && sync { for z in n..ibs { ib[z] = 0; } n = ibs; }
+        i64 off = 0;
+        while off < n {                                      // move the input block to the output blocks
+            i64 room = obs - fill;
+            i64 take = n - off;
+            if take > room { take = room; }
+            for z in 0..take { ob[fill + z] = ib[off + z]; }
+            fill += take; off += take;
+            if fill == obs {
+                if !write_all(ofd, ob, obs) { jerr << "dd: error writing\n"; return 1; }
+                wf += 1; bytes += obs; fill = 0;
+            }
+        }
+        if status == "progress" && (rf + rp) % 1024 == 0 { jerr << bytes << " bytes copied\r"; }
+    }
+    if fill > 0 {
+        if !write_all(ofd, ob, fill) { jerr << "dd: error writing\n"; return 1; }
+        wp += 1; bytes += fill;
+    }
+    if outf.len > 0 && !notrunc && seek > 0 { Sys::call(46, ofd, seek * obs + bytes, 0, 0, 0, 0); }     // ftruncate: GNU cuts the file after the last byte written
+    if outf.len > 0 { Sys::close(ofd); }
+    if inf.len > 0 { Sys::close(ifd); }
+    __flush();
+    if status != "none" { report(rf, rp, wf, wp, bytes, t0, status == "noxfer"); }
+    return rc;
+}

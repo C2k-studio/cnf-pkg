@@ -39,6 +39,7 @@ The app cmf can be asked for things of the phone (notes, notifications, windows,
 | [config](tools/config/README.md) | show, get or set a setting of the build file (makej) |
 | [curl](tools/curl/README.md) | transfer a URL, the common words (forwards to cgate) (MPL-2.0) |
 | [data](tools/data/README.md) | tables and numbers in csv, tsv and json files or a pipe |
+| [dd](tools/dd/README.md) | copy and convert a file or a device in blocks (GNU dd operands, the records report) (MPL-2.0) |
 | [denoise](tools/denoise/README.md) | take wind, hum and hiss out of a recording (MPL-2.0) |
 | [dig](tools/dig/README.md) | asks a name server about a name |
 | [discli](tools/discli/README.md) | Discord bot commands: send and read messages of a channel, watch it live, run a small reply bot (a bot token; discli login) |

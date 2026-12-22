@@ -24,6 +24,7 @@ compass|The compass of the phone on a radar: the letters N E S W turn as the pho
 config|Show, get or set a setting of the build file (makej)|code
 curl|Transfer a URL (the common curl words); forwards to cgate|net
 data|Tables and numbers in csv, tsv and json files or a pipe: show, where, sort, sum, stats, group, convert|code
+dd|Copy and convert a file in blocks: dd if=A of=B bs=1M count=10 skip= seek= conv=notrunc,sync,noerror status=none|progress|basics
 denoise|Take the wind rumble, the hum and steady hiss out of a recording (WAV)|media
 dig|Ask a name server: dig NAME [A AAAA MX NS TXT ...] [@SERVER] [+short] [-x ADDRESS]|net
 discli|Discord bot commands: send and read messages of a channel, watch it live, run a small reply bot (a bot token; discli login)|net
