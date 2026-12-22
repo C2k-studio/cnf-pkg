@@ -101,5 +101,52 @@ def main():
         for n in names:
             for c in cols: print('%s|%s|%s|%s' % (n, c, table[n][c][0], table[n][c][1]))
 
+
+# ---------------------------------------------------------------- the commands of jbox (EC-1, the second half of the table)
+UTF8 = "\u00e9 \u0e01 \U0001F600\n"                 # e-acute, a Thai letter, an emoji
+TEXT_FILTERS = {            # command: (arguments, what the output must be for UTF8 as input; written by hand)
+    'cat': ([], UTF8), 'head': (['-n', '1'], UTF8), 'tail': (['-n', '1'], UTF8), 'tac': ([], UTF8), 'tee': ([], UTF8),
+    'sort': ([], UTF8), 'uniq': ([], UTF8), 'fold': ([], UTF8), 'paste': ([], UTF8),
+    'rev': ([], UTF8[:-1][::-1] + "\n"),               # reversed by letters (code points), not by bytes
+    'wc': (['-c'], "12\n"),                             # 2 + 1 + 3 + 1 + 4 + 1 bytes
+}
+
+def jbox_commands(jbox):
+    out = run([jbox, '--help'])[1]
+    for l in out.split('\n'):
+        if l.startswith('jbox commands:'): return l.split(':', 1)[1].split()
+    return []
+
+def jbox_table(jbox):
+    rows = []
+    for c in jbox_commands(jbox):
+        r = {}
+        rc, out, err = run([jbox, c, '--help'])
+        r['help'] = ('yes' if rc == 0 and out.strip() else 'no', '%s %s --help -> rc %s, %d bytes' % (jbox, c, rc, len(out)))
+        rc, out, err = run([jbox, c, '--version'])
+        r['version'] = ('yes' if rc == 0 and out.strip() else 'no', '%s %s --version -> rc %s, %d bytes' % (jbox, c, rc, len(out)))
+        rc, out, err = run([jbox, c, '--no-such-option-xyz'])
+        r['bad_option'] = ('yes' if rc == 2 else 'no', '%s %s --no-such-option-xyz -> rc %s (the standard says 2)' % (jbox, c, rc))
+        if c in TEXT_FILTERS:
+            args, want = TEXT_FILTERS[c]
+            rc, out, err = run([jbox, c] + args, inp=UTF8)
+            r['utf8'] = ('yes' if rc == 0 and out == want else 'no', 'printf of e-acute, Thai, emoji | %s %s %s -> rc %s, %r' % (jbox, c, ' '.join(args), rc, out))
+        else: r['utf8'] = ('unknown', 'no automatic case for %s' % c)
+        rows.append((c, r))
+    return rows
+
+def jbox_main(jbox):
+    rows = jbox_table(jbox)
+    cols = ['help', 'version', 'bad_option', 'utf8']
+    print('| command | ' + ' | '.join(cols) + ' | no |'); print('|---|' + '---|' * (len(cols) + 1))
+    for c, r in rows: print('| %s | ' % c + ' | '.join(r[k][0] for k in cols) + ' | %d |' % sum(1 for k in cols if r[k][0] == 'no'))
+    print('\njbox: %d commands; yes / no / unknown:' % len(rows))
+    for k in cols:
+        print('  %-11s %3d / %3d / %3d' % (k, *[sum(1 for _, r in rows if r[k][0] == v) for v in ('yes', 'no', 'unknown')]))
+    if '--detail' in sys.argv:
+        for c, r in rows:
+            for k in cols: print('%s|%s|%s|%s' % (c, k, r[k][0], r[k][1]))
+
 if __name__ == '__main__':
-    main()
+    if '--jbox' in sys.argv: jbox_main(sys.argv[sys.argv.index('--jbox') + 1])
+    else: main()
