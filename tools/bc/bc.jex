@@ -63,12 +63,13 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.2"; }
+String version() { return "0.1.3"; }
 
 void help() {
     jout << "bc: a calculator\n\n";
     jout << "USAGE\n";
-    jout << "  bc               lines from the keyboard\n";
+    jout << "  bc\n";
+    jout << "      lines from the keyboard\n";
     jout << "  echo '2^10' | bc\n";
     jout << "  bc FILE          lines of a file\n";
     jout << "  bc -l            math library: scale 20 and\n                   s c a l e (sin cos atan ln exp)\n";
