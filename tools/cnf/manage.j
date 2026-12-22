@@ -162,6 +162,7 @@ i64 cmd_list() {
     String index = fetch_index(dir);
     if index.len == 0 { return 1; }
     String[] lines = index.split("\n");
+    sort_az(lines);
     for i in 0..lines.len {
         String line = lines[i].trim();
         if line.len == 0 || line.starts_with("#") { continue; }
@@ -178,6 +179,7 @@ i64 cmd_installed() {
     String dir = lib_dir();
     switch Dir::list(dir) {
         Result::Ok(names): {
+            sort_az(names);
             for i in 0..names.len {
                 if names[i].ends_with(".j") && !names[i].starts_with(".") {
                     jout << names[i].slice(0, names[i].len - 2) << nl;
@@ -938,7 +940,7 @@ i64 cmd_pack(String[] a) {
     if a.len < 3 || a[2] == "list" {
         if !download(tools_raw() + "/pack/index.txt", tmp, true) { err("cnf: cannot fetch the list of packs\n"); return 1; }
         switch Fs::read_text(tmp) {
-            Result::Ok(t): { String[] ls = t.split("\n"); for i in 0..ls.len { String[] f = ls[i].split("|"); if f.len >= 2 { jout << f[0] << "  " << f[1] << "\n"; } } }
+            Result::Ok(t): { String[] ls = t.split("\n"); sort_az(ls); for i in 0..ls.len { String[] f = ls[i].split("|"); if f.len >= 2 { jout << f[0] << "  " << f[1] << "\n"; } } }
             Result::Err(e): { }
         }
         Fs::remove(tmp);

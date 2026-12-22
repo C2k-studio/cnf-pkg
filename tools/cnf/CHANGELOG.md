@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.35.31
+- SORT-AZ (owner 2026-12-23): every list is A to Z, case ignored: core.j az_name, az_cmp, sort_az (new); cnf.jex search_all (tools.txt lines), list_installed (marks), do_list, cmd_words_export (cmd lines), cmd_words; pkg.j pkg_list, pkg_search, pkg_search_marked (lines collected, sorted, printed); manage.j cmd_list, cmd_installed, cmd_pack. Before: the order of the file or of the mirror. test_sort.py (new): 9 lists fed in a mixed order; the old binary fails 8 of them.
+
 ## 0.35.30
 - cnf.jex, manage.j: the name lists and the helper `afengine-audio` use afengine (was jvp4).
 

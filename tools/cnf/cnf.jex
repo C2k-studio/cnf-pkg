@@ -27,7 +27,7 @@
 #import "scanup"
 #import "bugs"
 
-String ex_version() { return "0.35.30"; }
+String ex_version() { return "0.35.31"; }
 
 i64 fail(String msg) {
     jerr << "cnf: " << msg << "\n";
@@ -249,7 +249,7 @@ i64 do_list() {
     Result<String[], Error> r = Dir::list(root);
     if !r.is_ok() { return 0; }
     String[] names = r.take();
-    names.sort();
+    sort_az(names);
     i64 n = 0;
     for i in 0..names.len {
         if !installed(names[i]) { continue; }
@@ -433,6 +433,7 @@ i64 search_all(String word) {
     switch Fs::read_text(f) {
         Result::Ok(t): {
             String[] ls = t.split("\n");
+            sort_az(ls);
             bool by_group = word.len == 0 || is_group(word);
             if by_group {
                 String[] groups = tool_groups();
@@ -492,7 +493,7 @@ i64 list_installed() {
         Result::Ok(names): {
             String[] marks = arr(names.len + 1);
             for i in 0..names.len { if names[i].starts_with(".") && names[i].ends_with(".version") { marks.push(names[i].slice(1, names[i].len - 8)); } }
-            marks.sort();
+            sort_az(marks);
             if marks.len > 0 { jout << "tools (updated by cnf):" << nl; g_listed_any = true; }
             for i in 0..marks.len { String m = marks[i] + ""; jout << "  " << m << "  " << tool_installed_version(dir, m) << nl; }
         }
@@ -909,6 +910,7 @@ i64 cmd_words_export() {
     c.push("pack|a pack: a list of tools and packages|NAME");
     c.push("pkg|the programs (git, clang, python ...)|NAME");
     c.push("help|the page of a command|COMMAND");
+    sort_az(c);
     for i in 0..c.len {
         String[] p = (c[i] + "").split("|");
         String n = p[0] + "";
@@ -932,6 +934,7 @@ i64 cmd_words_export() {
 i64 cmd_words() {
     String all = ex_words_text();
     String[] w = all.split(" ");
+    sort_az(w);
     for i in 0..w.len { if w[i].len > 0 { jout << w[i] << nl; } }
     return 0;
 }

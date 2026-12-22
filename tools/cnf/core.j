@@ -482,3 +482,51 @@ String[] history_lines(String dir) {
 
 
 bool g_installed_any;               // programs were installed by pkg_install_all in this run
+
+// ---- A to Z (owner 2026-12-23): every list that cnf prints is sorted by name, case ignored (ties by the whole text)
+// the name of a line: up to the first space, | or tab
+String az_name(String line) {
+    String o = "";
+    for i in 0..line.len {
+        char ch = line[i];
+        if ch == ' ' || ch == '|' || ch == '\t' { break; }
+        if ch >= 'A' && ch <= 'Z' { o.push((char)(ch + 32)); } else { o.push(ch); }
+    }
+    return o;
+}
+
+// -1, 0 or 1: a before b
+i64 az_cmp(String a, String b) {
+    String ka = az_name(a);
+    String kb = az_name(b);
+    i64 n = ka.len;
+    if kb.len < n { n = kb.len; }
+    for i in 0..n {
+        if ka[i] < kb[i] { return 0 - 1; }
+        if ka[i] > kb[i] { return 1; }
+    }
+    if ka.len < kb.len { return 0 - 1; }
+    if ka.len > kb.len { return 1; }
+    String la = a.lower();
+    String lb = b.lower();
+    if la < lb { return 0 - 1; }
+    if la > lb { return 1; }
+    if a < b { return 0 - 1; }
+    if a > b { return 1; }
+    return 0;
+}
+
+// sorts the array in place A to Z by the name at the start of each line (insertion sort: the lists are some hundreds of lines)
+void sort_az(String[] a) {
+    for i in 1..a.len {
+        String x = a[i] + "";
+        i64 j = i - 1;
+        while j >= 0 {
+            String prev = a[j] + "";
+            if az_cmp(prev, x) <= 0 { break; }
+            a[j + 1] = prev;
+            j -= 1;
+        }
+        a[j + 1] = x;
+    }
+}

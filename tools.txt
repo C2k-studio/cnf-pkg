@@ -1,4 +1,5 @@
 # The tools of cnf-pkg: NAME|what it is
+afengine|Play films and songs in cmf (afengine play FILE) and read what is in an mp4 / mov file|media
 afsicli|The music of afsic in the terminal: scan a folder into a library, list, search, and play from a menu in a popup or on the terminal|media
 airc|Check a network or a web server you own or may test: scan ports, check headers and sites, a safe load test, dns / tcp / ip / ssh|security
 airn|The work of the web: get, post, serve a folder, log, download|net
@@ -48,7 +49,6 @@ jex|The command of the language: fetch libraries, update the compiler (jex insta
 jexcmp|The Jex compiler, with its standard library (the command jex comes with it)|code
 jpty|Run a program on a pseudo terminal, driven through two pipes (for apps and tools)|code
 jsh|(now cmsh; kept for three releases) A small shell for Jex machines: line editing, ghost text, pipes, variables, aliases, scripts|basics
-afengine|Play films and songs in cmf (afengine play FILE) and read what is in an mp4 / mov file|media
 less|Read a long text page by page: less FILE, or the output of a command; search, line numbers|basics
 lint|The warnings and errors of a Jex build, counted; --strict fails on a warning|code
 makej|A build tool for Jex projects: the build file is a plain file (nano makej) or a Jex program|code

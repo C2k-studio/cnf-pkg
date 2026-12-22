@@ -259,6 +259,7 @@ i64 pkg_list() {
         Result::Ok(names): {
             String[] mine = arr(names.len + 1);                          // copies first: reading a file must not touch the names
             for i in 0..names.len { if names[i].ends_with(".list") { mine.push(names[i] + ""); } }
+            sort_az(mine);
             for i in 0..mine.len { jout << pkg_line(st, mine[i] + "") << "\n"; }
         }
         Result::Err(e): { }
@@ -387,6 +388,7 @@ i64 pkg_search(String index, String word) {
         Result::Ok(d): {
             i64 found = 0;
             String[] all = arr(16);
+            String[] shown = arr(16);
             for i in 0..d.len(0) {
                 i64 e = d.at(0, i);
                 i64 nn = d.get(e, "name");
@@ -400,9 +402,11 @@ i64 pkg_search(String index, String word) {
                     i64 up = 0;
                     if szn >= 0 { sz = d.integer(szn); }
                     if upn >= 0 { up = d.integer(upn); }
-                    if word.len == 0 || nm.contains(word) { jout << nm << "  " << d.text(vn) << size_note(sz, up) << "\n"; found += 1; }
+                    if word.len == 0 || nm.contains(word) { shown.push(nm + "  " + d.text(vn) + size_note(sz, up)); found += 1; }
                 }
             }
+            sort_az(shown);
+            for i in 0..shown.len { jout << shown[i] << "\n"; }
             if found == 0 && word.len > 0 {
                 jout << "cnf: nothing matches '" << word << "'";
                 String near = near_names(word, all);
@@ -420,6 +424,7 @@ void pkg_search_marked(String index, String word) {
     Result<JsonDoc, Error> pj = Json::parse(index);
     switch pj {
         Result::Ok(d): {
+            String[] shown = arr(16);
             for i in 0..d.len(0) {
                 i64 e = d.at(0, i);
                 i64 nn = d.get(e, "name");
@@ -435,9 +440,11 @@ void pkg_search_marked(String index, String word) {
                     i64 up = 0;
                     if szn >= 0 { sz = d.integer(szn); }
                     if upn >= 0 { up = d.integer(upn); }
-                    jout << "  " << nm << "  " << d.text(vn) << size_note(sz, up) << mark << "\n";
+                    shown.push(nm + "  " + d.text(vn) + size_note(sz, up) + mark);
                 }
             }
+            sort_az(shown);
+            for i in 0..shown.len { jout << "  " << shown[i] << "\n"; }
         }
         Result::Err(e): { }
     }
