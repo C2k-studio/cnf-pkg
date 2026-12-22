@@ -79,7 +79,7 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String xtorch_version() { return "0.6.6"; }
+String xtorch_version() { return "0.6.7"; }
 
 i64 fail(String msg) {
     jerr << "xtorch: " << msg << "\n";
@@ -1190,15 +1190,39 @@ i64 main() {
     if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "xtorch " << xtorch_version() << "\n"; return 0; }
     if a.len < 2 || a[1] == "--help" || a[1] == "-h" || a[1] == "help" {
         jout << "xtorch: small AI models, trained and run on the phone, all in J2K\n\nUSAGE\n";
-        jout << "  xtorch train DATA.txt -o MODEL.jw [-k 8] [-d 12] [-h 96] [-e 5] [-r 0.05]   learn a text\n";
-        jout << "  xtorch run MODEL.jw \"start\" [-n 200] [-t 0.8]       write on from a start\n";
-        jout << "  xtorch chat [MODEL.jw]                              talk with the model (no file: the assistant)\n";
-        jout << "  xtorch install MODEL.jw                             make it the assistant of this phone\n";
-        jout << "  xtorch eval MODEL.jw TEST.txt                       how many questions that were never learned are answered right\n";
-        jout << "  xtorch info MODEL.jw      xtorch ask MODEL.jw X1 X2 ...   (a numeric model)\n";
-        jout << "  xtorch gpt train FILE|FOLDER [size=small|tiny|medium|large] [steps=2000] [minutes=0] [batch=8] [lr=0.003] [out=model.gpt] [resume=1]   a GPT (attention), byte by byte\n";
-        jout << "  xtorch gpt write MODEL \"start\" [n=200] [temp=0.8] [topk=20] [seed=1]      xtorch gpt info MODEL\n";
-        jout << "  xtorch llama MODEL.gguf \"start\" [n=100] [temp=0.8] [topk=40] [topp=0.95]   run a GGUF model (Llama family)      xtorch bench MODEL.gguf\n";
+        jout << "  xtorch train DATA.txt -o MODEL.jw\n";
+        jout << "    [-k 8] [-d 12] [-h 96] [-e 5] [-r\n";
+        jout << "    0.05]   learn a text\n";
+        jout << "  xtorch run MODEL.jw \"start\" [-n\n";
+        jout << "    200] [-t 0.8]       write on from\n";
+        jout << "    a start\n";
+        jout << "  xtorch chat [MODEL.jw]\n";
+        jout << "      talk with the model (no file:\n";
+        jout << "      the assistant)\n";
+        jout << "  xtorch install MODEL.jw\n";
+        jout << "      make it the assistant of this\n";
+        jout << "      phone\n";
+        jout << "  xtorch eval MODEL.jw TEST.txt\n";
+        jout << "      how many questions that were\n";
+        jout << "      never learned are answered right\n";
+        jout << "  xtorch info MODEL.jw\n";
+        jout << "      xtorch ask MODEL.jw X1 X2 ...\n";
+        jout << "      (a numeric model)\n";
+        jout << "  xtorch gpt train FILE|FOLDER\n";
+        jout << "    [size=small|tiny|medium|large]\n";
+        jout << "    [steps=2000] [minutes=0] [batch=8]\n";
+        jout << "    [lr=0.003] [out=model.gpt]\n";
+        jout << "    [resume=1]   a GPT (attention),\n";
+        jout << "    byte by byte\n";
+        jout << "  xtorch gpt write MODEL \"start\"\n";
+        jout << "    [n=200] [temp=0.8] [topk=20]\n";
+        jout << "    [seed=1]      xtorch gpt info\n";
+        jout << "    MODEL\n";
+        jout << "  xtorch llama MODEL.gguf \"start\"\n";
+        jout << "    [n=100] [temp=0.8] [topk=40]\n";
+        jout << "    [topp=0.95]   run a GGUF model\n";
+        jout << "    (Llama family)      xtorch bench\n";
+        jout << "    MODEL.gguf\n";
         return 0;
     }
     if a[1] == "gpt" {                                                    // the GPT of the library gpt: xtorch gpt train | write | info
