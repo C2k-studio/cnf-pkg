@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.16.15
+- jsh.jex: the name list uses afengine (was jvp4).
+
 ## 0.16.14
 * **Added: `jsh --words`** (the words of the tool for the shell and the guess: `# jsh 0.16.14`, then `cmd` / `arg` / `flag` lines; docs/CLI-STANDARD.md section 11): one of the 10 tools of the catalog that did not have it. Test in `test.sh`. **Known, not fixed:** `sh tools/jsh/test.sh` stops at step 26 (`cnf restart`: the screen check fails on the prompt line) **with the code from before this change too** (checked with `git archive HEAD` in a scratch folder): not caused by `--words`.
 

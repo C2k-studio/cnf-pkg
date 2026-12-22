@@ -10,7 +10,7 @@ afsicli play WORDS         play the first match
 afsicli mode popup|terminal   how songs are played
 ```
 
-Tags: FLAC (Vorbis comments, length from STREAMINFO), MP3 (ID3v2.3 and v2.4: Latin-1, UTF-16, UTF-8), WAV (length). Other formats (m4a, ogg, opus, aac) are listed by file name. Playing goes through `mujic`: on the terminal, or in the popup window of the app (`-b` plus the window). `AFSIC_HOME` moves the library folder.
+Tags: FLAC (Vorbis comments, length from STREAMINFO), MP3 (ID3v2.3 and v2.4: Latin-1, UTF-16, UTF-8), WAV (length). Other formats (m4a, ogg, opus, aac) are listed by file name. Songs play through `mujic` (which uses our engine `afengine` for FLAC and WAV); clips (mp4 mov m4v mkv webm avi) play through `afengine play`. Playing goes through `mujic`: on the terminal, or in the popup window of the app (`-b` plus the window). `AFSIC_HOME` moves the library folder.
 
 Exit: 0 ok, 1 nothing found, 2 wrong words. Test: `sh test.sh`.
 

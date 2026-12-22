@@ -26,18 +26,18 @@ flac(os.path.join(M, 'one.flac'), 'Blue Song', 'The Band', 'First', 44100, 44100
 id3(os.path.join(M, 'Album Two', 'two.mp3'), 3, [('TIT2', 1, b'\xff\xfe' + 'สวัสดี'.encode('utf-16-le')), ('TPE1', 0, 'Caf\xe9'.encode('latin-1')), ('TALB', 1, b'\xff\xfe' + 'Two'.encode('utf-16-le'))])
 id3(os.path.join(M, 'Album Two', 'three.mp3'), 4, [('TIT2', 3, 'Tab\there'.encode()), ('TPE1', 3, b'Zed')])
 w = wave.open(os.path.join(M, 'four.wav'), 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000); w.writeframes(b'\0\0' * 8000 * 3); w.close()
-open(os.path.join(M, 'notes.txt'), 'w').write('x'); open(os.path.join(M, '.hidden.flac'), 'w').write('x')
+open(os.path.join(M, 'clip.mp4'), 'wb').write(b'x' * 64); open(os.path.join(M, 'notes.txt'), 'w').write('x'); open(os.path.join(M, '.hidden.flac'), 'w').write('x')
 env = dict(os.environ, AFSIC_HOME=os.path.join(H, 'lib'))
 def run(*a, inp=None):
     return subprocess.run([exe, *a], env=env, capture_output=True, text=True, input=inp)
 r = run('scan', M)
-assert r.returncode == 0 and r.stdout.startswith('4 songs in 2 folders'), r
+assert r.returncode == 0 and r.stdout.startswith('5 songs in 2 folders'), r
 rows = {os.path.basename(l.split('\t')[0]): l.split('\t') for l in open(os.path.join(H, 'lib', 'library.tsv')).read().splitlines()}
 assert rows['one.flac'][1:6] == ['Blue Song', 'The Band', 'First', '125', 'flac'], rows['one.flac']
 assert rows['two.mp3'][1:4] == ['สวัสดี', 'Café', 'Two'], rows['two.mp3']
 assert rows['three.mp3'][1:4] == ['Tab here', 'Zed', 'Album Two'], rows['three.mp3']
 assert rows['four.wav'][1:6] == ['four', '', 'music', '3', 'wav'], rows['four.wav']
-assert len(rows) == 4
+assert len(rows) == 5 and rows['clip.mp4'][5] == 'mp4'
 r = run('list', 'band'); assert r.returncode == 0 and 'Blue Song' in r.stdout and '2:05' in r.stdout and 'Zed' not in r.stdout, r
 r = run('list', 'zed', 'tab'); assert 'Tab here' in r.stdout and r.stdout.count('\n') == 1, r
 assert run('list', 'nothing-like-this').returncode == 1
@@ -49,6 +49,8 @@ open(os.path.join(B, 'mujic'), 'w').write('#!/bin/sh\necho "$MUJIC_DIR|$*" > %s\
 env['PATH'] = B + ':' + env['PATH']
 r = run('play', 'blue'); assert open(log).read().strip() == M + '|play one.flac -b' and '\x1b]7777;music;window\x07' in r.stdout, (open(log).read(), r.stdout)
 run('mode', 'terminal'); run('play', 'zed'); assert open(log).read().strip() == M + '/Album Two|play three.mp3'
+open(os.path.join(B, 'afengine'), 'w').write('#!/bin/sh\necho "afengine $*" > %s\n' % log); os.chmod(os.path.join(B, 'afengine'), 0o755)
+run('play', 'clip'); assert open(log).read().strip() == 'afengine play ' + M + '/clip.mp4', open(log).read()
 # the menu: a search, the mode key, a number, quit
 r = run(inp='/blue\nm\n1\nq\n'); assert r.returncode == 0 and open(log).read().strip() == M + '|play one.flac -b' and 'mode: popup' in r.stdout, (r.stdout, open(log).read())
 print('afsicli test: ok')

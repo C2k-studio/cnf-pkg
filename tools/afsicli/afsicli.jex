@@ -1,6 +1,6 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// afsicli 0.1.0: the music of afsic in the terminal: scan a folder (tags of FLAC, ID3 of MP3, WAV length), list, search, and play from a menu through mujic, in a popup window or on the terminal.
+// afsicli 0.2.0: the music and clips of afsic in the terminal: scan a folder (tags of FLAC, ID3 of MP3, WAV length), list, search, and play from a menu through mujic, in a popup window or on the terminal.
 #import <stdlib>
 using stdlib;
 
@@ -62,7 +62,7 @@ void wrong_option(String tool, String word, String words) {
     jerr << "\noptions: " << words << "\nsee: " << tool << " --help\n";
 }
 
-String version() { return "0.1.0"; }
+String version() { return "0.2.0"; }
 
 void help() {
     jout << "afsicli: your music in the terminal\n\n";
@@ -269,8 +269,10 @@ String ext_of(String name) {
     return lower(slice(name, dot + 1, name.len));
 }
 
+bool is_video(String ext) { return ext == "mp4" || ext == "mov" || ext == "m4v" || ext == "mkv" || ext == "webm" || ext == "avi"; }
+
 bool is_music(String ext) {
-    return ext == "flac" || ext == "wav" || ext == "mp3" || ext == "m4a" || ext == "ogg" || ext == "opus" || ext == "aac";
+    return ext == "flac" || ext == "wav" || ext == "mp3" || ext == "m4a" || ext == "ogg" || ext == "opus" || ext == "aac" || is_video(ext);
 }
 
 String base_noext(String name) {
@@ -401,6 +403,13 @@ void show(Song[] s, i64 from, i64 n) {
 
 // plays one song with mujic: on the terminal, or in the popup window of the app
 i64 play(Song s, String mode) {
+    if is_video(s.ext) {                                          // a clip: our own engine shows it (afengine play FILE)
+        __flush();
+        String[] vargs = ["play", s.path + ""];
+        Result<i64, Error> vr = Proc::run("afengine", vargs);
+        if vr.is_err() { jerr << "afsicli: cannot run afengine (cnf install afengine)\n"; return 1; }
+        return vr.take();
+    }
     String dir = ".";
     i64 slash = -1;
     for i in 0..s.path.len { if s.path[i] == '/' { slash = i; } }

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.4
+- view.jex: a video is played by `afengine` (was jvp4); README and --words say so.
+
 ## 0.1.3
 * **Changed: the lines of `view --help` are at most 38 columns** (docs/CLI-STANDARD.md, Screen): the long lines of the help text were broken at a word, a description after a label goes on the next line. Only the text of the help changed.
 

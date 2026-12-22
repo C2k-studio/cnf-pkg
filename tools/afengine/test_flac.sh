@@ -4,7 +4,7 @@
 # the WAV that comes out is read by the wave module of Python and its samples are compared with the ones the encoder started from.
 set -eu
 cd "$(dirname "$0")"
-D=${1:-./_out/jvp4}
+D=${1:-./_out/afengine}
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 for k in stereo16 mono8 mono24 wasted; do
   python3 make_flac.py "$T/$k.flac" $k > /dev/null

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.2
+- Names: afengine (was jvp4) in the list of tools. Shell: { } groups and ( ) subshells (also in pipes and with redirects: fold_groups, compound_end, stmt_end, builtins __grp and __sub), read with several names and from a file or here-document, eval, ! negation, break N / continue N, case status after ;; (the ;; test came after the command-position test).
+
 ## 0.4.1
 * **Fixed: the words of a command are cut where POSIX cuts them** (found by a probe of 70 scripts against bash; `expand_fields`, `exp_value`, the marks \x03 \x04 \x06): the white space of an unquoted `$x`, `${x}`, `$(cmd)`, `$@`, `$*` makes more words (`for w in $x` had one word), a variable in double quotes stays one word (`words_of` marks that `$` with \x04), `"$@"` is one word for each parameter (it was printed as the text `$@`), `"$*"` one word with spaces, an empty unquoted variable is no word, `"*"` and `"$x"` where x is `*` are not patterns (they were), `${#}`, `$#` is 0 at the start, a function gets all its parameters (not only 9: up to 64 are kept, `shift` too) and the words of its call are cut like any command. `$(( $(cmd) + 1 ))` expands what is inside. 73 cases in `test_posix.py` the same as bash.
 

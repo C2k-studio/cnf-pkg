@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.35.30
+- cnf.jex, manage.j: the name lists and the helper `afengine-audio` use afengine (was jvp4).
+
 ## 0.35.29
 * **Added: the package file is installed with an exact record** (new file `cnfdb.j`: `cmd_install_cnfpkg`, `cmd_cdb_remove`, `cmd_cdb_files`, `cmd_cdb_which`, `cmd_cdb_verify`, `cmd_cdb_rollback`; orders/CNF-PKG-SYSTEM.md step 3): `cnf install FILE.cnfpkg [--prefix DIR] [--force]` checks every file against the sha256 in META (a difference: exit 1, nothing installed), refuses a file that another package owns (unless `--force`), copies below the prefix (`$CNF_PREFIX`, default `$CNF_HOME`, default `~/.cnf`) and writes `$CNF_HOME/db/NAME` (`version`, `platform`, `depends`, then `SHA256  PATH` per file). A second install of the same name keeps the old files in `$CNF_HOME/rollback/NAME`. New commands: `cnf files NAME`, `cnf which FILE`, `cnf rollback NAME`; `cnf verify NAME` and `cnf remove NAME` use the record when NAME came from a package file (else the old behaviour). Test: `test_cnfdb.py` (14 checks). `cnf --words` lists `files`, `which`, `rollback`.
 

@@ -55,7 +55,7 @@ In cmf (0.1.89 or newer) these talk to the app, also from a script that runs in 
 | `ex apps`, `cnf launch NAME`, `cnf call NUMBER`, `ex apk FILE` | apps, the dialler, the installer |
 | `cnf battery`, `cnf torch on`, `cnf vibrate 200` | the phone |
 | `cnf tab COMMAND` | a new session that runs it |
-| `jvp4 play FILE`, `jvp4 pause`, `resume`, `stop` (the tool jvp4) | films and songs |
+| `afengine play FILE`, `afengine pause`, `resume`, `stop` (the tool afengine) | films and songs |
 | `cnf awake on`, `cnf exit` | keep running, close the app |
 | `cnf api` | the words the app knows |
 

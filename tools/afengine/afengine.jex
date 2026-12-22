@@ -1,8 +1,8 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// jvp4: a video player made of J2K only (no codec of Android, no library of C). Plan: docs/jvp4-plan.md of the Jaric documents.
-//   jvp4 info FILE      what is in a video file: the container (mp4 / mov), the tracks, the codecs, the size, the length
-//   jvp4 play FILE      in cmf: a film or a song in a floating window (pause | resume | stop); our own decoders come step by step
+// afengine: a video player made of J2K only (no codec of Android, no library of C). Plan: docs/afengine-plan.md of the Jaric documents.
+//   afengine info FILE      what is in a video file: the container (mp4 / mov), the tracks, the codecs, the size, the length
+//   afengine play FILE      in cmf: a film or a song in a floating window (pause | resume | stop); our own decoders come step by step
 #import <stdlib>
 #import <exapi>
 #import <digest>
@@ -10,7 +10,7 @@
 #import "flac"
 
 i64 fail(String msg) {
-    jerr << "jvp4: " << msg << "\n";
+    jerr << "afengine: " << msg << "\n";
     return 1;
 }
 
@@ -214,7 +214,7 @@ i64 do_info(String path) {
     } else if t4 == "moov" || t4 == "mdat" || t4 == "free" || t4 == "wide" {
         jout << "container: mov / mp4 without ftyp\n";
     } else {
-        return fail(path + ": not a video file that jvp4 knows (mp4, mov; mkv, webm, avi are coming)");
+        return fail(path + ": not a video file that afengine knows (mp4, mov; mkv, webm, avi are coming)");
     }
     if !find_box(0, g_size, "moov") { return fail("no moov box: a fragmented or damaged mp4 (not supported yet)"); }
     i64 ms = found_s;
@@ -237,23 +237,23 @@ i64 do_info(String path) {
     return 0;
 }
 
-// ---- sound: a WAV file goes to the helper jvp4-audio (it needs <native>, a dynamic program: the part of jvp4 that starts in 1 ms stays free of it)
+// ---- sound: a WAV file goes to the helper afengine-audio (it needs <native>, a dynamic program: the part of afengine that starts in 1 ms stays free of it)
 String helper_path() {
     char b[1024];
     String me = "/proc/self/exe";
     i64 n = Sys::readlink(me.c(), (char^)@b, 1000);
-    if n <= 0 { return "jvp4-audio"; }
+    if n <= 0 { return "afengine-audio"; }
     String p = "";
     for k in 0..n { p.push(b[k]); }
     i64 slash = 0 - 1;
     for k in 0..p.len { if p[k] == '/' { slash = k; } }
-    if slash < 0 { return "jvp4-audio"; }
-    return p.slice(0, slash) + "/jvp4-audio";
+    if slash < 0 { return "afengine-audio"; }
+    return p.slice(0, slash) + "/afengine-audio";
 }
 
 i64 play_wav(String path) {
     String h = helper_path();
-    if !Fs::exists(h) { return fail("the helper jvp4-audio is not here (" + h + "): cnf install jvp4 brings it"); }
+    if !Fs::exists(h) { return fail("the helper afengine-audio is not here (" + h + "): cnf install afengine brings it"); }
     String[] args = arr(2);
     args.push(path + "");
     Result<i64, Error> r = Proc::run(h, args);
@@ -285,7 +285,7 @@ bool pa_flag(String[] a, String w) {
     return false;
 }
 
-// jvp4 decode FILE.flac OUT.wav: our own decoder (flac.j); the MD5 of the samples is checked against the one in the file
+// afengine decode FILE.flac OUT.wav: our own decoder (flac.j); the MD5 of the samples is checked against the one in the file
 i64 do_decode(String path, String out) {
     Result<String, Error> r = Fs::read_bytes(path);
     if !r.is_ok() { return fail("cannot read " + path); }
@@ -307,7 +307,7 @@ i64 do_decode(String path, String out) {
 i64 play_flac(String path) {
     String tmp = "/tmp";
     switch Env::get("TMPDIR") { Option::Some(v): { if v.len > 0 { tmp = v; } } Option::None: { } }
-    String wav = tmp + "/jvp4-" + stg(Sys::getpid()) + ".wav";
+    String wav = tmp + "/afengine-" + stg(Sys::getpid()) + ".wav";
     i64 rc = do_decode(path, wav);
     if rc != 0 { return rc; }
     i64 played = play_wav(wav);
@@ -318,14 +318,14 @@ i64 play_flac(String path) {
 i64 main() {
     String[] a = Env::args();
     if a.len == 2 && a[1] == "--words" {
-        jout << "# jvp4 0.4.0\n";
-        jout << "arg   jvp4     (see jvp4 --help)\n";
+        jout << "# afengine 0.5.0\n";
+        jout << "arg   afengine     (see afengine --help)\n";
         return 0;
     }
-    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "jvp4 0.4.0\n"; return 0; }
+    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "afengine 0.5.0\n"; return 0; }
     if a.len < 2 || a[1] == "--help" || a[1] == "-h" {
-        jout << "jvp4: a video player made only of J2K.\n\nUSAGE\n   jvp4 info FILE   what is in a video file (mp4 / mov);   jvp4 decode FILE.flac OUT.wav   our own FLAC decoder;   jvp4 play FILE   a film (a window of the app) or a song (a window with a bar and buttons; --no-window: no window)\n";
-        jout << "  next: jvp4 play FILE (own decoders: H.264, AAC), see the plan docs/jvp4-plan.md\n";
+        jout << "afengine: a video player made only of J2K.\n\nUSAGE\n   afengine info FILE   what is in a video file (mp4 / mov);   afengine decode FILE.flac OUT.wav   our own FLAC decoder;   afengine play FILE   a film (a window of the app) or a song (a window with a bar and buttons; --no-window: no window)\n";
+        jout << "  next: afengine play FILE (own decoders: H.264, AAC), see the plan docs/afengine-plan.md\n";
         return 0;
     }
     if a[1] == "decode" && a.len == 4 { return do_decode(a[2] + "", a[3] + ""); }
@@ -345,6 +345,6 @@ i64 main() {
     if a[1] == "play" && a.len >= 3 && low.ends_with(".wav") { return play_wav(a[2]); }
     if a[1] == "play" && a.len >= 3 { return play_in_app(a[2]); }
     if a[1] == "pause" || a[1] == "resume" || a[1] == "stop" { return tell_app(a[1] + ""); }
-    jerr << "usage: jvp4 info FILE\n";
+    jerr << "usage: afengine info FILE\n";
     return 2;
 }

@@ -48,7 +48,7 @@ jex|The command of the language: fetch libraries, update the compiler (jex insta
 jexcmp|The Jex compiler, with its standard library (the command jex comes with it)|code
 jpty|Run a program on a pseudo terminal, driven through two pipes (for apps and tools)|code
 jsh|(now cmsh; kept for three releases) A small shell for Jex machines: line editing, ghost text, pipes, variables, aliases, scripts|basics
-jvp4|Play films and songs in cmf (jvp4 play FILE) and read what is in an mp4 / mov file|media
+afengine|Play films and songs in cmf (afengine play FILE) and read what is in an mp4 / mov file|media
 less|Read a long text page by page: less FILE, or the output of a command; search, line numbers|basics
 lint|The warnings and errors of a Jex build, counted; --strict fails on a warning|code
 makej|A build tool for Jex projects: the build file is a plain file (nano makej) or a Jex program|code

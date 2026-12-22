@@ -1,12 +1,12 @@
-# own_engine_test.py MUJIC: outside the Jaric app, mujic plays FLAC and WAV with our own engine (jvp4) and never with another player; for another format it says what is missing.
-# A pretend jvp4 and a pretend mpv in a folder of their own write their words into a log; PATH holds only that folder.
+# own_engine_test.py MUJIC: outside the Jaric app, mujic plays FLAC and WAV with our own engine (afengine) and never with another player; for another format it says what is missing.
+# A pretend afengine and a pretend mpv in a folder of their own write their words into a log; PATH holds only that folder.
 import os, pty, select, sys, tempfile, time
 
 m = os.path.abspath(sys.argv[1])
 T = tempfile.mkdtemp()
 bind = os.path.join(T, 'bin'); music = os.path.join(T, 'music'); os.makedirs(bind); os.makedirs(music)
 log = os.path.join(T, 'log')
-for name in ('jvp4', 'mpv'):
+for name in ('afengine', 'mpv'):
     p = os.path.join(bind, name)
     open(p, 'w').write('#!/bin/sh\necho "%s $@" >> %s\nsleep 20\n' % (name, log))
     os.chmod(p, 0o755)
@@ -51,13 +51,13 @@ def fresh():
 
 
 fresh(); run(['play', 'alpha.flac'], bind); got = logged()
-assert 'jvp4 play --no-window' in got and got.rstrip().endswith('alpha.flac') and 'mpv' not in got, ('flac must go to jvp4', got)
+assert 'afengine play --no-window' in got and got.rstrip().endswith('alpha.flac') and 'mpv' not in got, ('flac must go to afengine', got)
 fresh(); run(['play', 'bravo.wav'], bind); got = logged()
-assert 'jvp4 play --no-window' in got and 'mpv' not in got, ('wav must go to jvp4', got)
+assert 'afengine play --no-window' in got and 'mpv' not in got, ('wav must go to afengine', got)
 fresh(); run(['play', 'charlie.mp3'], bind); got = logged()
-assert got.startswith('mpv ') and 'jvp4' not in got, ('mp3 goes to the player that reads it', got)
+assert got.startswith('mpv ') and 'afengine' not in got, ('mp3 goes to the player that reads it', got)
 only = os.path.join(T, 'only'); os.makedirs(only)
-p = os.path.join(only, 'jvp4'); open(p, 'w').write('#!/bin/sh\necho "jvp4 $@" >> %s\n' % log); os.chmod(p, 0o755)
+p = os.path.join(only, 'afengine'); open(p, 'w').write('#!/bin/sh\necho "afengine $@" >> %s\n' % log); os.chmod(p, 0o755)
 fresh(); out = run(['play', 'charlie.mp3'], only); got = logged()
-assert got == '' and 'jvp4 plays FLAC and WAV' in out, ('mp3 with only jvp4: the message, no call', got, out[-300:])
+assert got == '' and 'afengine plays FLAC and WAV' in out, ('mp3 with only afengine: the message, no call', got, out[-300:])
 print('mujic own engine test: ok')

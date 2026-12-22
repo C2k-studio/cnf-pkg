@@ -63,7 +63,7 @@ The app cmf can be asked for things of the phone (notes, notifications, windows,
 | [jexcmp](tools/jexcmp/README.md) | the Jex compiler with its standard libraries |
 | [jpty](tools/jpty/README.md) | run a program on a pseudo terminal (for apps and tests) (MPL-2.0) |
 | [jsh](tools/jsh/README.md) | (now cmsh; kept for three releases) A small shell for Jex machines: line editing, ghost text, pipes, variables, aliases, scripts |
-| [jvp4](tools/jvp4/README.md) | films and songs: `jvp4 play FILE` in cmf; `jvp4 info FILE` reads mp4 / mov (own decoders come step by step) |
+| [afengine](tools/afengine/README.md) | films and songs: `afengine play FILE` in cmf; `afengine info FILE` reads mp4 / mov (own decoders come step by step) |
 | [less](tools/less/README.md) | read a long text page by page, with search (MPL-2.0) |
 | [lint](tools/lint/README.md) | the warnings and errors of a Jex build, counted; --strict fails on a w |
 | [makej](tools/makej/README.md) | the build tool: `makej`, `-j N` (many cores, a bar for each job and each core), `init`, `init -pro`, `init -game`, `init -ai` (a project that trains an AI into a `.jw`), `apk`, `pack` (.jc), `dist`, `targets` |

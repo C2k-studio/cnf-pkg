@@ -786,7 +786,7 @@ void choose_backend() {
     }
     if have_program("termux-media-player") { g_backend = 2; return; }
     String[] progs = arr(4);
-    progs.push("mpv"); progs.push("ffplay"); progs.push("mpg123"); progs.push("jvp4");          // jvp4 is our own engine: it plays FLAC and WAV with no outside program (snd_play chooses it for those); the others are for the formats it does not read yet, and it is the last one for a phone that has no other
+    progs.push("mpv"); progs.push("ffplay"); progs.push("mpg123"); progs.push("afengine");          // afengine is our own engine: it plays FLAC and WAV with no outside program (snd_play chooses it for those); the others are for the formats it does not read yet, and it is the last one for a phone that has no other
     for i in 0..progs.len { if have_program(progs[i]) { g_backend = 3; g_player = progs[i] + ""; return; } }
 }
 
@@ -818,11 +818,11 @@ void snd_play(String path) {
         String lowp = path.lower();
         String player = g_player;
         bool ours = lowp.ends_with(".flac") || lowp.ends_with(".wav");
-        bool haveOwn = have_program("jvp4");
-        if ours && haveOwn { player = "jvp4"; }                                                          // our own engine first, where it can
-        bool useJvp = player == "jvp4";
+        bool haveOwn = have_program("afengine");
+        if ours && haveOwn { player = "afengine"; }                                                          // our own engine first, where it can
+        bool useJvp = player == "afengine";
         if useJvp {
-            if !ours { g_state = 0; g_msg = "jvp4 plays FLAC and WAV; for this format install mpv, ffplay or mpg123 (our MP3 and AAC decoders are still to come)"; return; }
+            if !ours { g_state = 0; g_msg = "afengine plays FLAC and WAV; for this format install mpv, ffplay or mpg123 (our MP3 and AAC decoders are still to come)"; return; }
             a.push("play"); a.push("--no-window");
         }
         else if player == "mpv" { a.push("--no-video"); a.push("--really-quiet"); a.push("--no-input-default-bindings"); a.push("--input-terminal=no"); }
@@ -2201,7 +2201,7 @@ i64 do_remove_cli(String[] a) {
 
 i64 main() {
     g_album = "";
-    String mj_version = "0.15.7";
+    String mj_version = "0.15.8";
     String[] args = Env::args();
     if args.len == 2 && args[1] == "--words" {
         jout << "# mujic " << mj_version << "\n";

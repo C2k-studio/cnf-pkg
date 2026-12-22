@@ -25,7 +25,7 @@ The app listens on a socket in its own folder (the variable `CMF_API`): only the
 | `api` | the words the app knows | `cnf api` |
 
 More words are for programs that use the library (`jex install exapi`, then `#import <exapi>`): `Ex::toast(text)`, `Ex::notify(title, text)`, `Ex::copy(text)`, `Ex::paste()`, `Ex::vibrate(ms)`, `Ex::torch(on)`, `Ex::battery()`, `Ex::open(x)`, `Ex::share(f)`, `Ex::pick(kind)`, `Ex::apps()`, `Ex::launch(name)`, `Ex::tab(cmd)`, `Ex::popup(cmd)`, `Ex::play(file)`, `Ex::pause()`, `Ex::resume()`, `Ex::stop()`, `Ex::set(key, value)`, `Ex::get(key)`, `Ex::awake(on)`, `Ex::version()`.
-`play`, `pause`, `resume`, `stop`, `set`, `get`, `awake` and `version` are not words of the `ex` command (films and songs are `jvp4 play FILE`; settings are `cnf set KEY VALUE`).
+`play`, `pause`, `resume`, `stop`, `set`, `get`, `awake` and `version` are not words of the `ex` command (films and songs are `afengine play FILE`; settings are `cnf set KEY VALUE`).
 
 ```
 #import <exapi>

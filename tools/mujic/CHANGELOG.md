@@ -1,5 +1,8 @@
 # mujic changelog
 
+## 0.15.8
+- mujic.jex (player list, haveOwn, messages) and own_engine_test.py: the own engine is called `afengine` (was jvp4).
+
 ## 0.15.7
 * **Added: FLAC and WAV are played by our own engine** (`snd_play`, `choose_backend`; jvp4 0.4.0 has the FLAC decoder in Jex): outside the Jaric app a FLAC or WAV file goes to `jvp4 play --no-window` when `jvp4` is installed, whatever other player is there; other formats still go to mpv, ffplay or mpg123 (jvp4 is the last in the list, for a phone that has none of them, and then an MP3 gets the message "jvp4 plays FLAC and WAV; for this format install mpv ... (our MP3 and AAC decoders are still to come)"). Test: `own_engine_test.py` (pretend jvp4 and mpv in a folder of their own).
 

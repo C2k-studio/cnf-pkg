@@ -5,7 +5,7 @@
 #import <stdlib>
 using Input;
 
-String jsh_version() { return "0.4.1"; }
+String jsh_version() { return "0.4.2"; }
 String[] history;
 String g_kill_text;                                             // what Ctrl-K / Ctrl-U / Ctrl-W cut last (Ctrl-Y puts it back)
 i64 last_status;
@@ -46,6 +46,8 @@ String[] local_olds;
 bool[] local_was_set;
 i64 expand_abort;                      // ${x?msg} failed while the words of a command were made: the command is not run
 i64 fn_depth;                          // how many functions run now: `local` outside one is the same as an assignment
+String[] grp_bodies;                                          // the bodies of { } groups and ( ) subshells (tokens joined by the character 1); the statement holds "__grp N" / "__sub N"
+i64 loop_lv;                                                  // how many loops `break N` / `continue N` still has to leave
 String[] fn_bodies;                                           // the tokens of the body joined by the character 1
 
 // ---------------------------------------------------------------- the line editor
@@ -1528,12 +1530,22 @@ String cenv(String name) {
     if v.len == 0 { v = getv("CMSH_COLOR_" + name); }
     return v;
 }
+String[] sh_only;                                             // names set by the script and not exported: they are not given to the programs (POSIX); `export NAME` takes a name out
+i64 sh_init_done;                                             // 1 once the start is over: before it every name the shell sets is for the programs
+bool is_sh_only(String name) {
+    for i in 0..sh_only.len { if sh_only[i] == name { return true; } }
+    return false;
+}
+void mark_exported(String name) {
+    for i in 0..sh_only.len { if sh_only[i] == name { sh_only.remove(i); return; } }
+}
 void setv(String name, String val) {
     i64 k = findv(name);
     String e = name + "=" + val;
-    if k >= 0 { envv[k] = e; } else { envv.push(e); }
+    if k >= 0 { envv[k] = e; } else { envv.push(e); if sh_init_done == 1 { sh_only.push(name); } }
 }
 void unsetv(String name) {
+    mark_exported(name);
     i64 k = findv(name);
     if k < 0 { return; }
     String[] r = arr(envv.len + 1);
@@ -2218,7 +2230,7 @@ String tool_names() {
             Result::Err(e): { }
         }
     }
-    return "cnf cgate makej jsh fd exai rg jbox jpty fcode ascode jex jene apkj zipj tarj authj cnflink cam mujic jvp4 yt-dlp jash xtorch drive calc cal wget unzip tar jexcmp nc hash dig drago multi alarm xxd column split bc du simucli simu86 mipo image todo watch less at view mixsf denoise note vaken airc airn files qrcode";
+    return "cnf cgate makej jsh fd exai rg jbox jpty fcode ascode jex jene apkj zipj tarj authj cnflink cam mujic afengine yt-dlp jash xtorch drive calc cal wget unzip tar jexcmp nc hash dig drago multi alarm xxd column split bc du simucli simu86 mipo image todo watch less at view mixsf denoise note vaken airc airn files qrcode";
 }
 
 // "  (did you mean git?)" for a command that is not there: a tool that is not installed (exact name: how to install it), else the nearest name
@@ -2457,9 +2469,15 @@ String command_of_hint(String hint, String[] argv) {
 // one program: fork, set the files, exec (the PATH is searched)
 i64 spawn(String[] argv, i64 in_fd, i64 out_fd, i64 out_flags_append, String in_file, String out_file, String err_file, i64 err_mode) {          // err_mode: 0 as is, 1 file, 2 file (append), 3 stderr to where stdout goes, 4 stdout to where stderr goes
     i64^ av = build_argv(argv, argv.len);
-    i64 ne = envv.len;
-    i64^ envp = (i64^)Mem::alloc(8 * (ne + 1));
-    for i in 0..ne { envp[i] = (i64)envv[i].c(); }
+    i64^ envp = (i64^)Mem::alloc(8 * (envv.len + 1));
+    i64 ne = 0;
+    for i in 0..envv.len {
+        String en = envv[i] + "";
+        i64 q = en.find("=");
+        bool hidden = false;
+        if q > 0 && sh_only.len > 0 { hidden = is_sh_only(en.slice(0, q)); }
+        if !hidden { envp[ne] = (i64)envv[i].c(); ne += 1; }
+    }
     envp[ne] = 0;
     i64 pid = Sys::fork();
     if pid == 0 {
@@ -2495,7 +2513,7 @@ i64 spawn(String[] argv, i64 in_fd, i64 out_fd, i64 out_flags_append, String in_
         bool slash = false;
         for i in 0..argv[0].len { if argv[0][i] == '/' { slash = true; } }
         String bn = argv[0];
-        if !slash && (bn == "type" || bn == "command" || bn == "alias" || bn == "export" || bn == "unset" || bn == "set" || bn == "getopts" || bn == "trap" || bn == "dirs" || bn == "pushd" || bn == "popd" || bn == "local" || bn == "shift" || bn == "jobs") {
+        if !slash && (bn == "type" || bn == "command" || bn == "alias" || bn == "export" || bn == "unset" || bn == "set" || bn == "getopts" || bn == "trap" || bn == "dirs" || bn == "pushd" || bn == "popd" || bn == "local" || bn == "shift" || bn == "jobs" || bn == "__grp" || bn == "__sub" || bn == "eval" || bn == "read") {
             builtin(argv);                                    // a builtin in a pipeline runs in the process of its own (a subshell, as POSIX says): its output goes into the pipe
             __flush();
             Sys::exit(bcode);
@@ -2949,7 +2967,7 @@ bool have_program(String name) {
 }
 
 bool is_builtin_name(String n) {
-    return n == "set" || n == "shift" || n == "local" || n == "getopts" || n == "pushd" || n == "popd" || n == "dirs" || n == "trap" || n == "command" || n == "exit" || n == "cd" || n == "pwd" || n == "echo" || n == "history" || n == "help" || n == "export" || n == "unset"
+    return n == "set" || n == "eval" || n == "__grp" || n == "__sub" || n == "shift" || n == "local" || n == "getopts" || n == "pushd" || n == "popd" || n == "dirs" || n == "trap" || n == "command" || n == "exit" || n == "cd" || n == "pwd" || n == "echo" || n == "history" || n == "help" || n == "export" || n == "unset"
         || n == "cmf" || n == "env" || n == "jaric" || n == "drive" || n == "start" || n == "install" || n == "update" || n == "unstall" || n == "break" || n == "continue" || n == "read" || n == "jobs" || n == "disown" || n == "wait" || n == "kill" || n == "fg" || n == "bg" || n == "test" || n == "[" || n == "[[" || n == "return" || n == "jaric-core" || n == "jaric-setup-folder" || n == "alias" || n == "unalias" || n == "type" || n == "which" || n == "source" || n == ".";
 }
 bool is_jbox_name(String n) {
@@ -3450,10 +3468,30 @@ bool builtin(String[] a) {
     }
     if name == "break" || name == "continue" {
         if name == "break" { loop_ctl = 1; } else { loop_ctl = 2; }
+        loop_lv = 1;
+        if a.len > 1 && is_number(a[1]) { loop_lv = (i64)a[1].to_int(); if loop_lv < 1 { loop_lv = 1; } }
         bcode = 0;
         return true;
     }
-    if name == "read" {                                       // read NAME: a line of the input into the variable
+    if name == "__grp" || name == "__sub" {                   // a { } group (in the shell itself) or a ( ) subshell (in a process of its own), made by fold_groups
+        String[] gb = grp_bodies[(i64)a[1].to_int()].split("\x01");
+        if name == "__grp" { run_tokens(gb); bcode = last_status; return true; }
+        __flush();
+        i64 sp = Sys::fork();
+        if sp == 0 { run_tokens(gb); fire_exit_trap(); __flush(); Sys::exit(last_status); }
+        i64 sraw = 0;
+        Sys::wait(sp, @sraw);
+        bcode = status_of(sraw);
+        return true;
+    }
+    if name == "eval" {                                       // the words are joined with spaces and run again as a line
+        String line = "";
+        for i in 1..a.len { if i > 1 { line = line + " "; } line = line + a[i]; }
+        bcode = 0;
+        if line.len > 0 { last_status = 0; run_script_text(line); bcode = last_status; }
+        return true;
+    }
+    if name == "read" {                                       // read [-r] NAME...: a line of the input, cut into words by blanks (the last name takes the rest); no NAME: REPLY
         String got = "";
         char one[2];
         i64 n = Sys::read(0, @one, 1);
@@ -3464,7 +3502,20 @@ bool builtin(String[] a) {
         }
         i64 rv = 1;
         while rv < a.len && a[rv].len > 1 && a[rv][0] == '-' { rv += 1; }                // read -r NAME
-        if rv < a.len { setv(a[rv], got); }
+        i64 names = a.len - rv;
+        if names == 0 { setv("REPLY", got); }
+        else {
+            String rest = got.trim() + "";
+            for q in 0..names {
+                String nm = a[rv + q] + "";
+                if q == names - 1 { setv(nm, rest); break; }
+                i64 sp = 0;
+                while sp < rest.len && rest[sp] != ' ' && rest[sp] != '\t' { sp += 1; }
+                setv(nm, rest.slice(0, sp));
+                String more = rest.slice(sp, rest.len) + "";
+                rest = more.trim() + "";
+            }
+        }
         bcode = 0;
         if n <= 0 && got.len == 0 { bcode = 1; }
         return true;
@@ -3600,7 +3651,8 @@ bool builtin(String[] a) {
         for i in 1..a.len {
             i64 eq = 0 - 1;
             for k in 0..a[i].len { if a[i][k] == '=' && eq < 0 { eq = k; } }
-            if eq > 0 { setv(a[i].slice(0, eq), a[i].slice(eq + 1, a[i].len)); }
+            if eq > 0 { setv(a[i].slice(0, eq), a[i].slice(eq + 1, a[i].len)); mark_exported(a[i].slice(0, eq)); }
+            else { mark_exported(a[i]); }                                  // export NAME: the variable that is there goes to the programs
         }
         return true;
     }
@@ -3610,7 +3662,14 @@ bool builtin(String[] a) {
         return true;
     }
     if name == "env" {
-        for i in 0..envv.len { jout << envv[i] << "\n"; }
+        for i in 0..envv.len {
+            String en = envv[i] + "";
+            i64 q = en.find("=");
+            String en_name = "";
+            if q > 0 { en_name = en.slice(0, q); }
+            if q > 0 && is_sh_only(en_name) { continue; }
+            jout << en << "\n";
+        }
         bcode = 0;
         return true;
     }
@@ -3980,90 +4039,239 @@ i64 test_eval(String[] a) {
     return 1;
 }
 
-// $(( expression )): whole numbers with + - * / % ( ) and the comparisons < > <= >= == != (1 or 0); a name is the value of the variable
+// $(( expression )) and (( expression )): whole numbers with the operators of C in its order: ( ) ++ -- ! ~ - + ** * / % + - << >> < <= > >= == != & ^ | && || ?: = += -= *= /= %= <<= >>= &= ^= |=;
+// a name is the value of the variable (an unset or not numeric one is 0)
 i64 ar_pos;
 String ar_text;
 i64 ar_skip() {
-    while ar_pos < ar_text.len && ar_text[ar_pos] == ' ' { ar_pos += 1; }
+    while ar_pos < ar_text.len && (ar_text[ar_pos] == ' ' || ar_text[ar_pos] == '\t') { ar_pos += 1; }
     return ar_pos;
 }
-i64 ar_factor() {
+String ar_ops;
+// the longest operator at the place ("" when there is none); the place does not move
+String ar_longest() {
     ar_skip();
-    if ar_pos >= ar_text.len { return 0; }
-    char c = ar_text[ar_pos];
-    if c == '-' { ar_pos += 1; return 0 - ar_factor(); }
-    if c == '(' {
-        ar_pos += 1;
-        i64 v = ar_cmp();
-        ar_skip();
-        if ar_pos < ar_text.len && ar_text[ar_pos] == ')' { ar_pos += 1; }
-        return v;
+    if ar_pos >= ar_text.len { return ""; }
+    String[] list = ar_ops.split(" ");
+    String best = "";
+    for i in 0..list.len {
+        String op = list[i] + "";
+        if op.len > best.len && ar_pos + op.len <= ar_text.len {
+            bool same = true;
+            for k in 0..op.len { if ar_text[ar_pos + k] != op[k] { same = false; } }
+            if same { best = op; }
+        }
     }
-    bool dollar = false;
-    if c == '$' { ar_pos += 1; ar_skip(); c = ar_text[ar_pos]; dollar = true; }
-    if dollar && c >= '0' && c <= '9' {                               // $1 $2 ...: a positional parameter, not the number 1
-        String pn = "";
-        while ar_pos < ar_text.len && ar_text[ar_pos] >= '0' && ar_text[ar_pos] <= '9' { pn.push(ar_text[ar_pos]); ar_pos += 1; }
-        String pv = getv(pn);
-        if is_number(pv) { return pv.to_int(); }
-        return 0;
-    }
-    if c >= '0' && c <= '9' {
-        i64 v = 0;
-        while ar_pos < ar_text.len && ar_text[ar_pos] >= '0' && ar_text[ar_pos] <= '9' { v = v * 10 + (ar_text[ar_pos] - '0'); ar_pos += 1; }
-        return v;
-    }
-    String name = "";
-    while ar_pos < ar_text.len && ((ar_text[ar_pos] >= 'a' && ar_text[ar_pos] <= 'z') || (ar_text[ar_pos] >= 'A' && ar_text[ar_pos] <= 'Z') || ar_text[ar_pos] == '_' || (ar_text[ar_pos] >= '0' && ar_text[ar_pos] <= '9')) { name.push(ar_text[ar_pos]); ar_pos += 1; }
-    if name.len == 0 { ar_pos += 1; return 0; }
+    if best.len == 0 { best.push(ar_text[ar_pos]); }
+    return best;
+}
+bool ar_is(String op) { String l = ar_longest(); return l == op; }
+bool ar_name_char(char c, bool first) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' || (!first && c >= '0' && c <= '9'); }
+String ar_name() {                                                // a name at the place (it moves past it); "" when there is none
+    ar_skip();
+    String nm = "";
+    while ar_pos < ar_text.len && ar_name_char(ar_text[ar_pos], nm.len == 0) { nm.push(ar_text[ar_pos]); ar_pos += 1; }
+    return nm;
+}
+i64 ar_value_of(String name) {
     String val = getv(name);
     if is_number(val) { return val.to_int(); }
     return 0;
 }
-i64 ar_term() {
-    i64 v = ar_factor();
-    while true {
-        ar_skip();
-        if ar_pos >= ar_text.len { return v; }
-        char c = ar_text[ar_pos];
-        if c == '*' { ar_pos += 1; v = v * ar_factor(); }
-        else if c == '/' { ar_pos += 1; i64 d = ar_factor(); if d == 0 { jerr << "cmsh: division by 0\n"; d = 1; } v = v / d; }
-        else if c == '%' { ar_pos += 1; i64 d2 = ar_factor(); if d2 == 0 { jerr << "cmsh: division by 0\n"; d2 = 1; } v = v % d2; }
-        else { return v; }
-    }
-    return v;
-}
-i64 ar_sum() {
-    i64 v = ar_term();
-    while true {
-        ar_skip();
-        if ar_pos >= ar_text.len { return v; }
-        char c = ar_text[ar_pos];
-        if c == '+' { ar_pos += 1; v = v + ar_term(); }
-        else if c == '-' { ar_pos += 1; v = v - ar_term(); }
-        else { return v; }
-    }
-    return v;
-}
-i64 ar_cmp() {
-    i64 v = ar_sum();
+i64 ar_primary() {
     ar_skip();
-    if ar_pos >= ar_text.len { return v; }
+    if ar_pos >= ar_text.len { return 0; }
     char c = ar_text[ar_pos];
-    char d = 0;
-    if ar_pos + 1 < ar_text.len { d = ar_text[ar_pos + 1]; }
-    if c == '<' && d == '=' { ar_pos += 2; if v <= ar_sum() { return 1; } return 0; }
-    if c == '>' && d == '=' { ar_pos += 2; if v >= ar_sum() { return 1; } return 0; }
-    if c == '=' && d == '=' { ar_pos += 2; if v == ar_sum() { return 1; } return 0; }
-    if c == '!' && d == '=' { ar_pos += 2; if v != ar_sum() { return 1; } return 0; }
-    if c == '<' { ar_pos += 1; if v < ar_sum() { return 1; } return 0; }
-    if c == '>' { ar_pos += 1; if v > ar_sum() { return 1; } return 0; }
+    if c == '(' {
+        ar_pos += 1;
+        i64 v = ar_assign();
+        if ar_is(")") { ar_pos += 1; }
+        return v;
+    }
+    if c == '$' {
+        ar_pos += 1;
+        if ar_pos < ar_text.len && ar_text[ar_pos] >= '0' && ar_text[ar_pos] <= '9' {          // $1 $2 ...: a positional parameter, not the number 1
+            String pn = "";
+            while ar_pos < ar_text.len && ar_text[ar_pos] >= '0' && ar_text[ar_pos] <= '9' { pn.push(ar_text[ar_pos]); ar_pos += 1; }
+            return ar_value_of(pn);
+        }
+        c = 'a';
+    }
+    if ar_pos < ar_text.len && ar_text[ar_pos] >= '0' && ar_text[ar_pos] <= '9' {
+        i64 v = 0;
+        i64 base = 10;
+        if ar_text[ar_pos] == '0' && ar_pos + 1 < ar_text.len && (ar_text[ar_pos + 1] == 'x' || ar_text[ar_pos + 1] == 'X') { base = 16; ar_pos += 2; }
+        else if ar_text[ar_pos] == '0' && ar_pos + 1 < ar_text.len && ar_text[ar_pos + 1] >= '0' && ar_text[ar_pos + 1] <= '7' { base = 8; }
+        while ar_pos < ar_text.len {
+            char d = ar_text[ar_pos];
+            i64 dv = 0 - 1;
+            if d >= '0' && d <= '9' { dv = d - '0'; }
+            else if base == 16 && d >= 'a' && d <= 'f' { dv = d - 'a' + 10; }
+            else if base == 16 && d >= 'A' && d <= 'F' { dv = d - 'A' + 10; }
+            if dv < 0 || dv >= base { break; }
+            v = v * base + dv;
+            ar_pos += 1;
+        }
+        return v;
+    }
+    String name = ar_name();
+    if name.len == 0 { ar_pos += 1; return 0; }
+    i64 val = ar_value_of(name);
+    if ar_is("++") { ar_pos += 2; setv(name, stg(val + 1)); return val; }          // x++ : the old value, then one more
+    if ar_is("--") { ar_pos += 2; setv(name, stg(val - 1)); return val; }
+    return val;
+}
+i64 ar_unary() {
+    ar_skip();
+    String pre = ar_longest();
+    if pre == "++" || pre == "--" {
+        bool up = ar_text[ar_pos] == '+';
+        i64 save = ar_pos;
+        ar_pos += 2;
+        String nm = ar_name();
+        if nm.len > 0 { i64 nv = ar_value_of(nm) + 1; if !up { nv = ar_value_of(nm) - 1; } setv(nm, stg(nv)); return nv; }
+        ar_pos = save + 2;
+    }
+    if ar_is("!") { ar_pos += 1; if ar_unary() == 0 { return 1; } return 0; }
+    if ar_is("~") { ar_pos += 1; return 0 - ar_unary() - 1; }
+    if ar_is("-") { ar_pos += 1; return 0 - ar_unary(); }
+    if ar_is("+") { ar_pos += 1; return ar_unary(); }
+    return ar_primary();
+}
+i64 ar_ipow(i64 b, i64 e) {
+    if e < 0 { return 0; }
+    i64 r = 1;
+    for k in 0..e { r = r * b; if k > 70 { break; } }
+    return r;
+}
+i64 ar_pow() {
+    i64 v = ar_unary();
+    if ar_is("**") { ar_pos += 2; i64 e = ar_pow(); return ar_ipow(v, e); }       // right to left
     return v;
 }
+i64 ar_mul() {
+    i64 v = ar_pow();
+    while true {
+        if ar_is("*") { ar_pos += 1; v = v * ar_pow(); }
+        else if ar_is("/") { ar_pos += 1; i64 d = ar_pow(); if d == 0 { jerr << "cmsh: division by 0\n"; d = 1; } v = v / d; }
+        else if ar_is("%") { ar_pos += 1; i64 d2 = ar_pow(); if d2 == 0 { jerr << "cmsh: division by 0\n"; d2 = 1; } v = v % d2; }
+        else { return v; }
+    }
+    return v;
+}
+i64 ar_add() {
+    i64 v = ar_mul();
+    while true {
+        if ar_is("+") { ar_pos += 1; v = v + ar_mul(); }
+        else if ar_is("-") { ar_pos += 1; v = v - ar_mul(); }
+        else { return v; }
+    }
+    return v;
+}
+i64 ar_shift() {
+    i64 v = ar_add();
+    while true {
+        if ar_is("<<") { ar_pos += 2; v = v << ar_add(); }
+        else if ar_is(">>") { ar_pos += 2; v = v >> ar_add(); }
+        else { return v; }
+    }
+    return v;
+}
+i64 ar_rel() {
+    i64 v = ar_shift();
+    while true {
+        if ar_is("<=") { ar_pos += 2; if v <= ar_shift() { v = 1; } else { v = 0; } }
+        else if ar_is(">=") { ar_pos += 2; if v >= ar_shift() { v = 1; } else { v = 0; } }
+        else if ar_is("<") { ar_pos += 1; if v < ar_shift() { v = 1; } else { v = 0; } }
+        else if ar_is(">") { ar_pos += 1; if v > ar_shift() { v = 1; } else { v = 0; } }
+        else { return v; }
+    }
+    return v;
+}
+i64 ar_eq() {
+    i64 v = ar_rel();
+    while true {
+        if ar_is("==") { ar_pos += 2; if v == ar_rel() { v = 1; } else { v = 0; } }
+        else if ar_is("!=") { ar_pos += 2; if v != ar_rel() { v = 1; } else { v = 0; } }
+        else { return v; }
+    }
+    return v;
+}
+i64 ar_band() {
+    i64 v = ar_eq();
+    while ar_is("&") { ar_pos += 1; v = v & ar_eq(); }
+    return v;
+}
+i64 ar_bxor() {
+    i64 v = ar_band();
+    while ar_is("^") { ar_pos += 1; v = v xor ar_band(); }
+    return v;
+}
+i64 ar_bor() {
+    i64 v = ar_bxor();
+    while ar_is("|") { ar_pos += 1; v = v | ar_bxor(); }
+    return v;
+}
+i64 ar_land() {
+    i64 v = ar_bor();
+    while ar_is("&&") { ar_pos += 2; i64 r = ar_bor(); if v != 0 && r != 0 { v = 1; } else { v = 0; } }
+    return v;
+}
+i64 ar_lor() {
+    i64 v = ar_land();
+    while ar_is("||") { ar_pos += 2; i64 r = ar_land(); if v != 0 || r != 0 { v = 1; } else { v = 0; } }
+    return v;
+}
+i64 ar_tern() {
+    i64 c = ar_lor();
+    if ar_is("?") {
+        ar_pos += 1;
+        i64 yes = ar_assign();
+        if ar_is(":") { ar_pos += 1; }
+        i64 no = ar_tern();
+        if c != 0 { return yes; }
+        return no;
+    }
+    return c;
+}
+// NAME = value, NAME += value ...: the variable gets the result (right to left)
+i64 ar_assign() {
+    i64 save = ar_pos;
+    String nm = ar_name();
+    if nm.len > 0 {
+        String ops = "<<= >>= += -= *= /= %= &= ^= |= =";
+        String[] list = ops.split(" ");
+        for i in 0..list.len {
+            String op = list[i] + "";
+            if ar_is(op) {
+                ar_pos += op.len;
+                i64 rhs = ar_assign();
+                i64 cur = ar_value_of(nm);
+                i64 res = rhs;
+                if op == "+=" { res = cur + rhs; }
+                else if op == "-=" { res = cur - rhs; }
+                else if op == "*=" { res = cur * rhs; }
+                else if op == "/=" { if rhs == 0 { jerr << "cmsh: division by 0\n"; rhs = 1; } res = cur / rhs; }
+                else if op == "%=" { if rhs == 0 { jerr << "cmsh: division by 0\n"; rhs = 1; } res = cur % rhs; }
+                else if op == "<<=" { res = cur << rhs; }
+                else if op == ">>=" { res = cur >> rhs; }
+                else if op == "&=" { res = cur & rhs; }
+                else if op == "^=" { res = cur xor rhs; }
+                else if op == "|=" { res = cur | rhs; }
+                setv(nm, stg(res));
+                return res;
+            }
+        }
+    }
+    ar_pos = save;
+    return ar_tern();
+}
+i64 ar_cmp() { return ar_assign(); }
 i64 arith(String text) {
+    ar_ops = "<<= >>= ++ -- ** << >> <= >= == != && || += -= *= /= %= &= ^= |=";
     ar_text = text;
     ar_pos = 0;
-    return ar_cmp();
+    return ar_assign();
 }
 
 // the output of a command (without the new lines at its end)
@@ -4184,8 +4392,11 @@ void run_while(String[] b, bool until) {
         if !yes { last_status = 0; return; }
         run_tokens(body);
         rounds += 1;
-        if loop_ctl == 1 { loop_ctl = 0; return; }
-        if loop_ctl == 2 { loop_ctl = 0; }
+        if loop_ctl != 0 {
+            if loop_lv > 1 { loop_lv -= 1; return; }                  // break 2 / continue 2: this loop ends and the one outside takes it
+            if loop_ctl == 1 { loop_ctl = 0; return; }
+            loop_ctl = 0;
+        }
         if interrupted == 1 { return; }
     }
 }
@@ -4228,8 +4439,11 @@ void run_for(String[] b) {
         if running == 0 || returning == 1 || script_exit == 1 { return; }
         setv(name, vals[i]);
         run_tokens(body);
-        if loop_ctl == 1 { loop_ctl = 0; return; }
-        if loop_ctl == 2 { loop_ctl = 0; }
+        if loop_ctl != 0 {
+            if loop_lv > 1 { loop_lv -= 1; return; }                  // break 2 / continue 2: this loop ends and the one outside takes it
+            if loop_ctl == 1 { loop_ctl = 0; return; }
+            loop_ctl = 0;
+        }
         if interrupted == 1 { return; }
     }
 }
@@ -4380,6 +4594,7 @@ void run_case(String[] b) {
         i64 depth = 0;
         while i < b.len {                                            // the commands: up to ;; at the level of the case itself
             String w = b[i];
+            if depth == 0 && w == ";" && i + 1 < b.len && b[i + 1] == ";" { break; }       // ;; ends the commands of this pattern (checked first: the word before it is not a command position)
             if i > s && !cmd_pos(b, i) && w != "case" { i += 1; continue; }
             if w == "case" || w == "if" || w == "while" || w == "until" || w == "for" { depth += 1; }
             else if w == "esac" || w == "fi" || w == "done" { depth -= 1; }
@@ -4394,17 +4609,95 @@ void run_case(String[] b) {
     }
 }
 
+
+// the last token of the compound command that starts at i ({ } group, ( ) subshell, if / while / until / for / case); -1 when t[i] does not start one
+i64 compound_end(String[] t, i64 i) {
+    String w = t[i];
+    if w == "{" || w == "if" || w == "while" || w == "until" || w == "for" || (w == "case" && i + 2 < t.len && t[i + 2] == "in") { return match_end(t, i); }
+    if w.starts_with("(") && !w.starts_with("((") {
+        i64 depth = 0;
+        for j in i..t.len {
+            String x = t[j];
+            for q in 0..x.len { if x[q] == '(' { depth += 1; } else if x[q] == ')' { depth -= 1; } }
+            if depth <= 0 { return j; }
+        }
+    }
+    return 0 - 1;
+}
+
+// the end (the ; or & that stops it, or t.len) of the statement that starts at i: a compound command inside is jumped over as a whole
+i64 stmt_end(String[] t, i64 i) {
+    i64 k = i;
+    bool st = true;
+    while k < t.len {
+        String x = t[k];
+        if x == ";" || x == "&" { return k; }
+        if st {
+            i64 e = compound_end(t, k);
+            if e >= 0 { k = e + 1; st = false; continue; }
+        }
+        st = x == "|" || x == "&&" || x == "||" || x == "!";
+        k += 1;
+    }
+    return k;
+}
+
+bool op_follows(String[] t, i64 j) {
+    if j >= t.len { return false; }
+    String x = t[j];
+    return x == "|" || x == "&&" || x == "||" || x == "<" || x == ">" || x == ">>" || x == "2>" || x == "2>>" || x == "2>&1" || x == "&>" || x == "&>>" || x == "<<<" || x == "1>" || x == "1>>";
+}
+
+// the compound commands of a statement become the words `__grp N` (run in the shell itself, or in a process of its own when a pipe or a redirect is there) and `__sub N` (a subshell)
+String[] fold_groups(String[] seg) {
+    String[] r = arr(seg.len + 1);
+    i64 i = 0;
+    bool st = true;
+    while i < seg.len {
+        String w = seg[i];
+        if st {
+            i64 e = compound_end(seg, i);
+            if e >= 0 {
+                bool sub = w.starts_with("(") && !w.starts_with("((");
+                String joined = "";
+                bool first = true;
+                for k in i..e + 1 {
+                    String x = seg[k] + "";
+                    if sub {
+                        if k == i { x = x.slice(1, x.len); }
+                        if k == e && x.ends_with(")") { x = x.slice(0, x.len - 1); }
+                        if x.len == 0 { continue; }
+                    } else if w == "{" && (k == i || k == e) { continue; }
+                    if !first { joined = joined + "\x01"; }
+                    joined = joined + x;
+                    first = false;
+                }
+                grp_bodies.push(joined);
+                if sub { r.push("__sub"); } else { r.push("__grp"); }
+                r.push(stg(grp_bodies.len - 1));
+                i = e + 1;
+                st = false;
+                continue;
+            }
+        }
+        st = w == "|" || w == "&&" || w == "||" || w == "!" || w == ";";
+        r.push(w);
+        i += 1;
+    }
+    return r;
+}
+
 i64 run_tokens(String[] t) {
     i64 i = 0;
     while i < t.len && running == 1 && script_exit == 0 && returning == 0 && loop_ctl == 0 && interrupted == 0 {
         String w = t[i];
         if w == ";" { i += 1; continue; }
-        if w == "case" && i + 2 < t.len && t[i + 2] == "in" {
+        if w == "case" && i + 2 < t.len && t[i + 2] == "in" && !(match_end(t, i) >= 0 && op_follows(t, match_end(t, i) + 1)) {
             i64 e = match_end(t, i);
             if e < 0 { return bad_script("a case that is not closed with esac"); }
             run_case(slice_t(t, i + 1, e));
             i = e + 1;
-        } else if w == "if" || w == "while" || w == "until" || w == "for" {
+        } else if (w == "if" || w == "while" || w == "until" || w == "for") && !(match_end(t, i) >= 0 && op_follows(t, match_end(t, i) + 1)) {
             i64 e = match_end(t, i);
             if e < 0 { return bad_script("a " + w + " that is not closed"); }
             String[] inner = slice_t(t, i + 1, e);
@@ -4422,10 +4715,9 @@ i64 run_tokens(String[] t) {
             if f >= 0 { fn_bodies[f] = joined; } else { fn_names.push(name); fn_bodies.push(joined); }
             i = e + 1;
         } else {
-            i64 k = i;
-            while k < t.len && t[k] != ";" && t[k] != "&" { k += 1; }
+            i64 k = stmt_end(t, i);
             if k < t.len && t[k] == "&" { k += 1; }                    // a command with & ends there (it runs in the background)
-            run_andor(slice_t(t, i, k));
+            run_andor(fold_groups(slice_t(t, i, k)));
             i = k;
         }
     }
@@ -4441,8 +4733,11 @@ i64 run_script_text(String text) {
         String line = ls[i];
         i += 1;
         i64 hd = 0 - 1;                                              // a here-document:  command <<WORD  ... lines ...  WORD
+        i64 ar_open = 0;                                               // inside (( )) or $(( )): << is a shift there, not a here-document
         for k in 0..line.len {
-            if hd < 0 && k + 1 < line.len && line[k] == '<' && line[k + 1] == '<' && (k + 2 >= line.len || line[k + 2] != '<') && (k == 0 || line[k - 1] != '<') { hd = k; }
+            if k + 1 < line.len && line[k] == '(' && line[k + 1] == '(' { ar_open += 1; }
+            if k + 1 < line.len && line[k] == ')' && line[k + 1] == ')' && ar_open > 0 { ar_open -= 1; }
+            if hd < 0 && ar_open == 0 && k + 1 < line.len && line[k] == '<' && line[k + 1] == '<' && (k + 2 >= line.len || line[k + 2] != '<') && (k == 0 || line[k - 1] != '<') { hd = k; }
         }
         if hd >= 0 {
             i64 a = hd + 2;
@@ -4518,6 +4813,7 @@ void run_words(String[] raw0) {
             vh.push(findv(nm) >= 0);
             vo.push(getv(nm));
             setv(nm, w.slice(nm.len + 1, w.len));
+            mark_exported(nm);                                            // NAME=value COMMAND: the command sees it
         }
         String[] after = arr(raw.len);
         for i in lead..raw.len { after.push(raw[i] + ""); }
@@ -4527,6 +4823,11 @@ void run_words(String[] raw0) {
             if vh[i] { setv(vn[i] + "", vo[i] + ""); } else { unsetv(vn[i] + ""); }
         }
         return;
+    }
+    if raw[0].starts_with("((") {                                  // (( expression )): the status is 0 when the result is not 0
+        String ex = "";
+        for q in 0..raw.len { if q > 0 { ex = ex + " "; } ex = ex + raw[q]; }
+        if ex.ends_with("))") { ex = ex.slice(2, ex.len - 2); last_status = 1; if arith(expand(ex)) != 0 { last_status = 0; } return; }
     }
     i64 fnx = find_fn(raw[0]);
     if fnx >= 0 { call_fn(fnx, raw); return; }
@@ -4615,11 +4916,16 @@ void run_words(String[] raw0) {
         }
         bool redirected = out_file.len > 0 || in_file.len > 0 || err_mode != 0;
         bool printing = argv[0] == "dir" || argv[0] == "echo" || argv[0] == "pwd" || argv[0] == "history" || argv[0] == "help" || argv[0] == "env"
-            || argv[0] == "alias" || argv[0] == "type" || argv[0] == "which";
+            || argv[0] == "alias" || argv[0] == "type" || argv[0] == "which" || argv[0] == "__grp" || argv[0] == "__sub";
         if npid == 0 && !more && redirected && printing {
             // a built-in whose output goes to a file: it runs in a process of its own with the file as its output
             i64 cpid = Sys::fork();
             if cpid == 0 {
+                if in_file.len > 0 {
+                    i64 ig = Sys::open_read(in_file.c());
+                    if ig < 0 { jerr << "cmsh: cannot read " << in_file << "\n"; Sys::exit(1); }
+                    Sys::dup2(ig, 0);
+                }
                 if out_file.len > 0 {
                     i64 g = 0;
                     if append == 1 { g = Sys::open_append(out_file.c()); } else { g = Sys::open_write(out_file.c()); }
@@ -4654,10 +4960,17 @@ void run_words(String[] raw0) {
             last_status = bcode;
             return;
         }
+        bool swapped = false;
+        if npid == 0 && !more && in_file.len > 0 && is_builtin_name(argv[0]) {      // read x < file: the file is the input of the builtin (fd 62 keeps the old one)
+            i64 ig2 = Sys::open_read(in_file.c());
+            if ig2 >= 0 { __flush(); Sys::dup2(0, 62); Sys::dup2(ig2, 0); Sys::close(ig2); swapped = true; }
+        }
         if npid == 0 && !more && builtin(argv) {
+            if swapped { Sys::dup2(62, 0); Sys::close(62); }
             last_status = bcode;
             return;
         }
+        if swapped { Sys::dup2(62, 0); Sys::close(62); }
         i64 pid = spawn(argv, in_pipe, out_pipe_write, append, in_file, out_file, err_file, err_mode);
         if g_jc {
             if g_next_pg == 0 { g_next_pg = pid; }
@@ -4790,8 +5103,12 @@ void run_andor(String[] all) {
             if link == 2 && last_status != 0 { go = false; }
             if link == 3 && last_status == 0 { go = false; }
             if go && cur.len > 0 {
-                run_words(cur);
                 bool negated = cur[0] == "!";
+                if negated {
+                    String[] rest = arr(cur.len);
+                    for q in 1..cur.len { rest.push(cur[q] + ""); }
+                    if rest.len == 0 { last_status = 1; } else { run_words(rest); if last_status == 0 { last_status = 1; } else { last_status = 0; } }
+                } else { run_words(cur); }
                 bool listed = t == "&&" || t == "||";                  // the failure of what is before && or || is not a failure of the script
                 if opt_e == 1 && suppress_e == 0 && last_status != 0 && !listed && !negated {
                     if script_depth > 0 { script_exit = 1; script_code = last_status; } else { running = 0; }
@@ -5005,6 +5322,8 @@ i64 main() {
     job_stop = arr(8);
     job_text = arr(8);
     fn_bodies = arr(8);
+    grp_bodies = arr(8);
+    sh_only = arr(8);
     i64 nenv = 0;
     while Sys::arg(Sys::argc() + 1 + nenv) != null {          // the environment of the shell starts as the one it was given
         String ev = "";
@@ -5025,6 +5344,7 @@ i64 main() {
     setv("JSH_HINT_FILE", tmpdir + "/.cmsh_hint." + stg(Sys::getpid()));
     setv("CMSH_HINT_FILE", getv("JSH_HINT_FILE"));                 // the same file under the new name (ex still writes into JSH_HINT_FILE)
     setv("PWD", cwd0);
+    sh_init_done = 1;
     String[] cmdline = Env::args();
     if cmdline.len > 1 && (cmdline[1] == "--version" || cmdline[1] == "-V") { jout << "cmsh " << jsh_version() << "\n"; return 0; }
     if cmdline.len > 1 && cmdline[1] == "--words" {                  // design 46: the words of this tool for the guess, the help and the shell

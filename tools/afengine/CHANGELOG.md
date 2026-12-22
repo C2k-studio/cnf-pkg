@@ -1,5 +1,8 @@
 # jvp4 changelog
 
+## 0.5.0
+- Renamed from jvp4 (owner, 2026-12-22): the program is `afengine`, its helper `afengine-audio`; files, texts, tests and the catalog line changed; no other change.
+
 ## 0.4.0
 * **Added: a FLAC decoder made of Jex** (new file `flac.j`: `flac_decode`, `fsubframe`, `fresidual`, the bit reader; RFC 9639): all frame kinds (constant, verbatim, fixed 0-4, LPC; Rice with 4 and 5 bit parameters; wasted bits; independent, left/side, side/right, mid/side), 4 to 24 bits, the CRC-8 of each header and the CRC-16 of each frame are checked, and the MD5 of the samples is checked against the one in STREAMINFO. `jvp4 decode FILE.flac OUT.wav` writes a WAV (8 bit made unsigned, 12 / 20 bit moved to the top of the bytes) and says `MD5 ok`; `jvp4 play FILE.flac` outside the app decodes it and plays it through the AAudio helper, with no outside program (in the app the app plays it as before). A damaged, cut or wrong file exits 1 with the frame and the cause, nothing is written. Test: `test_flac.sh` with files from `make_flac.py` (an encoder written from the format; its MD5 comes from Python, not from the decoder): 4 files, all MD5 ok, the WAV read by the `wave` module of Python equals the samples, a changed byte, a cut file, a text file and a wrong MD5 are refused. Limit: the whole file and its samples are held in memory.
 

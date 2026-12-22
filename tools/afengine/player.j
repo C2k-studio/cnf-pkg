@@ -78,9 +78,9 @@ void pl_say(String what) { jout << "\e]7777;audio;" << what << "\a"; __flush(); 
 
 // the player: 0 when the song ended or the person stopped it
 i64 play_window(String path, String shown_name) {
-    if !PopupCanvas::available() { jerr << "jvp4: a song window needs the terminal of cmf\n"; return 1; }
+    if !PopupCanvas::available() { jerr << "afengine: a song window needs the terminal of cmf\n"; return 1; }
     PopupCanvas win = PopupCanvas::open(PL_W, PL_H);
-    if !win.ok { jerr << "jvp4: " << win.why << "\n"; return 1; }
+    if !win.ok { jerr << "afengine: " << win.why << "\n"; return 1; }
     String title = pl_text_of(shown_name);
     pl_say("play;" + path);
     i64 pos = 0; i64 len = 0; i64 state = 1;
@@ -106,7 +106,7 @@ i64 play_window(String path, String shown_name) {
                 if stopped { state = 2; pos = 0; }
                 else if state == 0 && now - started > 1500 { break; }              // the song ended
             }
-            if w == "audio-error" { jerr << "jvp4: " << e.msg.slice(12, e.msg.len) << "\n"; failed = true; break; }
+            if w == "audio-error" { jerr << "afengine: " << e.msg.slice(12, e.msg.len) << "\n"; failed = true; break; }
         }
         if e.is_down() || (e.is_move() && dragging) {
             if (e.is_down() && e.y >= PL_BAR_Y - 14 && e.y <= PL_BAR_Y + 26) || dragging {

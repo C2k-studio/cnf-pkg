@@ -1,13 +1,13 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// jvp4-audio: the helper of jvp4 that plays a WAV file through AAudio (libaaudio.so of Android, called with <native>: this one is a program built
-// with -dyn, the loader of the system costs about 15 ms at the start). jvp4 itself has no <native> and starts fast; it runs this helper only for
-// `jvp4 play FILE.wav`.   usage: jvp4-audio FILE.wav
+// afengine-audio: the helper of afengine that plays a WAV file through AAudio (libaaudio.so of Android, called with <native>: this one is a program built
+// with -dyn, the loader of the system costs about 15 ms at the start). afengine itself has no <native> and starts fast; it runs this helper only for
+// `afengine play FILE.wav`.   usage: afengine-audio FILE.wav
 #import <stdlib>
 #import <native>
 
 i64 fail(String msg) {
-    jerr << "jvp4: " << msg << "\n";
+    jerr << "afengine: " << msg << "\n";
     return 1;
 }
 
@@ -66,7 +66,7 @@ i64 play_wav(String path) {
 
 i64 main() {
     String[] a = Env::args();
-    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "jvp4-audio 0.3.5\n"; return 0; }
-    if a.len < 2 { jerr << "usage: jvp4-audio FILE.wav   (it is the helper of jvp4: use  jvp4 play FILE.wav )\n"; return 2; }
+    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "afengine-audio 0.3.5\n"; return 0; }
+    if a.len < 2 { jerr << "usage: afengine-audio FILE.wav   (it is the helper of afengine: use  afengine play FILE.wav )\n"; return 2; }
     return play_wav(a[1] + "");
 }

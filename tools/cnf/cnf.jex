@@ -27,7 +27,7 @@
 #import "scanup"
 #import "bugs"
 
-String ex_version() { return "0.35.29"; }
+String ex_version() { return "0.35.30"; }
 
 i64 fail(String msg) {
     jerr << "cnf: " << msg << "\n";
@@ -1097,7 +1097,7 @@ i64 cnf_main() {
     if a[1] == "--words" { return cmd_words_export(); }
     if a[1] == "--complete" { return cmd_complete(a); }
     if a[1] == "completion" { return cmd_completion(a); }
-    if a[1] == "play" || a[1] == "pause" || a[1] == "resume" || a[1] == "stop" { err("films and songs: jvp4 play FILE  (pause, resume, stop)\n"); return 1; }
+    if a[1] == "play" || a[1] == "pause" || a[1] == "resume" || a[1] == "stop" { err("films and songs: afengine play FILE  (pause, resume, stop)\n"); return 1; }
     // -y (or --yes): do not ask
     String changing = " install update upgrade unstall uninstall remove pkg app pack ";
     if changing.contains(" " + a[1] + " ") {
