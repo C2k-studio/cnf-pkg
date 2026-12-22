@@ -27,7 +27,7 @@ drago 0.3.3
 drive 0.4.4
 du 0.1.4
 exai 0.4.8
-fcode 0.9.15
+fcode 0.9.14
 fd 0.1.3
 fedcpk 0.1.1
 files 0.1.3
@@ -46,7 +46,7 @@ less 0.1.3
 lint 0.1.0
 makej 0.12.9
 mipo 0.4.5
-mixsf 0.1.2
+mixsf 0.1.3
 mujic 0.15.6
 multi 0.1.6
 nc 0.1.7
