@@ -63,17 +63,20 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.2"; }
+String version() { return "0.1.3"; }
 
 void help() {
     jout << "xxd: hex dump and back\n\n";
     jout << "USAGE\n";
-    jout << "  xxd FILE          00000000: 4865 6c6c ...\n";
-    jout << "  xxd -p FILE       plain hex, no addresses\n";
+    jout << "  xxd FILE\n";
+    jout << "      00000000: 4865 6c6c ...\n";
+    jout << "  xxd -p FILE\n";
+    jout << "      plain hex, no addresses\n";
     jout << "  xxd -r FILE       from a dump (or -p) back\n                    to bytes (to stdout)\n";
     jout << "  xxd -l N          only N bytes\n";
     jout << "  xxd -s N          start at byte N\n";
-    jout << "  xxd -c N          N bytes in a line (16)\n";
+    jout << "  xxd -c N\n";
+    jout << "      N bytes in a line (16)\n";
     jout << "  xxd -u            capital letters\n";
     jout << "No FILE: the standard input.\n";
 }
