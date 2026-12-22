@@ -2,6 +2,19 @@
 
 The versions of jexcmp are the versions of the compiler: the details are in the CHANGELOG of the Jexcmp repository.
 
+## 1.2.49.12
+**A speed and language version: the x86-64 back end keeps more values in registers (the loops of the benchmarks are 1.3 to 3.6 times faster on a real x86-64 machine), and the words `spawn`, `await` and `async` are in the language.**
+* **Changed: x86-64 registers by live intervals** (`x64g_intervals`, `x64g_assign` in `jc_x64g.j`; new tables `x64g_ilo`, `x64g_ihi`, `x64g_idef`, `x64g_nxtst`, `x64g_headst`, `x64g_regend`, `x64g_regv`): a linear scan over the intervals of the vregs (an interval is made longer over a loop when the value is carried to the next turn) replaces the five registers that were given to the five most used vregs for the whole function; vregs whose intervals do not overlap share a register, and the one with the fewest uses goes to its cell when the registers are full.
+* **Changed: rsi, rdi, r8 .. r11 for vregs that live over no call** (`x64g_clobbers`, `x64g_cum`): six more registers, nothing to save; an instruction that is not in the list of plain instructions (a call, a system call, an atomic, ...) counts as a place where they change.
+* **Changed: a result that lives in a register is made in that register** (`IR_CONST`, `IR_COPY`, `IR_ADD`, `IR_SUB`, `IR_AND`, `IR_OR`, `IR_XOR` in `x64g_instr`): no trip through rax and no copy back (`add $1,%rbx`).
+* **Measured** (`xr/bench.sh`, `.github/workflows/bench.yml`, GitHub Actions, AMD EPYC, against gcc -O2; `docs/bench-x86-2026-12-22.md`): `i32_loop` 761 -> 211 ms (17.3x -> 5.3x of gcc), `sha256` 280 -> 171 ms 
+
+## 1.2.49.11
+**A fix version: wrong code from the optimizer is fixed, the tables of the compiler grow with the program, and the C99 minimum limits are met.** The list below is everything of this version.
+* **Added: `itf` grows (spec 138).** A method with a body inside an `itf` is a default: a struct that says `impl Name` may leave it out (`t865_itf_default_method`; new table `svbody`, flag `abs_semi`). `impl Name for Type { methods }` gives an interface to a struct that already exists (new `parse_impl_for`, table `imp_ty/imp_it`; error "this impl does not write a method of its interface", `t868`). A generic may ask for it: `T largest<T impl Shape>(T a, T b)` (new table `tpl_bound`; error "the type 'X' does not implement the interface 'Shape'", `t867`; `t866`). Tested on ARM64, ARM32 and x86-64. Not yet: a default method through `impl ... for` (an error says so), `Name^` of a struct that got its interface by `impl ... for`, `alias` (waits for the owner).
+* **Changed: expected pictures of `t242_gfx_solar`, `t245_blackhole_color`, `t246_logo`** (3 `.out` files): the library `screen` 0.9.189 made `Screen::glow` symmetric (the second blur round read the buffer it was writing), so the glow of these pictures changed; x64 check 409 same as ARM64.
+* **Fixed: `j2k_asm.jex` and `gen_std.sh` after the table change:** the stand-alone assembler cuts its tables itself (`tbl_get`, `tables_init_jc_asm`); `gen_std.sh` no longer writes the old `@lvl_name` text back into `jc_std.j` (a regeneration had made `
+
 ## 1.2.49.10
 **A small version: three more checks of the ownership system, a time out on the sockets of a network client, and the answer of an HTTP request as one type (`HttpResponse`, `Net::request`).**
 * **Added: ownership m4, the warning `-Wown` "this returns the address of a local variable"** (`jcmp/jc_stmt.j` `return`, `jcmp/jc_expr.j` the `@` handler sets `at_local_plain`): `return @x;` where `x` is a plain local (not a pointer, not a dynamic array, no `[ ]` `.` `^` after it); not inside `unsafe { }`. **Limit (written in docs/plan-parts.md):** only this plain form is found. Test `t852_own_return_local` (+ `.warn`, `.out`).

@@ -11,7 +11,7 @@ String lib_dir() {
     return "./Library";
 }
 
-String default_index() { return "https://raw.githubusercontent.com/C2k-studio/Jcmp-libs/main/index.txt"; }
+String default_index() { return "https://raw.githubusercontent.com/C2k-studio/Jexcmp-libs/main/index.txt"; }
 
 // the addresses of the index, in the order to try
 String[] index_addresses() {
