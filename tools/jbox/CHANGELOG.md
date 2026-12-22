@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.17.9
+* **Changed (the standard says so): `jbox df` is df of POSIX / GNU** (`do_df`): the columns `Filesystem 1K-blocks Used Available Use% Mounted on` (`-P`: `1024-blocks` and `Capacity`; `-h`: `Size`, `Avail` and units; `-T`: the type; `-k`; `-a`), one line for every mount of /proc/mounts that has blocks (it showed three folders in its own columns before), `df FILE` the mount that holds the file, `Use%` rounded up like GNU, an operand that is not there: `df: PATH: No such file or directory` and exit 1, a wrong option exit 2. Same numbers as the system `df -k` on the phone (`test_df.py`). A link in FILE is not followed (give the real path).
+
 ## 0.17.8
 * **Added: `jbox --words`** (the words of the tool for the shell and the guess: `# jbox 0.17.8`, then `cmd` / `arg` / `flag` lines; docs/CLI-STANDARD.md section 11): one of the 10 tools of the catalog that did not have it. One `cmd` line for each of the 67 applets and a `flag` line for each flag that `jbox --help` names. Test in `test.sh`.
 

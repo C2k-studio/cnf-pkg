@@ -67,32 +67,43 @@ bool human;                     // -h
 bool only_total;                // -s
 bool all_files;                 // -a
 bool by_size;                   // -t: the biggest first
+bool apparent;                  // -b / --apparent-size: the length of the files, not the room they take on the disk
+bool grand;                     // -c: a total line at the end
+bool one_device;                // -x: do not go into another file system
+i64 first_dev;                  // the device of the argument that is walked (for -x)
+i64 grand_total;
+i64[] seen_dev;                 // the (device, number) of the files with more than one name that were counted already
+i64[] seen_ino;
 i64 deepest;                    // -d N
 i64 unit;                       // 1024, or 1 with -b
 String[] row_name;              // -t keeps the rows to sort them
 i64[] row_size;
 
-String version() { return "0.1.4"; }
+String version() { return "0.2.0"; }
 
 void help() {
-    jout << "du: how much room folders and files take\n\n";
+    jout << "du: how much room folders and\n";
+    jout << "files take\n\n";
     jout << "USAGE\n";
     jout << "  du [FOLDER|FILE...]\n";
-    jout << "      a size for every folder below\n";
-    jout << "      (default .)\n";
-    jout << "  du -h\n";
-    jout << "      sizes like 4.2M\n";
-    jout << "  du -s\n";
-    jout << "      only the total of each argument\n";
-    jout << "  du -d N\n";
-    jout << "      show folders at most N deep\n";
-    jout << "  du -a                 show files too\n";
-    jout << "  du -t\n";
-    jout << "      the biggest first (one list)\n";
-    jout << "  du -b                 sizes in bytes (default: 1K blocks)\n\n";
-    jout << "The size is the length of the files\n";
-    jout << "  (not the blocks of the disk). A link\n";
-    jout << "  is not followed.\n";
+    jout << "      the room on the disk of every\n";
+    jout << "      folder below (default .)\n";
+    jout << "  du -a    files too\n";
+    jout << "  du -s    only the total of each\n";
+    jout << "           argument\n";
+    jout << "  du -d N  folders at most N deep\n";
+    jout << "           (--max-depth=N)\n";
+    jout << "  du -h    sizes like 4.2M\n";
+    jout << "  du -k    1K blocks (the default)\n";
+    jout << "  du -b    bytes: the length of the\n";
+    jout << "           files (--apparent-size)\n";
+    jout << "  du -c    a total at the end\n";
+    jout << "  du -x    stay on one file system\n";
+    jout << "  du -t    the biggest first\n\n";
+    jout << "The room is what the disk gives\n";
+    jout << "(blocks), a file with two names\n";
+    jout << "counts once, a link is not\n";
+    jout << "followed.\n";
 }
 
 bool is_link(String path) {
@@ -123,19 +134,41 @@ void put(String name, i64 bytes, i64 depth) {
     jout << show_size(bytes) << "\t" << name << "\n";
 }
 
+// st_dev, st_ino, links, the length and the blocks (of 512 bytes) of a path; false when it cannot be read
+bool stat_of(String path, i64^ dev, i64^ ino, i64^ nlink, i64^ len, i64^ blocks) {
+    i64 st[18];
+    if Sys::stat(path.c(), @st) != 0 { return false; }
+    dev[0] = st[0]; ino[0] = st[1];
+    if STAT_MODE_AT == 16 { nlink[0] = (st[2] >> 32) & 4294967295; } else { nlink[0] = st[2]; }       // where the number of names is differs between machines like st_mode
+    len[0] = st[6]; blocks[0] = st[8];
+    return true;
+}
+
+bool counted_before(i64 dev, i64 ino) {
+    for i in 0..seen_ino.len { if seen_ino[i] == ino && seen_dev[i] == dev { return true; } }
+    seen_dev.push(dev); seen_ino.push(ino);
+    return false;
+}
+
+bool failed;                    // something could not be read: the exit code is 1
+
 // the size of everything below path; prints the folders on the way
 i64 walk(String path, i64 depth, bool top) {
     if is_link(path) { return 0; }
+    i64 dev = 0; i64 ino = 0; i64 nl = 0; i64 len = 0; i64 blocks = 0;
+    if !stat_of(path, @dev, @ino, @nl, @len, @blocks) { jerr << "du: cannot read " << path << "\n"; failed = true; return 0; }
+    if top { first_dev = dev; }
+    if one_device && dev != first_dev { return 0; }
+    i64 own = blocks * 512;
+    if apparent { own = len; }
     if !Dir::exists(path) {
-        Result<i64, Error> s = Fs::size(path);
-        if !s.is_ok() { jerr << "du: cannot read " << path << "\n"; return 0; }
-        i64 n = s.take();
-        if (all_files && !only_total && depth <= deepest) || top { put(path, n, depth); }
-        return n;
+        if nl > 1 && counted_before(dev, ino) { return 0; }
+        if (all_files && !only_total && depth <= deepest) || top { put(path, own, depth); }
+        return own;
     }
     Result<String[], Error> r = Dir::list(path);
-    i64 total = 0;
-    if !r.is_ok() { jerr << "du: cannot read " << path << "\n"; return 0; }
+    i64 total = own;
+    if !r.is_ok() { jerr << "du: cannot read " << path << "\n"; failed = true; if !only_total || top { if depth <= deepest { put(path, total, depth); } } return total; }
     String[] names = r.take();
     names.sort();
     for i in 0..names.len {
@@ -160,12 +193,18 @@ i64 main() {
         jout << "arg   du       -d N   show folders at most N deep\n";
         jout << "arg   du       -a   show files too\n";
         jout << "arg   du       -t   the biggest first (one list)\n";
-        jout << "arg   du       -b   sizes in bytes (default: 1K blocks)\n";
+        jout << "arg   du       -b   bytes: the length of the files (--apparent-size)\n";
+        jout << "arg   du       -c   a total at the end\n";
+        jout << "arg   du       -x   stay on one file system\n";
+        jout << "arg   du       -k   1K blocks (the default)\n";
+        jout << "arg   du       -m   1M blocks\n";
         return 0;
     }
     String[] paths = arr(4);
     row_name = arr(16);
     row_size = arr(16);
+    seen_dev = arr(16);
+    seen_ino = arr(16);
     deepest = 1000000;
     unit = 1024;
     i64 i = 1;
@@ -173,7 +212,14 @@ i64 main() {
         String x = a[i] + "";
         if x == "--help" { help(); return 0; }
         if x == "--version" || x == "-V" { jout << "du " << version() << "\n"; return 0; }
-        if x == "-d" && i + 1 < a.len {
+        if x.starts_with("--max-depth=") {
+            String n = x.slice(12, x.len) + "";
+            i64 v = 0;
+            if n.len == 0 { jerr << "du: --max-depth needs a number\n"; return 2; }
+            for k in 0..n.len { if n[k] < '0' || n[k] > '9' { jerr << "du: --max-depth needs a number\n"; return 2; } v = v * 10 + (n[k] - '0'); }
+            deepest = v;
+        } else if x == "--apparent-size" { apparent = true; }
+        else if x == "-d" && i + 1 < a.len {
             i += 1;
             String n = a[i] + "";
             i64 v = 0;
@@ -186,9 +232,12 @@ i64 main() {
                 else if c == 's' { only_total = true; }
                 else if c == 'a' { all_files = true; }
                 else if c == 't' { by_size = true; }
-                else if c == 'b' { unit = 1; }
+                else if c == 'b' { unit = 1; apparent = true; }
+                else if c == 'c' { grand = true; }
+                else if c == 'x' { one_device = true; }
+                else if c == 'm' { unit = 1048576; }
                 else if c == 'k' { unit = 1024; }
-                else { String bad = "-"; bad.push(c); wrong_option("du", bad, "-h -s -d -a -t -b --help --version"); return 2; }
+                else { String bad = "-"; bad.push(c); wrong_option("du", bad, "-h -s -d -a -t -b -c -k -m -x --max-depth= --apparent-size --help --version"); return 2; }
             }
         } else { paths.push(x + ""); }
         i += 1;
@@ -197,8 +246,9 @@ i64 main() {
     for p in 0..paths.len {
         String path = paths[p] + "";
         if !Dir::exists(path) && !Fs::exists(path) { jerr << "du: " << path << ": no such file or folder\n"; return 1; }
-        walk(path, 0, true);
+        grand_total += walk(path, 0, true);
     }
+    if grand { jout << show_size(grand_total) << "\ttotal\n"; }
     if by_size {
         i64 n = row_size.len;
         for s in 0..n {                                          // a plain selection sort: the lists are small
@@ -211,5 +261,6 @@ i64 main() {
         }
         for s in 0..n { jout << show_size(row_size[s]) << "\t" << row_name[s] << "\n"; }
     }
+    if failed { return 1; }
     return 0;
 }

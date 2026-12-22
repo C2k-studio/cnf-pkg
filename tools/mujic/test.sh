@@ -87,4 +87,5 @@ H3="$T/h3"; mkdir -p "$H3/.music"
 rc=0; got=$("$M" --no-such-option-xyz 2>&1) || rc=$?
 [ "$rc" = 2 ] || { echo "mujic test: an unknown option must exit 2 (got $rc)"; exit 1; }
 case "$got" in *'unknown option "--no-such-option-xyz"'*) ;; *) echo "mujic test: the message of an unknown option: $got"; exit 1 ;; esac
+python3 own_engine_test.py "$M" || { echo "mujic test: own engine"; exit 1; }
 echo "mujic tests: ok"
