@@ -65,18 +65,30 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.2"; }
+String version() { return "0.1.3"; }
 
 void help() {
     jout << "files: a few things cp/mv/rm do not\n\n";
     jout << "USAGE\n";
-    jout << "  files ls [DIR]            name, kind and size, biggest last\n";
-    jout << "  files du [DIR]            the size of each entry, folders too, biggest first\n";
-    jout << "  files trash PATH...       move to the trash can (~/.trash) instead of deleting\n";
-    jout << "  files trash -list         what is in the trash can\n";
-    jout << "  files restore NAME        bring it back from the trash can\n";
-    jout << "  files empty-trash         remove everything in the trash can for good\n";
-    jout << "  files dup DIR             files in DIR that are exact copies of one another\n";
+    jout << "  files ls [DIR]\n";
+    jout << "      name, kind and size, biggest\n";
+    jout << "      last\n";
+    jout << "  files du [DIR]\n";
+    jout << "      the size of each entry, folders\n";
+    jout << "      too, biggest first\n";
+    jout << "  files trash PATH...\n";
+    jout << "      move to the trash can (~/.trash)\n";
+    jout << "      instead of deleting\n";
+    jout << "  files trash -list\n";
+    jout << "      what is in the trash can\n";
+    jout << "  files restore NAME\n";
+    jout << "      bring it back from the trash can\n";
+    jout << "  files empty-trash\n";
+    jout << "      remove everything in the trash\n";
+    jout << "      can for good\n";
+    jout << "  files dup DIR\n";
+    jout << "      files in DIR that are exact\n";
+    jout << "      copies of one another\n";
 }
 
 String trash_dir() {
