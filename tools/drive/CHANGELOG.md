@@ -1,5 +1,8 @@
 # drive changelog
 
+## 0.4.4
+* **Changed: the lines of `drive --help` are at most 38 columns** (docs/CLI-STANDARD.md, Screen): the long lines of the help text were broken at a word, a description after a label goes on the next line. Only the text of the help changed.
+
 ## 0.4.3 (2026-12-15)
 * **Added: `drive --words`** (design 46: the commands, their operands and the flags, one on a line).
 

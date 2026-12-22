@@ -1,7 +1,7 @@
 // drive: the drives of Jaric (f:/ 0:/ r:/ and the ones you make). The list is kept in ~/.jsh_drives, the file that jsh reads.
 #import <stdlib>
 
-String drive_version() { return "0.4.3"; }
+String drive_version() { return "0.4.4"; }
 
 String env_or(String name, String fallback) {
     switch Env::get(name) {
@@ -460,15 +460,40 @@ i64 main() {
         if help_page(hc) { return 0; }
     }
     if a.len > 1 && (a[1] == "--help" || a[1] == "-h" || a[1] == "-help" || a[1] == "help") {
-        jout << "drive: the drives of Jaric (f:/ 0:/ r:/ and your own)\n";
-        jout << "  drive                       the list         drive NAME            where a drive is, how many entries\n";
-        jout << "  drive -p :/bin              the real path of a path with a drive (-p, -path, -part);   drive -d /real/path   the path with the drive\n";
-        jout << "  drive -all                  every entry of the files of Jaric (usr, home, hidden ones), the commands folder usr/bin\n";
-        jout << "  drive new NAME              a new drive with a new folder (in ~/drives)\n";
-        jout << "  drive new NAME PATH         a drive of a folder that is there\n";
-        jout << "  drive new NAME 2G           a size (K, M, G; 1.5G) may be given: it is the limit of the drive (shown and checked, not enforced yet)\n";
-        jout << "  drive size NAME 500M|none   change or clear the limit      drive check   the drives with a limit and what they use\n";
-        jout << "  drive remove NAME [-d]      take a drive away (-d: delete its folder too, only a folder that drive new made)\n";
+        jout << "drive: the drives of Jaric (f:/ 0:/\n";
+        jout << "  r:/ and your own)\n";
+        jout << "  drive\n";
+        jout << "      the list         drive NAME\n";
+        jout << "      where a drive is, how many\n";
+        jout << "      entries\n";
+        jout << "  drive -p :/bin\n";
+        jout << "      the real path of a path with a\n";
+        jout << "      drive (-p, -path, -part);\n";
+        jout << "      drive -d /real/path   the path\n";
+        jout << "      with the drive\n";
+        jout << "  drive -all\n";
+        jout << "      every entry of the files of\n";
+        jout << "      Jaric (usr, home, hidden ones),\n";
+        jout << "      the commands folder usr/bin\n";
+        jout << "  drive new NAME\n";
+        jout << "      a new drive with a new folder\n";
+        jout << "      (in ~/drives)\n";
+        jout << "  drive new NAME PATH\n";
+        jout << "      a drive of a folder that is\n";
+        jout << "      there\n";
+        jout << "  drive new NAME 2G\n";
+        jout << "      a size (K, M, G; 1.5G) may be\n";
+        jout << "      given: it is the limit of the\n";
+        jout << "      drive (shown and checked, not\n";
+        jout << "      enforced yet)\n";
+        jout << "  drive size NAME 500M|none\n";
+        jout << "      change or clear the limit\n";
+        jout << "      drive check   the drives with a\n";
+        jout << "      limit and what they use\n";
+        jout << "  drive remove NAME [-d]\n";
+        jout << "      take a drive away (-d: delete\n";
+        jout << "      its folder too, only a folder\n";
+        jout << "      that drive new made)\n";
         return 0;
     }
     if a.len == 1 || a[1] == "list" { return do_list(); }
