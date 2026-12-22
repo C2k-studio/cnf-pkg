@@ -70,6 +70,7 @@ vaken|Look at 3D models (OBJ, STL, PLY, GLB, glTF): turn with a finger, zoom wit
 view|Look at any file: a picture, PDF, video, song, text, the bytes or a folder; it opens the right tool|basics
 watch|Run a command again and again on a screen of its own: watch df -h, watch -n 0.5 date|basics
 wget|Download a file (the common words); forwards to jurl|net
+whois|Who owns a domain or an address: whois NAME (follows the referral of the registry)|net
 xtorch|Small AI models on the phone: train a GPT (attention) or a small model on your text, chat with it, run GGUF models, the assistant xaiorin (xr)|learn
 xxd|Hex dump of a file and back: xxd FILE, xxd -p, xxd -r (the format of the usual xxd)|basics
 yt-dlp|Downloads audio and video from many sites with yt-dlp (needs the tool python); use it only for what you may download|media

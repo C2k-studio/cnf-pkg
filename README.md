@@ -86,6 +86,7 @@ The app cmf can be asked for things of the phone (notes, notifications, windows,
 | [view](tools/view/README.md) | look at any file: it opens the right tool for the kind (MPL-2.0) |
 | [watch](tools/watch/README.md) | run a command every few seconds on a screen of its own (MPL-2.0) |
 | [wget](tools/wget/README.md) | download a file, the common words (forwards to cgate) (MPL-2.0) |
+| [whois](tools/whois/README.md) | who owns a domain or an address (MPL-2.0) |
 | [xtorch](tools/xtorch/README.md) | small AI models on the phone, all in Jex: `xtorch train / run / chat / install`; the assistant **xaiorin** (`xr`) runs in the background, answers `xr "question"` and can learn from the shell (off by default) |
 | [xxd](tools/xxd/README.md) | shows the bytes of a file, and turns such a dump back into bytes |
 | [yt-dlp](tools/yt-dlp/README.md) | yt-dlp on that Python, for what you may download (mujic `/get ADDRESS` uses it) |

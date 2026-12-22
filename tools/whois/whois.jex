@@ -1,0 +1,145 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// whois 0.1.0: who owns a domain or an address (RFC 3912: a TCP connection to port 43, one line out, the answer in until the server closes).
+// Without -h the question goes to whois.iana.org, which names the registry; the registry (and the registrar it names) are asked next.
+#import <stdlib>
+using stdlib;
+
+String version() { return "0.1.0"; }
+
+void help() {
+    jout << "whois: who owns a name or address\n\n";
+    jout << "  whois NAME\n";
+    jout << "      ask IANA, then the registry\n";
+    jout << "      it names (a domain or an IP)\n";
+    jout << "  whois -h HOST NAME\n";
+    jout << "      ask HOST (-p PORT, default 43)\n";
+    jout << "  whois --no-refer NAME\n";
+    jout << "      do not follow the referral\n";
+    jout << "  whois -v NAME\n";
+    jout << "      say each server on stderr\n";
+    jout << "Exit: 0 an answer, 1 no answer or\n";
+    jout << "no connection, 2 wrong words.\n";
+}
+
+// the value of a line "KEY: value" (the first one, the key without the case); "" when there is none
+String whois_field(String text, String key) {
+    String[] ls = text.split("\n");
+    String want = Net::http_lower_ascii(key) + ":";
+    for i in 0..ls.len {
+        String l = (ls[i] + "").trim() + "";
+        String low = Net::http_lower_ascii(l);
+        if low.starts_with(want) {
+            String v = l.slice(want.len, l.len).trim() + "";
+            if v.len > 0 { return v; }
+        }
+    }
+    return "";
+}
+
+// "host" or "host:port"
+String whois_host_of(String s) { i64 k = s.find(":"); if k > 0 { return s.slice(0, k) + ""; } return s; }
+i64 whois_port_of(String s, i64 dflt) {
+    i64 k = s.find(":");
+    if k < 0 { return dflt; }
+    i64 n = 0;
+    String d = s.slice(k + 1, s.len) + "";
+    for i in 0..d.len { i64 c = d[i] & 255; if c < 48 || c > 57 { return dflt; } n = n * 10 + (c - 48); }
+    if n < 1 || n > 65535 { return dflt; }
+    return n;
+}
+
+// one question: "" and the message in `why` when it fails
+// the answer; when it fails the text starts with the byte 1 and then says why
+String whois_ask(String host, i64 port, String name) {
+    String ip = host;
+    if !Net::dns_is_ip(host) {
+        switch Net::dns_try_lookup(host) {
+            Result::Ok(ra): { ip = ra; }
+            Result::Err(re): { return "\x01the name " + host + " was not found"; }
+        }
+    }
+    i64 fd = 0;
+    switch Net::tcp_connect(ip, port) {
+        Result::Ok(f): { fd = f; }
+        Result::Err(e): { return "\x01cannot connect to " + host + " port " + stg(port) + ": " + e.message; }
+    }
+    if !Net::send(fd, name + "\r\n").is_ok() { Net::close(fd); return "\x01cannot send the question to " + host; }
+    String all = "";
+    while true {
+        Result<String, Error> r = Net::recv(fd, 4096);
+        if !r.is_ok() { break; }
+        String piece = r.take();
+        if piece.len == 0 { break; }
+        all = all + piece;
+        if all.len > 4000000 { break; }                                  // a server that never ends
+    }
+    Net::close(fd);
+    return all;
+}
+
+i64 main() {
+    String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
+        jout << "# whois 0.1.0\n";
+        jout << "cmd   whois    who owns a domain or an address\n";
+        jout << "arg   whois    NAME\n";
+        jout << "flag  whois -h HOST   ask this server\n";
+        jout << "flag  whois -p PORT   its port (43)\n";
+        jout << "flag  whois --no-refer   do not follow the referral\n";
+        jout << "flag  whois -v        say each server\n";
+        return 0;
+    }
+    if a.len < 2 || a[1] == "--help" || a[1] == "-h" && a.len == 2 { help(); return 0; }
+    if a[1] == "--version" || a[1] == "-V" { jout << "whois " << version() << "\n"; return 0; }
+    String host = "whois.iana.org";
+    i64 port = 43;
+    bool refer = true;
+    bool verbose = false;
+    bool hostGiven = false;
+    String name = "";
+    i64 i = 1;
+    while i < a.len {
+        String x = a[i] + "";
+        if x == "-h" && i + 1 < a.len { i += 1; String hp = a[i] + ""; host = whois_host_of(hp); port = whois_port_of(hp, 43); hostGiven = true; }
+        else if x == "-p" && i + 1 < a.len { i += 1; port = whois_port_of(":" + a[i], 0); if port == 0 { jerr << "whois: -p needs a port number\n"; return 2; } }
+        else if x == "--no-refer" { refer = false; }
+        else if x == "-v" { verbose = true; }
+        else if x.starts_with("-") && x.len > 1 && name.len == 0 { jerr << "whois: unknown option " << x << "\nTry 'whois --help' for more information.\n"; return 2; }
+        else if name.len == 0 { name = x; }
+        else { name = name + " " + x; }
+        i += 1;
+    }
+    if name.len == 0 { jerr << "whois: a name or an address is needed\nTry 'whois --help' for more information.\n"; return 2; }
+    if name.len > 255 { jerr << "whois: the name is too long\n"; return 2; }
+    for k in 0..name.len { i64 c = name[k] & 255; if c < 32 || c == 127 { jerr << "whois: the name has a character that cannot be asked\n"; return 2; } }
+    String answer = "";
+    String ask = name;
+    for hop in 0..3 {
+        if verbose { jerr << "whois: asking " << host << " port " << stg(port) << "\n"; }
+        String got = whois_ask(host, port, ask);
+        bool failed = got.len == 0 || got.starts_with("\x01");
+        if failed {
+            if answer.len > 0 { break; }                                  // a registrar that does not answer: the registry's answer stays
+            String why = host + " gave no answer";
+            if got.len > 1 { why = got.slice(1, got.len) + ""; }
+            jerr << "whois: " << why << "\n";
+            return 1;
+        }
+        answer = got;
+        if !refer { break; }
+        String next = whois_field(got, "refer");
+        if next.len == 0 { next = whois_field(got, "whois"); }
+        if next.len == 0 { next = whois_field(got, "Registrar WHOIS Server"); }
+        if next.len == 0 { break; }
+        String nexthost = whois_host_of(next);
+        i64 nextport = whois_port_of(next, 43);
+        if nexthost == host && nextport == port { break; }                 // it names itself
+        next = next.replace("whois://", "") + "";
+        host = whois_host_of(next);
+        port = whois_port_of(next, 43);
+    }
+    jout << answer;
+    if answer.len > 0 && !answer.ends_with("\n") { jout << "\n"; }
+    return 0;
+}
