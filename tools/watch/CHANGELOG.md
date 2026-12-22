@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.3
+* **Changed: the lines of `watch --help` are at most 38 columns** (docs/CLI-STANDARD.md, Screen): the long lines of the help text were broken at a word, a description after a label goes on the next line. Only the text of the help changed.
+
 ## 0.1.2
 * The standard of the command line (docs: CLI-STANDARD): `--words` and a USAGE page.
 
