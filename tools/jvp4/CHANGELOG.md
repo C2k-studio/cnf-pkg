@@ -1,5 +1,8 @@
 # jvp4 changelog
 
+## 0.3.7
+* **Fixed: the first line of `jvp4 --words` had no version** (it said `# jvp4`; the form of the other tools, docs/CLI-STANDARD.md section 11 and the test of each, is `# jvp4 VERSION`): now `# jvp4 0.3.7`. Test in `test.sh`.
+
 ## 0.3.6
 * Built again with the libraries that were fixed (see the CHANGELOG of the library).
 

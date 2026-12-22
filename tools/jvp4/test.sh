@@ -3,6 +3,7 @@
 set -eu
 cd "$(dirname "$0")"; sh build.sh >/dev/null
 [ "$(./_out/jvp4 --version)" = "jvp4 $(cat VERSION)" ] || { echo "jvp4 test: --version differs from VERSION"; exit 1; }
+./_out/jvp4 --words | head -1 | grep -q "^# jvp4 $(cat VERSION)$" || { echo "jvp4 test: --words: the first line is not # jvp4 VERSION"; exit 1; }
 # jvp4 is a static program (starts in about 1 ms); the part that needs <native> is the helper jvp4-audio
 python3 - _out/jvp4 _out/jvp4-audio <<'PY' || { echo "jvp4 test: jvp4 must be static and jvp4-audio dynamic"; exit 1; }
 import struct, sys

@@ -286,11 +286,11 @@ bool pa_flag(String[] a, String w) {
 i64 main() {
     String[] a = Env::args();
     if a.len == 2 && a[1] == "--words" {
-        jout << "# jvp4\n";
+        jout << "# jvp4 0.3.7\n";
         jout << "arg   jvp4     (see jvp4 --help)\n";
         return 0;
     }
-    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "jvp4 0.3.6\n"; return 0; }
+    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "jvp4 0.3.7\n"; return 0; }
     if a.len < 2 || a[1] == "--help" || a[1] == "-h" {
         jout << "jvp4: a video player made only of J2K.\n\nUSAGE\n   jvp4 info FILE   what is in a video file (mp4 / mov);   jvp4 play FILE   a film (a window of the app) or a song (a window with a bar and buttons; --no-window: no window)\n";
         jout << "  next: jvp4 play FILE (own decoders: H.264, AAC), see the plan docs/jvp4-plan.md\n";
