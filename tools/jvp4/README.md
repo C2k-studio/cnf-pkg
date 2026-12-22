@@ -5,6 +5,7 @@ The owner's rule: the player and its decoders are written by us, in Jex (no code
 ```
 jvp4 play movie.mp4     in cmf: plays it in a floating window; pause | resume | stop
 jvp4 play song.mp3      in cmf: a window of the song: its name, the time, a bar (touch it to go there), buttons -10 s, pause / play, stop, +10 s; keys: space, Left / Right, q
+jvp4 decode song.flac out.wav   our own FLAC decoder (checks the MD5 of the file); jvp4 play song.flac outside the app plays it with no outside program
 jvp4 info movie.mp4     container, length, every track (codec, size, frames per second, sound format)
 jvp4 --version | --help
 ```

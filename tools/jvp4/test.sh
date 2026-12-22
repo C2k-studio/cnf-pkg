@@ -71,6 +71,7 @@ echo "$out" | grep "44100 Hz, 2 channels" >/dev/null || { echo "jvp4 test: audio
 printf 'not a video file at all' > "$T/x.bin"
 if ./_out/jvp4 info "$T/x.bin" >/dev/null 2>&1; then echo "jvp4 test: a bad file must fail"; exit 1; fi
 echo "jvp4 tests: ok"
+sh test_flac.sh ./_out/jvp4 || exit 1
 # a song in a window (the app is pretended by fake_app.py): the window opens, the buttons and the bar reach the app, STOP only stops (the window stays), q or the end ends the program
 S=$(mktemp -d); trap 'rm -rf "$T" "$S"' EXIT; : > "$S/song.mp3"
 out=$(python3 -I fake_app.py "$PWD/_out/jvp4" "$S/song.mp3" "tap-pause tap-play tap-bar tap-forward tap-back tap-stop tap-play key-q") || { echo "jvp4 test: the song window"; exit 1; }

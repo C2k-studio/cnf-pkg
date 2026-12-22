@@ -5,7 +5,9 @@
 //   jvp4 play FILE      in cmf: a film or a song in a floating window (pause | resume | stop); our own decoders come step by step
 #import <stdlib>
 #import <exapi>
+#import <digest>
 #import "player"
+#import "flac"
 
 i64 fail(String msg) {
     jerr << "jvp4: " << msg << "\n";
@@ -283,19 +285,50 @@ bool pa_flag(String[] a, String w) {
     return false;
 }
 
+// jvp4 decode FILE.flac OUT.wav: our own decoder (flac.j); the MD5 of the samples is checked against the one in the file
+i64 do_decode(String path, String out) {
+    Result<String, Error> r = Fs::read_bytes(path);
+    if !r.is_ok() { return fail("cannot read " + path); }
+    String data = r.take();
+    String res = flac_decode(data);
+    if res.starts_with("!") { return fail(path + ": " + res.slice(1, res.len)); }
+    String sum = Md5::hex(g_flac_pcm);
+    String state = "no MD5 in the file";
+    if g_flac_md5.len > 0 {
+        if sum != g_flac_md5 { return fail(path + ": the samples do not match the MD5 of the file (" + sum + " against " + g_flac_md5 + ")"); }
+        state = "MD5 ok";
+    }
+    if !Fs::write_bytes(out, flac_wav(g_flac_pcm, g_flac_rate, g_flac_channels, g_flac_bps)).is_ok() { return fail("cannot write " + out); }
+    jout << "flac: " << stg(g_flac_rate) << " Hz, " << stg(g_flac_channels) << " channels, " << stg(g_flac_bps) << " bits, " << stg(g_flac_total) << " samples, " << state << "\n";
+    return 0;
+}
+
+// outside the app: our own decoder makes a WAV in the folder of temporary files, the helper plays it through AAudio, the WAV is taken away
+i64 play_flac(String path) {
+    String tmp = "/tmp";
+    switch Env::get("TMPDIR") { Option::Some(v): { if v.len > 0 { tmp = v; } } Option::None: { } }
+    String wav = tmp + "/jvp4-" + stg(Sys::getpid()) + ".wav";
+    i64 rc = do_decode(path, wav);
+    if rc != 0 { return rc; }
+    i64 played = play_wav(wav);
+    Fs::remove(wav);
+    return played;
+}
+
 i64 main() {
     String[] a = Env::args();
     if a.len == 2 && a[1] == "--words" {
-        jout << "# jvp4 0.3.7\n";
+        jout << "# jvp4 0.4.0\n";
         jout << "arg   jvp4     (see jvp4 --help)\n";
         return 0;
     }
-    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "jvp4 0.3.7\n"; return 0; }
+    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "jvp4 0.4.0\n"; return 0; }
     if a.len < 2 || a[1] == "--help" || a[1] == "-h" {
-        jout << "jvp4: a video player made only of J2K.\n\nUSAGE\n   jvp4 info FILE   what is in a video file (mp4 / mov);   jvp4 play FILE   a film (a window of the app) or a song (a window with a bar and buttons; --no-window: no window)\n";
+        jout << "jvp4: a video player made only of J2K.\n\nUSAGE\n   jvp4 info FILE   what is in a video file (mp4 / mov);   jvp4 decode FILE.flac OUT.wav   our own FLAC decoder;   jvp4 play FILE   a film (a window of the app) or a song (a window with a bar and buttons; --no-window: no window)\n";
         jout << "  next: jvp4 play FILE (own decoders: H.264, AAC), see the plan docs/jvp4-plan.md\n";
         return 0;
     }
+    if a[1] == "decode" && a.len == 4 { return do_decode(a[2] + "", a[3] + ""); }
     if a[1] == "info" && a.len >= 3 { return do_info(a[2]); }
     String low = "";
     if a.len >= 3 { low = a[2].lower(); }
@@ -308,6 +341,7 @@ i64 main() {
         for i in 0..nm.len { if nm[i] == '/' { cut = i; } }
         return play_window(ex_path(a[2]), nm.slice(cut + 1, nm.len) + "");
     }
+    if a[1] == "play" && a.len >= 3 && low.ends_with(".flac") && !PopupCanvas::available() { return play_flac(a[2] + ""); }
     if a[1] == "play" && a.len >= 3 && low.ends_with(".wav") { return play_wav(a[2]); }
     if a[1] == "play" && a.len >= 3 { return play_in_app(a[2]); }
     if a[1] == "pause" || a[1] == "resume" || a[1] == "stop" { return tell_app(a[1] + ""); }
