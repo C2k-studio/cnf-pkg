@@ -5,19 +5,25 @@
 #import <exapi>
 using stdlib;
 
-String version() { return "0.1.5"; }
+String version() { return "0.1.6"; }
 
 void help() {
     jout << "alarm: a timer and an alarm clock\n\n";
     jout << "USAGE\n";
     jout << "  alarm 10m tea         in 10 minutes\n";
     jout << "  alarm 1h30m break     units: s m h d\n";
-    jout << "  alarm 07:30 wake up   at the next 07:30\n";
-    jout << "  alarm ls              the alarms that wait\n";
-    jout << "  alarm cancel N|all    stop one or all\n";
-    jout << "When the time comes: a notification and a\n";
-    jout << "vibration in the app (a log file elsewhere).\n";
-    jout << "It goes on when the terminal is closed.\n";
+    jout << "  alarm 07:30 wake up\n";
+    jout << "      at the next 07:30\n";
+    jout << "  alarm ls\n";
+    jout << "      the alarms that wait\n";
+    jout << "  alarm cancel N|all\n";
+    jout << "      stop one or all\n";
+    jout << "When the time comes: a notification\n";
+    jout << "  and a\n";
+    jout << "vibration in the app (a log file\n";
+    jout << "  elsewhere).\n";
+    jout << "It goes on when the terminal is\n";
+    jout << "  closed.\n";
 }
 
 String dir_of() { return Env::get("HOME").or(".") + "/.local/share/alarm"; }
