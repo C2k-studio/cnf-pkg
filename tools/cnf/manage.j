@@ -642,10 +642,9 @@ i64 cmd_tool(String[] av, i64 at) {
             String[] parts = tl[i].split("|");
             if parts.len >= 2 && parts[0] != "jsh" && !parts[1].starts_with("(the old name of") { order.push(parts[0] + ""); }
         }
-        scan_begin();                                                                          // the radar looks at the tools one by one (library anim: scanup)
+        scan_begin();                                                                          // (kept for now: it sets the strings g_scan_log, g_pic_list, g_pic_verb that scan_ask reads; they are null before)
         for i in 0..order.len {
             String name = order[i];
-            if i % 3 == 0 || order.len < 12 { scan_draw(name + "", i, order.len); }
             if only.len > 0 {
                 bool asked = false;
                 for k in 0..only.len { if only[k] == name { asked = true; } }
@@ -659,7 +658,7 @@ i64 cmd_tool(String[] av, i64 at) {
                 String old_one = tool_installed_version(dir, "jcmp");
                 if old_one.len > 0 { have = "jcmp " + old_one; repair = true; }
             }
-            if repair { scan_say("jexcmp: " + have + " -> installed again"); pic_dot(name + "", "y"); wanted.push(name); shown += 1; continue; }
+            if repair { scan_say("jexcmp: " + have + " -> installed again"); wanted.push(name); shown += 1; continue; }
             if have.len == 0 && name != "jsh" { continue; }                                      // not installed: update does not add tools (jsh is the base)
             if have == "unknown" && name != "jsh" { continue; }                                  // a file that ex did not install (no marker, no NAME X.Y.Z): leave it alone
             String lat = tool_latest(vtext, name);
@@ -685,15 +684,9 @@ i64 cmd_tool(String[] av, i64 at) {
             String from = have;
             if from.len == 0 { from = "(not installed)"; }
             scan_say(shown_name(name) + ": " + from + " -> " + lat);
-            pic_dot(name + "", "y");
             wanted.push(name);
             shown += 1;
         }
-        if shown == 0 && g_scan_live {                                                          // nothing to bring: the radar turns twice (2 x 1.6 s), then the list says so
-            i64 spin_from = Time::now_ms();
-            while Time::now_ms() - spin_from < 3200 { scan_draw("nothing to upgrade", order.len, order.len); }
-        }
-        if shown == 0 || dry { scan_end(); }
         if shown == 0 { jout << "nothing to upgrade: everything is up to date" << nl; if lookfail.len > 0 { jout << "fail: could not read the newest version of:\n" << lookfail; } return 0; }
         if dry { jout << "(cnf update installs them)" << nl; offer_command("cnf update"); return 0; }
         if !scan_ask("install " + stg(shown) + " update(s)?", shown) { jout << "nothing was changed" << nl; if lookfail.len > 0 { jout << "fail: could not read the newest version of:\n" << lookfail; } return 0; }
