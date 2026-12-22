@@ -1,10 +1,10 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// unzip 0.1.0: the common unzip words, forwarded to zipj (our own zip reader/writer).
+// unzip 0.1.1: the common unzip words, forwarded to zipj (our own zip reader/writer).
 #import <stdlib>
 using stdlib;
 
-String version() { return "0.1.0"; }
+String version() { return "0.1.1"; }
 
 void help() {
     jout << "unzip: open a .zip file (forwards to zipj)\n\n";
@@ -15,6 +15,15 @@ void help() {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
+        jout << "# unzip 0.1.1\n";
+        jout << "cmd   unzip    open a .zip file (forwards to zipj)\n";
+        jout << "arg   unzip    FILE.zip   extract into this folder\n";
+        jout << "flag  unzip -d DIR   extract into DIR\n";
+        jout << "flag  unzip -l       only list the names\n";
+        jout << "flag  unzip -q       no progress\n";
+        return 0;
+    }
     if a.len < 2 || a[1] == "--help" || a[1] == "-h" { help(); return 0; }
     if a[1] == "--version" || a[1] == "-V" { jout << "unzip " << version() << " (forwards to zipj)\n"; return 0; }
     String[] out = arr(8);                                            // Proc::run sets argv[0] to "unj" itself: out becomes argv[1..]
