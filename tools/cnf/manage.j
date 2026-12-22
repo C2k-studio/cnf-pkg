@@ -734,15 +734,13 @@ i64 cmd_tool(String[] av, i64 at) {
         if known_names.len == 0 { return 1; }
         wanted = known_names;
         // what was found is SHOWN before the question (name and what it is), so nobody answers y to a name that is not what they meant
-        pic_init();
-        g_pic_list = "";                                                  // the dots of the radar are exactly the tools that will be brought: as many as there are, no more (owner, 2026-12-19)
         for k in 0..wanted.len {
             String desc = "";
             for i in 0..listed.len {
                 if listed[i].starts_with(wanted[k] + "|") { String[] dw = listed[i].split("|"); if dw.len > 1 { desc = dw[1] + ""; } }
             }
             if desc.len == 0 { desc = "a package of cnf-pkg"; }
-            pic_dot(wanted[k] + "", state_dot(tool_state(wanted[k] + "", desc)));          // green: it can be installed, red: it is broken or obsolete
+            tool_state(wanted[k] + "", desc);                                // kept on purpose (CN-1): it was only for the colour of a dot, but it reads pack/status.txt, and when that file cannot be read its error line is on the screen: removing the call changes the output (A decides)
             jout << "found: " << wanted[k] << " - " << desc << nl;
         }
         String ask_above = "";
@@ -759,15 +757,8 @@ i64 cmd_tool(String[] av, i64 at) {
     bool with_libs = false;
     bool with_jex = false;
     prefetch_tools(wanted, text, dir);                                // several tools: their files come at the same time (library cgate)
-    pic_hold_stop();
-    if wanted.len >= 2 {
-        pic_start();
-        if want_update { g_pic_verb = "updating"; for wi in 0..wanted.len { pic_dot(wanted[wi] + "", "y"); } }       // yellow: older; green when it is up to date
-        else { g_pic_verb = "installing"; }
-    }
     for k in 0..wanted.len {
         String name = wanted[k];
-        if wanted.len >= 2 { pic_show(name + "", k, wanted.len); }          // the picture of the install (library anim), between the items
         if name == "jexcmp" { with_jex = true; jout << "cnf: jexcmp is the compiler with its standard library and the command jex (a library you need later: jex install NAME)" << nl; }       // the whole toolchain at once
         if name.starts_with("http://") || name.starts_with("https://") {          // a link: cnf takes a tool or a package by NAME, a program by its .cpk file
             err("cnf: a link is not a name: " + name + "\n  to get a tool or a package:  cnf install NAME   (cnf search WORD finds the name)\n  to install a program that you downloaded:  cnf install FILE.cpk\n");
@@ -890,9 +881,7 @@ i64 cmd_tool(String[] av, i64 at) {
         if repo_note.len > 0 { hist_old = before + " from " + repo_note; }
         history_add(dir, how, name, ver, hist_old);
         Fs::write_text(dir + "/." + name + ".version", ver);
-        if wanted.len >= 2 && pic_live() && g_pic_lines > 0 { g_scan_log = g_scan_log + "installed " + shown_name(name) + " " + ver + "\n"; }
-        else { jout << "installed " << shown_name(name) << " " << ver << nl; }
-        pic_dot(name + "", "g");
+        jout << "installed " << shown_name(name) << " " << ver << nl;
         if name == "jexcmp" {
             jexcmp_done = true;
             drop_old_compiler(dir);
@@ -920,8 +909,6 @@ i64 cmd_tool(String[] av, i64 at) {
     }
     if with_libs { if install_all_libs() != 0 { rc = 1; } }
     String where = env_or("PREFIX", "");
-    if wanted.len >= 2 && g_pic_lines > 0 { pic_show("", wanted.len, wanted.len); }                  // the last frame shows the whole log
-    pic_finish();
     if rc == 0 && wanted.len > 0 && where.contains("com.cmf") { jout << "cnf restart  uses the new versions" << nl; offer_command("cnf restart"); }
     prefetch_clear(dir);
     g_agreed = agreed_before;
