@@ -2,12 +2,15 @@
 # check_catalog.sh -- is the catalog true? For every tool of tools.txt: a row in README.md, tools/NAME/README.md, a line in versions.txt,
 # versions.txt = tools/NAME/VERSION = the first numbered "## " heading of tools/NAME/CHANGELOG.md (a "## Unreleased" above it is skipped) (when the source is here), install-NAME.sh;
 # tools.txt and the table of README.md in a-z order; no line with two spaces or a missing "|".
-# Prints one line "PROBLEM name: what" for each problem and "catalog: N tools, M problems"; exit 1 when M > 0.  Run: sh check_catalog.sh  (from anywhere)
+# A missing install-NAME.sh is only a NOTE (install.sh NAME installs any tool that has a release: CN-2b). Prints one line "PROBLEM name: what" for each problem, "NOTE name: what" for each note, and
+# "catalog: N tools, M problems, K notes"; exit 1 when M > 0 (notes never make it 1).  Run: sh check_catalog.sh  (from anywhere)
 cd "$(dirname "$0")" || exit 1
 exec python3 -I - <<'PY'
 import os, re, sys
 probs = []
+notes = []
 def bad(name, what): probs.append("PROBLEM %s: %s" % (name, what))
+def note(name, what): notes.append("NOTE %s: %s" % (name, what))
 def lines(p):
     try: return open(p, encoding="utf-8").read().split("\n")
     except OSError: bad("-", "cannot read " + p); return []
@@ -42,7 +45,7 @@ for n in tools:
     if n not in rows: bad(n, "no row in the table of README.md")
     if not os.path.isfile("tools/%s/README.md" % n): bad(n, "tools/%s/README.md does not exist" % n)
     if n not in vers: bad(n, "no line in versions.txt")
-    if not os.path.isfile("install-%s.sh" % n): bad(n, "install-%s.sh does not exist" % n)
+    if not os.path.isfile("install-%s.sh" % n): note(n, "install-%s.sh does not exist (install.sh %s works without it)" % (n, n))
     vf = "tools/%s/VERSION" % n
     if os.path.isfile(vf):
         v = open(vf).read().strip()
@@ -58,7 +61,7 @@ for n in rows:
     if n not in tools: bad(n, "a row in README.md but not in tools.txt")
 for n in vers:
     if n not in tools: bad(n, "a line in versions.txt but not in tools.txt")
-print("\n".join(probs))
-print("catalog: %d tools, %d problems" % (len(tools), len(probs)))
+print("\n".join(probs + notes))
+print("catalog: %d tools, %d problems, %d notes" % (len(tools), len(probs), len(notes)))
 sys.exit(1 if probs else 0)
 PY
