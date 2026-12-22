@@ -20,3 +20,5 @@ curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh 
 2. `du -t -h -d 1 .` shows what is biggest, one level deep.
 
 **License:** Mozilla Public License 2.0.
+
+**0.2.0:** `du` now counts the room on the disk (blocks), like POSIX / GNU `du`; `-b` / `--apparent-size` is the length; `-c`, `-x`, `-k`, `-m`, `--max-depth=N`. A hard link counts once; a symbolic link counts nothing.
