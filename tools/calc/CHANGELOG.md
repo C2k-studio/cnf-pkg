@@ -1,5 +1,8 @@
 # calc changelog
 
+## 0.3.3
+* **Fixed: an unknown long option was read as an expression and exited 1** (`calc --no-such-option-xyz`): a word that starts with two dashes now stops with `calc: unknown option "..."`, `see: calc --help` and exit code 2 (CLI-STANDARD section 3); a negative number has one dash and is not affected. Test in `test.sh`.
+
 ## 0.3.2
 * The standard of the command line (docs: CLI-STANDARD): `--words` and a USAGE page.
 

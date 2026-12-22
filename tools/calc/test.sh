@@ -88,4 +88,9 @@ chk "h = 3" 3
 # an empty line does not leave the prompt; exit does
 [ "$(printf '1+1\n\n\n2+2\nexit\n9\n' | "$J" -q)" = "$(printf '2\n4')" ] || { echo "calc test: empty lines and exit"; exit 1; }
 python3 ui_test.py "$J" || exit 1
+# an unknown long option exits 2 and says so (it was read as an expression: exit 1); one dash is still a number: calc -5+2
+rc=0; got=$("$J" --no-such-option-xyz 2>&1) || rc=$?
+[ "$rc" = 2 ] || { echo "calc test: an unknown option must exit 2 (got $rc)"; exit 1; }
+case "$got" in *'unknown option "--no-such-option-xyz"'*) ;; *) echo "calc test: the message of an unknown option: $got"; exit 1 ;; esac
+[ "$("$J" -q '-5+2')" = "-3" ] || { echo "calc test: a sum that starts with one dash (-5+2 is -3)"; exit 1; }
 echo "calc tests: ok"

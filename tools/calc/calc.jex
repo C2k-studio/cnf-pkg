@@ -3,7 +3,7 @@
 #import <stdlib>
 #import <math>
 
-String calc_version() { return "0.3.2"; }
+String calc_version() { return "0.3.3"; }
 
 // ---- the result of the last parse: an integer or a double
 i64 r_i;
@@ -711,6 +711,7 @@ i64 main() {
         if a[i] == "--help" || a[i] == "-h" || a[i] == "-help" || a[i] == "help" { help(); return 0; }
         if a[i] == "-q" { quiet = true; continue; }
         if a[i] == "-l" { lines = true; continue; }
+        if a[i].len > 2 && a[i].starts_with("--") { jerr << "calc: unknown option \"" << a[i] << "\"\nsee: calc --help\n"; return 2; }          // an expression never starts with two dashes (a negative number has one)
         if expr.len > 0 { expr = expr + " "; }
         expr = expr + a[i];
     }
