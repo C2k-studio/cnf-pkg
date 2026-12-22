@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.2
+* **Changed: the lines of `data --help` are at most 38 columns** (docs/CLI-STANDARD.md, Screen): the long lines of the help text were broken at a word, a description after a label goes on the next line. Only the text of the help changed.
+
 ## 0.1.1
 * **Added: `data join A B --on COL [--left]`** (two tables by a column; the other columns of B follow; a name that is in A too gets _2; `--left` keeps the rows of A that B does not have).
 

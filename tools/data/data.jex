@@ -53,7 +53,7 @@ String jex_commands() { return "install remove list installed lib update doctor 
 
 
 
-String data_version() { return "0.1.1"; }
+String data_version() { return "0.1.2"; }
 
 // ---------------------------------------------------------------- the table: the names of the columns, the cells row by row
 String[] g_cols;
@@ -747,10 +747,17 @@ bool help_page(String c) {
 void usage() {
     jout << "data " << data_version() << ": tables and numbers in csv, tsv and json files\n\nUSAGE\n";
     jout << "  data show|head|tail|cols|count FILE\n";
-    jout << "  data where FILE 'price>100'      data pick FILE a,b      data sort|top|uniq FILE COL\n";
-    jout << "  data sum|avg|min|max|median|stats FILE COL      data group FILE COL --sum COL\n";
-    jout << "  data convert FILE --to json|csv|tsv|table\n";
-    jout << "No FILE: the pipe.  --json on any output.  More: data help COMMAND\n";
+    jout << "  data where FILE 'price>100'\n";
+    jout << "      data pick FILE a,b      data\n";
+    jout << "      sort|top|uniq FILE COL\n";
+    jout << "  data sum|avg|min|max|median|stats\n";
+    jout << "    FILE COL      data group FILE COL\n";
+    jout << "    --sum COL\n";
+    jout << "  data convert FILE --to\n";
+    jout << "    json|csv|tsv|table\n";
+    jout << "No FILE: the pipe.\n";
+    jout << "    --json on any output.  More: data\n";
+    jout << "    help COMMAND\n";
 }
 
 i64 wrong_word(String word) {
