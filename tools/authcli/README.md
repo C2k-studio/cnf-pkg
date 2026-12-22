@@ -23,3 +23,16 @@ The vault is `~/.authcli/vault` (the vault of `~/.authj` is copied the first tim
 2. Settings > API: the Project URL and the anon key. `export AUTHCLI_SUPABASE_URL=https://YOURPROJECT.supabase.co` once, if you like.
 3. `authcli auth password` (lock the vault), then `authcli sync setup supabase --signup` (it asks the key, an email and a password; `--signup` makes the user for you).
 4. `authcli sync test` shows which step is wrong, if one is; `authcli sync` brings in what is there and sends what is only here. Only the locked text goes up; the passphrase stays on the device.
+
+License: MPL-2.0.
+
+## Install
+```
+cnf install authcli
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s authcli     # with curl
+```
+
+## A short lesson
+1. `authcli --help` shows every word of the tool.
+2. `authcli --version` prints the version.
+3. `authcli --words` lists the words for completion.

@@ -1,0 +1,192 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// install 0.1.0: copy files and set their mode (GNU install: -m -d -D -t -v).
+#import <stdlib>
+using stdlib;
+
+
+// ---- the standard of docs/CLI-STANDARD.md: a wrong option is marked with the word that was meant
+i64 typo_cost(String a, String b) {
+    i64 d[1681];
+    i64 n = a.len; i64 m = b.len;
+    if n > 40 || m > 40 { return 99; }
+    for i = 0 < n + 1; i++ { d[i * 41] = i; }
+    for j = 0 < m + 1; j++ { d[j] = j; }
+    for i = 1 < n + 1; i++ {
+        for j = 1 < m + 1; j++ {
+            i64 sub = 1; if a[i - 1] == b[j - 1] { sub = 0; }
+            i64 v = d[(i - 1) * 41 + j - 1] + sub;
+            i64 u = d[(i - 1) * 41 + j] + 1; if u < v { v = u; }
+            i64 l = d[i * 41 + j - 1] + 1; if l < v { v = l; }
+            if i > 1 && j > 1 {
+                if a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] { i64 tr = d[(i - 2) * 41 + j - 2] + 1; if tr < v { v = tr; } }
+            }
+            d[i * 41 + j] = v;
+        }
+    }
+    return d[n * 41 + m];
+}
+
+String nearest_word(String w, String words) {
+    String best = "";
+    i64 cost = 99;
+    String one = "";
+    for i = 0 < words.len + 1; i++ {
+        bool end = i == words.len;
+        if !end { end = words[i] == ' '; }
+        if end {
+            if one.len > 0 {
+                i64 c = typo_cost(w + "", one + "");
+                bool starts = false;
+                if w.len >= 2 { starts = one.starts_with(w + ""); }
+                if starts { c = 1; }
+                if c < cost { cost = c; best = one + ""; }
+            }
+            one = "";
+        } else { one = one + words[i]; }
+    }
+    i64 most = 2; if w.len <= 3 { most = 1; }
+    if cost > most { return ""; }
+    return best;
+}
+
+// says what is wrong, marks it, names the word that was meant and lists the valid ones (the caller returns 2)
+void wrong_option(String tool, String word, String words) {
+    jerr << tool << ": unknown option \"" << word << "\"\n\n  " << tool << " " << word << "\n  ";
+    for i = 0 < tool.len; i++ { jerr << " "; }
+    jerr << " ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    String near = nearest_word(word + "", words + "");
+    if near.len > 0 { jerr << "\ndid you mean:  " << tool << " " << near << "\n"; }
+    jerr << "\noptions: " << words << "\nsee: " << tool << " --help\n";
+}
+
+String version() { return "0.1.0"; }
+
+void help() {
+    jout << "install: copy files, set a mode\n\n";
+    jout << "  install [-m MODE] [-D] [-v]\n";
+    jout << "      SRC DEST\n";
+    jout << "  install [-m MODE] SRC... DIR\n";
+    jout << "  install -t DIR SRC...\n";
+    jout << "  install -d [-m MODE] DIR...\n";
+    jout << "  -m MODE  octal, default 755\n";
+    jout << "  -D       make the folders above\n";
+    jout << "           DEST first\n";
+    jout << "  -d       make folders, not copy\n";
+    jout << "  -v       say each file\n";
+    jout << "Exit: 0 ok, 1 an error,\n";
+    jout << "2 wrong words.\n";
+}
+
+bool is_dir(String p) { return Dir::list(p).is_ok(); }
+
+String base_of(String p) {
+    String q = p + "";
+    while q.len > 1 && q.ends_with("/") { q = q.slice(0, q.len - 1); }
+    i64 s = -1;
+    for i in 0..q.len { if q[i] == '/' { s = i; } }
+    String o = "";
+    for i in s + 1..q.len { o.push(q[i]); }
+    return o;
+}
+
+String parent_of(String p) {
+    i64 s = -1;
+    for i in 0..p.len { if p[i] == '/' { s = i; } }
+    if s < 0 { return "."; }
+    if s == 0 { return "/"; }
+    String o = "";
+    for i in 0..s { o.push(p[i]); }
+    return o;
+}
+
+// mkdir -p with a mode; false when a part cannot be made
+bool make_dirs(String path, i64 mode) {
+    if path.len == 0 || is_dir(path) { return true; }
+    String up = parent_of(path);
+    if up != path && up != "." && up != "/" { if !make_dirs(up, 493) { return false; } }
+    i64 r = Sys::mkdir(path.c(), mode);
+    if r >= 0 { Sys::chmod(path.c(), mode); }                  // the umask must not narrow it: GNU sets the mode itself
+    return r >= 0 || is_dir(path);
+}
+
+i64 mode_of(String s) {
+    if s.len == 0 || s.len > 4 { return -1; }
+    i64 v = 0;
+    for i in 0..s.len { if s[i] < '0' || s[i] > '7' { return -1; } v = v * 8 + (s[i] - '0'); }
+    return v;
+}
+
+i64 copy_one(String src, String dest, i64 mode, bool verbose, bool mk) {
+    if is_dir(src) { jerr << "install: omitting directory '" << src << "'\n"; return 1; }
+    Result<String, Error> r = Fs::read_bytes(src);
+    if r.is_err() { jerr << "install: cannot stat '" << src << "': No such file or directory\n"; return 1; }
+    if mk { if !make_dirs(parent_of(dest), 493) { jerr << "install: cannot create directory '" << parent_of(dest) << "'\n"; return 1; } }
+    String data = r.take();
+    if Fs::exists(dest) { Fs::remove(dest); }                  // GNU unlinks first: a running program can be replaced
+    Result<i64, Error> w = Fs::write_bytes(dest, data);
+    if w.is_err() { jerr << "install: cannot create regular file '" << dest << "'\n"; return 1; }
+    Sys::chmod(dest.c(), mode);
+    if verbose { jout << "'" << src << "' -> '" << dest << "'\n"; }
+    return 0;
+}
+
+i64 main() {
+    String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# install " << version() << "\n";
+        jout << "flag  install  -m   mode in octal, default 755\n";
+        jout << "flag  install  -D   make the folders above DEST\n";
+        jout << "flag  install  -d   make folders, not copy\n";
+        jout << "flag  install  -t   put the files in this folder\n";
+        jout << "flag  install  -v   say each file\n";
+        return 0;
+    }
+    i64 mode = 493;
+    bool dirs = false; bool mk = false; bool verbose = false;
+    String target = "";
+    String[] names = [];
+    i64 i = 1;
+    bool opts = true;
+    while i < a.len {
+        String x = a[i] + "";
+        if opts && x == "--" { opts = false; i += 1; continue; }
+        if opts && (x == "-h" || x == "--help") { help(); return 0; }
+        if opts && (x == "-V" || x == "--version") { jout << "install " << version() << "\n"; return 0; }
+        if opts && x == "-d" { dirs = true; }
+        else if opts && x == "-D" { mk = true; }
+        else if opts && x == "-v" { verbose = true; }
+        else if opts && (x == "-m" || x == "-t") {
+            if i + 1 >= a.len { jerr << "install: option requires an argument -- '" << x << "'\n"; return 2; }
+            i += 1;
+            if x == "-m" { mode = mode_of(a[i] + ""); if mode < 0 { jerr << "install: invalid mode '" << a[i] << "' (octal only)\n"; return 1; } }
+            else { target = a[i] + ""; }
+        }
+        else if opts && x.starts_with("-") && x.len > 1 { wrong_option("install", x + "", "-m -D -d -t -v --help --version"); return 2; }
+        else { names.push(x); }
+        i += 1;
+    }
+    i64 rc = 0;
+    if dirs {
+        if names.len == 0 { jerr << "install: missing file operand\n"; return 1; }
+        for k in 0..names.len { if !make_dirs(names[k] + "", mode) { jerr << "install: cannot create directory '" << names[k] << "'\n"; rc = 1; } else { Sys::chmod((names[k] + "").c(), mode); if verbose { jout << "install: creating directory '" << names[k] << "'\n"; } } }
+        return rc;
+    }
+    String dest = "";
+    i64 n = names.len;
+    if target.len > 0 { dest = target; }
+    else { if n < 2 { jerr << "install: missing destination file operand\n"; return 1; } dest = names[n - 1] + ""; n -= 1; }
+    if n < 1 { jerr << "install: missing file operand\n"; return 1; }
+    bool into = target.len > 0 || is_dir(dest) || n > 1;
+    if into && target.len == 0 && !is_dir(dest) { jerr << "install: target '" << dest << "' is not a directory\n"; return 1; }
+    if into && mk { make_dirs(dest, 493); }
+    for k in 0..n {
+        String s = names[k] + "";
+        String to = dest + "";
+        if into { to = dest + "/" + base_of(s); }
+        if copy_one(s, to, mode, verbose, mk) != 0 { rc = 1; }
+    }
+    return rc;
+}

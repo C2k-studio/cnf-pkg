@@ -14,10 +14,12 @@ The app cmf can be asked for things of the phone (notes, notifications, windows,
 
 | tool | what it does |
 |---|---|
+| [afsicli](tools/afsicli/README.md) | scan your music folder, list and search it, and play from a menu (popup or on the terminal) (MPL-2.0) |
 | [airc](tools/airc/README.md) | check a network or web server you own or may test: `scan` ports, `vuln`, `inspect`, `site`, `dns` `tcp` `ip` `ssh` (MPL-2.0) |
 | [airn](tools/airn/README.md) | the work of the web: `airn get`, `post`, `serve` a folder, `log`, `download` (MPL-2.0) |
 | [alarm](tools/alarm/README.md) | a timer and an alarm clock that goes on in the background |
 | [apkj](tools/apkj/README.md) | makes an Android apk from a Jex app without the Android tools |
+| [ar](tools/ar/README.md) | make and read .a archives (GNU ar format: r q t x d p, c v) (MPL-2.0) |
 | [ascode](tools/ascode/README.md) | a harness for a model (like the claude command): tools, modes ask / read / auto (MPL-2.0) |
 | [ask](tools/ask/README.md) | finds the answer in your own documents (no model, no network) |
 | [at](tools/at/README.md) | run a command later: in 10 minutes or at a time (MPL-2.0) |
@@ -38,6 +40,7 @@ The app cmf can be asked for things of the phone (notes, notifications, windows,
 | [config](tools/config/README.md) | show, get or set a setting of the build file (makej) |
 | [curl](tools/curl/README.md) | transfer a URL, the common words (forwards to cgate) (MPL-2.0) |
 | [data](tools/data/README.md) | tables and numbers in csv, tsv and json files or a pipe |
+| [dd](tools/dd/README.md) | copy and convert a file or a device in blocks (GNU dd operands, the records report) (MPL-2.0) |
 | [denoise](tools/denoise/README.md) | take wind, hum and hiss out of a recording (MPL-2.0) |
 | [dig](tools/dig/README.md) | asks a name server about a name |
 | [discli](tools/discli/README.md) | Discord bot commands: send and read messages of a channel, watch it live, run a small reply bot (a bot token; discli login) |
@@ -52,6 +55,7 @@ The app cmf can be asked for things of the phone (notes, notifications, windows,
 | [format](tools/format/README.md) | format Jex code (the formatter of the compiler) |
 | [hash](tools/hash/README.md) | makes and checks checksums |
 | [image](tools/image/README.md) | look at pictures and PDF pages in a window, and prepare pictures for a game (was imgj) (MPL-2.0) |
+| [install](tools/install/README.md) | copy files and set their mode, make folders (GNU install: -m -d -D -t -v -p) (MPL-2.0) |
 | [jash](tools/jash/README.md) | the settings of your programs in one file `~/.jash` and the command `jash list / get / set / unset / edit / import / reset` (MPL-2.0) |
 | [jbox](tools/jbox/README.md) | about 60 small commands in one program: `dir cat grep sort sed find tree rev paste printf base64 sha256sum ...` (MPL-2.0) |
 | [jene](tools/jene/README.md) | make, build and run a game: `jene -c NAME`, `-b`, `-rc` (the game tool of Jexcmp; needs `cnf install jex`) (MPL-2.0) |

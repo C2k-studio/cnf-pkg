@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.2
 * `<zipcore>` comes from Jcmp-libs (no local copy).
 
 ## 0.2.2

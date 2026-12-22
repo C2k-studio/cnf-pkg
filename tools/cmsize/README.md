@@ -14,3 +14,16 @@ Our own file: the container of design 45 (`.cpk`) with the magic `CHR1`, every f
 
 ## Old names
 Started as `zipj`, `unj`, `tarj` or `gzj` the program acts as before (`tar` and `unzip` forward to it). `cnf install cmsize` gets it. Parts: `zpart.j` (zip), `tpart.j` (tar, gzip), `zipcore.j`, `charfile.j`. MPL-2.0.
+
+## Install
+```
+cnf install cmsize
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s cmsize     # with curl
+```
+
+## A short lesson
+1. `cmsize --help` shows every word of the tool.
+2. `cmsize --version` prints the version.
+3. `cmsize --words` lists the words for completion.
+
+License: MPL-2.0.
