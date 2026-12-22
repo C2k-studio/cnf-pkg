@@ -5,6 +5,9 @@ cd "$(dirname "$0")"; sh build.sh >/dev/null
 CLI_DIR="$PWD"
 "$PWD/_out/jene" --help 2>&1 | grep -q "Examples" || { echo "jene test: --help has examples"; exit 1; }
 [ "$(./_out/jene --version)" = "jene $(cat VERSION)" ] || { echo "jene test: --version differs from VERSION"; exit 1; }
+# --words: the words of the tool (docs/CLI-STANDARD.md section 11): the first line names the tool and its version, and there is a line for the tool
+./_out/jene --words | head -1 | grep -q "^# jene $(cat VERSION)$" || { echo "jene test: --words: the first line"; exit 1; }
+./_out/jene --words | grep -q "^cmd   " || { echo "jene test: --words: no cmd line"; exit 1; }
 long=$(./_out/jene --help | awk 'length($0) > 38' | wc -l)
 [ "$long" = 0 ] || { echo "jene test: a line of --help is longer than 38 characters"; exit 1; }
 J="$PWD/_out/jene"

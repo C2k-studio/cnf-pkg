@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.4
+* **Added: `jene --words`** (the words of the tool for the shell and the guess: `# jene 0.2.4`, then `cmd` / `arg` / `flag` lines; docs/CLI-STANDARD.md section 11): it was the one of the 10 tools of the catalog that did not have it. The version is 0.2.4.
+
 ## 0.2.3 (2026-12-13)
 * **Added: a wrong option** is marked with `^`, the word that was meant is named, the options are listed, exit 2 (docs/CLI-STANDARD.md); `test_cli.sh`.
 

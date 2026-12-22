@@ -289,7 +289,17 @@ int cmd_reset() {
 
 int main() {
     String[] a = Env::args();
-    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "jene 0.2.3\n"; return 0; }
+    if a.len == 2 && a[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
+        jout << "# jene 0.2.4\n";
+        jout << "cmd   jene     make, build and run a game\n";
+        jout << "flag  jene -c NAME   a new project in the folder NAME\n";
+        jout << "arg   jene     setup NAME [-term|-2d|-pro]\n";
+        jout << "flag  jene -b        build it (bin/)\n";
+        jout << "flag  jene -rc       run in the console\n";
+        jout << "flag  jene -rec      reset the cache\n";
+        return 0;
+    }
+    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "jene 0.2.4\n"; return 0; }
     if a.len < 2 || a[1] == "-h" || a[1] == "--help" {
         jout << "jene: make, build and run a game\n";
         jout << "(make and run games with jex)\n\n";
