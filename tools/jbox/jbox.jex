@@ -3098,20 +3098,44 @@ i64 do_ip(String[] a) {
     return 0;
 }
 
+// an unknown long option of an applet (`jbox cat --no-such`) is a wrong word: exit 2 (CLI-STANDARD section 3); the applets that take a command or a text as their arguments (printf xargs time watch env grep sed jq tr yes kill patch) may get a word that starts with -- and are not checked; after `--` nothing is checked
+bool jbox_wrong_long_option(String app, String[] a) {
+    String exempt = " printf xargs time watch env grep sed jq tr yes kill patch ";
+    if exempt.contains(" " + app + " ") { return false; }
+    String known = " --help --version --input --random --time-v7 --upper --install --post-install ";
+    for i in 1..a.len {
+        String x = a[i] + "";
+        if x == "--" { return false; }
+        String padded = " " + x + " ";
+        if x.len > 2 && x.starts_with("--") && !known.contains(padded) {
+            jerr << app << ": unknown option \"" << x << "\"\nsee: jbox man " << app << "   (or: jbox --help)\n";
+            return true;
+        }
+    }
+    return false;
+}
+
 i64 main() {
     String[] args = Env::args();
-    if args.len > 1 && (args[1] == "--version" || args[1] == "-V") { jout << "jbox 0.17.6\n"; return 0; }
+    if args.len > 1 && (args[1] == "--version" || args[1] == "-V") { jout << "jbox 0.17.7\n"; return 0; }
     String self_name = Path::name(args[0]);
     if args.len > 1 && (args[1] == "--help" || args[1] == "-h") && self_name == "jbox" { return do_help(); }
     if args.len > 1 && (args[1] == "--install" || args[1] == "--post-install") { return do_install(args); }
     String app = Path::name(args[0]);
     String[] a = args;
+    bool via_jbox = false;                                         // called as `jbox NAME ...` (not through a link named NAME)
     if app == "jbox" {
         if args.len < 2 { return do_help(); }
+        via_jbox = true;
         app = args[1];
+        if app.len > 1 && app[0] == '-' {                           // an option of jbox itself that does not exist: exit 2 (CLI-STANDARD section 3)
+            jerr << "jbox: unknown option \"" << app << "\"\nsee: jbox --help\n";
+            return 2;
+        }
         a = arr(args.len);
         for i in 1..args.len { a.push(args[i]); }
     }
+    if app != "help" && jbox_wrong_long_option(app, a) { return 2; }
     if app == "dir" { return do_ls(a); }
     if app == "cat" { return do_cat(a); }
     if app == "tree" { return do_tree(a); }
@@ -3188,6 +3212,7 @@ i64 main() {
     if app == "true" { return 0; }
     if app == "false" { return 1; }
     if app == "help" { return do_help(); }
-    jerr << "jsh: " << app << ": command not found\n";
+    if via_jbox { jerr << "jbox: unknown command \"" << app << "\"\nsee: jbox --help\n"; return 2; }      // `jbox NAME`: a word that jbox does not know is a wrong word (2)
+    jerr << "jsh: " << app << ": command not found\n";                                              // through a link named NAME: what a shell says
     return 127;
 }

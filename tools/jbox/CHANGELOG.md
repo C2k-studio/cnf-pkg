@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.17.7
+* **Fixed: an unknown option or applet was not a wrong word** (`jbox cat --no-such-option-xyz` printed nothing and exited 0; `jbox --no-such-option-xyz` and `jbox nosuchapplet` said `jsh: ...: command not found` and exited 127): now `jbox: unknown option "..."` / `jbox: unknown command "..."` / `cat: unknown option "..."` with `see: jbox --help`, exit code **2** (CLI-STANDARD section 3). The check (`jbox_wrong_long_option`) looks at the words that start with `--`; the applets that take a command or a text as arguments (`printf xargs time watch env grep sed jq tr yes kill patch`) are not checked, and nothing after `--` is. A link named after an applet (`ls`, `cat` ...) still says `command not found` (127) for a name it does not know, as a shell does. Tests in `test.sh`.
+
 ## 0.17.6 (2026-12-13)
 * **Changed:** the app needs no root: `rm`, `mv` and `cp` no longer refuse usr/bin, usr/lib, usr/etc (installers and `jurl` work without `login root`). The rule is kept in the source (`needs_root`, switched off) for the own OS / Windows port.
 

@@ -247,3 +247,10 @@ mkdir "$T/lnk" && cd "$T/lnk" && ln -s /bin/sh cp && ln -s nowhere sort && print
 [ "$(cat uniq)" = "mine" ] || { echo "jbox test: --install overwrote a real file"; exit 1; }
 cd "$ROOT_DIR"
 python3 -I "$ROOT_DIR/pager_test.py" "$J" "$T" || { echo "jbox test: the pager"; exit 1; }
+# an unknown long option exits 2 for the applets (CLI-STANDARD section 3); the applets that take text (printf) and `--` are not checked
+rc=0; got=$("$J" cat --no-such-option-xyz 2>&1) || rc=$?
+[ "$rc" = 2 ] || { echo "jbox test: an unknown option of an applet must exit 2 (got $rc)"; exit 1; }
+case "$got" in *'cat: unknown option "--no-such-option-xyz"'*) ;; *) echo "jbox test: the message of an unknown option: $got"; exit 1 ;; esac
+rc=0; "$J" nosuchapplet >/dev/null 2>&1 || rc=$?
+[ "$rc" = 2 ] || { echo "jbox test: an unknown applet must exit 2 (got $rc)"; exit 1; }
+[ "$("$J" printf '--- x\n')" = "--- x" ] || { echo "jbox test: printf of a text that starts with --"; exit 1; }
