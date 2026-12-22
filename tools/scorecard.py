@@ -76,23 +76,25 @@ def score(name, ver):
         rc0, out0, err0 = run([exe, '--version'])
         ours = bool(ver) and ver in (out0 + err0)
     if exe and not ours:
-        for k in ('version_run', 'help_run', 'exit_bad_option'): row[k] = ('unknown', '%s on the PATH is not ours (its --version does not say %s): not measured' % (exe, ver))
+        for k in ('version_run', 'help_run', 'words_run', 'exit_bad_option'): row[k] = ('unknown', '%s on the PATH is not ours (its --version does not say %s): not measured' % (exe, ver))
     elif exe:
         rc, out, err = run([exe, '--version'])
         row['version_run'] = ('yes' if rc == 0 and out.strip() else 'no', '%s --version -> rc %s, %d bytes on stdout' % (name, rc, len(out)))
         rc, out, err = run([exe, '--help'])
         row['help_run'] = ('yes' if rc == 0 and out.strip() else 'no', '%s --help -> rc %s, %d bytes on stdout' % (name, rc, len(out)))
+        rc, out, err = run([exe, '--words'])
+        row['words_run'] = ('yes' if rc == 0 and out.split('\n')[0] == '# %s %s' % (name, ver) else 'no', '%s --words -> rc %s, first line %r (want "# %s %s")' % (name, rc, out.split('\n')[0][:40], name, ver))
         rc, out, err = run([exe, '--no-such-option-xyz'])
         row['exit_bad_option'] = ('yes' if rc == 2 else 'no', '%s --no-such-option-xyz -> rc %s (the standard says 2)' % (name, rc))
     else:
-        for k in ('version_run', 'help_run', 'exit_bad_option'): row[k] = ('unknown', '%s is not installed on this PATH' % name)
+        for k in ('version_run', 'help_run', 'words_run', 'exit_bad_option'): row[k] = ('unknown', '%s is not installed on this PATH' % name)
     return row
 
 def main():
     vs = versions()
     names = tools()
     table = {n: score(n, vs.get(n)) for n in names}
-    cols = ['docs', 'tests', 'version', 'arch', 'helpver_static', 'version_run', 'help_run', 'exit_bad_option']
+    cols = ['docs', 'tests', 'version', 'arch', 'helpver_static', 'version_run', 'help_run', 'words_run', 'exit_bad_option']
     if '--md' in sys.argv:
         print('| tool | ' + ' | '.join(cols) + ' | no |'); print('|---|' + '---|' * (len(cols) + 1))
         for n in names:
