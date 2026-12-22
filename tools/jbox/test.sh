@@ -1,6 +1,7 @@
 #!/bin/sh
 # the small commands of Jaric: each result is compared with the expected text
 set -eu
+PY=$(command -v python3)          # a later test changes PATH
 cd "$(dirname "$0")"; ROOT_DIR="$PWD"; sh build.sh >/dev/null
 "$PWD/_out/jbox" --help 2>&1 | grep -q "examples" || { echo "jbox test: --help has examples"; exit 1; }
 [ "$(./_out/jbox --version)" = "jbox $(cat VERSION)" ] || { echo "jbox test: --version differs from VERSION"; exit 1; }
@@ -54,8 +55,8 @@ mkdir -p "$T/app/home" "$T/app/usr/bin"; echo x > "$T/app/usr/bin/tool"
   echo y > "$T/app/home/f"; "$J" rm "$T/app/home/f" || { echo "jbox test: home is free"; exit 1; }
 )
 # df, ps, hex
-"$J" df | grep -q "FOLDER" || { echo "jbox test: df"; exit 1; }
-"$J" df -h / | grep -q "/$" || { echo "jbox test: df of a folder"; exit 1; }
+"$J" df | head -1 | grep -q "^Filesystem .*1K-blocks .*Used .*Available .*Use% Mounted on$" || { echo "jbox test: df header (POSIX)"; exit 1; }
+"$J" df -h / | tail -1 | grep -q " /$" || { echo "jbox test: df of a folder"; exit 1; }
 "$J" ps | grep -q "PID" || { echo "jbox test: ps"; exit 1; }
 "$J" ps | grep -q "jbox" || { echo "jbox test: ps lists itself"; exit 1; }
 printf 'ABC\n' > "$T/x.txt"
@@ -257,3 +258,4 @@ case "$got" in *'cat: unknown option "--no-such-option-xyz"'*) ;; *) echo "jbox 
 rc=0; "$J" nosuchapplet >/dev/null 2>&1 || rc=$?
 [ "$rc" = 2 ] || { echo "jbox test: an unknown applet must exit 2 (got $rc)"; exit 1; }
 [ "$("$J" printf '--- x\n')" = "--- x" ] || { echo "jbox test: printf of a text that starts with --"; exit 1; }
+"$PY" "$ROOT_DIR/test_df.py" "$J" || { echo "jbox test: df (PY=$PY J=$J)"; exit 1; }

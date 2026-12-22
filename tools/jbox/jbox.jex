@@ -2580,33 +2580,109 @@ i64 do_man(String[] a) {
 // df [-h] [FOLDER...]: the size, the use and the free place of the drives that hold the folders (home, /sdcard, /data and / without an argument)
 String df_size(i64 kb, bool human) {
     if !human { return stg(kb); }
+    if kb >= 1073741824 { return stg(kb / 1073741824) + "." + stg((kb % 1073741824) * 10 / 1073741824) + "T"; }
     if kb >= 1048576 { return stg(kb / 1048576) + "." + stg((kb % 1048576) * 10 / 1048576) + "G"; }
     if kb >= 1024 { return stg(kb / 1024) + "." + stg((kb % 1024) * 10 / 1024) + "M"; }
     return stg(kb) + "K";
 }
 
+String df_unescape(String s) {
+    String r = s.replace("\\040", " ");
+    r = r.replace("\\011", "\t");
+    return r.replace("\\134", "\\") + "";
+}
+
+String rpad(String s, i64 w) { String r = s; while r.len < w { r = r + " "; } return r; }
+
+// df: the file systems, like POSIX / GNU df. df [-h] [-k] [-P] [-T] [-a] [FILE...]: one line for each mount (those with no blocks only with -a) or for the mount that holds each FILE.
 i64 do_df(String[] a) {
     bool human = false;
+    bool posix = false;
+    bool types = false;
+    bool every = false;
     String[] ops = arr(4);
-    for i in 1..a.len { if a[i] == "-h" { human = true; } else if !a[i].starts_with("-") { ops.push(a[i] + ""); } }
+    for i in 1..a.len {
+        String x = a[i] + "";
+        if x == "--" { for j in i + 1..a.len { ops.push(a[j] + ""); } break; }
+        if x.starts_with("-") && x.len > 1 {
+            for k in 1..x.len {
+                char c = x[k];
+                if c == 'h' { human = true; } else if c == 'k' { human = false; } else if c == 'P' { posix = true; } else if c == 'T' { types = true; } else if c == 'a' { every = true; }
+                else { String bad = "-"; bad.push(c); jerr << "df: unknown option " << bad << "\nTry 'jbox df --help' for more information.\n"; return 2; }
+            }
+        } else { ops.push(x); }
+    }
+    String text = "";
+    switch Fs::read_text("/proc/mounts") { Result::Ok(m): { text = m; } Result::Err(e): { return fail("df", "cannot read /proc/mounts"); } }
+    String[] ls = text.split("\n");
+    String[] src = arr(32); String[] tgt = arr(32); String[] typ = arr(32);
+    for k in 0..ls.len {
+        String l = (ls[k] + "").trim() + "";
+        String[] w = l.split(" ");
+        if w.len < 3 { continue; }
+        src.push(df_unescape(w[0] + "")); tgt.push(df_unescape(w[1] + "")); typ.push(w[2] + "");
+    }
+    // which mounts to show: all, or the one that holds each operand (the longest target that is a parent; of equal ones the later)
+    i64[] pick = arr(16);
+    i64 rc = 0;
     if ops.len == 0 {
-        switch Env::get("HOME") { Option::Some(h): { ops.push(h + ""); } Option::None: { } }
-        ops.push("/sdcard"); ops.push("/data"); ops.push("/");
+        for k in 0..tgt.len { pick.push(k); }
+    } else {
+        for o in 0..ops.len {
+            String p = ops[o] + "";
+            if !Fs::exists(p) && !Dir::exists(p) { jerr << "df: " << p << ": No such file or directory\n"; rc = 1; continue; }
+            String full = p;
+            if !p.starts_with("/") { String cwd = ""; switch Env::get("PWD") { Option::Some(c): { cwd = c; } Option::None: { cwd = "/"; } } full = cwd + "/" + p; }
+            i64 best = 0 - 1; i64 bestLen = 0 - 1;
+            for k in 0..tgt.len {
+                String t = tgt[k] + "";
+                String tsl = t + "/";
+                bool holds = t == "/" || full == t || full.starts_with(tsl);
+                if holds && t.len >= bestLen { best = k; bestLen = t.len; }
+            }
+            if best >= 0 { pick.push(best); }
+        }
     }
-    jout << "  SIZE    USED   AVAIL USE%  FOLDER\n";
-    for i in 0..ops.len {
+    String[] c0 = arr(16); String[] c1 = arr(16); String[] c2 = arr(16); String[] c3 = arr(16); String[] c4 = arr(16); String[] c5 = arr(16); String[] c6 = arr(16);
+    for q in 0..pick.len {
+        i64 k = pick[q];
         char buf[128];
-        if Sys::disk_info(ops[i].c(), @buf) != 0 { continue; }
-        i64 bsize = 0; i64 blocks = 0; i64 avail = 0; i64 freeb = 0;
-        for k in 0..8 { bsize = bsize | ((buf[8 + k] & 255) << (8 * k)); blocks = blocks | ((buf[16 + k] & 255) << (8 * k)); freeb = freeb | ((buf[24 + k] & 255) << (8 * k)); avail = avail | ((buf[32 + k] & 255) << (8 * k)); }
-        i64 size = blocks / 1024 * bsize;
-        i64 usedkb = (blocks - freeb) / 1024 * bsize;
-        i64 availkb = avail / 1024 * bsize;
+        String tp = tgt[k] + "";
+        if Sys::disk_info(tp.c(), @buf) != 0 { if ops.len > 0 { jerr << "df: " << tp << ": cannot read\n"; rc = 1; } continue; }
+        i64 bsize = 0; i64 blocks = 0; i64 freeb = 0; i64 avail = 0;
+        for z in 0..8 { bsize = bsize | ((buf[8 + z] & 255) << (8 * z)); blocks = blocks | ((buf[16 + z] & 255) << (8 * z)); freeb = freeb | ((buf[24 + z] & 255) << (8 * z)); avail = avail | ((buf[32 + z] & 255) << (8 * z)); }
+        if blocks == 0 && !every && ops.len == 0 { continue; }
+        i64 unit = 1024;
+        i64 sizeK = blocks * bsize / unit;
+        i64 usedK = (blocks - freeb) * bsize / unit;
+        i64 availK = avail * bsize / unit;
         i64 pct = 0;
-        if blocks > 0 { pct = (blocks - freeb) * 100 / blocks; }
-        jout << lpad(df_size(size, human), 6) << " " << lpad(df_size(usedkb, human), 7) << " " << lpad(df_size(availkb, human), 7) << " " << lpad(stg(pct) + "%", 4) << "  " << ops[i] << "\n";
+        if usedK + availK > 0 { pct = (usedK * 100 + usedK + availK - 1) / (usedK + availK); }      // GNU: rounded up
+        if posix && !human { }
+        c0.push(src[k] + ""); c1.push(typ[k] + ""); c2.push(df_size(sizeK, human)); c3.push(df_size(usedK, human)); c4.push(df_size(availK, human));
+        if blocks == 0 { c5.push("-"); } else { c5.push(stg(pct) + "%"); }
+        c6.push(tp);
     }
-    return 0;
+    String h2 = "1K-blocks";
+    String h4 = "Available";
+    String h5 = "Use%";
+    if posix { h2 = "1024-blocks"; h5 = "Capacity"; }
+    if human && !posix { h2 = "Size"; h4 = "Avail"; }
+    i64 w0 = 10; i64 w1 = 4; i64 w2 = h2.len; i64 w3 = 4; i64 w4 = h4.len; i64 w5 = h5.len;
+    for r in 0..c0.len {
+        String s0 = c0[r] + ""; String s1 = c1[r] + ""; String s2 = c2[r] + ""; String s3 = c3[r] + ""; String s4 = c4[r] + ""; String s5 = c5[r] + "";
+        if s0.len > w0 { w0 = s0.len; } if s1.len > w1 { w1 = s1.len; } if s2.len > w2 { w2 = s2.len; } if s3.len > w3 { w3 = s3.len; } if s4.len > w4 { w4 = s4.len; } if s5.len > w5 { w5 = s5.len; }
+    }
+    if c0.len == 0 && ops.len > 0 { return 1; }
+    String head = rpad("Filesystem", w0);
+    if types { head = head + " " + rpad("Type", w1); }
+    jout << head << " " << lpad(h2, w2) << " " << lpad("Used", w3) << " " << lpad(h4, w4) << " " << lpad(h5, w5) << " Mounted on\n";
+    for r in 0..c0.len {
+        String line = rpad(c0[r] + "", w0);
+        if types { line = line + " " + rpad(c1[r] + "", w1); }
+        jout << line << " " << lpad(c2[r] + "", w2) << " " << lpad(c3[r] + "", w3) << " " << lpad(c4[r] + "", w4) << " " << lpad(c5[r] + "", w5) << " " << c6[r] << "\n";
+    }
+    return rc;
 }
 
 String lpad(String s, i64 w) { String r = s; while r.len < w { r = " " + r; } return r; }
@@ -3118,7 +3194,7 @@ bool jbox_wrong_long_option(String app, String[] a) {
 i64 main() {
     String[] args = Env::args();
     if args.len == 2 && args[1] == "--words" {                       // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11): every applet, and the flags that `jbox --help` names
-        jout << "# jbox 0.17.8\n";
+        jout << "# jbox 0.17.9\n";
         jout << "cmd   ip\n";
         jout << "cmd   ifconfig\n";
         jout << "cmd   time\n";
@@ -3207,7 +3283,7 @@ i64 main() {
         jout << "flag  tee -a\n";
         return 0;
     }
-    if args.len > 1 && (args[1] == "--version" || args[1] == "-V") { jout << "jbox 0.17.8\n"; return 0; }
+    if args.len > 1 && (args[1] == "--version" || args[1] == "-V") { jout << "jbox 0.17.9\n"; return 0; }
     String self_name = Path::name(args[0]);
     if args.len > 1 && (args[1] == "--help" || args[1] == "-h") && self_name == "jbox" { return do_help(); }
     if args.len > 1 && (args[1] == "--install" || args[1] == "--post-install") { return do_install(args); }
