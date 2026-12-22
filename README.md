@@ -76,6 +76,7 @@ The app cmf can be asked for things of the phone (notes, notifications, windows,
 | [rg](tools/rg/README.md) | search for text in code: `rg total`, `rg -e jex total`, `rg -C 2 word` (MPL-2.0) |
 | [sci](tools/sci/README.md) | numbers with units, constants and conversions |
 | [simucli](tools/simucli/README.md) | run a program on a simulated ARM64 or x86-64 CPU (ARM32 is planned) and look inside: step, registers, memory; boot a bare program on an empty machine (`simucli demo`). It was called simu86 before 0.5.0 (`simu86` still works for a few releases). Source and releases: [github.com/C2k-studio/simu-cpu](https://github.com/C2k-studio/simu-cpu) |
+| [speed](tools/speed/README.md) | how fast is the link between two devices (MPL-2.0) |
 | [split](tools/split/README.md) | cuts a big file into pieces |
 | [tar](tools/tar/README.md) | the common words of tar (forwards to tarj) |
 | [tarj](tools/tarj/README.md) | `tarj` makes and opens tar / tar.gz, `gzj` packs one file with gzip |

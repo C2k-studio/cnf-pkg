@@ -60,6 +60,7 @@ redev|Apply to register a tool of yours (to be a developer of ex): a form, a fil
 rg|Search for text in the files of a folder: rg total, rg -e jex total, rg -C 2 word|basics
 sci|Numbers with units, constants and conversions: calc with units, convert, const, base, stats|code
 simucli|Run a program on a simulated CPU (ARM64 and x86-64; ARM32 is planned) and look inside: step, registers, memory, a machine with no OS (simucli demo)|learn
+speed|How fast is the link between two devices (TCP, one runs speed serve)|net
 split|Cut a file into pieces: split -l 1000 FILE, split -b 1m FILE|basics
 tar|Pack and open .tar files (the common words); forwards to tarj|basics
 tarj|Old name of cmsize (tar and gzip: tarj, gzj); kept for three releases|basics

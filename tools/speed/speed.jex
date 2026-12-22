@@ -1,0 +1,191 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// speed 0.1.0: how fast is the link between two devices. One runs `speed serve`, the other `speed test HOST`: a TCP stream for some seconds, up (to the server) or down (-r), in Mbit/s.
+// The protocol: the client writes "SPEED1 up|down SECONDS\n"; "up": the client sends bytes and the server counts them; "down": the server sends bytes for SECONDS and the client counts them.
+#import <stdlib>
+using stdlib;
+
+String version() { return "0.1.0"; }
+
+void help() {
+    jout << "speed: how fast is the link\n\n";
+    jout << "  speed serve [-p PORT] [-1]\n";
+    jout << "      wait for tests (5201); -1:\n";
+    jout << "      one test, then end\n";
+    jout << "  speed test HOST[:PORT]\n";
+    jout << "      send for 5 s, print Mbit/s\n";
+    jout << "  speed test -r HOST\n";
+    jout << "      the other way (download)\n";
+    jout << "  speed test -t SEC HOST\n";
+    jout << "      how many seconds (1 to 60)\n";
+    jout << "Exit: 0 done, 1 failed, 2 wrong\n";
+    jout << "words.\n";
+}
+
+i64 whole(String s) {
+    if s.len == 0 || s.len > 9 { return 0 - 1; }
+    i64 n = 0;
+    for i in 0..s.len { i64 c = s[i] & 255; if c < 48 || c > 57 { return 0 - 1; } n = n * 10 + (c - 48); }
+    return n;
+}
+
+String block() {
+    String b = "";
+    for i in 0..64 { b = b + "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"; }
+    return b;                                                                   // 64 x 256 = 16 KB
+}
+
+// "12.34" for a number of milli-units
+String milli(i64 v) {
+    i64 whole_part = v / 1000;
+    i64 frac = (v % 1000) / 10;
+    String f = stg(frac);
+    if frac < 10 { f = "0" + f; }
+    return stg(whole_part) + "." + f;
+}
+
+String report(String how, i64 bytes, i64 ms) {
+    if ms < 1 { ms = 1; }
+    i64 kbit = bytes * 8 / ms;                                                  // bits per millisecond = kbit/s
+    return how + ": " + stg(bytes) + " bytes in " + milli(ms) + " s ... " + milli(kbit) + " Mbit/s";
+}
+
+i64 serve_one(i64 c) {
+    Result<String, Error> r = Net::recv(c, 256);
+    if !r.is_ok() { Net::close(c); return 1; }
+    String hello = r.take();
+    i64 nl = hello.find("\n");
+    if nl < 0 { Net::close(c); return 1; }
+    String[] w = hello.slice(0, nl).split(" ");
+    String w0 = "";
+    String w1 = "";
+    if w.len == 3 { w0 = w[0] + ""; w1 = w[1] + ""; }
+    i64 secs = 0;
+    if w.len == 3 { secs = whole(w[2] + ""); }
+    if w0 != "SPEED1" || secs < 1 || secs > 60 || (w1 != "up" && w1 != "down") { Net::send(c, "NO\n"); Net::close(c); jerr << "speed: a client that did not speak speed\n"; return 1; }
+    String blk = block();
+    i64 t0 = Net::http_now_ms();
+    i64 total = hello.len - nl - 1;
+    if w1 == "up" {
+        Net::send(c, "OK\n");
+        while true {
+            Result<String, Error> d = Net::recv(c, 65536);
+            if !d.is_ok() { break; }
+            String p = d.take();
+            if p.len == 0 { break; }
+            total += p.len;
+        }
+        jout << report("up from a client", total, Net::http_now_ms() - t0) << "\n";
+    } else {
+        Net::send(c, "OK\n");
+        total = 0;
+        while Net::http_now_ms() - t0 < secs * 1000 {
+            if !Net::send(c, blk).is_ok() { break; }
+            total += blk.len;
+        }
+        jout << report("down to a client", total, Net::http_now_ms() - t0) << "\n";
+    }
+    __flush();
+    Net::close(c);
+    return 0;
+}
+
+i64 cmd_serve(i64 port, bool once) {
+    i64 l = 0;
+    switch Net::tcp_listen(port) { Result::Ok(f): { l = f; } Result::Err(e): { jerr << "speed: cannot listen on port " << stg(port) << ": " << e.message << "\n"; return 1; } }
+    jout << "speed: waiting on port " << stg(Net::port_of(l)) << "\n";
+    __flush();
+    while true {
+        i64 c = 0;
+        switch Net::accept(l) { Result::Ok(f): { c = f; } Result::Err(e): { continue; } }
+        serve_one(c);
+        if once { break; }
+    }
+    Net::close(l);
+    return 0;
+}
+
+i64 cmd_test(String target, i64 secs, bool down) {
+    String host = target;
+    i64 port = 5201;
+    i64 colon = target.find(":");
+    if colon > 0 {
+        host = target.slice(0, colon) + "";
+        port = whole(target.slice(colon + 1, target.len) + "");
+        if port < 1 || port > 65535 { jerr << "speed: the port is wrong\n"; return 2; }
+    }
+    String ip = host;
+    if !Net::dns_is_ip(host) {
+        switch Net::dns_try_lookup(host) { Result::Ok(ra): { ip = ra; } Result::Err(re): { jerr << "speed: the name " << host << " was not found\n"; return 1; } }
+    }
+    i64 c = 0;
+    switch Net::tcp_connect(ip, port) { Result::Ok(f): { c = f; } Result::Err(e): { jerr << "speed: cannot connect to " << host << " port " << stg(port) << ": " << e.message << "\n"; return 1; } }
+    String way = "up";
+    if down { way = "down"; }
+    Net::send(c, "SPEED1 " + way + " " + stg(secs) + "\n");
+    Result<String, Error> r = Net::recv(c, 3);
+    String ok = "";
+    if r.is_ok() { ok = r.take(); }
+    if ok != "OK\n" { Net::close(c); jerr << "speed: the server did not accept the test\n"; return 1; }
+    String blk = block();
+    i64 total = 0;
+    i64 t0 = Net::http_now_ms();
+    if !down {
+        while Net::http_now_ms() - t0 < secs * 1000 {
+            if !Net::send(c, blk).is_ok() { jerr << "speed: the connection broke\n"; Net::close(c); return 1; }
+            total += blk.len;
+        }
+        Sys::shutdown(c, 1);                                       // no more to send: the server counts what it got
+    } else {
+        while true {
+            Result<String, Error> d = Net::recv(c, 65536);
+            if !d.is_ok() { break; }
+            String p = d.take();
+            if p.len == 0 { break; }
+            total += p.len;
+        }
+    }
+    i64 ms = Net::http_now_ms() - t0;
+    Net::close(c);
+    jout << report(way, total, ms) << "\n";
+    return 0;
+}
+
+i64 main() {
+    String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
+        jout << "# speed 0.1.0\n";
+        jout << "cmd   serve    wait for tests\n";
+        jout << "cmd   test     measure the link to a server\n";
+        jout << "arg   test     HOST[:PORT]\n";
+        jout << "flag  serve -p PORT   the port (5201)\n";
+        jout << "flag  serve -1        one test, then end\n";
+        jout << "flag  test -r         the other way (download)\n";
+        jout << "flag  test -t SEC     seconds (5)\n";
+        return 0;
+    }
+    if a.len < 2 || a[1] == "--help" || a[1] == "-h" { help(); return 0; }
+    if a[1] == "--version" || a[1] == "-V" { jout << "speed " << version() << "\n"; return 0; }
+    String verb = a[1] + "";
+    if verb != "serve" && verb != "test" { jerr << "speed: unknown word " << verb << " (serve or test)\nTry 'speed --help' for more information.\n"; return 2; }
+    i64 port = 5201;
+    i64 secs = 5;
+    bool once = false;
+    bool down = false;
+    String target = "";
+    i64 i = 2;
+    while i < a.len {
+        String x = a[i] + "";
+        if verb == "serve" && x == "-p" && i + 1 < a.len { i += 1; port = whole(a[i] + ""); if port < 0 || port > 65535 { jerr << "speed: -p needs a port number\n"; return 2; } }
+        else if verb == "serve" && x == "-1" { once = true; }
+        else if verb == "test" && x == "-t" && i + 1 < a.len { i += 1; secs = whole(a[i] + ""); if secs < 1 || secs > 60 { jerr << "speed: -t needs 1 to 60 seconds\n"; return 2; } }
+        else if verb == "test" && x == "-r" { down = true; }
+        else if x.starts_with("-") && x.len > 1 { jerr << "speed: unknown option " << x << "\nTry 'speed --help' for more information.\n"; return 2; }
+        else if verb == "test" && target.len == 0 { target = x; }
+        else { jerr << "speed: too many words\n"; return 2; }
+        i += 1;
+    }
+    if verb == "serve" { return cmd_serve(port, once); }
+    if target.len == 0 { jerr << "speed: test needs a host\nTry 'speed --help' for more information.\n"; return 2; }
+    return cmd_test(target, secs, down);
+}
