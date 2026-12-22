@@ -45,7 +45,7 @@ jvp4 0.3.7
 less 0.1.2
 lint 0.1.0
 makej 0.12.9
-mipo 0.4.4
+mipo 0.4.5
 mixsf 0.1.2
 mujic 0.15.5
 multi 0.1.5

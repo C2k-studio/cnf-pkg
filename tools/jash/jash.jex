@@ -71,7 +71,7 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String jash_version() { return "0.1.3"; }
+String jash_version() { return "0.1.4"; }
 
 i64 fail(String msg) {
     jerr << "jash: " << msg << "\n";
@@ -297,9 +297,14 @@ i64 main() {
     if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "jash " << jash_version() << "\n"; return 0; }
     if a.len < 2 || a[1] == "--help" || a[1] == "-h" || a[1] == "help" {
         jout << "jash: the settings of the programs of Jaric, in the file " << file_path() << "\n\nUSAGE\n";
-        jout << "  jash list [SECTION]         every setting (or the ones of a section)\n";
-        jout << "  jash get SECTION.KEY        one value (exit 1 when not set)\n";
-        jout << "  jash set SECTION.KEY VALUE  set one;   jash unset SECTION.KEY  remove one\n";
+        jout << "  jash list [SECTION]\n";
+        jout << "      every setting (or the ones of a\n";
+        jout << "      section)\n";
+        jout << "  jash get SECTION.KEY\n";
+        jout << "      one value (exit 1 when not set)\n";
+        jout << "  jash set SECTION.KEY VALUE\n";
+        jout << "      set one;   jash unset\n";
+        jout << "      SECTION.KEY  remove one\n";
         jout << "  jash edit | path | import | reset\n";
         return 0;
     }
