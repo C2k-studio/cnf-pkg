@@ -65,7 +65,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.6"; }
+String version() { return "0.1.7"; }
 
 void help() {
     jout << "nc: talk over a TCP connection\n\n";
@@ -74,7 +74,9 @@ void help() {
     jout << "FLAGS\n  -l          wait for one connection\n  -z          only test: open or not (exit 0 or 1)\n  -w SEC      leave after SEC seconds without data\n  -v          say what happens (listening, connected, closed ports)\n";
     jout << "  -h, --help  this page   -V, --version  the version\n\n";
     jout << "EXAMPLES\n  nc example.org 80\n  nc -z 127.0.0.1 8080\n  nc -z example.org 20-30\n  nc -l 9000\n\n";
-    jout << "Ctrl-D (or the end of a pipe) ends what you send; the other side ends the rest.\n";
+    jout << "Ctrl-D (or the end of a pipe) ends\n";
+    jout << "  what you send; the other side ends\n";
+    jout << "  the rest.\n";
 }
 
 i64 whole_of(String s, i64 other) {
