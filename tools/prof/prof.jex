@@ -3,7 +3,7 @@
 // prof: run a program and show which functions use the time (a sampling profiler on ptrace, Linux ARM64).   (designed by the AI at the owner's order 2026-12-19, adjustable)
 #import <stdlib>
 
-String prof_version() { return "0.1.0"; }
+String prof_version() { return "0.1.1"; }
 
 // symbols: every module has a slice [m_first, m_first + m_count) of the flat arrays, sorted by address
 String[] m_path;
@@ -432,14 +432,36 @@ i64 run(String[] a, i64 first, i64 every_ms, i64 top, bool json) {
 void usage() {
     jout << "prof " << prof_version() << ": run a program and show which functions use the time\n\nUSAGE\n";
     jout << "  prof [OPTIONS] PROGRAM [ARGS...]\n\nOPTIONS\n";
-    jout << "  --every MS      look at the program every MS milliseconds (default 5)\n";
-    jout << "  --top N         show the N biggest functions (default 20)\n";
-    jout << "  --lines FILE    the line table of a program made by jexcmp (jexcmp x.jex -o x -xlines x.lines); PROGRAM.lines is used when it is there: the rows are source lines\n";
-    jout << "  --map FILE      the label file of a program made by jexcmp (jexcmp x.jex -o x -xmap x.map); PROGRAM.map is used when it is there\n";
-    jout << "  --json          the table as JSON (on the output)\n";
-    jout << "  --words         the words of this tool for the shell\n";
+    jout << "  --every MS\n";
+    jout << "      look at the program every MS\n";
+    jout << "      milliseconds (default 5)\n";
+    jout << "  --top N\n";
+    jout << "      show the N biggest functions\n";
+    jout << "      (default 20)\n";
+    jout << "  --lines FILE\n";
+    jout << "      the line table of a program made\n";
+    jout << "      by jexcmp (jexcmp x.jex -o x\n";
+    jout << "      -xlines x.lines); PROGRAM.lines\n";
+    jout << "      is used when it is there: the\n";
+    jout << "      rows are source lines\n";
+    jout << "  --map FILE\n";
+    jout << "      the label file of a program made\n";
+    jout << "      by jexcmp (jexcmp x.jex -o x\n";
+    jout << "      -xmap x.map); PROGRAM.map is\n";
+    jout << "      used when it is there\n";
+    jout << "  --json\n";
+    jout << "      the table as JSON (on the\n";
+    jout << "      output)\n";
+    jout << "  --words\n";
+    jout << "      the words of this tool for the\n";
+    jout << "      shell\n";
     jout << "EXAMPLES\n  prof ./busy\n  prof --every 2 --top 10 python3 script.py\n";
-    jout << "The table goes to the error output; the program's own output is not touched. Function level only (no source lines); a program without symbols shows [no symbols]. Only the first process is looked at.\n";
+    jout << "The table goes to the error output;\n";
+    jout << "  the program's own output is not\n";
+    jout << "  touched. Function level only (no\n";
+    jout << "  source lines); a program without\n";
+    jout << "  symbols shows [no symbols]. Only the\n";
+    jout << "  first process is looked at.\n";
 }
 
 void words() {
