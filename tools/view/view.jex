@@ -63,19 +63,33 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.2"; }
+String version() { return "0.1.3"; }
 
 void help() {
     jout << "view: look at a file, whatever it is\n\n";
     jout << "USAGE\n";
-    jout << "  view FILE [FILE...]    a picture or a PDF: the tool image;  a video: jvp4;  a song: mujic;  a text: less;  else the bytes\n";
-    jout << "  view FOLDER            the names in it, with sizes\n";
-    jout << "  view -x FILE           the bytes (hex and letters), the first 1 MB\n";
-    jout << "  view -t FILE           as a text, whatever it is\n";
-    jout << "  view -k FILE           only say what kind of file it is\n";
-    jout << "Without a terminal (a pipe) the text or the bytes are printed, nothing is opened.\n";
-    jout << "The tools are looked up in PATH:  cnf install image less jvp4 mujic\n";
-    jout << "Examples:  view photo.jpg     view notes.txt     view -x program     view ~/Pictures\n";
+    jout << "  view FILE [FILE...]\n";
+    jout << "      a picture or a PDF: the tool\n";
+    jout << "      image;  a video: jvp4;  a song:\n";
+    jout << "      mujic;  a text: less;  else the\n";
+    jout << "      bytes\n";
+    jout << "  view FOLDER\n";
+    jout << "      the names in it, with sizes\n";
+    jout << "  view -x FILE\n";
+    jout << "      the bytes (hex and letters), the\n";
+    jout << "      first 1 MB\n";
+    jout << "  view -t FILE\n";
+    jout << "      as a text, whatever it is\n";
+    jout << "  view -k FILE\n";
+    jout << "      only say what kind of file it is\n";
+    jout << "Without a terminal (a pipe) the text\n";
+    jout << "  or the bytes are printed, nothing is\n";
+    jout << "  opened.\n";
+    jout << "The tools are looked up in PATH:\n";
+    jout << "    cnf install image less jvp4 mujic\n";
+    jout << "Examples:  view photo.jpg     view\n";
+    jout << "           notes.txt     view -x\n";
+    jout << "           program     view ~/Pictures\n";
 }
 
 // kind: picture, pdf, video, audio, text, binary, folder
