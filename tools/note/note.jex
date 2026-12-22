@@ -63,19 +63,25 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.2"; }
+String version() { return "0.1.3"; }
 
 void help() {
     jout << "note: short notes\n\n";
     jout << "USAGE\n";
     jout << "  note                  the list\n";
     jout << "  note NAME             read one\n";
-    jout << "  note add NAME WORDS   add a line (or from a pipe)\n";
-    jout << "  note add -d NAME ...  with the day and time\n";
-    jout << "  note edit NAME        in an editor ($EDITOR, fcode)\n";
-    jout << "  note find WORD        the lines with the word\n";
-    jout << "  note rm NAME          to the folder .trash (-y)\n";
-    jout << "The notes are the text files of ~/notes.\n";
+    jout << "  note add NAME WORDS\n";
+    jout << "      add a line (or from a pipe)\n";
+    jout << "  note add -d NAME ...\n";
+    jout << "      with the day and time\n";
+    jout << "  note edit NAME\n";
+    jout << "      in an editor ($EDITOR, fcode)\n";
+    jout << "  note find WORD\n";
+    jout << "      the lines with the word\n";
+    jout << "  note rm NAME\n";
+    jout << "      to the folder .trash (-y)\n";
+    jout << "The notes are the text files of\n";
+    jout << "  ~/notes.\n";
 }
 
 String g_dir;
