@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")"
 sh build.sh >/dev/null
 T2="$PWD/_out/tar"
-[ "$("$T2" --version)" = "tar 0.1.1 (forwards to tarj)" ] || { echo "tar test: --version"; exit 1; }
+[ "$("$T2" --version)" = "tar 0.1.2 (forwards to tarj)" ] || { echo "tar test: --version"; exit 1; }
 "$T2" --help > /dev/null || { echo "tar test: --help"; exit 1; }
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/bin"; printf '#!/bin/sh\necho "tarj got: $*" > "%s/called.txt"\n' "$T" > "$T/bin/tarj"; chmod +x "$T/bin/tarj"
