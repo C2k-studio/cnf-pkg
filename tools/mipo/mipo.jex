@@ -66,16 +66,26 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String version() { return "0.4.4"; }
+String version() { return "0.4.5"; }
 
 void help() {
     jout << "mipo: browse the web\n\n";
     jout << "USAGE\n";
-    jout << "  mipo open ADDRESS         a page in a window (cmf): a site, localhost:8000, a file or a folder\n";
-    jout << "  mipo log [-n N]           the requests of the window (with  mipo open ... --log FILE)\n";
-    jout << "  mipo forget               forget the logins of the web window\n";
-    jout << "options of open: -v (say the requests), --log FILE\n";
-    jout << "other work of the web: airn (get, post, serve, download). Checks of the net: airc.\n";
+    jout << "  mipo open ADDRESS\n";
+    jout << "      a page in a window (cmf): a\n";
+    jout << "      site, localhost:8000, a file or\n";
+    jout << "      a folder\n";
+    jout << "  mipo log [-n N]\n";
+    jout << "      the requests of the window (with\n";
+    jout << "      mipo open ... --log FILE)\n";
+    jout << "  mipo forget\n";
+    jout << "      forget the logins of the web\n";
+    jout << "      window\n";
+    jout << "options of open: -v (say the\n";
+    jout << "  requests), --log FILE\n";
+    jout << "other work of the web: airn (get,\n";
+    jout << "  post, serve, download). Checks of\n";
+    jout << "  the net: airc.\n";
 }
 
 // ---------------------------------------------------------------- one request, no redirect followed
