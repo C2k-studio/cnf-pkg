@@ -10,7 +10,7 @@
 #import "tpart"
 #import "charfile"
 
-String cmsize_version() { return "0.1.2"; }
+String cmsize_version() { return "0.1.3"; }
 
 bool ends(String s, String e) { return s.ends_with(e); }
 
@@ -104,9 +104,12 @@ i64 cm_help(String[] args) {
         return 2;
     }
     jout << "cmsize: archives and compression (zip, tar, gzip, .char)\n\nUSAGE\n";
-    jout << "cmsize pack OUT FILES...    make an archive (.zip .tar .tar.gz .tgz .gz .char)\n";
+    jout << "cmsize pack OUT FILES...\n";
+    jout << "    make an archive (.zip .tar .tar.gz\n";
+    jout << "    .tgz .gz .char)\n";
     jout << "cmsize open FILE [-o DIR]   open one\n";
-    jout << "cmsize list FILE            list the names\n";
+    jout << "cmsize list FILE\n";
+    jout << "    list the names\n";
     jout << "\nOld names (three releases): zipj, unj, tarj, gzj, tar, unzip.\n";
     return 0;
 }
