@@ -271,7 +271,7 @@ bool unlink_ok(String p) { return Sys::unlink(p.c()) == 0; }
 i64 main() {
     String[] a = Env::args();
     if a.len == 2 && a[1] == "--words" {
-        jout << "# cam\n";
+        jout << "# cam 0.4.5\n";
         jout << "cmd   photo      touch the round button (or wait --after seconds): the picture is saved\n";
         jout << "arg   photo      [OUT.jpg] [--front] [--after SECONDS]\n";
         jout << "cmd   scan       reads a QR code with the camera and prints its text\n";
@@ -283,7 +283,7 @@ i64 main() {
         jout << "arg   history    [-n N]\n";
         return 0;
     }
-    if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "cam 0.4.4\n"; return 0; }
+    if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "cam 0.4.5\n"; return 0; }
     if a.len >= 2 && (a[1] == "help" || a[1] == "--help" || a[1] == "-h") { usage(); return 0; }
     String cmd = "ui";
     if a.len >= 2 { cmd = a[1]; }

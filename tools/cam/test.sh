@@ -4,6 +4,7 @@
 set -eu
 cd "$(dirname "$0")"; sh build.sh >/dev/null
 [ "$(./_out/cam --version)" = "cam $(cat VERSION)" ] || { echo "cam test: --version differs from VERSION"; exit 1; }
+./_out/cam --words | head -1 | grep -q "^# cam $(cat VERSION)$" || { echo "cam test: --words: the first line is not # cam VERSION"; exit 1; }
 ./_out/cam --help > /dev/null || { echo "cam test: --help"; exit 1; }
 C="$PWD/_out/cam"; F="$PWD/fake_app.py"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT

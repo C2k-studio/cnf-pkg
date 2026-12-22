@@ -1,5 +1,8 @@
 # cam changelog
 
+## 0.4.5
+* **Fixed: the first line of `cam --words` had no version** (it said `# cam`; the form of the other tools, docs/CLI-STANDARD.md section 11 and the test of each, is `# cam VERSION`): now `# cam 0.4.5`. Test in `test.sh`.
+
 ## Unreleased
 * `<jpeg>` and `<qr>` come from Jcmp-libs (no local copies; qr is 0.2.1 now).
 
