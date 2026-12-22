@@ -274,7 +274,7 @@ i64 do_zipj(String[] a) {
 i64 main() {
     String[] args = Env::args();
     if args.len == 2 && args[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
-        jout << "# zipj 0.1.5\n";
+        jout << "# zipj 0.1.6\n";
         jout << "cmd   zipj     make a zip file (folders go in with everything inside)\n";
         jout << "arg   zipj     OUT.zip FILES-OR-FOLDERS...\n";
         jout << "flag  zipj -p        ask for a password\n";
@@ -284,15 +284,22 @@ i64 main() {
         jout << "arg   unj      FILE.zip [names...]\n";
         return 0;
     }
-    if args.len > 1 && args[1] == "--version" { jout << "zipj 0.1.5\n"; return 0; }
+    if args.len > 1 && args[1] == "--version" { jout << "zipj 0.1.6\n"; return 0; }
     if args.len >= 3 && args[1] == "help" {
         if help_page(args[2] + "") { return 0; }
         jerr << "zipj: no help page \"" << args[2] << "\"\npages: zipj unj\nsee: zipj help\n";
         return 2;
     }
     if args.len > 1 && (args[1] == "--help" || args[1] == "-h" || args[1] == "help") {
-        jout << "zipj OUT.zip FILES-OR-FOLDERS... [-p] [-P PASSWORD] [-q]    make a zip file (folders go in with everything inside; -p asks for a password)\n";
-        jout << "unj FILE.zip [-f] [-o FOLDER] [-p PASSWORD] [-l] [-q] [names...]    open one (-f into a folder named like the file, -l only list)\n";
+        jout << "zipj OUT.zip FILES-OR-FOLDERS...\n";
+        jout << "  [-p] [-P PASSWORD] [-q]    make a\n";
+        jout << "  zip file (folders go in with\n";
+        jout << "  everything inside; -p asks for a\n";
+        jout << "  password)\n";
+        jout << "unj FILE.zip [-f] [-o FOLDER] [-p\n";
+        jout << "  PASSWORD] [-l] [-q] [names...]\n";
+        jout << "  open one (-f into a folder named\n";
+        jout << "  like the file, -l only list)\n";
         return 0;
     }
     if args.len > 1 && args[1] == "--install" {
