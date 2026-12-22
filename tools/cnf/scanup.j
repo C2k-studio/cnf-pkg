@@ -52,29 +52,21 @@ i64 cmd_scanup(String[] a) {
     String[] names = scanup_names(list).split(" ");
     i64 total = names.len;
     String[] results = arr(total + 1);
-    scan_begin();                                                        // the animation scanup (library anim): the radar, the status and the log under it
     for k in 0..total {
         String name = names[k] + "";
-        scan_draw(name, k, total);
         String have = tool_installed_version(dir, name);
         if have == "unknown" { have = "?"; }
         String line = scanup_line(name, have, tool_latest(vtext, name));
         results.push(line + state_tag(tool_state(name, tool_desc(list, name))));
         scan_say(line);
-        String st = tool_state(name, tool_desc(list, name));
-        String bw = state_dot(st);                                           // green new, red bug or obsolete, white normal
-        if line.starts_with("old") && bw == "w" { bw = "y"; }               // an older version of a normal tool is installed: yellow (update)
-        pic_dot(name, bw);
     }
     // the PACKAGES of cnf-pkg that bring programs (clang, rust, python, git ...): looked at like the tools (owner, 2026-12-19: scanup and search must find them)
     String pindex = pkg_fetch_index();
     String[] pk = pkg_programs(pindex);
-    i64 tools_count = total;
     total = total + pk.len;
     for q in 0..pk.len {
         String[] pf = (pk[q] + "").split("|");
         String pname = pf[0] + "";
-        scan_draw(pname, tools_count + q, total);
         String phave = pkg_version_here(pname);
         String pnew = pf[1] + "";
         String pline = "";
@@ -85,13 +77,7 @@ i64 cmd_scanup(String[] a) {
         String pst = tool_state(pname, "");
         results.push(pline + state_tag(pst));
         scan_say(pline);
-        String pdot = state_dot(pst);
-        if pline.starts_with("old") && pdot == "w" { pdot = "y"; }
-        pic_dot(pname, pdot);
     }
-    scan_draw("the end", total, total);
-    if g_scan_live { Time::sleep_ms(300); }
-    scan_end_quiet();                                                    // the picture goes, the "ting" sounds, the result is written next
     i64 ok = 0;
     i64 old = 0;
     i64 fresh = 0;
