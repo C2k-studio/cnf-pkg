@@ -90,35 +90,71 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.5.16"; }
+String version() { return "0.5.17"; }
 
 void help() {
     jout << "airc: look at the network around you, and check what you are allowed to check\n\n";
     jout << "USAGE\n  airc COMMAND [ARGUMENTS] [FLAGS]\n\n";
-    jout << "AROUND YOU (a radar that looks until q)\n";
-    jout << "  scan wifi            the WiFi networks around; arrows choose, j joins\n";
-    jout << "  scan bluetooth       the Bluetooth devices around; arrows choose, p pairs, u unpairs\n";
-    jout << "  scan lan             the devices of this network\n";
-    jout << "  ip                   the addresses of this machine   (instead of ip / ifconfig)\n";
+    jout << "AROUND YOU (a radar that looks until\n";
+    jout << "  q)\n";
+    jout << "  scan wifi\n";
+    jout << "      the WiFi networks around; arrows\n";
+    jout << "      choose, j joins\n";
+    jout << "  scan bluetooth\n";
+    jout << "      the Bluetooth devices around;\n";
+    jout << "      arrows choose, p pairs, u\n";
+    jout << "      unpairs\n";
+    jout << "  scan lan\n";
+    jout << "      the devices of this network\n";
+    jout << "  ip\n";
+    jout << "      the addresses of this machine\n";
+    jout << "      (instead of ip / ifconfig)\n";
     jout << "  route                the ways of this machine        (Linux; Android closes them)\n\n";
     jout << "A HOST\n";
-    jout << "  scan HOST            which TCP ports answer         (-p 22,80  --top N  -t MS  -v  -o FILE  --json)\n";
-    jout << "  scan ping HOST...    is each host there?  (-c COUNT -i SEC: repeat, min/avg/max, loss)\n";
-    jout << "  tcp HOST PORT        talk over a TCP connection (-l listen, -z test, -v, -w)   (instead of nc)\n";
-    jout << "  dns NAME [TYPE]      look a name up                 (instead of dig)\n";
-    jout << "  dnssec DOMAIN        is the zone signed, does the parent hold its DS?\n";
-    jout << "  ipv6 HOST            has the name an IPv6 address?\n";
-    jout << "  ping HOST...         is each host there?            (-c COUNT -i SEC)\n";
-    jout << "  wifi on|off, bt on|off   switch the radios (Android 10 and newer: the system panel opens)\n";
+    jout << "  scan HOST\n";
+    jout << "      which TCP ports answer\n";
+    jout << "      (-p 22,80  --top N  -t MS  -v\n";
+    jout << "      -o FILE  --json)\n";
+    jout << "  scan ping HOST...\n";
+    jout << "      is each host there?  (-c COUNT\n";
+    jout << "      -i SEC: repeat, min/avg/max,\n";
+    jout << "      loss)\n";
+    jout << "  tcp HOST PORT\n";
+    jout << "      talk over a TCP connection (-l\n";
+    jout << "      listen, -z test, -v, -w)\n";
+    jout << "      (instead of nc)\n";
+    jout << "  dns NAME [TYPE]\n";
+    jout << "      look a name up\n";
+    jout << "      (instead of dig)\n";
+    jout << "  dnssec DOMAIN\n";
+    jout << "      is the zone signed, does the\n";
+    jout << "      parent hold its DS?\n";
+    jout << "  ipv6 HOST\n";
+    jout << "      has the name an IPv6 address?\n";
+    jout << "  ping HOST...\n";
+    jout << "      is each host there?\n";
+    jout << "      (-c COUNT -i SEC)\n";
+    jout << "  wifi on|off, bt on|off\n";
+    jout << "      switch the radios (Android 10\n";
+    jout << "      and newer: the system panel\n";
+    jout << "      opens)\n";
     jout << "  ssh, scp             a remote shell, a copy\n\n";
     jout << "A WEB SERVER\n";
-    jout << "  vuln URL             plain checks: TLS, headers\n";
-    jout << "  inspect URL          the way, headers, title, links of a page\n";
+    jout << "  vuln URL\n";
+    jout << "      plain checks: TLS, headers\n";
+    jout << "  inspect URL\n";
+    jout << "      the way, headers, title, links\n";
+    jout << "      of a page\n";
     jout << "  site URL             check a site of yours: headers, cookies, CORS, links, robots.txt\n\n";
     jout << "FLAGS\n  -h, --help   this page      -V, --version   the version      -time   print how long it took (scan, vuln)\n\n";
     jout << "EXAMPLES\n  airc scan wifi\n  airc scan 192.168.1.5 --top 20\n  airc scan ping 8.8.8.8 example.org\n  airc inspect https://example.org\n\n";
-    jout << "Made for learning and for testing what you own or have permission to test.\n";
-    jout << "Whatever you do with this is yours alone; the maker is not involved. It does not crack passwords or hide you.\n";
+    jout << "Made for learning and for testing\n";
+    jout << "  what you own or have permission to\n";
+    jout << "  test.\n";
+    jout << "Whatever you do with this is yours\n";
+    jout << "  alone; the maker is not involved. It\n";
+    jout << "  does not crack passwords or hide\n";
+    jout << "  you.\n";
 }
 
 i64 whole_of(String s, i64 other) {
