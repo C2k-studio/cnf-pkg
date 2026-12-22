@@ -63,20 +63,40 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.3"; }
+String version() { return "0.1.4"; }
 
 void help() {
     jout << "at: run a command later\n\n";
     jout << "USAGE\n";
-    jout << "  at +10m COMMAND        in 10 minutes (+30s  +10m  +2h  +1d)\n";
-    jout << "  at 18:30 COMMAND       at 18:30 (the next time it is 18:30; the time of the region, see below)\n";
-    jout << "  at -l                  the jobs: number, when, state, command\n";
-    jout << "  at -c N                what job N said (its output)\n";
-    jout << "  at -d N                cancel job N (it is taken out of the list)\n";
-    jout << "  at --clear             take the finished jobs out of the list\n";
-    jout << "Examples:  at +1m echo hello     at 07:00 note add buy milk     at +2h 'cd ~/work && makej'\n";
-    jout << "A job waits in a program of its own in the background; it does not survive a restart of the phone (it is then shown as lost).\n";
-    jout << "The clock: UTC plus the minutes in the variable UTC_OFFSET or in the file ~/.config/cmf/utc_offset (Thailand: 420).\n";
+    jout << "  at +10m COMMAND\n";
+    jout << "      in 10 minutes (+30s  +10m  +2h\n";
+    jout << "      +1d)\n";
+    jout << "  at 18:30 COMMAND\n";
+    jout << "      at 18:30 (the next time it is\n";
+    jout << "      18:30; the time of the region,\n";
+    jout << "      see below)\n";
+    jout << "  at -l\n";
+    jout << "      the jobs: number, when, state,\n";
+    jout << "      command\n";
+    jout << "  at -c N\n";
+    jout << "      what job N said (its output)\n";
+    jout << "  at -d N\n";
+    jout << "      cancel job N (it is taken out of\n";
+    jout << "      the list)\n";
+    jout << "  at --clear\n";
+    jout << "      take the finished jobs out of\n";
+    jout << "      the list\n";
+    jout << "Examples:  at +1m echo hello     at\n";
+    jout << "           07:00 note add buy milk\n";
+    jout << "           at +2h 'cd ~/work && makej'\n";
+    jout << "A job waits in a program of its own\n";
+    jout << "  in the background; it does not\n";
+    jout << "  survive a restart of the phone (it\n";
+    jout << "  is then shown as lost).\n";
+    jout << "The clock: UTC plus the minutes in\n";
+    jout << "  the variable UTC_OFFSET or in the\n";
+    jout << "  file ~/.config/cmf/utc_offset\n";
+    jout << "  (Thailand: 420).\n";
 }
 
 String two(i64 v) { if v < 10 { return "0" + stg(v); } return stg(v); }
