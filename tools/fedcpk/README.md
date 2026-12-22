@@ -17,3 +17,14 @@ A **recipe** is `pkg/recipes/NAME.sh`: the line `NAME=x; VER=y`, the line `# ups
 Example (2026-12-14, a real run): `fedcpk check` -> `bash 5.2.37 -> 5.3  NEWER`, `sqlite 3.54.1 -> 3.55.0  NEWER`; `fedcpk check jq --bump`; `fedcpk build jq`; `fedcpk test jq` -> `ok: jq 1.8.2 runs (jq-1.8.2)`.
 
 The scripts `pkg/upstream-check.py` and `pkg/test_upstream.sh` do the same as `check` and stay until this tool is released. Needs the library `cgate` (`jex lib install cgate`) to build. License: MPL-2.0.
+
+## Install
+```
+cnf install fedcpk
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s fedcpk     # with curl
+```
+
+## A short lesson
+1. `fedcpk --help` shows every word of the tool.
+2. `fedcpk --version` prints the version.
+3. `fedcpk --words` lists the words for completion.

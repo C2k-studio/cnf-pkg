@@ -13,3 +13,16 @@ afsicli mode popup|terminal   how songs are played
 Tags: FLAC (Vorbis comments, length from STREAMINFO), MP3 (ID3v2.3 and v2.4: Latin-1, UTF-16, UTF-8), WAV (length). Other formats (m4a, ogg, opus, aac) are listed by file name. Playing goes through `mujic`: on the terminal, or in the popup window of the app (`-b` plus the window). `AFSIC_HOME` moves the library folder.
 
 Exit: 0 ok, 1 nothing found, 2 wrong words. Test: `sh test.sh`.
+
+License: MPL-2.0.
+
+## Install
+```
+cnf install afsicli
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s afsicli     # with curl
+```
+
+## A short lesson
+1. `afsicli scan ~/Music` reads the tags into the library.
+2. `afsicli list jazz` searches title, artist and album.
+3. `afsicli` opens the menu: a number plays, m picks popup or terminal.

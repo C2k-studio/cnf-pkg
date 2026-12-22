@@ -14,3 +14,14 @@ airn download URL                    save a file (the tool cgate)
 `serve` gives GET and HEAD only; only this device reaches it unless `--lan` or another address is given, and nothing outside the folder is given out.
 
 It was part of `mipo` before 0.4.0 (`mipo get`, `post`, `serve`, `download`). Install: `cnf install airn`. License: MPL-2.0.
+
+## Install
+```
+cnf install airn
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s airn     # with curl
+```
+
+## A short lesson
+1. `airn --help` shows every word of the tool.
+2. `airn --version` prints the version.
+3. `airn --words` lists the words for completion.

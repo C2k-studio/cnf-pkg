@@ -48,3 +48,16 @@
 
 ## 0.1.0
 * **Added:** `jex`, the command of the language (decision 119): `jex lib list | installed | install NAME | remove NAME | update` (the libraries of the language), `jex update` (the compiler jcmp and its Library), `jex doctor`, `--version`; the help is in the standard look (lines of at most 38 characters).
+
+License: MPL-2.0.
+
+## Install
+```
+cnf install jex
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s jex     # with curl
+```
+
+## A short lesson
+1. `jex --help` shows every word of the tool.
+2. `jex --version` prints the version.
+3. `jex --words` lists the words for completion.

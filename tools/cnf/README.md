@@ -114,3 +114,5 @@ The libraries `anim`, `animsfx`, `busy` and `cgate` draw them; they show on a te
 * **Sounds**: no radar sounds; only the end of an install or an update is heard (the app cmf plays a tone; on a plain terminal the bell). `cmf set bell off` for none.
 * **The state of the tools** is `pack/status.txt` of cnf-pkg: `NAME|new|EXPIRY_EPOCH|text`, `NAME|bug|text`, `NAME|dead|text` (a tool whose description begins with `Old name`, `Moved to` or `(` is obsolete by itself).
 * `cnf prepare`: the system libraries (`pack/base.txt`) are brought and kept new; the app does it at the first start and once a day.
+
+Install with curl: `curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s cnf`

@@ -53,3 +53,9 @@ cnf install top
 
 ## Services
 `task service` lists the programs that run on their own (a daemon started with `&` or `nohup`, nginx, sshd, a test server that was left running): name, pid, sockets, memory, how long, command. `task service nginx` shows one in full, `task service --all` adds every program with a socket, `--json` for scripts. To end one: `task kill PID`.
+
+## Install
+```
+cnf install task
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s task     # with curl
+```

@@ -1,6 +1,6 @@
 # exai changelog
 
-## Unreleased
+## 0.4.8
 * `<jpeg>` comes from Jcmp-libs (no local copy).
 
 ## 0.4.8

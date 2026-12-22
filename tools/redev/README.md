@@ -20,3 +20,14 @@ Then: put the line of the code (`// ex-registration: dev=... item=... app=... ke
 `REDEV_NO_OPEN=1` keeps redev from opening any page or mail program (it only prints the link).
 
 License: MPL-2.0. Build: `JCMP=path sh build.sh`. Test: `sh test.sh`.
+
+## Install
+```
+cnf install redev
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s redev     # with curl
+```
+
+## A short lesson
+1. `redev --help` shows every word of the tool.
+2. `redev --version` prints the version.
+3. `redev --words` lists the words for completion.

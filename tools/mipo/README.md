@@ -12,3 +12,14 @@ mipo forget                    forget the logins of the web window
 ```
 The words that moved say where they went: `mipo get` is now `airn get`, `mipo scan` is `airc site`. In the future the browser will be an app of its own, with an engine of our own.
 License: MPL-2.0.
+
+## Install
+```
+cnf install mipo
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s mipo     # with curl
+```
+
+## A short lesson
+1. `mipo --help` shows every word of the tool.
+2. `mipo --version` prints the version.
+3. `mipo --words` lists the words for completion.

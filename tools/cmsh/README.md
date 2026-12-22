@@ -23,3 +23,14 @@ Tab takes the best guess (the grey text). A second Tab opens a menu of the other
 
 ## cmf: the settings of the app (0.2.0)
 `cmf set theme black`, `cmf get font`, `cmf list` (every key and what it can be), `cmf settings` (the screen), `cmf file`, `cmf reload`, `cmf check`. It was `cnf setting ...`; cnf keeps its words for three releases and names `cmf`. Only inside the app cmf the words do something (the app listens for them).
+
+## Install
+```
+cnf install cmsh
+curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s cmsh     # with curl
+```
+
+## A short lesson
+1. `cmsh --help` shows every word of the tool.
+2. `cmsh --version` prints the version.
+3. `cmsh --words` lists the words for completion.
