@@ -1,0 +1,152 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// mnt 0.1.0: what is mounted where. Reads /proc/mounts (fstab form: source target type options dump pass; a space in a name is written \040, a tab \011, a newline \012, a backslash \134).
+// `mnt` lists, `mnt PATH` names the mount that holds the path (the longest target that is a parent of it), `-t TYPE` keeps one type. It only reads: it does not mount.
+#import <stdlib>
+using stdlib;
+
+String version() { return "0.1.0"; }
+
+void help() {
+    jout << "mnt: what is mounted where\n\n";
+    jout << "  mnt\n";
+    jout << "      every mount: target, source,\n";
+    jout << "      type, options\n";
+    jout << "  mnt PATH\n";
+    jout << "      the mount that holds PATH\n";
+    jout << "  mnt -t TYPE\n";
+    jout << "      only mounts of this type\n";
+    jout << "  mnt -r\n";
+    jout << "      no header, tabs between\n";
+    jout << "      the columns (for scripts)\n";
+    jout << "  mnt -f FILE\n";
+    jout << "      read FILE instead of\n";
+    jout << "      /proc/mounts\n";
+    jout << "Exit: 0 found, 1 nothing found,\n";
+    jout << "2 wrong words.\n";
+}
+
+// the escapes of the file (\040 a space, \011 a tab, \012 a new line, \134 a backslash) back to the characters; the backslash goes last
+String unescape(String s) {
+    String r = s.replace("\\040", " ");
+    r = r.replace("\\011", "\t");
+    r = r.replace("\\012", "\n");
+    return r.replace("\\134", "\\") + "";
+}
+
+String env_or(String name, String fallback) {
+    switch Env::get(name) {
+        Option::Some(v): { if v.len > 0 { return v; } }
+        Option::None: { }
+    }
+    return fallback;
+}
+
+String pad(String s, i64 w) {
+    String r = s;
+    while r.len < w { r = r + " "; }
+    return r;
+}
+
+// is `dir` the path itself or a parent of it
+bool holds(String dir, String path) {
+    if dir == "/" { return true; }
+    if path == dir { return true; }
+    String d = dir + "/";
+    return path.starts_with(d);
+}
+
+// the absolute form of a path without . and .. and double slashes (a link is not followed)
+String clean(String p) {
+    String full = p;
+    if !p.starts_with("/") { full = env_or("PWD", "/") + "/" + p; }
+    String[] parts = full.split("/");
+    String[] out = arr(16);
+    for i in 0..parts.len {
+        String x = parts[i] + "";
+        if x.len == 0 || x == "." { continue; }
+        if x == ".." { if out.len > 0 { out.pop(); } continue; }
+        out.push(x);
+    }
+    String r = "";
+    for i in 0..out.len { r = r + "/" + out[i]; }
+    if r.len == 0 { return "/"; }
+    return r;
+}
+
+i64 main() {
+    String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
+        jout << "# mnt 0.1.0\n";
+        jout << "cmd   mnt      what is mounted where\n";
+        jout << "arg   mnt      PATH   the mount that holds it\n";
+        jout << "flag  mnt -t TYPE    only this type\n";
+        jout << "flag  mnt -r         no header, tabs\n";
+        jout << "flag  mnt -f FILE    read FILE, not /proc/mounts\n";
+        return 0;
+    }
+    if a.len == 2 && (a[1] == "--help" || a[1] == "-h") { help(); return 0; }
+    if a.len == 2 && (a[1] == "--version" || a[1] == "-V") { jout << "mnt " << version() << "\n"; return 0; }
+    String file = "/proc/mounts";
+    String type = "";
+    String path = "";
+    bool raw = false;
+    i64 i = 1;
+    while i < a.len {
+        String x = a[i] + "";
+        if x == "-t" && i + 1 < a.len { i += 1; type = a[i] + ""; }
+        else if x == "-f" && i + 1 < a.len { i += 1; file = a[i] + ""; }
+        else if x == "-r" { raw = true; }
+        else if x.starts_with("-") && x.len > 1 { jerr << "mnt: unknown option " << x << "\nTry 'mnt --help' for more information.\n"; return 2; }
+        else if path.len == 0 { path = x; }
+        else { jerr << "mnt: one path only\n"; return 2; }
+        i += 1;
+    }
+    String text = "";
+    switch Fs::read_text(file) { Result::Ok(t): { text = t; } Result::Err(e): { jerr << "mnt: cannot read " << file << "\n"; return 1; } }
+    String[] ls = text.split("\n");
+    String[] tg = arr(32);
+    String[] src = arr(32);
+    String[] ty = arr(32);
+    String[] op = arr(32);
+    for k in 0..ls.len {
+        String l = (ls[k] + "").trim() + "";
+        if l.len == 0 { continue; }
+        String[] w = l.split(" ");
+        if w.len < 4 { continue; }
+        String wtype = w[2] + "";
+        if type.len > 0 && wtype != type { continue; }
+        src.push(unescape(w[0] + "")); tg.push(unescape(w[1] + "")); ty.push(w[2] + ""); op.push(w[3] + "");
+    }
+    if path.len > 0 {
+        String want = clean(path);
+        i64 best = 0 - 1;
+        i64 bestLen = 0 - 1;
+        for k in 0..tg.len {
+            String t = tg[k] + "";
+            if holds(t, want) && t.len >= bestLen { best = k; bestLen = t.len; }                // the last of the longest: a mount over a mount
+        }
+        if best < 0 { jerr << "mnt: no mount holds " << want << "\n"; return 1; }
+        if raw { jout << tg[best] << "\t" << src[best] << "\t" << ty[best] << "\t" << op[best] << "\n"; return 0; }
+        jout << "TARGET  SOURCE  FSTYPE  OPTIONS\n" << tg[best] << "  " << src[best] << "  " << ty[best] << "  " << op[best] << "\n";
+        return 0;
+    }
+    if tg.len == 0 { return 1; }
+    i64 w0 = 6;
+    i64 w1 = 6;
+    i64 w2 = 6;
+    for k in 0..tg.len {
+        String c0 = tg[k] + "";
+        String c1 = src[k] + "";
+        String c2 = ty[k] + "";
+        if c0.len > w0 { w0 = c0.len; }
+        if c1.len > w1 { w1 = c1.len; }
+        if c2.len > w2 { w2 = c2.len; }
+    }
+    if !raw { jout << pad("TARGET", w0) << "  " << pad("SOURCE", w1) << "  " << pad("FSTYPE", w2) << "  OPTIONS\n"; }
+    for k in 0..tg.len {
+        if raw { jout << tg[k] << "\t" << src[k] << "\t" << ty[k] << "\t" << op[k] << "\n"; }
+        else { jout << pad(tg[k] + "", w0) << "  " << pad(src[k] + "", w1) << "  " << pad(ty[k] + "", w2) << "  " << op[k] << "\n"; }
+    }
+    return 0;
+}

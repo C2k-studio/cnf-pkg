@@ -65,6 +65,7 @@ The app cmf can be asked for things of the phone (notes, notifications, windows,
 | [makej](tools/makej/README.md) | the build tool: `makej`, `-j N` (many cores, a bar for each job and each core), `init`, `init -pro`, `init -game`, `init -ai` (a project that trains an AI into a `.jw`), `apk`, `pack` (.jc), `dist`, `targets` |
 | [mipo](tools/mipo/README.md) | the browser: `mipo open` a page of the web (a site, localhost, a file or a folder) in a window of cmf; [who is Mipo](docs/MIPO.md) (MPL-2.0) |
 | [mixsf](tools/mixsf/README.md) | mix sounds into one: voice and music, volume, ducking, fades (MPL-2.0) |
+| [mnt](tools/mnt/README.md) | what is mounted where (MPL-2.0) |
 | [mujic](tools/mujic/README.md) | a music player with a typing box and a `/` menu: your songs, free songs to fetch, `/find`, `/import`, `/mv` (sort into folders), synced lyrics, `mujic -session` (own tab) |
 | [multi](tools/multi/README.md) | terminal sessions that stay alive in the background |
 | [nc](tools/nc/README.md) | talks over a TCP connection |

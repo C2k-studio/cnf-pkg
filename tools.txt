@@ -50,6 +50,7 @@ lint|The warnings and errors of a Jex build, counted; --strict fails on a warnin
 makej|A build tool for Jex projects: the build file is a plain file (nano makej) or a Jex program|code
 mipo|Mipo, the browser: open a page in a window (a site, localhost, a file or a folder); the work of the web is airn, the checks are airc|net
 mixsf|Mix sounds (WAV) into one: a voice over a song with volumes, starts, ducking, fades|media
+mnt|What is mounted where: the list, the mount that holds a path, a filter by type|basics
 mujic|A music player for the terminal: your songs, free songs to fetch, synced lyrics (mujic)|media
 multi|Sessions that go on in the background: multi new, attach, ls, send, log (replaces tmux)|basics
 nc|Talk over a TCP connection: connect, listen (-l), test a port (-z)|net
