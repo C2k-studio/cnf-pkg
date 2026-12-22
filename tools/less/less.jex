@@ -63,19 +63,37 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.2"; }
+String version() { return "0.1.3"; }
 
 void help() {
     jout << "less: read a long text page by page\n\n";
     jout << "USAGE\n";
-    jout << "  less FILE [FILE...]      open files (:n next file, :p the one before)\n";
-    jout << "  COMMAND | less           read what a command says\n";
-    jout << "  less -N FILE             with line numbers (# in the program turns them on and off)\n";
-    jout << "  less -R FILE             keep the colours of the text (without it the colour codes are left out)\n";
-    jout << "Keys: Space / f / PageDown next page, b / PageUp page back, Down j Enter one line down, Up k one line up,\n";
-    jout << "      d / u half a page, g / Home the top, G / End the end, Left / Right sideways (long lines),\n";
-    jout << "      /text search down, ?text search up, n the next place, m the one before (a small letter = any case), q leave, h help\n";
-    jout << "Without a terminal (the output goes to a file or a pipe) it only copies the text.\n";
+    jout << "  less FILE [FILE...]\n";
+    jout << "      open files (:n next file, :p the\n";
+    jout << "      one before)\n";
+    jout << "  COMMAND | less\n";
+    jout << "      read what a command says\n";
+    jout << "  less -N FILE\n";
+    jout << "      with line numbers (# in the\n";
+    jout << "      program turns them on and off)\n";
+    jout << "  less -R FILE\n";
+    jout << "      keep the colours of the text\n";
+    jout << "      (without it the colour codes are\n";
+    jout << "      left out)\n";
+    jout << "Keys: Space / f / PageDown next\n";
+    jout << "  page, b / PageUp page back, Down j\n";
+    jout << "  Enter one line down, Up k one line\n";
+    jout << "  up,\n";
+    jout << "      d / u half a page, g / Home\n";
+    jout << "        the top, G / End the end, Left\n";
+    jout << "        / Right sideways (long lines),\n";
+    jout << "      /text search down, ?text\n";
+    jout << "        search up, n the next place, m\n";
+    jout << "        the one before (a small letter\n";
+    jout << "        = any case), q leave, h help\n";
+    jout << "Without a terminal (the output goes\n";
+    jout << "  to a file or a pipe) it only copies\n";
+    jout << "  the text.\n";
 }
 
 String[] g_lines;
