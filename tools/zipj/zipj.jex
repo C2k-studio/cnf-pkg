@@ -273,7 +273,18 @@ i64 do_zipj(String[] a) {
 
 i64 main() {
     String[] args = Env::args();
-    if args.len > 1 && args[1] == "--version" { jout << "zipj 0.1.4\n"; return 0; }
+    if args.len == 2 && args[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
+        jout << "# zipj 0.1.5\n";
+        jout << "cmd   zipj     make a zip file (folders go in with everything inside)\n";
+        jout << "arg   zipj     OUT.zip FILES-OR-FOLDERS...\n";
+        jout << "flag  zipj -p        ask for a password\n";
+        jout << "flag  zipj -P PASSWORD   the password\n";
+        jout << "flag  zipj -q        no progress\n";
+        jout << "cmd   unj      open a zip file (-f: into a folder named like the file, -o FOLDER, -l: only list)\n";
+        jout << "arg   unj      FILE.zip [names...]\n";
+        return 0;
+    }
+    if args.len > 1 && args[1] == "--version" { jout << "zipj 0.1.5\n"; return 0; }
     if args.len >= 3 && args[1] == "help" {
         if help_page(args[2] + "") { return 0; }
         jerr << "zipj: no help page \"" << args[2] << "\"\npages: zipj unj\nsee: zipj help\n";

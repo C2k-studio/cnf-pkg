@@ -3,6 +3,9 @@
 set -eu
 cd "$(dirname "$0")"; sh build.sh >/dev/null
 [ "$(./_out/zipj --version)" = "zipj $(cat VERSION)" ] || { echo "zipj test: --version differs from VERSION"; exit 1; }
+# --words: the words of the tool (docs/CLI-STANDARD.md section 11): the first line names the tool and its version, and there is a line for the tool
+./_out/zipj --words | head -1 | grep -q "^# zipj $(cat VERSION)$" || { echo "zipj test: --words: the first line"; exit 1; }
+./_out/zipj --words | grep -q "^cmd   " || { echo "zipj test: --words: no cmd line"; exit 1; }
 Z="$PWD/_out/zipj"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 cd "$T"

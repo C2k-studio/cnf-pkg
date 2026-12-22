@@ -1,5 +1,8 @@
 # zipj changelog
 
+## 0.1.5
+* **Added: `zipj --words`** (the words of the tool for the shell and the guess: `# zipj 0.1.5`, then `cmd` / `arg` / `flag` lines; docs/CLI-STANDARD.md section 11): it was the one of the 10 tools of the catalog that did not have it. The version is 0.1.5.
+
 ## Unreleased
 * `<zipcore>` comes from Jcmp-libs (no local copy).
 
