@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.4
+- Descriptors 3-9: `exec 3>file`, `exec 3>&-`, `cmd >&3`, `cmd 4>file`, `exec 5<file`, `read x <&5` (words_of: N> N>> N< N>&M N>&- >&N <&N; is_fd_op, fop_dup, apply_fops, g_fops; run_words parses them; spawn, the forked builtin and the in-process builtin apply them; `exec` with only redirects changes the shell itself).
+- test_posix.py: 103 cases, the same as bash (was 100).
+
 ## 0.4.3
 - Here-documents: the temporary files are removed at the end of the text (run_script_text, here_base), not after the first command: two here-documents in one script work (before: the second file was gone, status 1).
 - `readonly NAME[=value]` (builtin; setv and unsetv refuse a locked name, status 1; bash -c stops the script there, cmsh goes on: a known difference).
