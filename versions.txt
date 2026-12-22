@@ -6,7 +6,7 @@ ascode 0.7.9
 ask 0.1.3
 at 0.1.4
 authcli 0.1.3
-authj 0.4.6
+authj 0.4.7
 bc 0.1.3
 cal 0.1.1
 calc 0.3.3

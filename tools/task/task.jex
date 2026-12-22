@@ -78,7 +78,7 @@ void wrong_command(String tool, String word, String words) {
     jerr << "\ncommands: " << words << "\nsee: " << tool << " help\n";
 }
 
-String version() { return "0.6.5"; }
+String version() { return "0.6.6"; }
 
 String commands_text() { return "list watch info kill mem cpu power thermal uptime disk service help"; }
 String flags_text() { return "-s -r -f -u -n -i -b -t -l -w -q -y --sort --reverse --filter --user --count --interval --busy --tree --bfs --links --wide --json --quiet --yes --signal --words --help --version"; }
@@ -101,18 +101,28 @@ bool help_page(String c) {
 
 void help() {
     jout << "task: the running programs\n\nUSAGE\n";
-    jout << "  task                live, on a screen of its own\n";
+    jout << "  task\n";
+    jout << "      live, on a screen of its own\n";
     jout << "  task list           one list and out\n";
-    jout << "  task watch          the list again and again\n";
-    jout << "  task info PID       one program in full\n";
-    jout << "  task mem            the memory of the phone\n";
-    jout << "  task cpu            the cores and their speed\n";
-    jout << "  task service [NAME]            the programs that run on their own: sockets, memory, how long\n";
-    jout << "  task power|thermal|uptime|disk   battery, heat, run time, space (from the app cmf)\n";
+    jout << "  task watch\n";
+    jout << "      the list again and again\n";
+    jout << "  task info PID\n";
+    jout << "      one program in full\n";
+    jout << "  task mem\n";
+    jout << "      the memory of the phone\n";
+    jout << "  task cpu\n";
+    jout << "      the cores and their speed\n";
+    jout << "  task service [NAME]\n";
+    jout << "      the programs that run on their\n";
+    jout << "      own: sockets, memory, how long\n";
+    jout << "  task power|thermal|uptime|disk\n";
+    jout << "      battery, heat, run time, space\n";
+    jout << "      (from the app cmf)\n";
     jout << "  task kill PID...    end programs\n\n";
     jout << "Flags: -s sort  -f find  -u user  -n count  -i seconds\n       -b busy  -t tree  -l links  -w wide  --json\n";
     jout << "Keys (live): Up Down  c m p t n sort  T tree  l links\n       b busy  w wide  / find  Enter info  k end  q leave\n";
-    jout << "More: task help COMMAND   (the old  top -n 1  is  task list)\n";
+    jout << "More: task help COMMAND\n";
+    jout << "    (the old  top -n 1  is  task list)\n";
 }
 
 // design 46: the words, for the guess and for Tab
