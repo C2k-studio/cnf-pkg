@@ -64,7 +64,7 @@ tarj 0.1.5
 task 0.6.5
 todo 0.1.2
 trace 0.1.1
-unzip 0.1.1
+unzip 0.1.2
 vaken 0.2.8
 view 0.1.2
 watch 0.1.2
