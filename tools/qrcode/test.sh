@@ -51,4 +51,10 @@ print(n, "compared,", bad, "different")
 sys.exit(1 if bad else 0)
 PY
 fi
+# an unknown long option exits 2 and is not made into a code (CLI-STANDARD section 3); after -- the word is text
+rc=0; got=$($Q --no-such-option-xyz 2>&1) || rc=$?
+[ "$rc" = 2 ] || { echo "qrcode test: an unknown option must exit 2 (got $rc)"; exit 1; }
+case "$got" in *'unknown option "--no-such-option-xyz"'*) ;; *) echo "qrcode test: the message of an unknown option: $got"; exit 1 ;; esac
+rc=0; $Q -- --not-an-option > /dev/null 2>&1 || rc=$?
+[ "$rc" = 0 ] || { echo "qrcode test: text after -- must be made into a code (got $rc)"; exit 1; }
 echo "qrcode test: ok"

@@ -18,4 +18,8 @@ if "$N" -d "$T" zzzzqqq > /dev/null; then echo "ask test: a question with no ans
 rc=0; got=$("$N" --hlep 2>&1) || rc=$?
 [ "$rc" = 2 ] || { echo "ask test: a wrong flag must exit 2 (got $rc)"; exit 1; }
 case "$got" in *'unknown flag "--hlep"'*'^^^^^^'*'did you mean:  ask --help'*) ;; *) echo "ask test: the message of a wrong flag: $got"; exit 1 ;; esac
+# a long unknown flag is a wrong flag too (it was taken for a word of the question when it was 12 letters or more)
+rc=0; got=$("$N" --no-such-option-xyz 2>&1) || rc=$?
+[ "$rc" = 2 ] || { echo "ask test: a long wrong flag must exit 2 (got $rc)"; exit 1; }
+case "$got" in *'unknown flag "--no-such-option-xyz"'*) ;; *) echo "ask test: the message of a long wrong flag: $got"; exit 1 ;; esac
 echo "ask test: ok"

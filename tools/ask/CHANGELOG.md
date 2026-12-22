@@ -1,5 +1,8 @@
 # ask changelog
 
+## 0.1.3
+* **Fixed: a long unknown flag was taken for a word of the question** (`ask --no-such-option-xyz` searched for it and exited 0; the check only looked at words shorter than 12 letters): a word that starts with `--` is a flag whatever its length, so it now stops with `ask: unknown flag "..."`, the word that was meant, the flags that exist, and exit code 2 (as the shorter ones always did). Test in `test.sh`.
+
 ## 0.1.2 (2026-12-15)
 * **Added: `ask --words`** (design 46: the commands, their operands and the flags, one on a line).
 

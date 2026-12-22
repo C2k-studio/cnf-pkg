@@ -11,7 +11,7 @@
 #import <png>
 #import <qr>
 
-String version() { return "0.1.1"; }
+String version() { return "0.1.2"; }
 
 void help() {
     jout << "qrcode " << version() << ": makes a QR code from a text, and reads one from a PNG picture\n";
@@ -138,8 +138,14 @@ i64 main() {
     i64 level = 1;
     i64 scale = 8;
     i64 i = 1;
+    bool literal = false;                                          // after `--` every word is text
     while i < av.len {
         String a = av[i] + "";
+        if !literal && a == "--" { literal = true; i += 1; continue; }
+        if !literal && a.len > 2 && a.starts_with("--") && a != "--version" && a != "--help" {        // an unknown long option: exit 2, never a code of the text "--xyz" (the standard: docs/CLI-STANDARD.md section 3)
+            jerr << "qrcode: unknown option \"" << a << "\"\nsee: qrcode --help   (to make a code of text that starts with --, put -- before it)\n";
+            return 2;
+        }
         if a == "--version" || a == "-V" { jout << "qrcode " << version() << "\n"; return 0; }
         if a == "--help" || a == "-h" { help(); return 0; }
         if a == "-r" {

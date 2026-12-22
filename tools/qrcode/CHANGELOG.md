@@ -1,5 +1,8 @@
 # qrcode changelog
 
+## 0.1.2
+* **Fixed: an unknown long option made a code of its own text and exited 0** (found by measuring the tools against `docs/CLI-STANDARD.md`: `qrcode --no-such-option-xyz` printed a code, exit 0): a word that starts with `--` (and is not `--version`, `--help` or `--`) now stops with `qrcode: unknown option "..."`, `see: qrcode --help` and exit code 2; after `--` every word is text, so a text that starts with `--` is made with `qrcode -- --text`. Test in `test.sh` (the exit code, the message, and the text after `--`).
+
 ## 0.1.1
 * The standard of the command line (docs: CLI-STANDARD): `--words` and a USAGE page.
 
