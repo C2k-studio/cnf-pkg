@@ -9,6 +9,7 @@ at|Run a command later: at +10m COMMAND, at 18:30 COMMAND; list, output, cancel|
 authcli|Your keys, tokens and two-step codes in one locked vault, like gh auth: login, add (a paste box), edit, get, code, history, sync|basics
 authj|Old name of authcli (one-time codes for two-step logins); kept for three releases, use authcli|basics
 bc|A calculator language: bc, scale=3, sqrt, bc -l (doubles, about 15 digits; feed it with a pipe)|basics
+beam|Send a file to another device on the same network with a one-time code|net
 cal|A calendar for the terminal: cal, cal YEAR, cal MONTH YEAR|basics
 calc|A calculator on the keyboard: dec hex bin oct sci, logic and bits, science functions and constants (calc "0xff xor 0x0f")|basics
 cam|The camera of the phone: film, photo and QR codes in one screen, full screen or in a window (-popup)|media

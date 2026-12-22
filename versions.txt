@@ -8,6 +8,7 @@ at 0.1.4
 authcli 0.1.4
 authj 0.4.7
 bc 0.1.3
+beam 0.1.0
 cal 0.1.1
 calc 0.3.3
 cam 0.4.6

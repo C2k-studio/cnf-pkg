@@ -24,6 +24,7 @@ The app cmf can be asked for things of the phone (notes, notifications, windows,
 | [authcli](tools/authcli/README.md) | your keys, tokens and two-step codes in one locked vault, like gh auth |
 | [authj](tools/authj/README.md) | `authj` makes the codes of two-step logins (TOTP, like Google Authenticator) for GitHub and other sites; the secrets in a vault that a passphrase can lock (MPL-2.0) |
 | [bc](tools/bc/README.md) | a calculator language for the command line |
+| [beam](tools/beam/README.md) | send a file to a device on the same network (MPL-2.0) |
 | [cal](tools/cal/README.md) | a calendar for the terminal (MPL-2.0) |
 | [calc](tools/calc/README.md) | a calculator: sums, hex / binary / octal, `xor and or`, shifts, functions, variables (`calc "0xff xor 0x0f"`) |
 | [cam](tools/cam/README.md) | `cam photo` and `cam scan`: the camera of the phone in the terminal of the Jaric app (photos, QR codes) (MPL-2.0) |

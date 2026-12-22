@@ -1,0 +1,249 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// beam 0.1.0: send a file to another device on the same network. `beam send FILE` waits and prints a code (ADDRESS:PORT/TOKEN); `beam get CODE` on the other device takes the file.
+// The protocol (one TCP connection): the receiver writes "BEAM1 TOKEN\n"; the sender answers "OK NAME SIZE SHA256\n" and then SIZE bytes (or "NO\n" for a wrong token);
+// the receiver checks the size and the sha256 before the file gets its name. A token is good for one transfer. Nothing is encrypted: use it on a network you trust.
+#import <stdlib>
+using stdlib;
+
+String version() { return "0.1.0"; }
+
+void help() {
+    jout << "beam: send a file on the network\n\n";
+    jout << "  beam send FILE\n";
+    jout << "      wait for one device, print\n";
+    jout << "      the code for it\n";
+    jout << "  beam get CODE\n";
+    jout << "      take the file (into this\n";
+    jout << "      folder; -d DIR, -f replace)\n";
+    jout << "  beam send -p PORT FILE\n";
+    jout << "      a port of your choice\n";
+    jout << "  beam send -t SEC FILE\n";
+    jout << "      wait SEC seconds (120)\n";
+    jout << "Nothing is encrypted: use it on\n";
+    jout << "a network you trust.\n";
+    jout << "Exit: 0 done, 1 failed, 2 wrong\n";
+    jout << "words.\n";
+}
+
+i64 whole(String s) {
+    if s.len == 0 || s.len > 12 { return 0 - 1; }
+    i64 n = 0;
+    for i in 0..s.len { i64 c = s[i] & 255; if c < 48 || c > 57 { return 0 - 1; } n = n * 10 + (c - 48); }
+    return n;
+}
+
+// a name that is safe to write in a folder: no folder part, no control character, not hidden, not empty
+bool name_safe(String n) {
+    if n.len == 0 || n.len > 200 || n.starts_with(".") { return false; }
+    for i in 0..n.len { i64 c = n[i] & 255; if c < 32 || c == 127 || c == 47 || c == 92 { return false; } }
+    return true;
+}
+
+String base_name(String path) {
+    String[] p = path.split("/");
+    return p[p.len - 1] + "";
+}
+
+// six letters and digits from the random source of the system
+String new_token() {
+    String letters = "abcdefghjkmnpqrstuvwxyz23456789";
+    String t = "";
+    i64 fd = Sys::open_read("/dev/urandom\0");
+    char b[8];
+    i64 got = 0;
+    if fd >= 0 { got = Sys::read(fd, @b, 8); Sys::close(fd); }
+    if got < 8 { jerr << "beam: no random source\n"; return ""; }
+    for i in 0..8 { t = t + letters.slice((b[i] & 255) % 31, (b[i] & 255) % 31 + 1); }
+    return t;
+}
+
+// the address of this device on the network: the address the system would use to reach the outside (a UDP socket that is connected sends nothing)
+String own_address() {
+    i64 fd = Sys::socket_udp();
+    if fd < 0 { return "127.0.0.1"; }
+    char sa[16];
+    for i in 0..16 { sa[i] = 0; }
+    sa[0] = 2; sa[2] = 0; sa[3] = 53; sa[4] = 8; sa[5] = 8; sa[6] = 8; sa[7] = 8;
+    String r = "127.0.0.1";
+    if Sys::connect(fd, @sa, 16) == 0 {
+        char me[16];
+        i64 len = 16;
+        if Sys::getsockname(fd, @me, @len) == 0 {
+            r = stg(me[4] & 255) + "." + stg(me[5] & 255) + "." + stg(me[6] & 255) + "." + stg(me[7] & 255);
+        }
+    }
+    Sys::close(fd);
+    return r;
+}
+
+// waits at most `ms` for a connection on the listening socket; true when one is there
+bool waiting(i64 fd, i64 ms) {
+    char pfd[8];
+    i64^ q = (i64^)@pfd;
+    q[0] = fd | (1 << 32);
+    char ts[16];
+    i64^ t = (i64^)@ts;
+    t[0] = ms / 1000; t[1] = (ms % 1000) * 1000000;
+    return Sys::ppoll(@pfd, 1, @ts) > 0;
+}
+
+// reads until the buffer holds a \n (the bytes after it belong to the body); "" when the connection ends or the line is too long
+String read_until_line(i64 fd, String start) {
+    String buf = start;
+    while true {
+        if buf.find("\n") >= 0 { return buf; }
+        if buf.len > 1000 { return ""; }
+        Result<String, Error> r = Net::recv(fd, 1024);
+        if !r.is_ok() { return ""; }
+        String p = r.take();
+        if p.len == 0 { return ""; }
+        buf = buf + p;
+    }
+    return "";
+}
+String first_line(String buf) { i64 k = buf.find("\n"); if k < 0 { return buf; } return buf.slice(0, k) + ""; }
+String after_line(String buf) { i64 k = buf.find("\n"); if k < 0 { return ""; } return buf.slice(k + 1, buf.len) + ""; }
+
+i64 cmd_send(String file, i64 port, i64 wait_s) {
+    Result<String, Error> rd = Fs::read_bytes(file);
+    if !rd.is_ok() { jerr << "beam: cannot read " << file << "\n"; return 1; }
+    String data = rd.take();
+    if data.len > 536870912 { jerr << "beam: the file is larger than 512 MB\n"; return 1; }
+    String name = base_name(file);
+    if !name_safe(name) { jerr << "beam: the name " << name << " cannot be sent (no folder part, not hidden)\n"; return 1; }
+    String sha = "";
+    switch Sha256::file(file) { Result::Ok(h): { sha = h; } Result::Err(e): { jerr << "beam: cannot read " << file << "\n"; return 1; } }
+    String token = new_token();
+    if token.len == 0 { return 1; }
+    i64 lfd = 0;
+    switch Net::tcp_listen(port) { Result::Ok(f): { lfd = f; } Result::Err(e): { jerr << "beam: cannot listen on port " << stg(port) << ": " << e.message << "\n"; return 1; } }
+    i64 p = Net::port_of(lfd);
+    jout << "beam: " << name << " (" << stg(data.len) << " bytes) is ready. On the other device:\n  beam get " << own_address() << ":" << stg(p) << "/" << token << "\n";
+    __flush();                                                           // the code must be seen at once, also when the output goes to a pipe or a file
+    i64 t0 = Net::http_now_ms();
+    i64 tries = 0;
+    while tries < 5 {
+        i64 left = wait_s * 1000 - (Net::http_now_ms() - t0);
+        if left <= 0 || !waiting(lfd, left) { jerr << "beam: nobody came (" << stg(wait_s) << " s)\n"; Net::close(lfd); return 1; }
+        i64 c = 0;
+        switch Net::accept(lfd) { Result::Ok(f): { c = f; } Result::Err(e): { tries += 1; continue; } }
+        String hello = first_line(read_until_line(c, ""));
+        String expect = "BEAM1 " + token;
+        if hello != expect { Net::send(c, "NO\n"); Net::close(c); tries += 1; jerr << "beam: a device gave a wrong code\n"; continue; }
+        Net::send(c, "OK " + name + " " + stg(data.len) + " " + sha + "\n");
+        i64 at = 0;
+        while at < data.len {
+            i64 n = data.len - at;
+            if n > 65536 { n = 65536; }
+            if !Net::send(c, data.slice(at, at + n)).is_ok() { jerr << "beam: the connection broke\n"; Net::close(c); Net::close(lfd); return 1; }
+            at += n;
+        }
+        // the receiver says "DONE\n" when the size and the sha256 are right
+        String ack = first_line(read_until_line(c, ""));
+        Net::close(c);
+        Net::close(lfd);
+        if ack == "DONE" { jout << "beam: sent\n"; return 0; }
+        jerr << "beam: the other device did not confirm the file\n";
+        return 1;
+    }
+    Net::close(lfd);
+    jerr << "beam: too many wrong codes\n";
+    return 1;
+}
+
+i64 cmd_get(String code, String dir, bool force) {
+    i64 slash = code.find("/");
+    if slash < 1 { jerr << "beam: the code looks like ADDRESS:PORT/TOKEN\n"; return 2; }
+    String hostport = code.slice(0, slash) + "";
+    String token = code.slice(slash + 1, code.len) + "";
+    i64 colon = hostport.find(":");
+    if colon < 1 || token.len == 0 { jerr << "beam: the code looks like ADDRESS:PORT/TOKEN\n"; return 2; }
+    String host = hostport.slice(0, colon) + "";
+    i64 port = whole(hostport.slice(colon + 1, hostport.len) + "");
+    if port < 1 || port > 65535 { jerr << "beam: the port in the code is wrong\n"; return 2; }
+    String ip = host;
+    if !Net::dns_is_ip(host) {
+        switch Net::dns_try_lookup(host) { Result::Ok(ra): { ip = ra; } Result::Err(re): { jerr << "beam: the name " << host << " was not found\n"; return 1; } }
+    }
+    i64 c = 0;
+    switch Net::tcp_connect(ip, port) { Result::Ok(f): { c = f; } Result::Err(e): { jerr << "beam: cannot connect to " << hostport << ": " << e.message << "\n"; return 1; } }
+    Net::send(c, "BEAM1 " + token + "\n");
+    String buf0 = read_until_line(c, "");
+    String head = first_line(buf0);
+    String rest = after_line(buf0);
+    if head == "NO" || head.len == 0 { Net::close(c); jerr << "beam: the other device refused (a wrong code, or it was used already)\n"; return 1; }
+    String[] w = head.split(" ");
+    String w0 = "";
+    if w.len > 0 { w0 = w[0] + ""; }
+    if w.len != 4 || w0 != "OK" { Net::close(c); jerr << "beam: the other device did not speak beam\n"; return 1; }
+    String name = w[1] + "";
+    i64 size = whole(w[2] + "");
+    String want = w[3] + "";
+    if !name_safe(name) || size < 0 || size > 536870912 { Net::close(c); jerr << "beam: the file name or size that came is not acceptable\n"; return 1; }
+    String body = rest;
+    while body.len < size {
+        Result<String, Error> r = Net::recv(c, 65536);
+        if !r.is_ok() { break; }
+        String piece = r.take();
+        if piece.len == 0 { break; }
+        body = body + piece;
+    }
+    if body.len != size { Net::close(c); jerr << "beam: the file was cut (" << stg(body.len) << " of " << stg(size) << " bytes)\n"; return 1; }
+    String target = dir + "/" + name;
+    if Fs::exists(target) && !force { Net::close(c); jerr << "beam: " << target << " is there already (-f replaces it)\n"; return 1; }
+    String tmp = target + ".beam-part";
+    if !Fs::write_bytes(tmp, body).is_ok() { Net::close(c); jerr << "beam: cannot write " << tmp << "\n"; return 1; }
+    String got = "";
+    switch Sha256::file(tmp) { Result::Ok(h): { got = h; } Result::Err(e): { } }
+    if got != want { Fs::remove(tmp); Net::close(c); jerr << "beam: the sha256 of the file is wrong: it was thrown away\n"; return 1; }
+    if !Fs::rename(tmp, target).is_ok() { Fs::remove(tmp); Net::close(c); jerr << "beam: cannot make " << target << "\n"; return 1; }
+    Net::send(c, "DONE\n");
+    Net::close(c);
+    jout << "beam: got " << target << " (" << stg(size) << " bytes)\n";
+    return 0;
+}
+
+i64 main() {
+    String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
+        jout << "# beam 0.1.0\n";
+        jout << "cmd   send     wait for one device and give it a file\n";
+        jout << "arg   send     FILE\n";
+        jout << "cmd   get      take a file with the code of the sender\n";
+        jout << "arg   get      CODE\n";
+        jout << "flag  send -p PORT   a port of your choice\n";
+        jout << "flag  send -t SEC    how long to wait (120)\n";
+        jout << "flag  get -d DIR     the folder (here)\n";
+        jout << "flag  get -f         replace a file that is there\n";
+        return 0;
+    }
+    if a.len < 2 || a[1] == "--help" || a[1] == "-h" { help(); return 0; }
+    if a[1] == "--version" || a[1] == "-V" { jout << "beam " << version() << "\n"; return 0; }
+    String verb = a[1] + "";
+    if verb != "send" && verb != "get" { jerr << "beam: unknown word " << verb << " (send or get)\nTry 'beam --help' for more information.\n"; return 2; }
+    i64 port = 0;
+    i64 wait_s = 120;
+    String dir = ".";
+    bool force = false;
+    String operand = "";
+    i64 i = 2;
+    while i < a.len {
+        String x = a[i] + "";
+        if verb == "send" && (x == "-p" || x == "-t") && i + 1 < a.len {
+            i += 1;
+            i64 v = whole(a[i] + "");
+            if v < 1 || (x == "-p" && v > 65535) || (x == "-t" && v > 86400) { jerr << "beam: " << x << " needs a number in range\n"; return 2; }
+            if x == "-p" { port = v; } else { wait_s = v; }
+        }
+        else if verb == "get" && x == "-d" && i + 1 < a.len { i += 1; dir = a[i] + ""; }
+        else if verb == "get" && x == "-f" { force = true; }
+        else if x.starts_with("-") && x.len > 1 { jerr << "beam: unknown option " << x << "\nTry 'beam --help' for more information.\n"; return 2; }
+        else if operand.len == 0 { operand = x; }
+        else { if verb == "send" { jerr << "beam: one file only\n"; } else { jerr << "beam: one code only\n"; } return 2; }
+        i += 1;
+    }
+    if operand.len == 0 { jerr << "beam: " << verb << " needs an operand (a file to send, or a code to get)\nTry 'beam --help' for more information.\n"; return 2; }
+    if verb == "send" { return cmd_send(operand, port, wait_s); }
+    return cmd_get(operand, dir, force);
+}
