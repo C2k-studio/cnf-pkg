@@ -3,7 +3,7 @@
 // trace: run a program and show every system call it makes (ptrace, Linux ARM64).   (designed by the AI at the owner's order 2026-12-19, adjustable)
 #import <stdlib>
 
-String trace_version() { return "0.1.1"; }
+String trace_version() { return "0.1.2"; }
 
 String SYS_NAMES;
 String SIGS;
@@ -608,13 +608,27 @@ i64 run(String[] a, i64 first) {
 void usage() {
     jout << "trace " << trace_version() << ": run a program and show every system call it makes\n\nUSAGE\n";
     jout << "  trace [OPTIONS] PROGRAM [ARGS...]\n\nOPTIONS\n";
-    jout << "  --summary, -c      only a table: how many calls, errors and time for each system call\n";
-    jout << "  --filter LIST      show only these calls: names, or the groups file net proc mem signal time (a comma list)\n";
-    jout << "  --json             one JSON object for each call\n";
-    jout << "  -o FILE            write the trace to FILE (it goes to the error output otherwise)\n";
-    jout << "  --words            the words of this tool for the shell\n";
+    jout << "  --summary, -c\n";
+    jout << "      only a table: how many calls,\n";
+    jout << "      errors and time for each system\n";
+    jout << "      call\n";
+    jout << "  --filter LIST\n";
+    jout << "      show only these calls: names, or\n";
+    jout << "      the groups file net proc mem\n";
+    jout << "      signal time (a comma list)\n";
+    jout << "  --json\n";
+    jout << "      one JSON object for each call\n";
+    jout << "  -o FILE\n";
+    jout << "      write the trace to FILE (it goes\n";
+    jout << "      to the error output otherwise)\n";
+    jout << "  --words\n";
+    jout << "      the words of this tool for the\n";
+    jout << "      shell\n";
     jout << "EXAMPLES\n  trace ls /tmp\n  trace --filter file cat a.txt\n  trace --summary make\n";
-    jout << "The program runs as usual; its own output is not touched. Processes and threads that it starts are followed ([pid N] shows which one).\n";
+    jout << "The program runs as usual; its own\n";
+    jout << "  output is not touched. Processes and\n";
+    jout << "  threads that it starts are followed\n";
+    jout << "  ([pid N] shows which one).\n";
 }
 
 void words() {
