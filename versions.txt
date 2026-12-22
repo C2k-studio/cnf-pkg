@@ -47,7 +47,7 @@ lint 0.1.0
 makej 0.12.9
 mipo 0.4.4
 mixsf 0.1.2
-mujic 0.15.3
+mujic 0.15.4
 multi 0.1.5
 nc 0.1.6
 note 0.1.2

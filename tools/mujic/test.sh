@@ -82,4 +82,8 @@ H3="$T/h3"; mkdir -p "$H3/.music"
   "$M" remove -f x | grep -q "deleted x" || { echo "mujic test: remove -f"; exit 1; }
   [ ! -e "$S/a/b/x.flac" ] || { echo "mujic test: remove -f deletes the file"; exit 1; }
 ) || exit 1
+# an unknown long option exits 2 and says so: it is not the name of a song to play
+rc=0; got=$("$M" --no-such-option-xyz 2>&1) || rc=$?
+[ "$rc" = 2 ] || { echo "mujic test: an unknown option must exit 2 (got $rc)"; exit 1; }
+case "$got" in *'unknown option "--no-such-option-xyz"'*) ;; *) echo "mujic test: the message of an unknown option: $got"; exit 1 ;; esac
 echo "mujic tests: ok"

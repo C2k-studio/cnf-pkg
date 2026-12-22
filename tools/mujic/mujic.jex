@@ -2191,7 +2191,7 @@ i64 do_remove_cli(String[] a) {
 
 i64 main() {
     g_album = "";
-    String mj_version = "0.15.3";
+    String mj_version = "0.15.4";
     String[] args = Env::args();
     if args.len == 2 && args[1] == "--words" {
         jout << "# mujic\n";
@@ -2316,6 +2316,10 @@ i64 main() {
             jout << "  mujic lyrics NAME [-q WORDS]              fetch the lyrics (kept as NAME.lrc)\n";
             jout << "  keys in the player: up/down enter space n p < > l g v s q;  put your own .lrc/.txt next to a song\n";
             return 0;
+        }
+        if c.len > 2 && c.starts_with("--") {                          // an unknown long option is not the name of a song: exit 2 (CLI-STANDARD section 3)
+            jerr << "mujic: unknown option \"" << c << "\"\nsee: mujic help\n";
+            return 2;
         }
         return do_player(c);
     }

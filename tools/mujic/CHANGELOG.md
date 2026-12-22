@@ -1,5 +1,8 @@
 # mujic changelog
 
+## 0.15.4
+* **Fixed: an unknown long option was taken for the name of a song** (`mujic --no-such-option-xyz` looked for a song of that name and exited 1): a word that starts with two dashes and is not an option now stops with `mujic: unknown option "..."`, `see: mujic help` and exit code 2 (CLI-STANDARD section 3). Test in `test.sh`.
+
 ## 0.15.3
 * The standard of the command line (docs: CLI-STANDARD): `--words` and a USAGE page.
 * The standard of the command line (docs: CLI-STANDARD): `--words` (commands, arguments, flags) and a USAGE page.
