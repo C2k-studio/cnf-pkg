@@ -60,7 +60,7 @@ sci 0.1.0
 simucli 0.6.18
 split 0.1.2
 tar 0.1.1
-tarj 0.1.4
+tarj 0.1.5
 task 0.6.5
 todo 0.1.2
 trace 0.1.1
