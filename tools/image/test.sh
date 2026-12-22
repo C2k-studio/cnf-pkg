@@ -4,6 +4,7 @@ set -eu
 cd "$(dirname "$0")"; sh build.sh >/dev/null; ROOT=$PWD
 CLI_DIR="$PWD"
 [ "$(./_out/image --version)" = "image $(cat VERSION)" ] || { echo "image test: --version differs from VERSION"; exit 1; }
+./_out/image --words | head -1 | grep -q "^# image $(cat VERSION)$" || { echo "image test: --words: the first line is not # image VERSION"; exit 1; }
 ./_out/image --help > /dev/null || { echo "image test: --help"; exit 1; }
 I="$PWD/_out/image"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT

@@ -1,5 +1,8 @@
 # image changelog
 
+## 0.3.5
+* **Fixed: the first line of `image --words` had no version** (it said `# image`; the form of the other tools, docs/CLI-STANDARD.md section 11 and the test of each, is `# image VERSION`): now `# image 0.3.5`. Test in `test.sh`.
+
 ## Unreleased
 * `<jpeg>` and `<qr>` come from Jcmp-libs (no local copies; qr is 0.2.1 now).
 

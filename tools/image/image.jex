@@ -656,7 +656,7 @@ i64 v_run(String[] a, i64 from) {
 i64 main() {
     String[] a = Env::args();
     if a.len == 2 && a[1] == "--words" {
-        jout << "# image\n";
+        jout << "# image 0.3.5\n";
         jout << "arg   image    FILE | FOLDER   look at pictures in a window (cmf): n p or touch go on, q ends   (also: image view ...)\n";
         jout << "cmd   info       \n";
         jout << "arg   info       FILE\n";
@@ -678,7 +678,7 @@ i64 main() {
         jout << "arg   credit     FILE --source TEXT --license TEXT [--file CREDITS.md]\n";
         return 0;
     }
-    if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "image 0.3.4\n"; return 0; }
+    if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "image 0.3.5\n"; return 0; }
     if a.len < 2 || a[1] == "help" || a[1] == "--help" || a[1] == "-h" { usage(); return 0; }
     String cmd = a[1];
     if cmd == "view" { return v_run(a, 2); }
