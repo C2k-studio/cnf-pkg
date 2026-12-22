@@ -45,7 +45,7 @@ At a terminal `cgate LINK` saves the file under the name in the address and says
 * `http://` and `https://` addresses are fetched by cgate itself (DNS, TLS 1.3 with the check of the certificate, HTTP/1.1, redirects, chunked answers); `file://`, `ftp://` and servers that only know older protocols by `curl`, or `wget` when there is no `curl`.
   The trusted roots are the system's (Termux: `$PREFIX/etc/tls/cert.pem`) or the file in `J2K_CA`. The TLS code is new and has not been audited.
 * Libraries: the index is a text file (`NAME VERSION URL SHA256`), several indexes can be given (`JGET_INDEX`, mirrors); the checksum is checked before anything is installed.
-  The default index is [Jcmp-libs](https://github.com/C2k-studio/Jcmp-libs). Libraries go to `~/.j2k/Library` (`JGET_LIB`).
+  The default index is [Jcmp-libs](https://github.com/C2k-studio/Jexcmp-libs). Libraries go to `~/.j2k/Library` (`JGET_LIB`).
 
 ## cgate as a curl (1.1.0)
 A request with a method, headers and a body; the answer goes to the screen:

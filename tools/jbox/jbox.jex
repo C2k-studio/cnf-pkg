@@ -2497,7 +2497,7 @@ String man_find(String name, bool^ from_net) {
     }
     String[] urls = arr(6);
     urls.push("https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/tools/" + name + "/README.md");
-    urls.push("https://raw.githubusercontent.com/C2k-studio/Jcmp-libs/main/docs/" + name + ".md");
+    urls.push("https://raw.githubusercontent.com/C2k-studio/Jexcmp-libs/main/docs/" + name + ".md");
     if name == "language" { urls.push("https://raw.githubusercontent.com/C2k-studio/Jcmp/main/docs/LANGUAGE.md"); }
     if name == "usage" { urls.push("https://raw.githubusercontent.com/C2k-studio/Jcmp/main/docs/USAGE.md"); }
     if name == "jcmp" { urls.push("https://raw.githubusercontent.com/C2k-studio/Jcmp/main/docs/USAGE.md"); }

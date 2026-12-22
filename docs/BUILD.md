@@ -12,7 +12,7 @@ VERSION  LATEST  CHANGELOG.md  README.md
 
 ## What you need
 * the compiler `jexcmp` (on the PATH, or `JCMP=/path/jcmp`); `cnf install jexcmp` gets it
-* the libraries of the project: `git clone https://github.com/C2k-studio/Jcmp-libs ~/Jcmp-libs` and `export J2K_PATH=$HOME/Jcmp-libs/libs`
+* the libraries of the project: `git clone https://github.com/C2k-studio/Jexcmp-libs ~/Jcmp-libs` and `export J2K_PATH=$HOME/Jcmp-libs/libs`
 * `python3` for some tests (a pretend app, a pty)
 
 ## Build and test one tool

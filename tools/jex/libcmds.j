@@ -192,7 +192,7 @@ i64 cmd_publish(String[] a) {
     }
     if bad > 0 { jerr << "jex: " << bad << " thing(s) to fix: nothing to publish yet\n"; return 1; }
     jout << nl << "The library is ready. To publish it:" << nl;
-    jout << "  1. fork https://github.com/C2k-studio/Jcmp-libs and put  " << name << ".j  in libs/ and a page  " << name << ".md  in docs/" << nl;
+    jout << "  1. fork https://github.com/C2k-studio/Jexcmp-libs and put  " << name << ".j  in libs/ and a page  " << name << ".md  in docs/" << nl;
     jout << "  2. run  sh tools/add.sh " << name << " " << have << "  and  sh tools/check.sh  in the fork (they write the line of index.txt)" << nl;
     jout << "  3. open a pull request: the library is in the index when it is merged" << nl;
     return 0;
