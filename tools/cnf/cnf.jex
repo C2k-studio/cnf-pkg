@@ -863,7 +863,7 @@ i64 cmd_words_export() {
     jout << "# cnf " << ex_version() << "\n";
     String[] c = arr(32);
     c.push("prepare|bring the system libraries and keep them new (the app does it at the first start and daily)|[-q]");
-    c.push("scanup|look at every tool: installed, newest, older (a radar sweeps)|[-a]");
+    c.push("scanup|look at every tool: installed, newest, older|[-a]");
     c.push("build|build a package here from its source (nginx ...)|NAME");
     c.push("scanbug|test the installed tools for bugs; the result goes to a log of its own|[NAME...]");
     c.push("report|tell a bug of a tool (it goes to the log; the text of an issue is written, nothing is sent)|TOOL TEXT");
@@ -932,7 +932,7 @@ bool help_page(String c) {
     if c == "prepare" { jout << "USAGE   cnf prepare [-q]\n\nBrings the system libraries now (openssl, zlib, libcurl ...: the list is pack/base.txt of cnf-pkg) and updates every package that has a newer version, like the base of dnf.\nWhat is there stays. The app runs it at the first start and once a day. -q says nothing when all is there. The libraries of the language are the job of jex.\nEXAMPLES   cnf prepare      cnf prepare -q\n"; return true; }
     if c == "scanbug" { jout << "USAGE   cnf scanbug [NAME...]\n\nTests every tool that cnf installed (or only the ones named): --version, --help and --words must answer and must not crash. A radar shows it (green: nothing found, red: a bug). The result is written in the log ~/.local/share/cnf/bugs.log; cnf scanup paints a tool that failed red.\nEXAMPLES   cnf scanbug      cnf scanbug airc nc\n"; return true; }
     if c == "report" { jout << "USAGE   cnf report TOOL \"what is wrong\"\n\nWrites a bug that you saw into the log (the version of the tool is added) and prints the text of an issue for the makers and the command that sends it. Nothing is sent by cnf.\nEXAMPLES   cnf report airc \"scan wifi shows 0 networks\"\n"; return true; }
-    if c == "scanup" { jout << "USAGE   cnf scanup [-a]\n\nLooks at every tool of the list: installed or not, the newest version or older. A radar sweeps while it looks and the log flows below it;\nat the end the result stays on the screen to scroll. -a also lists the tools that are up to date.\nEXAMPLES   cnf scanup      cnf scanup -a\n"; return true; }
+    if c == "scanup" { jout << "USAGE   cnf scanup [-a]\n\nLooks at every tool of the list: installed or not, the newest version or older. The log flows while it looks;\nat the end the result stays on the screen to scroll. -a also lists the tools that are up to date.\nEXAMPLES   cnf scanup      cnf scanup -a\n"; return true; }
     if c == "tools" { jout << "USAGE   cnf tools [GROUP]\n\nAll the tools there are, or those of one group.\nEXAMPLES   cnf tools      cnf tools media\n"; return true; }
     if c == "pack" { jout << "USAGE   cnf pack list | cnf pack install NAME\n\nSets of tools that are installed together.\nEXAMPLES   cnf pack list\n"; return true; }
     if c == "doctor" { jout << "USAGE   cnf doctor\n\nSays what is well and what is not (the folders, the network, the tools that are broken).\nEXAMPLES   cnf doctor\n"; return true; }

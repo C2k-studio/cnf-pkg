@@ -102,6 +102,7 @@ void pkg_collect(String index, String name, String[] urls, String[] labels) {
 // between the items, over its last picture, and taken away before the install writes its own lines, so those stay on the screen. Not on a terminal: nothing.
 
 bool pic_live() {
+    if true { return false; }                                            // the radar is off (owner, 2026-12-22: "only the [ ] bar, take the radar out and its sound"): no picture, only the bars of Cgate and the lines
     String nc = env_or("NO_COLOR", "");
     if Sys::isatty(1) != 0 || nc != "" { return false; }
     i64 rows = Term::rows();
@@ -463,8 +464,26 @@ void pic_hold_start(String blips) {
 }
 
 bool lock_ask(String question, String above) {
-    if g_yes || g_agreed || Sys::isatty(0) != 0 || !pic_live() { return person_agrees(question); }
+    if g_yes || g_agreed || Sys::isatty(0) != 0 { return person_agrees(question); }
+    // no radar (owner, 2026-12-22): the question stays, in red, and ONE key answers it (y goes on; n, Esc, Enter, Ctrl-C do not); in a pipe, or with NO_COLOR, it is a line
+    String no_colour = env_or("NO_COLOR", "");
+    if Sys::isatty(1) != 0 || no_colour != "" { return person_agrees(question); }
     if !Term::raw_on() { return person_agrees(question); }
+    jout << "\x1b[91m" << question << " [y/n] \x1b[0m";
+    bool answer = false;
+    bool done = false;
+    while !done {
+        i64 key = key_poll(70);
+        if key == 'y' || key == 'Y' { answer = true; done = true; }
+        else if key == 'n' || key == 'N' || key == 27 || key == 3 || key == 13 || key == 10 || key == 0 - 2 { done = true; }
+    }
+    Term::raw_off();
+    if answer { jout << "y\n"; } else { jout << "n\n"; }
+    return answer;
+}
+
+// the question with the radar of the old days: no longer reached (pic_live is off); kept until the pictures are taken out of the file
+bool lock_ask_radar(String question, String above) {
     i64 t0 = Time::now_ms();
     String[] ls = above.split("\n");
     i64 n = ls.len;
@@ -556,6 +575,7 @@ String map_legend() {
 
 // the look of a download (owner, 2026-12-19: no satellite by default): none (default: the bars and a spinner), satellite, wave, stream, radar (the combo) or none (only the bars); CNF_LOOK chooses
 String download_look() {
+    if true { return "none"; }                                           // the radar is off (owner, 2026-12-22): only the bars
     if !pic_live() { return "none"; }
     String l = env_or("CNF_LOOK", "radar");
     if l == "satellite" || l == "wave" || l == "stream" || l == "radar" || l == "none" { return l; }

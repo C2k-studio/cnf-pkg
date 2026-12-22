@@ -93,7 +93,7 @@ Update later with `cgate --update`. In jsh: `cnf install cgate`.
 License: the license of the repository (the file `LICENSE` at the root of cnf-pkg). Build: `J2K_PATH=path sh build.sh` (the library deflate). Test: `sh test.sh`.
 
 ## Two clear modes (0.5.0)
-* `cgate get URL... [-j N] [-P DIR] [-q]`: several files at once, N at a time (4 if not said). On a screen a line for each file (name, bar, percent, size, speed, time left) and one for the whole; each file is downloaded by its own process, so one bad server does not stop the others. On a screen a picture is drawn over the bars (satellite by default; `--look wave|stream|radar|none`).
+* `cgate get URL... [-j N] [-P DIR] [-q]`: several files at once, N at a time (4 if not said). On a screen a line for each file (name, bar, percent, size, speed, time left) and one for the whole; each file is downloaded by its own process, so one bad server does not stop the others. On a screen only the bars are drawn (no radar, no spinner; owner, 2026-12-22); `--look wave|stream` still draws a picture over them.
 * `cgate check URL... [-j N]`: a HEAD request to each address, all at once: the code, the size and the address; exit 1 when one is not good (not 2xx). Nothing is downloaded.
 Both use the library libcgate (`#import <cgate>`, Jcmp-libs, docs/cgate.md there); the bar is drawn there, no longer in the standard library of the compiler.
 

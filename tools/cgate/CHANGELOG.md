@@ -1,5 +1,8 @@
 # Changelog (the tool was called jurl until 0.3.x)
 
+## Unreleased
+* **Changed: only the bars** (owner, 2026-12-22: "only the [ ] bar, take the radar out"; library cgate 0.6.7): no spinner in front of the file that is coming, `--look radar` is the same as `none`, `Cgate::scene(true)` does nothing; `--look satellite|wave|stream` still draws its picture. `README.md` and the help text of `--look` say so.
+
 ## 0.6.10
 * **Fixed: a program that waits for the app ends when the session dies** (the terminal is closed) instead of hanging (library exapi 0.1.5: a request to the app watches the terminal). `tools/_gh/check_ctrlc.py` checks Ctrl-C and a dead session on 16 commands: all end within 3 s and leave no process behind.
 

@@ -1,4 +1,4 @@
-# test_noisy.py CNF: a tool that writes to the screen when it is asked its version ("CANNOT LINK EXECUTABLE", a usage page) must not break the picture of `cnf scanup`
+# test_noisy.py CNF: a tool that writes to the screen when it is asked its version ("CANNOT LINK EXECUTABLE", a usage page) must not reach the screen of `cnf scanup` (there is no picture any more: the radar is off)
 # (owner, 2026-12-19: pieces of the radar were left on the screen after `cnf search`): the text of the tool never reaches the screen and every frame has the same number of lines
 import functools, http.server, os, pty, re, select, struct, fcntl, termios, sys, tempfile, threading, time
 cnf = sys.argv[1]
@@ -38,14 +38,6 @@ def expect(name, ok):
     global bad
     if not ok: print("FAIL", name); bad += 1
 expect("the text of the tool is not on the screen", "NOISE" not in s)
-# a frame is drawn, then the cursor goes up by the number of lines of THAT frame before the next one: a line that nobody counted (the text of a tool) breaks it
-ups = [int(x) for x in re.findall(r"\x1b\[(\d+)A", s)]
-frames = re.split(r"\x1b\[\d+A", s)
-ok_pairs = 0; bad_pairs = 0
-for k in range(1, len(frames) - 1):
-    lines = frames[k].count("\n")
-    if k < len(ups) and ups[k] == lines: ok_pairs += 1
-    elif k < len(ups): bad_pairs += 1
-expect("every frame is as long as the next cursor-up says (%d wrong of %d)" % (bad_pairs, ok_pairs + bad_pairs), ok_pairs > 3 and bad_pairs == 0)
+expect("no radar (owner, 2026-12-22): no frame is drawn over itself", len(re.findall(r"\x1b\[\d+A", s)) == 0)
 print("cnf noisy tool test:", "ok" if not bad else "FAIL")
 sys.exit(1 if bad else 0)

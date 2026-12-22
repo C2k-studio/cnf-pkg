@@ -11,11 +11,11 @@ cnf tools              what can be installed (tools and programs)
 cnf install NAME       get it (a tool, or a program such as git)
 cnf install --all      every tool that is not here yet (a flag: `all` alone is not a name)
 cnf prepare            bring the system libraries (`pack/base.txt`: openssl, zlib, libcurl ...) and keep them new, like the base of dnf; the app does it at the first start and once a day
-cnf scanup             look at every tool: installed or not, the newest or older (the animation scanup: a radar sweeps, the log under it)
-cnf update             looks first (the same animation: the radar keeps spinning while it asks), lists the older tools, asks `[y/n]`, then installs (cnf itself too)
+cnf scanup             look at every tool: installed or not, the newest or older (a line for each tool; the radar was taken out on 2026-12-22)
+cnf update             looks first, lists the older tools, asks `[y/n]`, then installs (cnf itself too)
 cnf list               what is installed
 cnf unstall NAME       remove a tool
-cnf search [WORD]      find one: the radar scans the whole list (every tool is a dot), then says what it found, with NEW / BUG / OLD under the tool
+cnf search [WORD]      find one: scans the whole list, then says what it found, with NEW / BUG / OLD under the tool
 cnf run FILE.cpk        a program in a .cpk file (asks for its permissions once)
 cnf setting            the settings of the app: the screen; cnf setting list shows every key;
                       cnf setting theme shows one; cnf setting theme black changes it
@@ -109,8 +109,8 @@ This tool is to become **`cnf`**, the package tool of our own operating system. 
 
 ## The animations and the colours (owner, 2026-12-15)
 The libraries `anim`, `animsfx`, `busy` and `cgate` draw them; they show on a terminal only (not in a pipe, off with `NO_COLOR`).
-* **radar** (scans: `cnf search`, `cnf scanup`, the look of `cnf update`): a dot for every tool: **green = new, red = stuck, obsolete or with a bug, white = normal, yellow = an older version is installed**; the log is under it; at the end a key of the colours.
-* **A download** has its own look: **satellite** (default: a communication satellite sends packets down to a ground station, the tank fills), **wave**, **stream** or **radar**: `CNF_LOOK=wave cnf install clang` (`none` = only the bars). One or two files show the block File / bar / Downloaded / Speed; the install of many packages is parallel (4 at a time).
-* **Sounds** (in the app cmf): `radar_sweep` when a scan starts, `target_acquired` at the first thing found, `radar_ping` at the end; on a plain terminal the end rings the bell. `cmf set bell off` for none.
+* **No radar** (owner, 2026-12-22: "only the [ ] bar, take the radar out and its sound"): `cnf search`, `cnf scanup` and `cnf update` write their lines (NEW / BUG / OLD under a tool); there is no picture, no spinner and no radar sound. The question `[y/n]` is red and ONE key answers it.
+* **A download** shows only the bars `[####   ]` with the percent, the speed and the time left (`CNF_LOOK` is not read any more). One or two files show the block File / bar / Downloaded / Speed; the install of many packages is parallel (4 at a time).
+* **Sounds**: no radar sounds; only the end of an install or an update is heard (the app cmf plays a tone; on a plain terminal the bell). `cmf set bell off` for none.
 * **The state of the tools** is `pack/status.txt` of cnf-pkg: `NAME|new|EXPIRY_EPOCH|text`, `NAME|bug|text`, `NAME|dead|text` (a tool whose description begins with `Old name`, `Moved to` or `(` is obsolete by itself).
 * `cnf prepare`: the system libraries (`pack/base.txt`) are brought and kept new; the app does it at the first start and once a day.
