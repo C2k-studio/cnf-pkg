@@ -69,6 +69,16 @@ cases = [
  ("a background job, wait, no job line in -c", "sleep 0.2 & wait; echo done"),
  ("$! is a number", "sleep 0.1 & echo $! | grep -E '^[0-9]+$' >/dev/null && echo num; wait"),
  ("jobs lists a job", "sleep 1 & jobs | grep -c sleep; kill $!; wait; echo ok"),
+ ("an unquoted $x is cut into words, a quoted one is not", "x='a b'; for w in $x; do echo [$w]; done; for w in \"$x\"; do echo [$w]; done"),
+ ("\"$@\" keeps each parameter, $* cuts them", "set -- a 'b c' d; for w in \"$@\"; do echo [$w]; done; for w in $*; do echo [$w]; done; echo \"$*\""),
+ ("$(cmd) with new lines is cut into words", "echo $(echo a; echo b); echo \"$(echo a; echo b)\""),
+ ("an empty unquoted variable is no word", "e=; set -- $e x; echo $#; set -- \"$e\" x; echo $#"),
+ ("a quoted star is not a pattern", "x='*'; echo \"$x\"; echo '*'; echo \"*\""),
+ ("a function gets the words of $x", "f() { echo $#; }; x='a b c'; f $x; f \"$x\"; f"),
+ ("more than 9 parameters", "set -- 1 2 3 4 5 6 7 8 9 10 11; echo $# ${11}; shift 3; echo $# $1"),
+ ("${#} the number of parameters", "echo ${#}; set -- a b c; echo ${#}"),
+ ("a function passes \"$@\" on", "g() { echo $#; for a in \"$@\"; do echo [$a]; done; }; f() { g \"$@\"; }; f 'x y' z"),
+ ("a variable with spaces as an argument of a program", "d='a  b'; printf '[%s]' $d; echo; printf '[%s]' \"$d\"; echo"),
 ]
 def STOPS(script): return '?oops' in script or 'set -u' in script or 'set -eu' in script or 'set -e' in script        # the code of a stop differs (bash 1 or 127, dash 2): only 'not zero' is compared
 def sh(shell, script):

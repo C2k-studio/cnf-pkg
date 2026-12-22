@@ -5,7 +5,7 @@
 #import <stdlib>
 using Input;
 
-String jsh_version() { return "0.4.0"; }
+String jsh_version() { return "0.4.1"; }
 String[] history;
 String g_kill_text;                                             // what Ctrl-K / Ctrl-U / Ctrl-W cut last (Ctrl-Y puts it back)
 i64 last_status;
@@ -38,6 +38,8 @@ i64 suppress_e;                        // above 0 while a condition (if, while, 
 i64 getopts_sub;                       // getopts: the letter inside a bundle such as -abc where the next call goes on (1 = the first letter after the -)
 i64 getopts_idx;                       // the OPTIND that getopts left: when the script sets OPTIND itself, the position inside a bundle starts again
 String trap_exit;                      // trap 'commands' EXIT: run when the shell ends
+bool split_mode;                       // expand() is making the words of a command: the white space of an unquoted $x / $(cmd) / $@ becomes the mark \x03 (the word is cut there)
+bool unq_exp;                          // an unquoted expansion gave a part of the word
 String[] dir_stack;                    // pushd / popd / dirs
 String[] local_names;                  // `local`: the names that a running function made its own, with the value they had before (restored when it ends)
 String[] local_olds;
@@ -1434,6 +1436,7 @@ String[] words_of(String line) {
                     if nx == '$' || nx == '`' || nx == '"' || nx == '\\' { i += 1; push_lit(cur, line[i], true); }      // in double quotes a backslash only makes these plain
                     else { cur.push('\\'); }
                 } else if line[i] == '$' && i + 1 < line.len && line[i + 1] == '(' {      // "$( ... )": the command inside is left as it is (it is run later)
+                    cur.push((char)4);                                           // the mark \x04: what this $ gives is in double quotes, it is not split into words
                     i64 depth = 0;
                     while i < line.len {
                         char d = line[i];
@@ -1442,7 +1445,11 @@ String[] words_of(String line) {
                         if d == ')' { depth -= 1; if depth == 0 { break; } }
                         i += 1;
                     }
-                } else { push_lit(cur, line[i], false); }                          // $ stays (it is expanded), the other special letters are plain
+                } else {
+                    if line[i] == '$' && i + 1 < line.len && line[i + 1] != '"' { cur.push((char)4); }      // \x04: in double quotes, no splitting into words
+                    if line[i] == '$' && i + 1 < line.len && (line[i + 1] == '@' || line[i + 1] == '*') { cur.push('$'); cur.push(line[i + 1]); i += 1; }       // "$@" "$*": the letter after the $ is not a pattern
+                    else { push_lit(cur, line[i], false); }                                 // $ stays (it is expanded), the other special letters are plain
+                }
                 i += 1;
             }
         } else if c == '\\' && i + 1 < line.len {
@@ -1859,6 +1866,8 @@ void unbound(String name) {
 // ${...}: the value of a variable with a change: ${x:-d} ${x:=d} ${x:+d} ${#x} ${x:off:len} ${x#p} ${x##p} ${x%p} ${x%%p} ${x/p/r} ${x//p/r}
 String param_exp(String body) {
     if body.len > 1 && body[0] == '#' { return stg(getv(body.slice(1, body.len)).len); }
+    if body == "#" { return getv("#"); }                                      // ${#}: the number of parameters
+    if body == "@" || body == "*" { String all = ""; i64 pn = 0; String pns = getv("#"); if is_number(pns) { pn = (i64)pns.to_int(); } for k in 1..pn + 1 { if k > 1 { all = all + " "; } all = all + getv(stg(k)); } return all; }
     i64 k = 0;
     String name = "";
     while k < body.len && ((body[k] >= 'A' && body[k] <= 'Z') || (body[k] >= 'a' && body[k] <= 'z') || body[k] == '_' || (body[k] >= '0' && body[k] <= '9')) { name.push(body[k]); k += 1; }
@@ -1955,9 +1964,19 @@ String param_exp(String body) {
 
 i64 rand_state;
 
+// the value of an expansion as it goes into a word: in split_mode and not quoted, the white space is marked so that the word is cut there
+String exp_value(String v, bool quoted) {
+    if quoted || !split_mode { return v; }
+    unq_exp = true;
+    String o = "";
+    for k in 0..v.len { char c = v[k]; if c == ' ' || c == '\t' || c == '\n' { o.push((char)3); } else { o.push(c); } }
+    return o;
+}
+
 String expand(String w) {
     String r = "";
     i64 i = 0;
+    bool qexp = false;
     if w.len > 0 && w[0] == '~' && (w.len == 1 || w[1] == '/') { r = getv("HOME"); i = 1; }
     i64 dtaken = 0;
     String dpart = drive_expand(w, @dtaken);
@@ -1968,6 +1987,7 @@ String expand(String w) {
     }
     while i < w.len {
         if w[i] == 2 && i + 1 < w.len { r.push(w[i + 1]); i += 2; continue; }            // a marked letter (it was quoted) is just itself
+        if w[i] == 4 { qexp = true; i += 1; continue; }                                  // the next $ is in double quotes
         if w[i] == '$' && i + 1 < w.len {
             if w[i + 1] == '(' && i + 2 < w.len && w[i + 2] == '(' {  // $(( expression ))
                 i64 depth = 0;
@@ -1977,7 +1997,7 @@ String expand(String w) {
                     if w[j] == ')' { depth -= 1; if depth == 0 { break; } }
                     j += 1;
                 }
-                r = r + stg(arith(w.slice(i + 3, j - 1)));
+                r = r + stg(arith(expand(w.slice(i + 3, j - 1))));
                 i = j + 1;
                 continue;
             }
@@ -1989,7 +2009,7 @@ String expand(String w) {
                     if w[j] == ')' { depth -= 1; if depth == 0 { break; } }
                     j += 1;
                 }
-                r = r + capture(w.slice(i + 2, j));
+                r = r + exp_value(capture(w.slice(i + 2, j)), qexp); qexp = false;
                 i = j + 1;
                 continue;
             }
@@ -1997,7 +2017,7 @@ String expand(String w) {
                 i64 jb = i + 2;
                 while jb < w.len && w[jb] != '}' { jb += 1; }
                 if jb < w.len {
-                    r = r + param_exp(w.slice(i + 2, jb));
+                    r = r + exp_value(param_exp(w.slice(i + 2, jb)), qexp); qexp = false;
                     i = jb + 1;
                     continue;
                 }
@@ -2013,12 +2033,25 @@ String expand(String w) {
                 continue;
             }
             if w[i + 1] == '#' { r = r + getv("#"); i += 2; continue; }               // $#: the number of arguments
+            if w[i + 1] == '@' || w[i + 1] == '*' {                                    // $@ $*: the parameters; "$@" is one word for each, "$*" is one word with spaces
+                i64 pc = 0;
+                String pcs = getv("#");
+                if is_number(pcs) { pc = (i64)pcs.to_int(); }
+                String sep = " ";
+                if split_mode && !qexp { sep = "\x03"; unq_exp = true; }
+                else if split_mode && qexp && w[i + 1] == '@' { sep = "\x06"; }          // "$@": the words stay apart, an empty one too
+                for k in 1..pc + 1 { if k > 1 { r = r + sep; } if split_mode && !qexp { r = r + exp_value(getv(stg(k)), false); } else { r = r + getv(stg(k)); } }
+                if pc == 0 && split_mode && !qexp { unq_exp = true; }
+                qexp = false;
+                i += 2;
+                continue;
+            }
             i64 j = i + 1;
             String name = "";
             while j < w.len && ((w[j] >= 'A' && w[j] <= 'Z') || (w[j] >= 'a' && w[j] <= 'z') || w[j] == '_' || (w[j] >= '0' && w[j] <= '9')) { name.push(w[j]); j += 1; }
             if name.len > 0 {
                 if opt_u == 1 && findv(name) < 0 && name != "RANDOM" && name != "PPID" { unbound(name); }
-                r = r + getv(name);
+                r = r + exp_value(getv(name), qexp); qexp = false;
                 i = j;
                 continue;
             }
@@ -3643,8 +3676,8 @@ bool builtin(String[] a) {
         while si < a.len {
             String o = a[si];
             if o == "--" {
-                for i in 1..10 { unsetv(stg(i)); }
-                for i in si + 1..a.len { if i - si < 10 { setv(stg(i - si), a[i]); } }
+                for i in 1..65 { unsetv(stg(i)); }
+                for i in si + 1..a.len { if i - si <= 64 { setv(stg(i - si), a[i]); } }
                 setv("#", stg(a.len - si - 1));
                 return true;
             }
@@ -3658,8 +3691,8 @@ bool builtin(String[] a) {
                 si += 1;
                 continue;
             }
-            for i in 1..10 { unsetv(stg(i)); }                       // set a b c (no --): the same
-            for i in si..a.len { if i - si + 1 < 10 { setv(stg(i - si + 1), a[i]); } }
+            for i in 1..65 { unsetv(stg(i)); }                       // set a b c (no --): the same
+            for i in si..a.len { if i - si + 1 <= 64 { setv(stg(i - si + 1), a[i]); } }
             setv("#", stg(a.len - si));
             return true;
         }
@@ -3672,10 +3705,8 @@ bool builtin(String[] a) {
         String cs = getv("#");
         if is_number(cs) { cnt = (i64)cs.to_int(); }
         if n > cnt { bcode = 1; return true; }
-        for i in 1..10 {
-            String nv = "";
-            if i + n < 10 { nv = getv(stg(i + n)); }
-            setv(stg(i), nv);
+        for i in 1..65 {
+            if i + n <= cnt && i + n <= 64 { setv(stg(i), getv(stg(i + n))); } else { unsetv(stg(i)); }
         }
         setv("#", stg(cnt - n));
         bcode = 0;
@@ -4183,10 +4214,13 @@ void run_for(String[] b) {
     String[] vals = arr(8);
     for i in 2..d {
         if b[i] == ";" { continue; }
-        String x = expand(b[i]);
-        bool star = raw_has_glob(b[i]);
-        if !star && !has_quote(b[i]) { for k in 0..x.len { if x[k] == '*' || x[k] == '?' { star = true; } } }       // a * that comes from $variable is a pattern too
-        if star { glob_into(vals, x); } else { vals.push(x); }
+        String[] fl = expand_fields(b[i]);
+        for fk in 0..fl.len {
+            String x = fl[fk];
+            bool star = raw_has_glob(b[i]);
+            if !star && !has_quote(b[i]) && !has_dquote(b[i]) { for k in 0..x.len { if x[k] == '*' || x[k] == '?' { star = true; } } }       // a * that comes from $variable is a pattern too
+            if star { glob_into(vals, x); } else { vals.push(x); }
+        }
     }
     String[] body = slice_t(b, d + 1, b.len);
     last_status = 0;
@@ -4208,17 +4242,21 @@ i64 find_fn(String name) {
 void call_fn(i64 f, String[] words) {
     String[] body = fn_bodies[f].split("\x01");
     // the positional parameters of the caller come back when the function ends (POSIX), and so do the `local` variables
-    String[] old_pos = arr(11);
-    for i in 0..10 { old_pos.push(getv(stg(i))); }
+    i64 old_n = 0;
     String old_count = getv("#");
-    bool[] old_set = arr(11);
-    for i in 1..10 { old_set.push(findv(stg(i)) >= 0); }
+    if is_number(old_count) { old_n = (i64)old_count.to_int(); }
+    if old_n > 64 { old_n = 64; }
+    String[] old_pos = arr(old_n + 1);
+    for i in 0..old_n + 1 { old_pos.push(getv(stg(i))); }
     i64 mark = local_names.len;
     String[] vals = arr(10);
-    for i in 1..words.len { if i < 10 { vals.push(expand(words[i])); } }
-    for i in 1..words.len { if i < 10 { setv(stg(i), vals[i - 1]); } }
-    for i in words.len..10 { unsetv(stg(i)); }
-    setv("#", stg(words.len - 1));
+    for i in 1..words.len {
+        String[] fl = expand_fields(words[i]);
+        for k in 0..fl.len { vals.push(fl[k]); }
+    }
+    for i in 1..old_n + 1 { unsetv(stg(i)); }
+    for i in 1..vals.len + 1 { if i <= 64 { setv(stg(i), vals[i - 1]); } }
+    setv("#", stg(vals.len));
     fn_depth += 1;
     run_tokens(body);
     fn_depth -= 1;
@@ -4228,7 +4266,8 @@ void call_fn(i64 f, String[] words) {
         if local_was_set[last] { setv(ln, local_olds[last] + ""); } else { unsetv(ln); }
         local_names.pop(); local_olds.pop(); local_was_set.pop();
     }
-    for i in 1..10 { if old_set[i - 1] { setv(stg(i), old_pos[i] + ""); } else { unsetv(stg(i)); } }
+    for i in 1..65 { unsetv(stg(i)); }
+    for i in 1..old_n + 1 { setv(stg(i), old_pos[i] + ""); }
     setv("#", old_count);
     returning = 0;
     loop_ctl = 0;
@@ -4274,6 +4313,37 @@ String history_expand(String line) {
         i += 1;
     }
     return r;
+}
+
+bool has_dquote(String e) {
+    for k in 0..e.len { if e[k] == 4 { return true; } }
+    return false;
+}
+
+// a word of the command line made into its words: the white space that came from an unquoted expansion cuts it (marks \x03 and \x06), an unquoted empty expansion gives no word
+String[] expand_fields(String e) {
+    split_mode = true;
+    unq_exp = false;
+    String x = expand(e);
+    split_mode = false;
+    String[] out = arr(2);
+    bool cut = false;
+    for k in 0..x.len { if x[k] == 3 || x[k] == 6 { cut = true; } }
+    if !cut {
+        if x.len == 0 && unq_exp && !has_quote(e) && !has_dquote(e) { return out; }       // $empty alone: no word at all
+        out.push(x);
+        return out;
+    }
+    String cur = "";
+    bool have = false;
+    for k in 0..x.len {
+        char c = x[k];
+        if c == 3 { if have { out.push(cur); cur = ""; have = false; } }
+        else if c == 6 { out.push(cur); cur = ""; have = false; }              // "$@": the words stay apart, an empty one is kept
+        else { cur.push(c); have = true; }
+    }
+    if have || (x.len > 0 && x[x.len - 1] == 6 && false) { out.push(cur); }
+    return out;
 }
 
 // the trap of EXIT runs once, when the shell ends (the status of the shell stays what it was)
@@ -4478,12 +4548,15 @@ void run_words(String[] raw0) {
         String e = raw[i];
         if e == "|" || e == "<" || e == ">" || e == ">>" || e == "&" || e == "2>" || e == "2>>" || e == "2>&1" || e == "1>&2" || e == ">&2" || e == ">&1" || e == "1>" || e == "1>>" || e == "&>" || e == "&>>" || e == "<<<" { w.push(e); }
         else {
-            String x = expand(e);
-            bool star = raw_has_glob(e);
-            if !star && !has_quote(e) { for k in 0..x.len { if x[k] == '*' || x[k] == '?' { star = true; } } }       // a * that comes from $variable is a pattern too
-            if star { glob_into(w, x); }
-            else if has_quote(e) && is_operator_word(x) { w.push("\x02" + x); }               // ">" in quotes is a word, not a redirect: the mark is taken off when the command is made
-            else { w.push(x); }
+            String[] fields = expand_fields(e);                                       // $x, $(cmd), $@ cut into words where they are not in quotes
+            for fi in 0..fields.len {
+                String x = fields[fi];
+                bool star = raw_has_glob(e);
+                if !star && !has_quote(e) && !has_dquote(e) { for k in 0..x.len { if x[k] == '*' || x[k] == '?' { star = true; } } }       // a * that comes from $variable is a pattern too (not one that is in double quotes)
+                if star { glob_into(w, x); }
+                else if has_quote(e) && is_operator_word(x) { w.push("\x02" + x); }               // ">" in quotes is a word, not a redirect: the mark is taken off when the command is made
+                else { w.push(x); }
+            }
         }
     }
     bool background = w[w.len - 1] == "&";
@@ -4994,6 +5067,7 @@ i64 main() {
     }
     if cmdline.len > 1 {                                      // jsh -c "commands"   or   jsh script
         running = 1;
+        if findv("#") < 0 { setv("#", "0"); }
         if cmdline[1] == "-c" && cmdline.len > 2 { run_line(cmdline[2]); fire_exit_trap(); return last_status; }
         for i in 2..cmdline.len { if i - 1 < 10 { setv(stg(i - 1), cmdline[i]); } }     // jsh script a b : $1 = a, $2 = b, $# = 2
         setv("#", stg(cmdline.len - 2));
@@ -5003,6 +5077,7 @@ i64 main() {
         return file_rc;
     }
     running = 1;
+    if findv("#") < 0 { setv("#", "0"); }
     char act[32];
     for q in 0..32 { act[q] = 0; }
     void(i64)^ onint = on_sigint;                                 // SIGINT: the program in front gets it and ends; the shell only notes it (a loop of a script stops)
