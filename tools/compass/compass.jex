@@ -7,7 +7,7 @@
 #import <anim>
 #import <exapi>
 
-String version() { return "0.1.3"; }
+String version() { return "0.1.4"; }
 
 void help() {
     jout << "compass: the compass of the phone, on a radar\n\n";
@@ -15,7 +15,9 @@ void help() {
     jout << "On a screen: a radar with the letters N E S W that turn as the phone turns, and the way in words and degrees. Without a screen: the way, once.\n\n";
     jout << "FLAGS\n  -1, --once   write the way once and leave (NE 47)\n  -h, --help   this page   -V, --version   the version\n\n";
     jout << "EXAMPLES\n  compass\n  compass --once\n\n";
-    jout << "Needs the app cmf (it has the compass of the phone). q or Esc leaves.\n";
+    jout << "Needs the app cmf (it has the\n";
+    jout << "  compass of the phone). q or Esc\n";
+    jout << "  leaves.\n";
 }
 
 // the direction in degrees, -1 when the app does not answer
