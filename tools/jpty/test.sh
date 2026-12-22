@@ -19,4 +19,7 @@ printf 'exit 3\n' | _out/jpty "$SHELL_BIN" >/dev/null
 [ $? = 3 ] || { echo "jpty test: exit code"; exit 1; }
 echo "jpty test: ok"
 sh "$CLI_DIR/test_cli.sh" || exit 1
+# --words: the words of the tool (docs/CLI-STANDARD.md section 11): the first line names the tool and its version, and there is a line for the tool
+./_out/jpty --words | head -1 | grep -q "^# jpty $(cat VERSION)$" || { echo "jpty test: --words: the first line"; exit 1; }
+./_out/jpty --words | grep -q "^cmd   " || { echo "jpty test: --words: no cmd line"; exit 1; }
 python3 "$CLI_DIR/test_ctrlc.py" || exit 1

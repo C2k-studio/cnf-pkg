@@ -78,7 +78,15 @@ i64 wr(i64 fd, char^ buf, i64 n) {
 
 i64 main() {
     String[] a = Env::args();
-    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "jpty 0.1.6\n"; return 0; }
+    if a.len == 2 && a[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
+        jout << "# jpty 0.1.7\n";
+        jout << "cmd   jpty     run a program on a pseudo terminal\n";
+        jout << "arg   jpty     PROGRAM [arguments]\n";
+        jout << "flag  jpty -w COLUMNS\n";
+        jout << "flag  jpty -h ROWS\n";
+        return 0;
+    }
+    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "jpty 0.1.7\n"; return 0; }
     if a.len > 1 && a[1] == "--help" { jout << "jpty: run a program on a pseudo terminal.   jpty [-w COLUMNS] [-h ROWS] PROGRAM [arguments]\n"; return 0; }
     i64 cols = 80;
     i64 rows = 24;

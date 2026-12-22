@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.7
+* **Added: `jpty --words`** (the words of the tool for the shell and the guess: `# jpty 0.1.7`, then `cmd` / `arg` / `flag` lines; docs/CLI-STANDARD.md section 11): it was the one of the 10 tools of the catalog that did not have it. The version is 0.1.7.
+
 ## 0.1.6
 * **Added: Ctrl-C pressed again and again ends a program that does not stop** (owner, 2026-12-19: "I press it again and again and nothing happens"): the first press is the terminal's own (SIGINT to the group in front); the 3rd press within 3 seconds sends SIGINT to that group again, the 5th SIGTERM, the 7th SIGKILL, each with a line that says so. The shell's own group is never killed (the session stays). Test: test_ctrlc.py.
 
