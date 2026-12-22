@@ -3,6 +3,9 @@
 set -eu
 cd "$(dirname "$0")"; sh build.sh >/dev/null
 [ "$(./_out/tarj --version)" = "tarj $(cat VERSION)" ] || { echo "tarj test: --version differs from VERSION"; exit 1; }
+# --words: the words of the tool (docs/CLI-STANDARD.md section 11): the first line names the tool and its version, and there is a line for the tool
+./_out/tarj --words | head -1 | grep -q "^# tarj $(cat VERSION)$" || { echo "tarj test: --words: the first line"; exit 1; }
+./_out/tarj --words | grep -q "^cmd   " || { echo "tarj test: --words: no cmd line"; exit 1; }
 Z="$PWD/_out/tarj"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 cd "$T"

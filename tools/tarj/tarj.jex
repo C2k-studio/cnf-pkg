@@ -391,7 +391,17 @@ i64 do_gzj(String[] a) {
 
 i64 main() {
     String[] args = Env::args();
-    if args.len > 1 && args[1] == "--version" { jout << "tarj 0.1.3\n"; return 0; }
+    if args.len == 2 && args[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
+        jout << "# tarj 0.1.4\n";
+        jout << "cmd   c        make an archive (OUT.tar or OUT.tar.gz)\n";
+        jout << "arg   c        OUT.tar FILES...\n";
+        jout << "cmd   x        extract an archive (-o DIR: into DIR, -q: quiet)\n";
+        jout << "arg   x        FILE\n";
+        jout << "cmd   t        list the names\n";
+        jout << "arg   t        FILE\n";
+        return 0;
+    }
+    if args.len > 1 && args[1] == "--version" { jout << "tarj 0.1.4\n"; return 0; }
     if args.len >= 3 && args[1] == "help" {
         if help_page(args[2] + "") { return 0; }
         jerr << "tarj: no help page \"" << args[2] << "\"\npages: c x t gzj\nsee: tarj help\n";
