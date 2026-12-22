@@ -22,11 +22,12 @@
 #import "fetchmany"
 #import "build"
 #import "recipe"
+#import "cnfdb"
 #import "status"
 #import "scanup"
 #import "bugs"
 
-String ex_version() { return "0.35.28"; }
+String ex_version() { return "0.35.29"; }
 
 i64 fail(String msg) {
     jerr << "cnf: " << msg << "\n";
@@ -886,7 +887,10 @@ i64 cmd_words_export() {
     c.push("build|build a package here from its source (nginx ...)|NAME");
     c.push("scanbug|test the installed tools for bugs; the result goes to a log of its own|[NAME...]");
     c.push("report|tell a bug of a tool (it goes to the log; the text of an issue is written, nothing is sent)|TOOL TEXT");
-    c.push("install|get a tool or a package|TOOL...");
+    c.push("install|get a tool or a package (or a FILE.cnfpkg)|TOOL...");
+    c.push("files|the files of a package that came from a package file|NAME");
+    c.push("which|the package that owns a file|FILE");
+    c.push("rollback|bring back the version before the last install of a package file|NAME");
     c.push("unstall|take a tool away (asks twice)|TOOL...");
     c.push("upgrade|bring everything that has a newer version up to date|TOOL...");
     c.push("checkup|only look: what is new|");
@@ -1112,6 +1116,21 @@ i64 cnf_main() {
         return (i64)setting(a[2], sv);                                                 // cnf setting KEY: see it; cnf setting KEY VALUE: change it
     }
     if a[1] == "doctor" { return doctor(); }
+    String a2 = "";
+    if a.len >= 3 { a2 = a[2] + ""; }
+    bool a2known = cdb_has(a2);
+    bool a2pkg = a2.ends_with(".cnfpkg");
+    if a.len >= 3 && (a[1] == "files" || a[1] == "which" || a[1] == "rollback" || ((a[1] == "remove" || a[1] == "verify") && a2known) || (a[1] == "install" && a2pkg)) {
+        String pfx = env_or("CNF_PREFIX", cdb_home());
+        bool frc = false;
+        for i in 3..a.len { if a[i] == "--prefix" && i + 1 < a.len { pfx = a[i + 1] + ""; } if a[i] == "--force" { frc = true; } }
+        if a[1] == "install" { return cmd_install_cnfpkg(a[2] + "", pfx, frc); }
+        if a[1] == "files" { return cmd_cdb_files(a[2] + ""); }
+        if a[1] == "which" { return cmd_cdb_which(a[2] + "", pfx); }
+        if a[1] == "rollback" { return cmd_cdb_rollback(a[2] + "", pfx); }
+        if a[1] == "verify" { return cmd_cdb_verify(a[2] + "", pfx); }
+        return cmd_cdb_remove(a[2] + "", pfx);
+    }
     if a[1] == "install" && a.len >= 3 && a[2] == "mascot" {                      // the mascot of the app: it is off until it is asked for
         if !person_agrees("install the mascot?  (cnf unstall mascot takes it away)") { jout << "nothing was installed" << nl; return 0; }
         return (i64)setting("mascot", "on");

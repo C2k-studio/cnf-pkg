@@ -22,6 +22,7 @@ python3 test_unstall.py "$E" || { echo "cnf test: unstall asks about the data th
 python3 test_noisy.py "$E" || { echo "cnf test: the text of a tool breaks the picture"; exit 1; }
 python3 test_bugs.py "$E" || { echo "cnf test: scanbug and report"; exit 1; }
 python3 test_install.py "$E" || { echo "cnf test: install.sh and cnf install against a local fixture"; exit 1; }
+python3 test_cnfdb.py "$E" || { echo "cnf test: cnf install FILE.cnfpkg, files, which, verify, rollback"; exit 1; }
 python3 test_recipe.py "$E" || { echo "cnf test: cnf build --recipe"; exit 1; }
 sh test_completion.sh "$E" || { echo "cnf test: cnf completion"; exit 1; }
 python3 test_complete.py "$E" || { echo "cnf test: cnf --complete (the words for Tab)"; exit 1; }
