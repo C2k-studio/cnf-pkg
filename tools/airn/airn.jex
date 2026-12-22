@@ -81,19 +81,29 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.8"; }
+String version() { return "0.1.9"; }
 
 void help() {
     jout << "airn: the work of the web (the browser is airn, the checks are airc)\n\nUSAGE\n";
-    jout << "  airn get URL [-i]         the answer of a server\n";
-    jout << "  airn post URL DATA        send data (DATA or @FILE; --json)\n";
-    jout << "  airn serve [FOLDER|FILE] [HOST] [PORT]   show a folder or file to a browser\n";
-    jout << "  airn log [-n N]           what airn did (the log)\n";
-    jout << "  airn download URL         save a file (jurl)\n";
-    jout << "options: -H \"Name: value\" (more than one), -i the head too,\n";
+    jout << "  airn get URL [-i]\n";
+    jout << "      the answer of a server\n";
+    jout << "  airn post URL DATA\n";
+    jout << "      send data (DATA or @FILE;\n";
+    jout << "      --json)\n";
+    jout << "  airn serve [FOLDER|FILE] [HOST]\n";
+    jout << "    [PORT]   show a folder or file to\n";
+    jout << "    a browser\n";
+    jout << "  airn log [-n N]\n";
+    jout << "      what airn did (the log)\n";
+    jout << "  airn download URL\n";
+    jout << "      save a file (jurl)\n";
+    jout << "options: -H \"Name: value\" (more than\n";
+    jout << "  one), -i the head too,\n";
     jout << "         --log FILE  a line of JSON for each request\n         (or AIRN_LOG=FILE)   -v  say them on the screen\n";
-    jout << "         --no-follow do not follow redirects\n";
-    jout << "Only for what is yours or what you may test.\n";
+    jout << "         --no-follow do not follow\n";
+    jout << "           redirects\n";
+    jout << "Only for what is yours or what you\n";
+    jout << "  may test.\n";
 }
 
 // ---------------------------------------------------------------- one request, no redirect followed
