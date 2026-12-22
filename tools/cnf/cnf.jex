@@ -25,7 +25,7 @@
 #import "scanup"
 #import "bugs"
 
-String ex_version() { return "0.35.26"; }
+String ex_version() { return "0.35.27"; }
 
 i64 fail(String msg) {
     jerr << "cnf: " << msg << "\n";
@@ -858,6 +858,25 @@ i64 cmd_app(String[] a) {
 String ex_words_text() { return "install update upgrade prepare build scanup scanbug report checkup history clean autoremove verify repo cpk diroot unstall uninstall remove list tools search info pkg pack doctor setting settings set app restart run perm help words awake font theme size anim volume keys_bar storage mascot sparkle toast notify copy paste vibrate torch battery open share send pick apk apps launch call tab popup exit api"; }
 
 // design 46: the words in a form that the shell, the guess and the help read (one line each: cmd / arg / flag). `cnf words` stays: the names, one on a line.
+i64 cmd_completion(String[] a) {
+    if a.len != 3 || (a[2] != "bash" && a[2] != "zsh") { jerr << "cnf: completion bash|zsh   (put  eval \"$(cnf completion bash)\"  in your shell file)\n"; return 2; }
+    if a[2] == "zsh" {
+    jout << "# zsh completion for the tools of cnf-pkg: the words come from  TOOL --words\n";
+    jout << "autoload -U +X bashcompinit && bashcompinit\n";
+    }
+    jout << "# bash completion for the tools of cnf-pkg: the words come from  TOOL --words  (docs/CLI-STANDARD.md sections 6 and 11)\n";
+    jout << "_jex_complete() \x7B\n";
+    jout << "    local cur=\"$\x7BCOMP_WORDS[COMP_CWORD]\x7D\" w\n";
+    jout << "    w=$(\"$\x7BCOMP_WORDS[0]\x7D\" --words 2>/dev/null | awk -v first=\"$COMP_CWORD\" -v dash=\"$\x7Bcur:0:1\x7D\" '\n";
+    jout << "        $1 == \"cmd\" && first == 1 \x7B print $2 \x7D\n";
+    jout << "        $1 == \"flag\" && dash == \"-\" \x7B for (i = 3; i <= NF; i++) if ($i ~ /^-/) print $i \x7D')\n";
+    jout << "    COMPREPLY=($(compgen -W \"$w\" -- \"$cur\"))\n";
+    jout << "\x7D\n";
+    jout << "for _t in \"$(dirname \"$(command -v cnf)\")\"/*; do [ -x \"$_t\" ] && complete -o default -F _jex_complete \"$\x7B_t##*/\x7D\"; done\n";
+    jout << "unset _t\n";
+    return 0;
+}
+
 i64 cmd_words_export() {
     jout << "# cnf " << ex_version() << "\n";
     String[] c = arr(32);
@@ -1072,6 +1091,7 @@ i64 cnf_main() {
     if a[1] == "words" { return cmd_words(); }
     if a[1] == "--words" { return cmd_words_export(); }
     if a[1] == "--complete" { return cmd_complete(a); }
+    if a[1] == "completion" { return cmd_completion(a); }
     if a[1] == "play" || a[1] == "pause" || a[1] == "resume" || a[1] == "stop" { err("films and songs: jvp4 play FILE  (pause, resume, stop)\n"); return 1; }
     // -y (or --yes): do not ask
     String changing = " install update upgrade unstall uninstall remove pkg app pack ";
