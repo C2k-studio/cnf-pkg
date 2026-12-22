@@ -35,6 +35,7 @@ The app cmf can be asked for things of the phone (notes, notifications, windows,
 | [column](tools/column/README.md) | lines text up in columns |
 | [compass](tools/compass/README.md) | The compass of the phone on a radar: the letters N E S W turn as the phone turns, with the way in words and degrees |
 | [config](tools/config/README.md) | show, get or set a setting of the build file (makej) |
+| [curl](tools/curl/README.md) | transfer a URL, the common words (forwards to cgate) (MPL-2.0) |
 | [data](tools/data/README.md) | tables and numbers in csv, tsv and json files or a pipe |
 | [denoise](tools/denoise/README.md) | take wind, hum and hiss out of a recording (MPL-2.0) |
 | [dig](tools/dig/README.md) | asks a name server about a name |

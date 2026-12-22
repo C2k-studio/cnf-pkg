@@ -1,0 +1,95 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// curl 0.1.0: the common curl words, forwarded to cgate (which does the real work: the request, TLS, the redirects).
+#import <stdlib>
+using stdlib;
+
+String version() { return "0.1.0"; }
+
+void help() {
+    jout << "curl: transfer a URL (via cgate)\n\n";
+    jout << "  curl URL\n";
+    jout << "      the answer on standard out\n";
+    jout << "  curl -o FILE URL\n";
+    jout << "      save as FILE\n";
+    jout << "  curl -O URL\n";
+    jout << "      save as the name in the URL\n";
+    jout << "  curl -s -S -L -f\n";
+    jout << "      quiet, show errors, follow,\n";
+    jout << "      fail on 4xx 5xx\n";
+    jout << "  curl -I URL    the head only\n";
+    jout << "  curl -i URL    head and body\n";
+    jout << "  curl -X METHOD -H H -d DATA URL\n";
+    jout << "      a request (-d @FILE: a file)\n";
+    jout << "  curl -u USER:PASS -A AGENT\n";
+    jout << "  curl -w FORMAT\n";
+    jout << "  -k is not supported: cgate\n";
+    jout << "  always checks the certificate\n";
+}
+
+i64 main() {
+    String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
+        jout << "# curl 0.1.0\n";
+        jout << "cmd   curl     transfer a URL (forwards to cgate)\n";
+        jout << "arg   curl     URL   the answer on standard out\n";
+        jout << "flag  curl -o FILE   save as FILE\n";
+        jout << "flag  curl -O        save as the name in the URL\n";
+        jout << "flag  curl -s        quiet\n";
+        jout << "flag  curl -S        show errors\n";
+        jout << "flag  curl -L        follow redirects\n";
+        jout << "flag  curl -f        fail on 4xx 5xx\n";
+        jout << "flag  curl -I        the head only\n";
+        jout << "flag  curl -i        head and body\n";
+        jout << "flag  curl -X METHOD   the method\n";
+        jout << "flag  curl -H HEADER   a header\n";
+        jout << "flag  curl -d DATA     the body\n";
+        jout << "flag  curl -u USER:PASS   the login\n";
+        jout << "flag  curl -A AGENT    the user agent\n";
+        jout << "flag  curl -w FORMAT   what to print after\n";
+        return 0;
+    }
+    if a.len < 2 || a[1] == "--help" || a[1] == "-h" { help(); return 0; }
+    if a[1] == "--version" || a[1] == "-V" { jout << "curl " << version() << " (forwards to cgate)\n"; return 0; }
+    String[] out = arr(12);
+    bool toFile = false;
+    bool head = false;
+    bool urls = false;
+    i64 i = 1;
+    while i < a.len {
+        String x = a[i] + "";
+        bool arg = false;
+        String flag = "";
+        if x == "-o" || x == "--output" { flag = "-o"; arg = true; toFile = true; }
+        else if x == "-O" || x == "--remote-name" { out.push("-O"); toFile = true; }
+        else if x == "-s" || x == "--silent" { out.push("-q"); }
+        else if x == "-S" || x == "--show-error" || x == "-L" || x == "--location" { }          // cgate shows its errors and follows redirects by itself
+        else if x == "-f" || x == "--fail" { out.push("-f"); }
+        else if x == "-I" || x == "--head" { out.push("-I"); head = true; }
+        else if x == "-i" || x == "--include" { out.push("-i"); }
+        else if x == "-X" || x == "--request" { flag = "-X"; arg = true; }
+        else if x == "-H" || x == "--header" { flag = "-H"; arg = true; }
+        else if x == "-d" || x == "--data" || x == "--data-raw" || x == "--data-binary" { flag = "-d"; arg = true; }
+        else if x == "-u" || x == "--user" { flag = "-u"; arg = true; }
+        else if x == "-A" || x == "--user-agent" { flag = "-A"; arg = true; }
+        else if x == "-w" || x == "--write-out" { flag = "-w"; arg = true; }
+        else if x == "-k" || x == "--insecure" { jerr << "curl: " << x << " is not supported: cgate always checks the certificate\n"; return 2; }
+        else if x == "--" { i += 1; while i < a.len { out.push(a[i] + ""); urls = true; i += 1; } break; }
+        else if x.starts_with("-") && x.len > 1 { jerr << "curl: unknown option " << x << "\nTry 'curl --help' for more information.\n"; return 2; }
+        else { out.push(x); urls = true; }
+        if arg {
+            if i + 1 >= a.len { jerr << "curl: option " << x << " needs a value\nTry 'curl --help' for more information.\n"; return 2; }
+            i += 1;
+            out.push(flag);
+            out.push(a[i] + "");
+        }
+        i += 1;
+    }
+    if !urls { jerr << "curl: no URL given\nTry 'curl --help' for more information.\n"; return 2; }
+    if !toFile && !head { out.push("-o"); out.push("-"); }                          // curl writes the answer to standard out; cgate would make a file
+    Result<i64, Error> r = Proc::run("cgate", out);
+    i64 code = 127;
+    if r.is_ok() { code = r.take(); }
+    if code == 127 { jerr << "curl: cgate is not here. get it:  cnf install cgate\n"; }
+    return code;
+}
