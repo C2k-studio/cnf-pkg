@@ -4,9 +4,6 @@
 i64 g_quiet;                 // -q: no progress bar
 i64 g_exec;                  // -x: make the downloaded file executable
 
-i64 g_radar_t0;              // the clock of the radar of the question (cnf asks y/n with a radar): the radar of the download goes on from it
-i64 g_hold_pid;              // the process that keeps the radar turning between y and the download (pic_hold_start in fetchmany.j)
-
 // the error output (the language has no cerr yet)
 void err(String m) {
     Sys::write(2, m.c(), m.len);
@@ -157,10 +154,7 @@ bool download_one(String address, String to, bool quiet) {
         } else if !quiet && Sys::isatty(2) == 0 {
             // on a screen the bar is drawn by the library cgate (the language no longer has one): a child process downloads, this one draws the bar
             Cgate::label(download_label(to));
-            Cgate::look(download_look());
-            if g_radar_t0 > 0 { Cgate::radar_from(Time::now_ms() - g_radar_t0); }
-            Cgate::hold(g_hold_pid);
-            g_hold_pid = 0;
+            Cgate::look("none");
             if Cgate::get(address, to, false) { return true; }
             return false;
         } else {
@@ -487,14 +481,4 @@ String[] history_lines(String dir) {
 }
 
 
-// the picture of an install, an update and a search (fetchmany.j): kept here because manage.j sets them
-i64 g_pic_lines;
-i64 g_pic_t0;
-bool g_ping_played;                 // the ping at the end of a scan has sounded (then the end of the run is not told again)
 bool g_installed_any;               // programs were installed by pkg_install_all in this run
-i64 g_pic_tick_at;                 // the turn of the sweep (plus 1; 0 = none yet) that last played radar_tick
-String g_pic_list;                    // the dots: name:colour;name:colour (g green, y yellow, n grey)
-String g_pic_verb;                    // "installing", "updating": said before the name that is next
-String g_scan_log;                   // the lines of a scan while the picture is on the screen (they are written when it is taken away)
-bool g_scan_live;
-bool g_scan_hit_sound;                // the first thing a search finds plays a sound once

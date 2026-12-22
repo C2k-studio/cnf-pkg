@@ -51,10 +51,7 @@ void prefetch(String[] urls0, String[] labels0, String dir) {
     String[] tos = arr(urls.len + 1);
     for i in 0..urls.len { tos.push(d + "/" + labels[i]); }          // the name on the bar is the name of the tool
     Cgate::label("fetching " + stg(urls.len) + " files");
-    Cgate::look(download_look());                                       // what moves over the bars: radar (the default: the radar turns, a dot for each file, the bars under it), none (only the bars and a spinner), satellite, wave, stream, radar (library anim + cgate)
-    if g_radar_t0 > 0 { Cgate::radar_from(Time::now_ms() - g_radar_t0); }
-    Cgate::hold(g_hold_pid);                                           // the radar of the question goes on turning until get_many draws its own (the same sweep)
-    g_hold_pid = 0;
+    Cgate::look("none");                                                // only the bars and a spinner (the radar is gone)
     Cgate::get_many(urls, tos, 4, false);
     for i in 0..urls.len {
         if Fs::exists(tos[i] + "") { g_pre_index = g_pre_index + urls[i] + "\t" + tos[i] + "\n"; }
@@ -98,62 +95,8 @@ void pkg_collect(String index, String name, String[] urls, String[] labels) {
     labels.push(name + "");
 }
 
-// ---- the picture of an install (library anim, like cnf scanup): a radar sweeps, a green dot for each tool that is in place, a bar and the name that is next; it is drawn
-// between the items, over its last picture, and taken away before the install writes its own lines, so those stay on the screen. Not on a terminal: nothing.
-
-bool pic_live() {
-    if true { return false; }                                            // the radar is off (owner, 2026-12-22: "only the [ ] bar, take the radar out and its sound"): no picture, only the bars of Cgate and the lines
-    String nc = env_or("NO_COLOR", "");
-    if Sys::isatty(1) != 0 || nc != "" { return false; }
-    i64 rows = Term::rows();
-    if rows > 0 && rows < 26 { return false; }                      // a screen with few lines (the keyboard is up): the radar page (up to 22 lines) would scroll and every frame would stay on the screen (owner, 2026-12-19: a long trail of radars); only the bars then
-    return true;
-}
-
-// THE PICTURE LIVES UNDER ONE RULE (owner, 2026-12-21: "the frame stays on the screen, it is not smooth"): after every frame the cursor is back at the TOP of the picture, so the
-// next frame, the end of the picture and the writers that share the place (the radar that turns while cnf works, the bars of Cgate) never count lines: a frame is drawn from
-// the top, what is left of a longer frame is cleared with ESC[J, and taking the picture away is only ESC[J. (Before, each frame went up by the HEIGHT OF THE LAST FRAME as
-// the program had counted it: one frame drawn without that count, or a height that was wrong by a line, left the top of the picture on the screen for good.)
-i64 nl_count(String t) {
-    i64 n = 0;
-    for i in 0..t.len { if t[i] == '\n' { n += 1; } }
-    return n;
-}
-
-void pic_erase() {
-    if g_pic_lines > 0 { jout << Anim::glow_on() << "\x1b[J"; g_pic_lines = 0; }
-}
-
-// the first picture of a run
-void pic_start() { pic_init(); pic_erase(); g_pic_t0 = Time::now_ms(); if g_radar_t0 > 0 { g_pic_t0 = g_radar_t0; } g_pic_list = ""; g_pic_verb = ""; }
-
-bool g_pic_init;
-// the strings of the picture are null until they are set: every function that reads them calls this first (a single install has no pic_start)
-void pic_init() {
-    if g_pic_init { return; }
-    g_pic_init = true;
-    g_pic_list = "";
-    g_pic_verb = "";
-    g_scan_log = "";
-}
-
-// ---- the animation "scanup" while the tools are looked at (cnf update, cnf scanup): the radar, a dot for each tool (green: the newest, yellow: older), the log of what is found
-// under it. The lines that the code says (scan_say) wait in the log and are written when the picture is gone, so they stay on the screen.
-// a sound of the library animsfx (in the app cmf a real tone; on a plain terminal only the end rings the bell); never a sound in a pipe
-void scan_sound(String name) {
-    if !g_scan_live && !pic_live() { return; }
-    if name == "radar_ping" { g_ping_played = true; }
-    Sfx::play(name);
-}
-
-void scan_begin() {
-    pic_init(); pic_start(); g_scan_log = ""; g_scan_live = pic_live();
-    // no sound at the start of a scan (the sweep sounded like music played backwards, owner 2026-12-15); the end of the scan has its ping
-}
-
-void scan_say(String line) {
-    if g_scan_live { g_scan_log = g_scan_log + line + "\n"; } else { jout << line << "\n"; }
-}
+// the lines that a scan says (cnf update, scanup): one function, so that every command writes them the same way
+void scan_say(String line) { jout << line << "\n"; }
 
 // the archives of packages (and of what they need) that are not here yet, fetched together with the scene combo: used before cnf install NAME and cnf update of packages
 void pkg_prefetch(String index, String[] names) {
@@ -261,34 +204,7 @@ i64 key_poll(i64 ms) {
     return b[0] & 255;
 }
 
-// THE QUESTION WHILE THE RADAR SPINS (owner, 2026-12-15: "keep it spinning, ask y/n, stop when the person has answered"): the scan is done, a "ting" sounds, the radar goes on
-// sweeping with the list under it and the question below; y installs, n (or Esc, Enter) does not; then the picture goes and the list and the answer stay on the screen.
-// Without a terminal, with -y, or when the scan was not drawn: the plain question.
-bool scan_ask(String question, i64 found) {
-    String shown = g_scan_log;
-    if shown.len > 0 { shown = shown.slice(0, shown.len - 1) + ""; }
-    bool live = g_scan_live;
-    if live { scan_sound("radar_ping"); }                                 // the scan is done
-    bool yes = satellite_ask(question, shown);
-    if live {
-        pic_erase();
-        jout << g_scan_log;                                              // the list of what was found stays on the screen
-        g_scan_log = "";
-        g_scan_live = false;
-        String ans = "n";
-        if yes { ans = "y"; }
-        jout << question << " [y/n] " << ans << "\n";
-    }
-    return yes;
-}
-
-// THE QUESTION WITH THE RADAR THAT LOCKS ON (owner, 2026-12-19: "no satellite in the download: the radar turns; when the target is found it locks on; a RED warning asks whether to install;
-// y: a progress bar and a spinner, and the end"). The radar sweeps; after a moment the target is LOCKED (a RING on every dot, green: it can be installed, red: broken; the sound target_lock; the words TARGET LOCKED); under it the list
-// (`above`) and the question in red [y/n]. y goes on, n / Esc / Enter does not. Without a terminal, with -y, or when the screen cannot be used: the plain question. The picture is taken
-// away when it is answered; writing the list and the answer is the job of the caller (scan_ask) or of this function.
-bool satellite_ask(String question, String above) { return lock_ask(question, above); }
-
-bool lock_ask(String question, String above) {
+bool lock_ask(String question) {
     if g_yes || g_agreed || Sys::isatty(0) != 0 { return person_agrees(question); }
     // no radar (owner, 2026-12-22): the question stays, in red, and ONE key answers it (y goes on; n, Esc, Enter, Ctrl-C do not); in a pipe, or with NO_COLOR, it is a line
     String no_colour = env_or("NO_COLOR", "");
@@ -309,17 +225,5 @@ bool lock_ask(String question, String above) {
 
 // the key of the colours of the map (green new, white normal, red bug or obsolete, yellow an older version is installed)
 String map_legend() {
-    if pic_live() { return "\x1b[92m●\x1b[0m new   \x1b[97m●\x1b[0m normal   \x1b[91m●\x1b[0m bug or obsolete   \x1b[93m●\x1b[0m older version installed"; }
     return "new / normal / bug or obsolete / older version installed";
-}
-
-// the look of a download (owner, 2026-12-19: no satellite by default): none (default: the bars and a spinner), satellite, wave, stream, radar (the combo) or none (only the bars); CNF_LOOK chooses
-String download_look() {
-    if true { return "none"; }                                           // the radar is off (owner, 2026-12-22): only the bars
-    if !pic_live() { return "none"; }
-    String l = env_or("CNF_LOOK", "radar");
-    if l == "satellite" || l == "wave" || l == "stream" || l == "radar" || l == "none" { return l; }
-    String known = Anim::scenes() + "";
-    if known.contains(l) { return l; }                                   // any scene of the library anim: rocket, orbit, fireworks, ecg, helix ...
-    return "radar";
 }

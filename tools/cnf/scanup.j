@@ -1,7 +1,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// cnf scanup: looks at every tool of the list: installed or not, the same version as the newest or older. On a terminal a radar sweeps while it looks and the
-// last lines of the log flow below it (drawn in place); at the end the whole result stays on the screen to scroll. Not on a terminal: only the result.
+// cnf scanup: looks at every tool of the list: installed or not, the same version as the newest or older. One line for each tool (installed or not, the newest,
+// older), then the totals.
 #import <anim>
 
 // a number written as text ("49404681") as a number; 0 when it is not one

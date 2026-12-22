@@ -581,7 +581,7 @@ i64 cmd_tool(String[] av, i64 at) {
     }
     Fs::remove(list);
     if av.len <= at || av[at] == "list" {
-        err("cnf: install list is gone (owner, 2026-12-15): to see everything use  cnf scanup  (installed, the newest, older: the radar looks at each tool)\n      to find a tool use  cnf search WORD  (the same radar looks through the list)\n");
+        err("cnf: install list is gone (owner, 2026-12-15): to see everything use  cnf scanup  (installed, the newest, older)\n      to find a tool use  cnf search WORD\n");
         return 2;
     }
     if av[at] == "unstall" || av[at] == "uninstall" || av[at] == "remove" { return tool_unstall(av, at + 1, dir); }
@@ -642,7 +642,6 @@ i64 cmd_tool(String[] av, i64 at) {
             String[] parts = tl[i].split("|");
             if parts.len >= 2 && parts[0] != "jsh" && !parts[1].starts_with("(the old name of") { order.push(parts[0] + ""); }
         }
-        scan_begin();                                                                          // (kept for now: it sets the strings g_scan_log, g_pic_list, g_pic_verb that scan_ask reads; they are null before)
         for i in 0..order.len {
             String name = order[i];
             if only.len > 0 {
@@ -689,7 +688,7 @@ i64 cmd_tool(String[] av, i64 at) {
         }
         if shown == 0 { jout << "nothing to upgrade: everything is up to date" << nl; if lookfail.len > 0 { jout << "fail: could not read the newest version of:\n" << lookfail; } return 0; }
         if dry { jout << "(cnf update installs them)" << nl; offer_command("cnf update"); return 0; }
-        if !scan_ask("install " + stg(shown) + " update(s)?", shown) { jout << "nothing was changed" << nl; if lookfail.len > 0 { jout << "fail: could not read the newest version of:\n" << lookfail; } return 0; }
+        if !lock_ask("install " + stg(shown) + " update(s)?") { jout << "nothing was changed" << nl; if lookfail.len > 0 { jout << "fail: could not read the newest version of:\n" << lookfail; } return 0; }
     } else if wanted.len > 0 {
         String[] fresh_tools = arr(8);                                   // check first: what is installed already is only told, not fetched again
         for k in 0..wanted.len {
@@ -743,10 +742,7 @@ i64 cmd_tool(String[] av, i64 at) {
             tool_state(wanted[k] + "", desc);                                // kept on purpose (CN-1): it was only for the colour of a dot, but it reads pack/status.txt, and when that file cannot be read its error line is on the screen: removing the call changes the output (A decides)
             jout << "found: " << wanted[k] << " - " << desc << nl;
         }
-        String ask_above = "";
-        for ai in 0..wanted.len { ask_above = ask_above + "found: " + wanted[ai] + "\n"; }
-        if ask_above.len > 0 { ask_above = ask_above.slice(0, ask_above.len - 1) + ""; }
-        bool go_on = satellite_ask("install " + list_text(wanted) + "?", ask_above);
+        bool go_on = lock_ask("install " + list_text(wanted) + "?");
         if !go_on { jout << "nothing was installed" << nl; return pre_fail; }
     }
     bool agreed_before = g_agreed;

@@ -1,6 +1,6 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// status.j: the state of a tool for the radar and for the results of a search (owner, 2026-12-15): green = new, red = stuck or too old to use or with a bug, white = normal.
+// status.j: the state of a tool for the results of a search and of scanup (owner, 2026-12-15): new, stuck or too old to use or with a bug, normal.
 // The data: pack/status.txt of cnf-pkg (NAME|new|EXPIRY_EPOCH|text, NAME|bug|text, NAME|dead|text); a tool whose description begins with "Old name" or "(" is dead by itself.
 
 String g_status_text;
@@ -50,24 +50,15 @@ String tool_state(String name, String desc) {
     return "";
 }
 
-// the colour word of a blip for a state: green new, red bug or dead, white normal
-String state_dot(String state) {
-    if state.starts_with("new|") { return "g"; }
-    if state.starts_with("bug|") || state.starts_with("dead|") { return "r"; }
-    return "w";
-}
-
-// the tag after a result: NEW (green), BUG: text (red), OLD: text (red); "" for a normal tool; plain letters when the screen has no colours
+// the tag after a result: [new], [bug: text], [old: text]; "" for a normal tool
 String state_tag(String state) {
     if state.len == 0 { return ""; }
-    bool colour = pic_live();
     String[] p = state.split("|");
     String kind = p[0] + "";
     String text = "";
     if p.len >= 2 { text = p[1] + ""; }
-    if kind == "new" { if colour { return "\x1b[1;92m NEW\x1b[0m"; } return " [new]"; }
+    if kind == "new" { return " [new]"; }
     String word = "BUG";
     if kind == "dead" { word = "OLD"; }
-    if colour { return "\x1b[1;91m " + word + ": " + text + "\x1b[0m"; }
     return " [" + word.lower() + ": " + text + "]";
 }

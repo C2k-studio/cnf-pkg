@@ -25,7 +25,7 @@
 #import "scanup"
 #import "bugs"
 
-String ex_version() { return "0.35.25"; }
+String ex_version() { return "0.35.26"; }
 
 i64 fail(String msg) {
     jerr << "cnf: " << msg << "\n";
@@ -970,7 +970,6 @@ void done_sound(String word, i64 rc) {
     if rc != 0 { return; }
     if word != "install" && word != "upgrade" && word != "update" && word != "prepare" && word != "add" { return; }
     if Sys::isatty(1) != 0 && Sys::isatty(2) != 0 { return; }                  // a pipe or a script hears nothing
-    if g_ping_played && !g_installed_any { return; }                          // the scan said its end already and nothing was brought
     Sfx::play("signal_detected");
 }
 
