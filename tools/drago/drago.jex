@@ -76,7 +76,7 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String version() { return "0.3.2"; }
+String version() { return "0.3.3"; }
 
 i64 wrong(String why) { jerr << "drago: " << why << "\n(drago --help)\n"; return 2; }
 
@@ -97,16 +97,20 @@ void help() {
     jout << "  drago find FILE PATTERN\n";
     jout << "      PATTERN: hex bytes (7f454c46)\n";
     jout << "      or s:text\n";
-    jout << "  drago patch FILE AT HEX [-o OUT | -y]\n";
+    jout << "  drago patch FILE AT HEX [-o OUT |\n";
+    jout << "    -y]\n";
     jout << "      change bytes at offset AT;\n";
     jout << "      -o writes a copy, -y changes\n";
     jout << "      FILE (FILE.bak keeps the old)\n";
     jout << "  drago unhex TEXTFILE OUT\n";
     jout << "      the bytes of a hex text\n";
-    jout << "  drago disasm FILE [--arch arm64] [-s AT] [-n N]\n";
+    jout << "  drago disasm FILE [--arch arm64]\n";
+    jout << "    [-s AT] [-n N]\n";
     jout << "      the ARM64 asm of .text (an ELF),\n";
     jout << "      or of the whole FILE with --raw\n";
-    jout << "      -s AT  start at byte AT (into .text, or the file with --raw)\n";
+    jout << "      -s AT  start at byte AT (into\n";
+    jout << "             .text, or the file with\n";
+    jout << "             --raw)\n";
     jout << "      -n N   stop after N instructions\n";
     jout << "drago only reads, never runs, files.\n";
 }
