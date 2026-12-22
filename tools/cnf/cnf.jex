@@ -912,6 +912,80 @@ i64 cmd_words() {
     return 0;
 }
 
+// cnf --complete [--web] WORD...: the words that may stand where the LAST word is being typed, one on a line (for Tab in a shell; owner, 2026-12-22: the guess looks only at
+// names that exist, the ones that are here first, the web list behind and only when asked; nothing matches: nothing is printed and the exit code is 1).
+// WORD... are the words after `cnf`; the last one is the part that was typed (it may be empty). A command: the words of cnf. A flag: the flags of that command.
+// A name: the installed tools first, then the names of the list that is here (the file .tools.look that `cnf search` keeps); with --web the list on the web is read too.
+void complete_add(String[] out, String w, String prefix) {
+    if w.len == 0 || !w.starts_with(prefix) { return; }
+    for i in 0..out.len { if out[i] == w { return; } }
+    out.push(w + "");
+}
+
+i64 cmd_complete(String[] a) {
+    bool web = false;
+    String[] ws = arr(8);
+    for i in 2..a.len { if a[i] == "--web" { web = true; } else { ws.push(a[i] + ""); } }
+    if ws.len == 0 { ws.push(""); }
+    String prefix = ws[ws.len - 1] + "";
+    String[] out = arr(16);
+    if ws.len == 1 {
+        String[] cs = ex_words_text().split(" ");
+        for i in 0..cs.len { complete_add(out, cs[i] + "", prefix); }
+    } else if prefix.starts_with("-") {
+        String cmd = ws[0] + "";
+        String[] fl = arr(8);
+        fl.push("--help");
+        if cmd == "install" { fl.push("--all"); fl.push("-a"); fl.push("--yes"); fl.push("-y"); fl.push("--repo"); }
+        else if cmd == "update" || cmd == "upgrade" { fl.push("-n"); fl.push("--yes"); fl.push("-y"); }
+        else if cmd == "unstall" || cmd == "uninstall" || cmd == "remove" || cmd == "clean" { fl.push("--yes"); fl.push("-y"); }
+        for i in 0..fl.len { complete_add(out, fl[i] + "", prefix); }
+    } else {
+        String cmd = ws[0] + "";
+        String dir = ex_dir();                                    // the tools are where cnf is (as cnf install puts them)
+        String[] inst = bugs_installed(dir);
+        inst.sort();
+        for i in 0..inst.len { complete_add(out, inst[i] + "", prefix); }
+        if cmd == "install" || cmd == "info" {
+            String f = dir + "/.tools.look";
+            String[] cat = arr(64);
+            if Fs::exists(f) {
+                switch Fs::read_text(f) {
+                    Result::Ok(t): {
+                        String[] ls = t.split("\n");
+                        for i in 0..ls.len { if ls[i].len > 0 && ls[i][0] != '#' { String[] p = (ls[i] + "").split("|"); cat.push(p[0] + ""); } }
+                    }
+                    Result::Err(e): { }
+                }
+            }
+            cat.sort();
+            for i in 0..cat.len { complete_add(out, cat[i] + "", prefix); }
+            if web {                                                  // behind the ones that are here, and only when asked: the list on the web, kept in a file of its own
+                String wf = dir + "/.tools.complete";
+                String[] wl = arr(64);
+                g_mute = true;
+                bool got = download(tools_raw() + "/tools.txt", wf, true);
+                g_mute = false;
+                if got && Fs::exists(wf) {
+                    switch Fs::read_text(wf) {
+                        Result::Ok(t): {
+                            String[] ls = t.split("\n");
+                            for i in 0..ls.len { if ls[i].len > 0 && ls[i][0] != '#' { String[] p = (ls[i] + "").split("|"); wl.push(p[0] + ""); } }
+                        }
+                        Result::Err(e): { }
+                    }
+                    Fs::remove(wf);
+                }
+                wl.sort();
+                for i in 0..wl.len { complete_add(out, wl[i] + "", prefix); }
+            }
+        }
+    }
+    for i in 0..out.len { jout << out[i] << nl; }
+    if out.len == 0 { return 1; }
+    return 0;
+}
+
 // the page of one command (cnf help COMMAND, ex COMMAND --help): USAGE, what it does, examples; false when there is no such page
 bool help_page(String c) {
     if c == "build" { jout << "USAGE   cnf build NAME\n\nBuilds a package on this phone from its recipe when there is no ready archive (nginx ...): fetches the recipe, installs what it needs (clang, make, the libraries), builds the source of its authors with the paths of this phone, and installs the result like any package (cnf unstall NAME takes it away). cnf install NAME offers this by itself.\n"; return true; }
@@ -997,6 +1071,7 @@ i64 cnf_main() {
     if a[1] == "--help" || a[1] == "-h" || a[1] == "help" { return usage(); }
     if a[1] == "words" { return cmd_words(); }
     if a[1] == "--words" { return cmd_words_export(); }
+    if a[1] == "--complete" { return cmd_complete(a); }
     if a[1] == "play" || a[1] == "pause" || a[1] == "resume" || a[1] == "stop" { err("films and songs: jvp4 play FILE  (pause, resume, stop)\n"); return 1; }
     // -y (or --yes): do not ask
     String changing = " install update upgrade unstall uninstall remove pkg app pack ";

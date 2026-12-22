@@ -22,6 +22,7 @@ python3 test_unstall.py "$E" || { echo "cnf test: unstall asks about the data th
 python3 test_noisy.py "$E" || { echo "cnf test: the text of a tool breaks the picture"; exit 1; }
 python3 test_bugs.py "$E" || { echo "cnf test: scanbug and report"; exit 1; }
 python3 test_install.py "$E" || { echo "cnf test: install.sh and cnf install against a local fixture"; exit 1; }
+python3 test_complete.py "$E" || { echo "cnf test: cnf --complete (the words for Tab)"; exit 1; }
 "$E" --version | grep -q "^cnf " || { echo "cnf test: --version"; exit 1; }
 for c in prepare scanup scanbug report diroot cpk clean autoremove verify repo checkup history install update unstall search list tools pack doctor setting theme font app restart run info perm; do
     "$E" help $c > "$T/h1.txt" 2>&1 || { echo "cnf test: help $c does not exit 0"; exit 1; }
