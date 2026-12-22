@@ -432,7 +432,6 @@ i64 search_all(String word) {
         Result::Ok(t): {
             String[] ls = t.split("\n");
             bool by_group = word.len == 0 || is_group(word);
-            search_picture(ls, word.lower() + "", is_group(word));          // the animation of the search (a terminal only): the radar scans the list, then the result
             if by_group {
                 String[] groups = tool_groups();
                 for gi in 0..groups.len {

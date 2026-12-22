@@ -220,46 +220,6 @@ void pic_finish() {
     if g_scan_log.len > 0 { jout << g_scan_log; g_scan_log = ""; }
 }
 
-// cnf search WORD: the SAME animation as cnf scanup (radar, a dot for each tool, the status and the log under it): the entries that fit are the log; then the picture goes, a "ting" sounds
-// and the result is written (the log is not written twice)
-void search_picture(String[] ls0, String word, bool as_group) {
-    if !pic_live() { return; }
-    String[] ls = arr(ls0.len + 64);                                         // a copy: the packages are added here, not to the list of the caller
-    for c0 in 0..ls0.len { ls.push(ls0[c0] + ""); }
-    if !as_group && word.len > 0 {                                          // the packages of cnf-pkg (clang, rust, python ...) are searched too: lines  name|description|packages
-        String[] pk = pkg_programs(pkg_fetch_index());
-        for q in 0..pk.len {
-            String[] pf = (pk[q] + "").split("|");
-            ls.push(pf[0] + "|package " + pf[1] + ", download " + human_size(whole_text(pf[2] + "")) + "|packages");
-        }
-    }
-    scan_begin();
-    g_scan_hit_sound = false;
-    i64 total = ls.len;
-    i64 nfound = 0;
-    String names = "";
-    for i in 0..ls.len {
-        String[] p = ls[i].split("|");
-        if ls[i].len == 0 || p.len < 2 { continue; }
-        String low = ls[i].lower();
-        bool hit = low.contains(word);
-        if word.len == 0 { hit = true; }                                          // cnf search: everything
-        if as_group { String grp = ""; if p.len >= 3 { grp = p[2].lower() + ""; } hit = grp == word; }       // cnf search media: the tools of the group
-        String st = tool_state(p[0] + "", p[1] + "");
-        if hit && !g_scan_hit_sound { g_scan_hit_sound = true; if Sfx::real() { Sfx::play("target_acquired"); } }          // the first thing found: a sound (in the app)
-        if hit { pic_dot(p[0] + "", state_dot(st)); scan_say("found  " + p[0] + state_tag(st)); nfound += 1; if nfound <= 14 { if names.len > 0 { names = names + ", "; } names = names + p[0]; } }
-        if i % 3 == 2 || i + 1 == total { scan_draw("for " + word, i + 1, total); }
-    }
-    scan_draw("for " + word, total, total);
-    Time::sleep_ms(250);
-    scan_end_quiet();
-    if nfound > 0 {                                                            // what the scan found, in one line (then the list with the descriptions)
-        String more = "";
-        if nfound > 14 { more = ", ..."; }
-        jout << "the scan found " << stg(nfound) << " of " << stg(total) << ": " << names << more << "\n" << map_legend() << "\n\n";
-    }
-}
-
 // ---- the animation "scanup" while the tools are looked at (cnf update, cnf scanup): the radar, a dot for each tool (green: the newest, yellow: older), the log of what is found
 // under it. The lines that the code says (scan_say) wait in the log and are written when the picture is gone, so they stay on the screen.
 // a sound of the library animsfx (in the app cmf a real tone; on a plain terminal only the end rings the bell); never a sound in a pipe
