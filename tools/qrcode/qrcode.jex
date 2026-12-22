@@ -11,16 +11,23 @@
 #import <png>
 #import <qr>
 
-String version() { return "0.1.2"; }
+String version() { return "0.1.3"; }
 
 void help() {
     jout << "qrcode " << version() << ": makes a QR code from a text, and reads one from a PNG picture\n";
     jout << "USAGE\n";
-    jout << "  qrcode TEXT...        show the code in the terminal\n";
-    jout << "  qrcode -              the text is read from the standard input\n";
-    jout << "  qrcode TEXT -o a.png  write a PNG picture (-s N: pixels for a dot, default 8)\n";
-    jout << "  qrcode TEXT -l H      strength L, M (default), Q or H\n";
-    jout << "  qrcode -r a.png       read the code of a PNG picture\n";
+    jout << "  qrcode TEXT...\n";
+    jout << "      show the code in the terminal\n";
+    jout << "  qrcode -\n";
+    jout << "      the text is read from the\n";
+    jout << "      standard input\n";
+    jout << "  qrcode TEXT -o a.png\n";
+    jout << "      write a PNG picture (-s N:\n";
+    jout << "      pixels for a dot, default 8)\n";
+    jout << "  qrcode TEXT -l H\n";
+    jout << "      strength L, M (default), Q or H\n";
+    jout << "  qrcode -r a.png\n";
+    jout << "      read the code of a PNG picture\n";
 }
 
 String read_stdin() {

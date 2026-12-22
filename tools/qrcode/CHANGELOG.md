@@ -1,5 +1,8 @@
 # qrcode changelog
 
+## 0.1.3
+* **Changed: the lines of `qrcode --help` are at most 38 columns** (docs/CLI-STANDARD.md, Screen): the long lines of the help text were broken at a word, a description after a label goes on the next line. Only the text of the help changed.
+
 ## 0.1.2
 * **Fixed: an unknown long option made a code of its own text and exited 0** (found by measuring the tools against `docs/CLI-STANDARD.md`: `qrcode --no-such-option-xyz` printed a code, exit 0): a word that starts with `--` (and is not `--version`, `--help` or `--`) now stops with `qrcode: unknown option "..."`, `see: qrcode --help` and exit code 2; after `--` every word is text, so a text that starts with `--` is made with `qrcode -- --text`. Test in `test.sh` (the exit code, the message, and the text after `--`).
 
