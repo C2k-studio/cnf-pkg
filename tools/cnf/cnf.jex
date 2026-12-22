@@ -21,11 +21,12 @@
 #import "cpk"
 #import "fetchmany"
 #import "build"
+#import "recipe"
 #import "status"
 #import "scanup"
 #import "bugs"
 
-String ex_version() { return "0.35.27"; }
+String ex_version() { return "0.35.28"; }
 
 i64 fail(String msg) {
     jerr << "cnf: " << msg << "\n";
@@ -1007,7 +1008,7 @@ i64 cmd_complete(String[] a) {
 
 // the page of one command (cnf help COMMAND, ex COMMAND --help): USAGE, what it does, examples; false when there is no such page
 bool help_page(String c) {
-    if c == "build" { jout << "USAGE   cnf build NAME\n\nBuilds a package on this phone from its recipe when there is no ready archive (nginx ...): fetches the recipe, installs what it needs (clang, make, the libraries), builds the source of its authors with the paths of this phone, and installs the result like any package (cnf unstall NAME takes it away). cnf install NAME offers this by itself.\n"; return true; }
+    if c == "build" { jout << "USAGE   cnf build NAME\n        cnf build --recipe FILE [--out DIR]\n\nWith --recipe: the recipe file (name: version: source: build: install: test:) is built in a clean folder and a NAME-VERSION-PLATFORM.cnfpkg is made (the sha256 of the source is checked first).\n\nBuilds a package on this phone from its recipe when there is no ready archive (nginx ...): fetches the recipe, installs what it needs (clang, make, the libraries), builds the source of its authors with the paths of this phone, and installs the result like any package (cnf unstall NAME takes it away). cnf install NAME offers this by itself.\n"; return true; }
     if c == "install" { jout << "USAGE   cnf install NAME [-y]\n        cnf install NAME --repo OWNER/REPO [-y]\n        cnf install --all [-y]\n        cnf install FILE.cpk [-y]\n\nGets a tool (or the program of a .cpk file) and puts it where the shell finds it. It asks y/n first; -y does not ask. --all (-a): every tool of the list that is not here yet (not the old names). --repo OWNER/REPO: take the newest release of that repository of GitHub (its SHA256SUMS is checked); the repository can say the tag in its file cnf-package.txt.\nEXAMPLES   cnf install mipo      cnf install jexcmp -y      cnf install simucli --repo C2k-studio/simu-cpu\n"; return true; }
     if c == "history" { jout << "USAGE   cnf history\n        cnf history undo\n\nWhat cnf did (install, upgrade, unstall of tools), one line each. undo takes the last step back (an install is unstalled, an unstall is installed again; an upgrade cannot be taken back yet).\nEXAMPLES   cnf history      cnf history undo\n"; return true; }
     if c == "clean" { jout << "USAGE   cnf clean all [-y]\n\nRemoves the leftovers of cnf: downloads that stopped, the cached lists. It lists them and asks first.\nEXAMPLES   cnf clean all\n"; return true; }
@@ -1265,6 +1266,12 @@ i64 cnf_main() {
     }
     if a[1] == "build" {
         if a.len < 3 { jerr << "cnf: build: missing operand\nTry 'cnf help build' for more information.\n"; return 2; }
+        if a[2] == "--recipe" {
+            if a.len < 4 { jerr << "cnf: build --recipe: missing operand\nTry 'cnf help build' for more information.\n"; return 2; }
+            String outd = "";
+            for i in 4..a.len { if a[i] == "--out" && i + 1 < a.len { outd = a[i + 1] + ""; } }
+            return cmd_build_recipe(a[3] + "", outd);
+        }
         return cmd_build(a[2] + "");
     }
     if a[1] == "scanup" { return cmd_scanup(a); }

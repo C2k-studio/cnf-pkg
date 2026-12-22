@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.35.28
+* **Added: `cnf build --recipe FILE [--out DIR]`** (new file `recipe.j`: `recipe_get`, `recipe_all`, `recipe_problem`, `recipe_files`, `recipe_step`, `cmd_build_recipe`; orders/CNF-PKG-SYSTEM.md step 2): reads a `key: value` recipe, fetches the source and refuses it when its sha256 differs (exit 1, nothing built), runs the `build:` steps in `$CNF_HOME/build/NAME-VERSION` (default `~/.cnf`), copies the `install:` lines (`FROM -> TO`) into a staging folder, runs `test:`, and packs `NAME-VERSION-PLATFORM.cnfpkg` (a tar.gz with `META` listing each file with its sha256, and `files/`). A recipe that is wrong exits 2, a failed step exits 1 with the last 20 lines of the log `$CNF_HOME/logs/NAME-VERSION.log`. Not yet: `jexcmp-tool`, installing the package, dependencies (steps 3 and 4). Test: `test_recipe.py` (6 checks, a local fixture).
+
 ## 0.35.27
 * **Added: `cnf completion bash|zsh`** (docs/CLI-STANDARD.md section 6; function `cmd_completion` in cnf.jex): prints one generic script that completes every tool of the folder of `cnf` from `TOOL --words` (the `cmd` lines for the first word, the `-` words of the `flag` lines), so no tool needs its own completion; another shell name exits 2. Test: `test_completion.sh`, run by `test.sh`.
 
