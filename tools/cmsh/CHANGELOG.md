@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.6
+* **Fixed (gaps of CM-1; expected output from bash in `test_posix.py`):** `local` now makes a variable of the function (`call_fn` keeps the old value in `local_names` / `local_olds` and puts it back when the function ends; it used to be a plain assignment: `f() { local v=in; }` changed the caller's `v`); the positional parameters `$1..$9` and `$#` of the caller come back after a function (they stayed those of the last call); `$1` inside `$(( ))` is the parameter, not the number 1 (`ar_factor`: `$(($1-1))` gave 0, so a recursive function counted wrong); `${x-d}` `${x=d}` `${x+d}` `${x?m}` `${x:?m}` (the forms without a colon test "not set", `?` stops the script with `cmsh: x: m`, `param_exp`, `expand_abort`). 13 cases the same as bash.
+
 ## Unreleased
 * **Changed: `jgit` is no longer named** (the tool was removed on 2026-12-21; use the real `git`): the list of the tools of the program that the line editor knows and the tip "jgit clone URL ..." now says `git clone URL gets a repository (cnf install git)`.
 

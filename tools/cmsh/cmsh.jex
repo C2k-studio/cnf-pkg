@@ -5,7 +5,7 @@
 #import <stdlib>
 using Input;
 
-String jsh_version() { return "0.3.5"; }
+String jsh_version() { return "0.3.6"; }
 String[] history;
 String g_kill_text;                                             // what Ctrl-K / Ctrl-U / Ctrl-W cut last (Ctrl-Y puts it back)
 i64 last_status;
@@ -30,6 +30,11 @@ i64 script_exit;                                              // 1: an exit was 
 i64 script_code;
 i64 returning;                                                // 1 while a function returns
 String[] fn_names;
+String[] local_names;                  // `local`: the names that a running function made its own, with the value they had before (restored when it ends)
+String[] local_olds;
+bool[] local_was_set;
+i64 expand_abort;                      // ${x?msg} failed while the words of a command were made: the command is not run
+i64 fn_depth;                          // how many functions run now: `local` outside one is the same as an assignment
 String[] fn_bodies;                                           // the tokens of the body joined by the character 1
 
 // ---------------------------------------------------------------- the line editor
@@ -1847,6 +1852,24 @@ String param_exp(String body) {
     if rest.starts_with(":-") { if v.len == 0 { return expand(rest.slice(2, rest.len)); } return v; }
     if rest.starts_with(":=") { if v.len == 0 { v = expand(rest.slice(2, rest.len)); setv(name, v); } return v; }
     if rest.starts_with(":+") { if v.len > 0 { return expand(rest.slice(2, rest.len)); } return ""; }
+    bool isset = findv(name) >= 0;
+    if rest[0] == '-' { if !isset { return expand(rest.slice(1, rest.len)); } return v; }                // ${x-d}: only when x is not set (an empty x stays empty)
+    if rest[0] == '=' { if !isset { v = expand(rest.slice(1, rest.len)); setv(name, v); } return v; }
+    if rest[0] == '+' { if isset { return expand(rest.slice(1, rest.len)); } return ""; }
+    bool colonq = rest.starts_with(":?");
+    if rest[0] == '?' || colonq {                                          // ${x?message} ${x:?message}: a script that needs x stops with the message
+        if (colonq && v.len == 0) || (!colonq && !isset) {
+            i64 from = 1;
+            if colonq { from = 2; }
+            String msg = expand(rest.slice(from, rest.len));
+            if msg.len == 0 { msg = "parameter null or not set"; }
+            jerr << "cmsh: " << name << ": " << msg << "\n";
+            last_status = 1; script_exit = 1; script_code = 1; expand_abort = 1;
+            if script_depth == 0 { running = 0; }
+            return "";
+        }
+        return v;
+    }
     if rest[0] == ':' {                                                    // ${x:offset:length}
         String spec = rest.slice(1, rest.len);
         i64 colon = 0 - 1;
@@ -3572,10 +3595,16 @@ bool builtin(String[] a) {
         bcode = 0;
         return true;
     }
-    if name == "local" {                                       // a variable of a function: here it is the same as an assignment
+    if name == "local" {                                       // a variable of a function: its old value comes back when the function ends
         for i in 1..a.len {
             i64 eq = a[i].find("=");
-            if eq > 0 { setv(a[i].slice(0, eq), a[i].slice(eq + 1, a[i].len)); } else { setv(a[i], ""); }
+            String vn = a[i];
+            if eq > 0 { vn = a[i].slice(0, eq); }
+            if fn_depth > 0 {
+                bool had = findv(vn) >= 0;
+                local_names.push(vn); local_olds.push(getv(vn)); local_was_set.push(had);
+            }
+            if eq > 0 { setv(vn, a[i].slice(eq + 1, a[i].len)); } else if fn_depth == 0 || findv(vn) < 0 || true { if eq < 0 && fn_depth > 0 { unsetv(vn); } else if eq < 0 { setv(vn, ""); } }
         }
         bcode = 0;
         return true;
@@ -3788,7 +3817,15 @@ i64 ar_factor() {
         if ar_pos < ar_text.len && ar_text[ar_pos] == ')' { ar_pos += 1; }
         return v;
     }
-    if c == '$' { ar_pos += 1; ar_skip(); c = ar_text[ar_pos]; }
+    bool dollar = false;
+    if c == '$' { ar_pos += 1; ar_skip(); c = ar_text[ar_pos]; dollar = true; }
+    if dollar && c >= '0' && c <= '9' {                               // $1 $2 ...: a positional parameter, not the number 1
+        String pn = "";
+        while ar_pos < ar_text.len && ar_text[ar_pos] >= '0' && ar_text[ar_pos] <= '9' { pn.push(ar_text[ar_pos]); ar_pos += 1; }
+        String pv = getv(pn);
+        if is_number(pv) { return pv.to_int(); }
+        return 0;
+    }
     if c >= '0' && c <= '9' {
         i64 v = 0;
         while ar_pos < ar_text.len && ar_text[ar_pos] >= '0' && ar_text[ar_pos] <= '9' { v = v * 10 + (ar_text[ar_pos] - '0'); ar_pos += 1; }
@@ -4015,12 +4052,29 @@ i64 find_fn(String name) {
 
 void call_fn(i64 f, String[] words) {
     String[] body = fn_bodies[f].split("\x01");
-    for i in 1..words.len {
-        if i < 10 { setv(stg(i), expand(words[i])); }
-    }
+    // the positional parameters of the caller come back when the function ends (POSIX), and so do the `local` variables
+    String[] old_pos = arr(11);
+    for i in 0..10 { old_pos.push(getv(stg(i))); }
+    String old_count = getv("#");
+    bool[] old_set = arr(11);
+    for i in 1..10 { old_set.push(findv(stg(i)) >= 0); }
+    i64 mark = local_names.len;
+    String[] vals = arr(10);
+    for i in 1..words.len { if i < 10 { vals.push(expand(words[i])); } }
+    for i in 1..words.len { if i < 10 { setv(stg(i), vals[i - 1]); } }
     for i in words.len..10 { unsetv(stg(i)); }
     setv("#", stg(words.len - 1));
+    fn_depth += 1;
     run_tokens(body);
+    fn_depth -= 1;
+    while local_names.len > mark {
+        i64 last = local_names.len - 1;
+        String ln = local_names[last] + "";
+        if local_was_set[last] { setv(ln, local_olds[last] + ""); } else { unsetv(ln); }
+        local_names.pop(); local_olds.pop(); local_was_set.pop();
+    }
+    for i in 1..10 { if old_set[i - 1] { setv(stg(i), old_pos[i] + ""); } else { unsetv(stg(i)); } }
+    setv("#", old_count);
     returning = 0;
     loop_ctl = 0;
 }
@@ -4266,6 +4320,7 @@ void run_words(String[] raw0) {
         }
         bool more = i < nwords;
         if more { i += 1; }
+        if expand_abort == 1 { expand_abort = 0; last_status = 1; return; }
         if argv.len == 0 { jerr << "cmsh: an empty command\n"; last_status = 2; return; }
         i64 out_pipe_read = 0 - 1;
         i64 out_pipe_write = 0 - 1;
@@ -4638,6 +4693,7 @@ i64 main() {
     alias_n.push("upgrade");                                   // the cover says so: upgrade = cnf upgrade
     alias_v.push("cnf upgrade");
     fn_names = arr(8);
+    local_names = arr(8); local_olds = arr(8); local_was_set = arr(8);
     jobs = arr(8);
     job_pg = arr(8);
     job_stop = arr(8);
