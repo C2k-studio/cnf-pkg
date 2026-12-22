@@ -4,7 +4,7 @@
 #import <stdlib>
 using stdlib;
 
-String version() { return "0.1.1"; }
+String version() { return "0.1.2"; }
 
 void help() {
     jout << "wget: download a file (forwards to cgate)\n\n";
@@ -17,6 +17,15 @@ void help() {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
+        jout << "# wget 0.1.2\n";
+        jout << "cmd   wget     download a file (forwards to cgate)\n";
+        jout << "arg   wget     URL   save as the name in the URL\n";
+        jout << "flag  wget -O FILE   save as FILE (- is standard output)\n";
+        jout << "flag  wget -q        no progress\n";
+        jout << "flag  wget -P DIR    save into DIR\n";
+        return 0;
+    }
     if a.len < 2 || a[1] == "--help" || a[1] == "-h" { help(); return 0; }
     if a[1] == "--version" || a[1] == "-V" { jout << "wget " << version() << " (forwards to cgate)\n"; return 0; }
     String[] out = arr(8);
