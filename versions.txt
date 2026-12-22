@@ -40,7 +40,7 @@ jash 0.1.4
 jbox 0.17.8
 jene 0.2.4
 jex 0.2.11
-jexcmp 1.2.49.11
+jexcmp 1.2.49.12
 jpty 0.1.7
 jsh 0.16.14
 jvp4 0.4.0
