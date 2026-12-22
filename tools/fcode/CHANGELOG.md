@@ -1,5 +1,8 @@
 # fcode changelog
 
+## 0.9.14
+* **Fixed: the first line of `fcode --words` had no version** (it said `# fcode`; the form of the other tools, docs/CLI-STANDARD.md section 11 and the test of each, is `# fcode VERSION`): now `# fcode 0.9.14`. Test in `test.sh`.
+
 ## 0.9.13
 * The standard of the command line (docs: CLI-STANDARD): `--words` (commands, arguments, flags) and a USAGE page.
 
