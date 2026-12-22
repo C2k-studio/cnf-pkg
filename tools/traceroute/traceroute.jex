@@ -1,0 +1,190 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// traceroute 0.1.0: the way of a packet to a host. UDP probes with a growing time-to-live; every router that drops one answers with an ICMP "time exceeded", which an
+// ordinary program reads from the error queue of its UDP socket (IP_RECVERR + recvmsg MSG_ERRQUEUE): no root, no raw socket. The host itself answers with "port unreachable".
+// Linux and Android (the numbers of the system calls and of the structures are the ones of 64 bit Linux).
+#import <stdlib>
+using stdlib;
+
+String version() { return "0.1.0"; }
+
+void help() {
+    jout << "traceroute: the way to a host\n\n";
+    jout << "  traceroute HOST\n";
+    jout << "      each router on the way, with\n";
+    jout << "      the time of 3 probes\n";
+    jout << "  traceroute -m HOPS HOST\n";
+    jout << "      at most HOPS routers (30)\n";
+    jout << "  traceroute -q N HOST\n";
+    jout << "      N probes for each (3)\n";
+    jout << "  traceroute -w SEC HOST\n";
+    jout << "      wait SEC seconds for each (2)\n";
+    jout << "  traceroute -p PORT HOST\n";
+    jout << "      the first UDP port (33434)\n";
+    jout << "A line with * : no answer.\n";
+    jout << "Exit: 0 the host was reached,\n";
+    jout << "1 not reached or not found,\n";
+    jout << "2 wrong words.\n";
+}
+
+i64 now_ms() { return Net::http_now_ms(); }
+
+// the number of a decimal text, -1 when it is not one
+i64 whole(String s) {
+    if s.len == 0 || s.len > 9 { return 0 - 1; }
+    i64 n = 0;
+    for i in 0..s.len { i64 c = s[i] & 255; if c < 48 || c > 57 { return 0 - 1; } n = n * 10 + (c - 48); }
+    return n;
+}
+
+// a little-endian number of n bytes
+i64 le(char^ p, i64 at, i64 n) {
+    i64 v = 0;
+    for k in 0..n { v = v | ((p[at + k] & 255) << (8 * k)); }
+    return v;
+}
+
+String dotted(char^ p) {
+    String r = "";
+    for i in 0..4 { if i > 0 { r = r + "."; } r = r + stg(p[i] & 255); }
+    return r;
+}
+
+// one probe: sends a datagram with this ttl to ip:port and waits. Returns the milliseconds (0 or more) and puts the 4 bytes of the address of the one that answered in `who`
+// and its kind in `kind` (1 time exceeded, 2 the host reached: port unreachable, 3 another error); -1 when nothing answered.
+i64 probe(i64 fd, char^ ip, i64 port, i64 ttl, i64 wait_ms, char^ who, i64^ kind) {
+    i64 tt = ttl;
+    Sys::setsockopt(fd, 0, 2, @tt, 4);                                  // IP_TTL
+    char sa[16];
+    for i in 0..16 { sa[i] = 0; }
+    sa[0] = 2; sa[1] = 0;                                               // AF_INET
+    sa[2] = (port >> 8) & 255; sa[3] = port & 255;
+    for i in 0..4 { sa[4 + i] = ip[i]; }
+    char payload[8];
+    for i in 0..8 { payload[i] = 120; }
+    i64 t0 = now_ms();
+    if Sys::sendto(fd, @payload, 8, 0, @sa, 16) < 0 { return 0 - 1; }
+    char pfd[8];
+    i64^ q = (i64^)@pfd;
+    while true {
+        i64 left = wait_ms - (now_ms() - t0);
+        if left <= 0 { return 0 - 1; }
+        q[0] = fd | (1 << 32);                                           // pollfd: fd, events = POLLIN (1), revents
+        char ts[16];
+        i64^ t = (i64^)@ts;
+        t[0] = left / 1000; t[1] = (left % 1000) * 1000000;
+        i64 r = Sys::ppoll(@pfd, 1, @ts);
+        if r <= 0 { continue; }
+        // recvmsg(fd, &msg, MSG_ERRQUEUE): the error that the routers sent back
+        char name[16];
+        char data[8];
+        char ctl[128];
+        char hdr[56];
+        i64^ h = (i64^)@hdr;
+        i64^ iov = (i64^)@data;
+        h[0] = (i64)@name; h[1] = 16;
+        char one[16];
+        i64^ io = (i64^)@one;
+        io[0] = (i64)@data; io[1] = 8;
+        h[2] = (i64)@one; h[3] = 1;
+        h[4] = (i64)@ctl; h[5] = 128; h[6] = 0;
+        i64 n = syscall(212, fd, (i64)@hdr, 8192, 0, 0, 0);               // recvmsg, MSG_ERRQUEUE = 0x2000
+        if n < 0 { continue; }
+        i64 clen = h[5];
+        char^ cp = (char^)@ctl;
+        i64 off = 0;
+        i64 got = 0 - 1;
+        while off + 16 <= clen {
+            i64 len = le(cp, off, 8);
+            if len < 16 { break; }
+            i64 level = le(cp, off + 8, 4);
+            i64 typ = le(cp, off + 12, 4);
+            if level == 0 && typ == 11 && off + 40 <= clen {               // IP_RECVERR: sock_extended_err (16 bytes) then the sockaddr of the one that answered
+                i64 origin = cp[off + 16 + 4] & 255;
+                i64 icmptype = cp[off + 16 + 5] & 255;
+                for k in 0..4 { who[k] = cp[off + 16 + 16 + 4 + k]; }
+                if origin == 2 && icmptype == 11 { kind[0] = 1; } else if origin == 2 && icmptype == 3 { kind[0] = 2; } else { kind[0] = 3; }
+                got = now_ms() - t0;
+                break;
+            }
+            off = off + ((len + 7) / 8) * 8;
+        }
+        if got >= 0 { return got; }
+    }
+    return 0 - 1;
+}
+
+i64 main() {
+    String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
+        jout << "# traceroute 0.1.0\n";
+        jout << "cmd   traceroute   the way to a host\n";
+        jout << "arg   traceroute   HOST\n";
+        jout << "flag  traceroute -m HOPS   at most HOPS routers (30)\n";
+        jout << "flag  traceroute -q N      probes for each (3)\n";
+        jout << "flag  traceroute -w SEC    seconds to wait (2)\n";
+        jout << "flag  traceroute -p PORT   the first UDP port (33434)\n";
+        return 0;
+    }
+    if a.len < 2 || a[1] == "--help" || a[1] == "-h" { help(); return 0; }
+    if a[1] == "--version" || a[1] == "-V" { jout << "traceroute " << version() << "\n"; return 0; }
+    i64 maxhops = 30;
+    i64 queries = 3;
+    i64 wait = 2;
+    i64 port = 33434;
+    String host = "";
+    i64 i = 1;
+    while i < a.len {
+        String x = a[i] + "";
+        if (x == "-m" || x == "-q" || x == "-w" || x == "-p") && i + 1 < a.len {
+            i += 1;
+            i64 v = whole(a[i] + "");
+            if v < 1 || (x == "-m" && v > 255) || (x == "-q" && v > 10) || (x == "-w" && v > 60) || (x == "-p" && v > 65000) { jerr << "traceroute: " << x << " needs a number in range, not " << a[i] << "\n"; return 2; }
+            if x == "-m" { maxhops = v; } else if x == "-q" { queries = v; } else if x == "-w" { wait = v; } else { port = v; }
+        }
+        else if x.starts_with("-") && x.len > 1 { jerr << "traceroute: unknown option " << x << "\nTry 'traceroute --help' for more information.\n"; return 2; }
+        else if host.len == 0 { host = x; }
+        else { jerr << "traceroute: one host only\n"; return 2; }
+        i += 1;
+    }
+    if host.len == 0 { jerr << "traceroute: a host is needed\nTry 'traceroute --help' for more information.\n"; return 2; }
+    String ipText = host;
+    if !Net::dns_is_ip(host) {
+        switch Net::dns_try_lookup(host) {
+            Result::Ok(ra): { ipText = ra; }
+            Result::Err(re): { jerr << "traceroute: the name " << host << " was not found\n"; return 1; }
+        }
+    }
+    i64 parts[4];
+    if !Net::parse_ip(ipText, @parts) { jerr << "traceroute: " << ipText << " is not an IPv4 address\n"; return 1; }
+    char ip[4];
+    for k in 0..4 { ip[k] = parts[k]; }
+    i64 fd = Sys::socket_udp();
+    if fd < 0 { jerr << "traceroute: cannot open a UDP socket\n"; return 1; }
+    i64 on = 1;
+    Sys::setsockopt(fd, 0, 11, @on, 4);                                  // IP_RECVERR: the errors of the routers come to us
+    jout << "traceroute to " << host << " (" << ipText << "), " << stg(maxhops) << " hops max\n";
+    bool reached = false;
+    for ttl in 1..maxhops + 1 {
+        String line = stg(ttl) + " ";
+        if ttl < 10 { line = " " + line; }
+        String last = "";
+        for qn in 0..queries {
+            char who[4];
+            i64 kind = 0;
+            i64 ms = probe(fd, @ip, port + ttl, ttl, wait * 1000, @who, @kind);
+            if ms < 0 { line = line + " *"; }
+            else {
+                String ws = dotted(@who);
+                if ws != last { line = line + " " + ws; last = ws; }
+                line = line + "  " + stg(ms) + " ms";
+                if kind == 2 { reached = true; }
+            }
+        }
+        jout << line << "\n";
+        if reached { break; }
+    }
+    Sys::close(fd);
+    if !reached { return 1; }
+    return 0;
+}

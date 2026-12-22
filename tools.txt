@@ -65,6 +65,7 @@ tarj|Old name of cmsize (tar and gzip: tarj, gzj); kept for three releases|basic
 task|The running programs with charts: task list / watch / info / kill; gauges and sparklines of the cpu and the memory; by cpu, memory, pid or time; a tree, JSON, live on a screen of its own|basics
 todo|A list of things to do in one plain text file: todo add, done, rm|basics
 trace|Run a program and show every system call it makes (ptrace): decoded arguments, results, time, summary, filter, JSON|code
+traceroute|The way of a packet to a host, hop by hop (UDP probes, no root needed)|net
 unzip|Open a .zip file (the common words); forwards to zipj|basics
 vaken|Look at 3D models (OBJ, STL, PLY, GLB, glTF): turn with a finger, zoom with two, solid or wire|media
 view|Look at any file: a picture, PDF, video, song, text, the bytes or a folder; it opens the right tool|basics

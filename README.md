@@ -81,6 +81,7 @@ The app cmf can be asked for things of the phone (notes, notifications, windows,
 | [task](tools/task/README.md) | The running programs with charts: task list / watch / info / kill; gauges and sparklines of the cpu and the memory; by cpu, memory, pid or time; a ... |
 | [todo](tools/todo/README.md) | a list of things to do in one text file (MPL-2.0) |
 | [trace](tools/trace/README.md) | shows every system call a program makes |
+| [traceroute](tools/traceroute/README.md) | the way to a host, hop by hop (MPL-2.0) |
 | [unzip](tools/unzip/README.md) | the common words of unzip (forwards to zipj) |
 | [vaken](tools/vaken/README.md) | look at 3D models (OBJ, STL, PLY, GLB, glTF) in a window: a finger turns, two fingers zoom (MPL-2.0) |
 | [view](tools/view/README.md) | look at any file: it opens the right tool for the kind (MPL-2.0) |
