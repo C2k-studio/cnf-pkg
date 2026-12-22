@@ -11,10 +11,10 @@ bc 0.1.2
 cal 0.1.1
 calc 0.3.2
 cam 0.4.4
-cgate 0.6.10
+cgate 0.6.11
 cmsh 0.3.5
 cmsize 0.1.2
-cnf 0.35.24
+cnf 0.35.25
 cnflink 0.4.2
 column 0.1.2
 compass 0.1.3

@@ -1,6 +1,6 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
-## Unreleased
+## 0.35.25 (2026-12-22)
 * **Removed: the radar, its spinner and its sounds** (owner, 2026-12-22: "only the [ ] bar, take the radar out"): `pic_live()` in `fetchmany.j` is always false (no picture for `cnf install`, `update`, `scanup`, `search`, `scanbug`, no dots, no `radar_tick`, no `radar_ping`, no `target_lock`), `download_look()` is always `none` (`CNF_LOOK` is not read); a download shows only the bars of the library cgate.
 * **Changed: the question `[y/n]` keeps working without the radar** (`fetchmany.j` `lock_ask`): on a screen it is written in red and ONE key answers it (`y` goes on; `n`, Esc, Enter, Ctrl-C do not); without a screen or with `NO_COLOR` it is a line, as before. (First try: only the line question was left and the screen waited for Enter after `y`: found by `test_lock.py`, fixed in the same step.) The old function with the radar stays as `lock_ask_radar`, not called.
 * **Changed: the tests** `test_lock.py` (no frame is drawn over itself, no TARGET LOCKED, no spinner letters, the question is red, `y` installs, the end is written; the fixture has `raw/pack/status.txt` and `raw/sources.txt`), `test_noisy.py` (the text of a tool is not on the screen, no frame), `test.sh` (the check "two tools = two rings" is gone). `sh test.sh` : all ok.

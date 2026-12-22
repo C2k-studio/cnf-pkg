@@ -1,6 +1,6 @@
 # Changelog (the tool was called jurl until 0.3.x)
 
-## Unreleased
+## 0.6.11 (2026-12-22)
 * **Changed: only the bars** (owner, 2026-12-22: "only the [ ] bar, take the radar out"; library cgate 0.6.7): no spinner in front of the file that is coming, `--look radar` is the same as `none`, `Cgate::scene(true)` does nothing; `--look satellite|wave|stream` still draws its picture. `README.md` and the help text of `--look` say so.
 
 ## 0.6.10
