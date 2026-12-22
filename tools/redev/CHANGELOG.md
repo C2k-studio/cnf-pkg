@@ -1,5 +1,8 @@
 # Changelog of redev
 
+## 0.1.3
+* **Added: `redev --words`** (the words of the tool for the shell and the guess: `# redev 0.1.3`, then `cmd` / `arg` / `flag` lines; docs/CLI-STANDARD.md section 11): it was the one of the 10 tools of the catalog that did not have it. The version is 0.1.3.
+
 ## 0.1.2 (2026-12-13)
 * **Added:** a wrong option or command is marked with `^`, the word that was meant is named and the valid words are listed (exit 2); help pages where the tool has commands (docs/CLI-STANDARD.md).
 

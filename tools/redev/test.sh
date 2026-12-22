@@ -37,4 +37,7 @@ case "$got" in *'unknown flag "--itm"'*'^^^^^'*'did you mean:  redev --item'*) ;
 "$D" check --help | grep -q "^USAGE" || fail "check --help"
 rc=0; "$D" help nosuch >/dev/null 2>&1 || rc=$?
 [ "$rc" = 2 ] || fail "help of a page that does not exist must exit 2"
+# --words: the words of the tool (docs/CLI-STANDARD.md section 11): the first line names the tool and its version, and there is a line for the tool
+"$D" --words | head -1 | grep -q "^# redev $(cat "$OLDPWD/VERSION")$" || { echo "redev test: --words: the first line"; exit 1; }
+"$D" --words | grep -q "^cmd   " || { echo "redev test: --words: no cmd line"; exit 1; }
 echo "redev tests: ok"
