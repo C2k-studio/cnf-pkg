@@ -19,6 +19,7 @@ The app cmf can be asked for things of the phone (notes, notifications, windows,
 | [airn](tools/airn/README.md) | the work of the web: `airn get`, `post`, `serve` a folder, `log`, `download` (MPL-2.0) |
 | [alarm](tools/alarm/README.md) | a timer and an alarm clock that goes on in the background |
 | [apkj](tools/apkj/README.md) | makes an Android apk from a Jex app without the Android tools |
+| [ar](tools/ar/README.md) | make and read .a archives (GNU ar format: r q t x d p, c v) (MPL-2.0) |
 | [ascode](tools/ascode/README.md) | a harness for a model (like the claude command): tools, modes ask / read / auto (MPL-2.0) |
 | [ask](tools/ask/README.md) | finds the answer in your own documents (no model, no network) |
 | [at](tools/at/README.md) | run a command later: in 10 minutes or at a time (MPL-2.0) |

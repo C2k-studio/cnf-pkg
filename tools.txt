@@ -4,6 +4,7 @@ airc|Check a network or a web server you own or may test: scan ports, check head
 airn|The work of the web: get, post, serve a folder, log, download|net
 alarm|A timer and an alarm clock: alarm 10m tea, alarm 07:30; a notification and a vibration in the app|basics
 apkj|Builds an Android apk of a Jex app with no Android tools (zip, binary manifest, signing); makej apk uses it|code
+ar|Make and read archives of files (.a): ar r lib.a files, ar t, ar x, ar d, ar p; the format of GNU ar|code
 ascode|An assistant in a folder (Claude, OpenRouter, OpenAI, Gemini, a local server ...): reads, edits and runs with a y before a change|code
 ask|Find the answer in your own documents: a search (BM25) over .md, .txt and .jex files, no model, no network|learn
 at|Run a command later: at +10m COMMAND, at 18:30 COMMAND; list, output, cancel|basics
