@@ -692,16 +692,42 @@ void show(Account ac, i64 now_s) {
 
 void usage() {
     jout << "authj 0.4.0: one-time codes for two-step logins (TOTP)\n\nUSAGE\n";
-    jout << "  authj add NAME SECRET [--digits 6] [--period 30] [--algo sha1|sha256|sha512]\n";
-    jout << "  authj code NAME --raw                   only the digits (for scripts and other programs); AUTHJ_PASS opens a locked vault without asking\n";
-    jout << "  authj scan PICTURE                      reads the QR code in a PNG or JPEG picture and keeps the account\n";
-    jout << "  authj add-uri 'otpauth://totp/...'      authj code [NAME]      authj list      authj remove NAME\n";
-    jout << "  authj now SECRET                        a code without keeping the secret\n";
-    jout << "  authj passwd                            set, change or remove the passphrase (empty = no lock)\n";
-    jout << "  authj export FILE | import FILE         the locked vault to a file (send it with  cnf share FILE ) and back\n";
-    jout << "  authj sync setup github USER/REPO       a locked copy in a PRIVATE repository of GitHub (a token is asked once)\n";
-    jout << "  authj sync                              the two ways: what is there comes in, what is only here goes up;  authj sync off\n";
-    jout << "the accounts are in ~/.authj/vault (AUTHJ_DIR changes the folder, AUTHJ_PASS gives the passphrase)\n";
+    jout << "  authj add NAME SECRET [--digits 6]\n";
+    jout << "    [--period 30] [--algo\n";
+    jout << "    sha1|sha256|sha512]\n";
+    jout << "  authj code NAME --raw\n";
+    jout << "      only the digits (for scripts and\n";
+    jout << "      other programs); AUTHJ_PASS\n";
+    jout << "      opens a locked vault without\n";
+    jout << "      asking\n";
+    jout << "  authj scan PICTURE\n";
+    jout << "      reads the QR code in a PNG or\n";
+    jout << "      JPEG picture and keeps the\n";
+    jout << "      account\n";
+    jout << "  authj add-uri 'otpauth://totp/...'\n";
+    jout << "      authj code [NAME]      authj\n";
+    jout << "      list      authj remove NAME\n";
+    jout << "  authj now SECRET\n";
+    jout << "      a code without keeping the\n";
+    jout << "      secret\n";
+    jout << "  authj passwd\n";
+    jout << "      set, change or remove the\n";
+    jout << "      passphrase (empty = no lock)\n";
+    jout << "  authj export FILE | import FILE\n";
+    jout << "      the locked vault to a file (send\n";
+    jout << "      it with  cnf share FILE ) and\n";
+    jout << "      back\n";
+    jout << "  authj sync setup github USER/REPO\n";
+    jout << "      a locked copy in a PRIVATE\n";
+    jout << "      repository of GitHub (a token is\n";
+    jout << "      asked once)\n";
+    jout << "  authj sync\n";
+    jout << "      the two ways: what is there\n";
+    jout << "      comes in, what is only here goes\n";
+    jout << "      up;  authj sync off\n";
+    jout << "the accounts are in ~/.authj/vault\n";
+    jout << "  (AUTHJ_DIR changes the folder,\n";
+    jout << "  AUTHJ_PASS gives the passphrase)\n";
 }
 
 // ---- the standard of docs/CLI-STANDARD.md: pages, a wrong word marked with the word that was meant
@@ -778,7 +804,7 @@ i64 wrong_word(String word, String accounts) {
     return 2;
 }
 
-String authj_version() { return "0.4.6"; }
+String authj_version() { return "0.4.7"; }
 
 i64 main() {
     String[] a = Env::args();
