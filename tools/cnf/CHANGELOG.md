@@ -2,6 +2,7 @@
 
 ## Unreleased
 * **Removed: three dead functions of the old radar** in `fetchmany.j`: `lock_ask_radar` (59 lines; 0 callers), `pic_blips_locked` (24; only `lock_ask_radar` called it), `pic_hold_start` (22; only `lock_ask_radar` called it): 585 -> 477 lines. `sh tools/cnf/test.sh` ok (43 s), the build has the same 5 warnings, and the output of 9 commands (`--help`, `help install`, `install`, `list`, `search` x2, `scanup`, `update`, `tools`) on a local fixture is identical before and after (CN-1).
+* **Removed: the radar calls of `cnf scanbug`** (`bugs.j` `cmd_scanbug`): `scan_begin()`, `g_pic_verb = "testing"`, two `scan_draw(...)`, two `pic_dot(...)`, `if g_scan_live { sleep }`, `scan_end()`: all did nothing (the radar is off); 167 -> 158 lines; the lines `ok NAME` / `BUG NAME` are the same (`test_bugs.py` ok; 9 outputs identical; 5 warnings as before) (CN-1).
 
 ## 0.35.25 (2026-12-22)
 * **Removed: the radar, its spinner and its sounds** (owner, 2026-12-22: "only the [ ] bar, take the radar out"): `pic_live()` in `fetchmany.j` is always false (no picture for `cnf install`, `update`, `scanup`, `search`, `scanbug`, no dots, no `radar_tick`, no `radar_ping`, no `target_lock`), `download_look()` is always `none` (`CNF_LOOK` is not read); a download shows only the bars of the library cgate.

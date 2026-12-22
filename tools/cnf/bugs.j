@@ -116,7 +116,7 @@ i64 bugs_check_tool(String dir, String name, String ver) {
     return bad;
 }
 
-// cnf scanbug [NAME...]: every installed tool (or the ones named) is tested; the radar shows it (green: nothing found, red: a bug); the result is in the log
+// cnf scanbug [NAME...]: every installed tool (or the ones named) is tested; a line for each (ok / BUG); the result is in the log
 i64 cmd_scanbug(String[] a) {
     String dir = default_bin_dir();
     String[] names = arr(16);
@@ -124,22 +124,16 @@ i64 cmd_scanbug(String[] a) {
     else { names = bugs_installed(dir); }
     if names.len == 0 { jout << "scanbug: no tool of cnf is installed here (cnf install NAME)\n"; return 0; }
     String ids = "";
-    scan_begin();
-    g_pic_verb = "testing";
     i64 total = names.len;
     i64 bugs = 0;
     for k in 0..total {
         String name = names[k] + "";
-        scan_draw(name, k, total);
         String ver = tool_installed_version(dir, name);
         if ver.len == 0 { scan_say(name + ": not installed"); continue; }
         i64 bad = bugs_check_tool(dir, name, ver);
-        if bad > 0 { bugs += 1; pic_dot(name, "r"); scan_say("BUG   " + name + " " + ver + "  (" + stg(bad) + " check(s) failed)"); }
-        else { pic_dot(name, "g"); scan_say("ok    " + name + " " + ver); }
+        if bad > 0 { bugs += 1; scan_say("BUG   " + name + " " + ver + "  (" + stg(bad) + " check(s) failed)"); }
+        else { scan_say("ok    " + name + " " + ver); }
     }
-    scan_draw("the end", total, total);
-    if g_scan_live { Time::sleep_ms(300); }
-    scan_end();
     jout << "scanbug: " << stg(total) << " tools tested, " << stg(bugs) << " with a bug.   log: " << bugs_log_path() << "\n";
     if bugs > 0 { jout << "cnf scanup shows them red; cnf report TOOL \"what is wrong\" tells the makers\n"; return 1; }
     return 0;
