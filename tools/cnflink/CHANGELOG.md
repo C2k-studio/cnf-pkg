@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.3
+* **Fixed: the first line of `cnflink --words` had no version** (it said `# cnflink`; the form of the other tools, docs/CLI-STANDARD.md section 11 and the test of each, is `# cnflink VERSION`): now `# cnflink 0.4.3`. Test in `test.sh`.
+
 ## 0.4.2
 * The standard of the command line (docs: CLI-STANDARD): `--words` (commands, arguments, flags) and a USAGE page.
 

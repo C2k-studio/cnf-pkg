@@ -3,6 +3,7 @@
 set -eu
 cd "$(dirname "$0")"; sh build.sh >/dev/null
 [ "$(./_out/cnflink --version)" = "cnflink $(cat VERSION)" ] || { echo "cnflink test: --version"; exit 1; }
+./_out/cnflink --words | head -1 | grep -q "^# cnflink $(cat VERSION)$" || { echo "cnflink test: --words: the first line is not # cnflink VERSION"; exit 1; }
 J="$PWD/_out/cnflink"; F="$PWD/fake_app.py"
 out=$(python3 -I "$F" "$J" ok -aps 2>&1) || { echo "cnflink test: apps: $out"; exit 1; }
 echo "$out" | grep -q "com.jaric.app" || { echo "cnflink test: apps list: $out"; exit 1; }

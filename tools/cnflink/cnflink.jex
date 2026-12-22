@@ -154,11 +154,11 @@ i64 wrong_word(String word) {
 i64 main() {
     String[] a = Env::args();
     if a.len == 2 && a[1] == "--words" {
-        jout << "# cnflink " << "\n";
+        jout << "# cnflink 0.4.3\n";
         jout << "arg   cnflink  (see cnflink --help)\n";
         return 0;
     }
-    if a.len > 1 && (a[1] == "--version") { jout << "cnflink 0.4.2\n"; return 0; }
+    if a.len > 1 && (a[1] == "--version") { jout << "cnflink 0.4.3\n"; return 0; }
     if a.len < 2 { jerr << "cnflink: needs a command\n\n"; help_page(""); return 2; }
     if a[1] == "--help" || a[1] == "-h" { help_page(""); return 0; }
     if a[1] == "help" {
