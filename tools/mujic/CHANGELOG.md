@@ -1,5 +1,8 @@
 # mujic changelog
 
+## 0.15.5
+* **Fixed: the first line of `mujic --words` had no version** (it said `# mujic`; the form of the other tools, docs/CLI-STANDARD.md section 11 and the test of each, is `# mujic VERSION`): now `# mujic 0.15.5`. Test in `test.sh`.
+
 ## 0.15.4
 * **Fixed: an unknown long option was taken for the name of a song** (`mujic --no-such-option-xyz` looked for a song of that name and exited 1): a word that starts with two dashes and is not an option now stops with `mujic: unknown option "..."`, `see: mujic help` and exit code 2 (CLI-STANDARD section 3). Test in `test.sh`.
 

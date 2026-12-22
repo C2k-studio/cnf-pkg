@@ -2191,10 +2191,10 @@ i64 do_remove_cli(String[] a) {
 
 i64 main() {
     g_album = "";
-    String mj_version = "0.15.4";
+    String mj_version = "0.15.5";
     String[] args = Env::args();
     if args.len == 2 && args[1] == "--words" {
-        jout << "# mujic\n";
+        jout << "# mujic " << mj_version << "\n";
         jout << "arg   mujic    the player   mujic play NAME   start with a song\n";
         jout << "cmd   list       the songs       mujic catalog     free songs to fetch\n";
         jout << "cmd   window     the window of the player in the Jaric app (cover, buttons, the queue)   mujic cd   the same as a CD deck\n";
