@@ -63,7 +63,7 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.2"; }
+String version() { return "0.1.3"; }
 
 void help() {
     jout << "todo: a list of things to do\n\n";
@@ -74,8 +74,10 @@ void help() {
     jout << "  todo undo N...    open again\n";
     jout << "  todo rm N...      take it out\n";
     jout << "  todo all          open and done\n";
-    jout << "  todo find WORD    the lines with the word\n";
-    jout << "  todo clear        take out what is done\n";
+    jout << "  todo find WORD\n";
+    jout << "      the lines with the word\n";
+    jout << "  todo clear\n";
+    jout << "      take out what is done\n";
     jout << "The list is the text file ~/.todo.txt.\n";
 }
 
