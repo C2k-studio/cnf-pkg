@@ -1,5 +1,8 @@
 # cam changelog
 
+## 0.4.6
+* **Changed: the lines of `cam --help` are at most 38 columns** (docs/CLI-STANDARD.md, Screen): the long lines of the help text were broken at a word, a description after a label goes on the next line. Only the text of the help changed.
+
 ## 0.4.5
 * **Fixed: the first line of `cam --words` had no version** (it said `# cam`; the form of the other tools, docs/CLI-STANDARD.md section 11 and the test of each, is `# cam VERSION`): now `# cam 0.4.5`. Test in `test.sh`.
 
