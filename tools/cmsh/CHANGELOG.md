@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.12
 * **Fixed (a mistake of 0.4.8: keys were lost when a text with a new line was pasted): the keys that come before the answer of the screen are given back, not thrown away** (`finish_line` read up to 5 keys while it waited for the answer to ESC[18t and discarded them: pasting `echo a` + new line + `echo b` ran `showBBB` without its `echo `, and the answer ESC[8;..t reached the command as input; found in the log of the app (`cmf set keylog on`, the owner's session) and made again with the real PtySession). Now `line_key_read` reads, `pq_push` keeps the keys, `line_key` gives them back first and in order; the wait is 60 ms of silence and up to 400 keys.
 
 ## 0.4.11
