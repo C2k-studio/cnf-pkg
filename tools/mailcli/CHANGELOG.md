@@ -1,6 +1,6 @@
 # mailcli changelog
 
-## Unreleased
+## 0.3.2
 * **Changed: `account` without `add` is understood**: `mailcli account work --email me@example.org`, `mailcli account --email me@gmail.com` and `mailcli account me@gmail.com` do `account add` (the owner typed the first two and got `unknown option`).
 
 ## 0.3.1
