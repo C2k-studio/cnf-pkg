@@ -2,6 +2,15 @@
 
 The versions of jexcmp are the versions of the compiler: the details are in the CHANGELOG of the Jexcmp repository.
 
+## 1.2.49.14
+* **Added: x86-64 keeps the variables of a function in registers** (`op_promote` in `jcmp/jc_opt.j`, called before the passes when the target is x86-64): a plain 8-byte local whose address is never taken lives in one of the registers x19 .. x25 that the function does not use, instead of a cell of the frame; a loop of 2,000,000 turns went from 68,146,628 to 46,101,309 instructions (simucli count, -32%), same result; debug flags `-nopromote`, `-pmmax N`, `-pmmin N`, `-pmfn N`.
+* **Fixed: the live intervals of the x86-64 allocator were made in the order of the arrays, not of the code** (`x64g_intervals`, `x64g_assign`, new `x64g_pos` / `x64g_ord`): after `op_merge_blocks` the chain of a block is at the end of the arrays, so the interval of a loop whose header came later in the arrays was wrong and a register could hold two values at once; found by promotion (a 12-line program gave another result); debug flags `-x64map`, `-x64max N`, `-iroff N`.
+* **Added: `docs/learn/using-the-compiler.md`** (Teach / Read / Show, every output run on 2026-12-23): compile and run, read an error (`file:line:col`, the marks, `help:`), `-d` (bounds check and leak report), `-target x64` with qemu, `-emit-asm` / `-asm`, `simucli stats`; linked from `docs/learn/README.md`.
+
+* **Changed: test `t684_general_libs`** follows `bigint 0.2.0` (`add`, `sub`, `mul` and `compare` take a `BigInt^`: `f.mul(@fi)`): the test failed to compile after the libraries of the library window were merged.
+
+* **Added: `docs/SY
+
 ## 1.2.49.12
 **A speed and language version: the x86-64 back end keeps more values in registers (the loops of the benchmarks are 1.3 to 3.6 times faster on a real x86-64 machine), and the words `spawn`, `await` and `async` are in the language.**
 * **Changed: x86-64 registers by live intervals** (`x64g_intervals`, `x64g_assign` in `jc_x64g.j`; new tables `x64g_ilo`, `x64g_ihi`, `x64g_idef`, `x64g_nxtst`, `x64g_headst`, `x64g_regend`, `x64g_regv`): a linear scan over the intervals of the vregs (an interval is made longer over a loop when the value is carried to the next turn) replaces the five registers that were given to the five most used vregs for the whole function; vregs whose intervals do not overlap share a register, and the one with the fewest uses goes to its cell when the registers are full.
