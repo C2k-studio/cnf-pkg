@@ -491,6 +491,44 @@ i64 cmd_account(String[] a, i64 from) {
     return 2;
 }
 
+// one line from the keyboard after a question (empty at the end of the input)
+String ask_line(String question) {
+    jerr << question;
+    String t = "";
+    char c[2];
+    while true {
+        i64 n = Sys::read(0, @c, 1);
+        if n <= 0 || c[0] == 10 { break; }
+        if c[0] != 13 { t = t + c[0]; }
+    }
+    return t;
+}
+
+// mailcli auth login [ADDRESS] [--email ADDRESS] [the flags of account add]   (asks for the address when it is not given)
+// mailcli auth status  =  account list;   mailcli auth logout NAME  =  account remove NAME
+i64 cmd_auth(String[] a, i64 from) {
+    if from >= a.len { jerr << "mailcli: auth login, status or logout\n"; return 2; }
+    String sub = a[from] + "";
+    if sub == "status" { String[] l = arr(2); l.push("account"); l.push("list"); return cmd_account(l, 1); }
+    if sub == "logout" {
+        if from + 1 >= a.len { jerr << "mailcli: auth logout NAME\n"; return 2; }
+        if !confirm("remove the account " + a[from + 1]) { return 1; }
+        String[] l = arr(3); l.push("account"); l.push("remove"); l.push(a[from + 1] + ""); return cmd_account(l, 1);
+    }
+    if sub != "login" { wrong_option("mailcli", sub, "login status logout"); return 2; }
+    bool has_addr = false;
+    for i in from + 1..a.len { String w = a[i] + ""; if w.contains("@") { has_addr = true; } }
+    String[] l = arr(a.len + 3);
+    l.push("account"); l.push("add");
+    for i in from + 1..a.len { l.push(a[i] + ""); }
+    if !has_addr {
+        String e = ask_line("Email address: ");
+        if e.len == 0 { jerr << "\nmailcli: auth login needs the address:  mailcli auth login you@example.org\n"; return 2; }
+        l.push(e);
+    }
+    return cmd_account(l, 1);
+}
+
 i64 cmd_sync(String want) {
     String acct = pick_account(want);
     if acct.len == 0 { return 1; }
@@ -761,6 +799,7 @@ i64 cmd_config_validate() {
 
 // ================================================================ the pages of help (docs/CLI-STANDARD.md section 2): USAGE, text, ARGUMENTS, FLAGS, EXAMPLES, EXIT CODES, SEE ALSO
 String page(String c) {
+    if c == "auth" { return "USAGE\n  mailcli auth login [ADDRESS] [--email ADDRESS]\n  mailcli auth status\n  mailcli auth logout NAME\n\nlogin adds an account (the same as account add): with no address it asks for one.\nGmail, Outlook, Yahoo and iCloud servers are known. No password is written to a file.\nstatus lists the accounts; logout removes one.\n\nEXAMPLES\n  mailcli auth login\n  mailcli auth login me@gmail.com\n  mailcli auth login --email me@example.org --imap-host imap.example.org --smtp-host smtp.example.org\n"; }
     if c == "account" { return "USAGE\n  mailcli account add NAME --email ADDRESS [--backend fake|imap] [FLAGS]\n  mailcli account list\n  mailcli account remove NAME\n\nAn account is a name, an address and a backend. No password is ever written to a file:\nan imap account names a command that prints it.\n\nFLAGS\n  --email ADDRESS     the address of the account\n  --backend B         fake (a test server in a folder) or imap\n  --imap-host H --imap-port P --smtp-host H --smtp-port P --user U\n  --pass-cmd CMD      a command that prints the password (like `pass show mail`)\n  -y, --yes           do not ask before remove\n\nEXAMPLES\n  mailcli account add work --email me@example.org --backend fake\n  mailcli account list --json\n\nSEE ALSO\n  mailcli help sync\n"; }
     if c == "sync" { return "USAGE\n  mailcli sync [-a NAME]\n\nBring the new messages of the server into the local cache, then apply the rules.\n\nFLAGS\n  -a, --account NAME  the account (needed when there is more than one)\n\nEXAMPLES\n  mailcli sync\n  mailcli --json sync -a work\n\nSEE ALSO\n  mailcli help rule\n"; }
     if c == "inbox" { return "USAGE\n  mailcli inbox [-n N] [--unread] [--folder F] [-a NAME]\n\nThe messages of the cache, the newest first. * marks an unread one. At a terminal the list has a\nheader; piped, it is tab-separated lines.\n\nFLAGS\n  -n N                only the newest N\n  --unread            only the unread ones\n  --folder F          a folder other than INBOX (see mailcli folders)\n\nEXAMPLES\n  mailcli inbox -n 10\n  mailcli --json inbox --unread\n\nSEE ALSO\n  mailcli help read\n"; }
@@ -810,7 +849,7 @@ String wrap78(String text) {
 
 String spaces_n(i64 n) { String z = ""; for i in 0..n { z.push(' '); } return z; }
 
-String commands_list() { return "account attachments benchmark completion config delete doctor export folders help inbox mark move notify read rule search send sync test watch"; }
+String commands_list() { return "account attachments auth benchmark completion config delete doctor export folders help inbox mark move notify read rule search send sync test watch"; }
 
 void help_all() {
     jout << "mailcli: e-mail in the terminal\n\nUSAGE\n  mailcli COMMAND [ARGUMENTS] [FLAGS]\n\nCORE COMMANDS\n";
@@ -838,7 +877,7 @@ i64 cmd_help(String[] a, i64 from) {
 void help() {
     jout << "mailcli: e-mail in the terminal\n\n";
     jout << "  mailcli COMMAND [ARGS] [FLAGS]\n\n";
-    jout << "  account sync inbox read send\n";
+    jout << "  account auth sync inbox read send\n";
     jout << "  search folders move delete\n";
     jout << "  mark rule export notify watch\n";
     jout << "  doctor config test benchmark\n";
@@ -862,7 +901,7 @@ void vlog(String m) { if g_verbose { jerr << "mailcli: " << m << "\n"; } }
 bool g_yes;
 bool confirm(String question) {
     if g_yes { return true; }
-    if Sys::isatty(0) != 1 { jerr << "mailcli: " << question << " needs --yes in a script\n"; return false; }
+    if Sys::isatty(0) != 0 { jerr << "mailcli: " << question << " needs --yes in a script\n"; return false; }
     jerr << "mailcli: " << question << " [y/n] ";
     char c[2];
     i64 n = Sys::read(0, @c, 1);
@@ -1300,6 +1339,7 @@ i64 main() {
     vlog("command " + cmd);
     if cmd == "help" { return cmd_help(rest, 1); }
     if cmd == "completion" { if rest.len < 2 { jerr << "mailcli: completion bash|zsh\n"; return 2; } return cmd_completion(rest[1] + ""); }
+    if cmd == "auth" { return cmd_auth(rest, 1); }
     if cmd == "account" {
         if rest.len >= 3 && rest[1] == "remove" {
             String q = "remove the account " + rest[2];

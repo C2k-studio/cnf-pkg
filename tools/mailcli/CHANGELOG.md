@@ -1,5 +1,9 @@
 # mailcli changelog
 
+## Unreleased
+* **Added: `mailcli auth login [ADDRESS] [--email ADDRESS]`** (the owner's idea, 2026-12-23): asks `Email address:` when no address is given, then adds the account like `account add` (providers known, flags of `account add` accepted); `auth status` = `account list`; `auth logout NAME` = `account remove NAME` (asks first). `mailcli help auth`; `auth` is in the command list, `--words` and completion.
+* **Fixed: `confirm()` refused at a terminal** (`Sys::isatty` gives 0 for a terminal; it was tested with `!= 1`, so every question said "needs --yes in a script" even at the keyboard): `delete --purge`, `account remove` and `auth logout` now ask `[y/n]`.
+
 ## 0.3.2
 * **Changed: `account` without `add` is understood**: `mailcli account work --email me@example.org`, `mailcli account --email me@gmail.com` and `mailcli account me@gmail.com` do `account add` (the owner typed the first two and got `unknown option`).
 
