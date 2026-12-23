@@ -1085,7 +1085,8 @@ void redraw(String prompt, String line, i64 cursor) {
 void finish_line() {
     if scr_asked && !scr_answered {                                         // the answer must not reach the program that the line starts
         i64 spent = 0;
-        while !scr_answered && spent < 5 && Input::ready(20) { i64 d = line_key(); if d < 0 { break; } spent += 1; }
+        // the keys that come before the answer (a paste, type-ahead) are not lost: they go into the queue and line_key gives them back in order
+        while !scr_answered && spent < 400 && Input::ready(60) { i64 d = line_key_read(); if d < 0 { break; } if !scr_answered { pq_push(d); } spent += 1; }
     }
     scr_asked = false;
     if ghost_shown { jout << esc() << "[K"; ghost_shown = false; }          // the grey suggestion must not stay on the screen after Enter (it looked like text that was typed)
@@ -1113,7 +1114,22 @@ i64 read_byte() { char b[2]; i64 n = Sys::read(0, @b, 1); if n <= 0 { return -1;
 // one key of the line editor (the terminal is raw already): a letter's byte; 257 up 258 down 259 right 260 left 261 Home 262 End 263 Delete
 // 264 PageUp 265 PageDown 266 Insert 270..273 F1..F4; 280 one word left (Alt-B, Ctrl-Left) 281 one word right (Alt-F, Ctrl-Right) 282 cut the word after the cursor (Alt-D)
 // 283 cut the word before the cursor (Alt-Backspace); 300 a paste begins; -1 the end of the input
+// the keys read while the answer of the screen was awaited (see finish_line): given back first, in order
+i64[] pq;
+i64 pq_head;
+bool pq_ready;
+void pq_push(i64 k) { if !pq_ready { pq = arr(64); pq_ready = true; } pq.push(k); }
 i64 line_key() {
+    if pq_ready && pq_head < pq.len {
+        i64 k0 = pq[pq_head];
+        pq_head += 1;
+        if pq_head >= pq.len { pq_head = 0; pq.clear(); }
+        return k0;
+    }
+    return line_key_read();
+}
+
+i64 line_key_read() {
     i64 k = read_byte();
     if k != 27 || !Input::ready(40) { return k; }
     i64 a = read_byte();
