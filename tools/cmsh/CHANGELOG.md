@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+* **Fixed: the screen after a program that changed the terminal** (owner's picture, 2026-12-23: after `exit` of Claude Code the prompt was drawn over the old screen): before every prompt cmsh puts the terminal modes back (`ESC[0m` colours, `ESC[?25h` cursor, `ESC[?7h` wrap, `ESC[r` scroll region, mouse `?1000 ?1002 ?1003 ?1006` off, focus reports `?1004` off, `ESC[<u` keyboard protocol).
+
 ## 0.4.8
 * Built again with the libraries that were fixed (see the CHANGELOG of the library).
 
