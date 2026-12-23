@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+* **Fixed (a mistake of 0.4.9): the prompt was drawn at the top of the screen and the line above disappeared** (owner, 2026-12-23): the reset before each prompt included `ESC[r` (reset of the scroll region), which also moves the cursor to the home position. `ESC[<u` (pop of the keyboard protocol) is taken by the app's terminal as `ESC[u` (restore the cursor) and moved the cursor too. Both are removed; the other resets stay. Found by typing under a `TOPLINE` in the app's `Terminal` (`App3`: the screen had one row).
+
 ## 0.4.9
 * **Fixed: the screen after a program that changed the terminal** (owner's picture, 2026-12-23: after `exit` of Claude Code the prompt was drawn over the old screen): before every prompt cmsh puts the terminal modes back (`ESC[0m` colours, `ESC[?25h` cursor, `ESC[?7h` wrap, `ESC[r` scroll region, mouse `?1000 ?1002 ?1003 ?1006` off, focus reports `?1004` off, `ESC[<u` keyboard protocol).
 

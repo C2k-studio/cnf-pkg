@@ -1257,8 +1257,8 @@ bool read_command_keys(String prompt) {
     redraw_end = 0;
     ls_ready = false;
     // a program that ended badly (or one like Claude Code that sets modes) can leave the terminal changed: colours, a hidden cursor, a scroll region, the mouse, the
-    // focus reports, the keyboard protocol of the new kind: put them back before the prompt (owner 2026-12-23: after `exit` of claude the prompt was drawn over the old screen)
-    jout << esc() << "[0m" << esc() << "[?25h" << esc() << "[?7h" << esc() << "[r" << esc() << "[?1000l" << esc() << "[?1002l" << esc() << "[?1003l" << esc() << "[?1006l" << esc() << "[?1004l" << esc() << "[<u";
+    // focus reports, put them back before the prompt (owner 2026-12-23: after `exit` of claude the prompt was drawn over the old screen)
+    jout << esc() << "[0m" << esc() << "[?25h" << esc() << "[?7h" << esc() << "[?1000l" << esc() << "[?1002l" << esc() << "[?1003l" << esc() << "[?1006l" << esc() << "[?1004l";
     jout << prompt;
     if g_next.len > 0 { redraw(shown, line, cursor); }
     bool tab_before = false;                                     // the key before was Tab that could add nothing: a second Tab shows the choices
