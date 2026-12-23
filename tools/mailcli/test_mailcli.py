@@ -166,3 +166,18 @@ r = run('account', 'remove', 'work', '--yes'); check('remove', r.returncode == 0
 r = run('sync'); check('no account: sync says so', r.returncode == 1 and 'no account yet' in r.stderr)
 if bad: print('mailcli test: %d checks failed' % bad); sys.exit(1)
 print('mailcli test: ok')
+
+# the simple form of account add (owner 2026-12-23): an address alone is enough, Gmail knows its servers, --email=ADDRESS works
+import subprocess, tempfile, os as _os, sys as _sys
+def _simple_add_test(exe):
+    home = tempfile.mkdtemp()
+    env = dict(_os.environ, HOME=home)
+    def run(*a): return subprocess.run([exe] + list(a), env=env, capture_output=True, text=True)
+    r = run('account', 'add', 'me.one@gmail.com'); assert r.returncode == 0 and 'added me_one' in r.stdout, r.stdout + r.stderr
+    r = run('account', 'add', 'w', '--email=me@example.org'); assert r.returncode != 0 and 'give the servers' in r.stderr, r.stderr
+    r = run('account', 'add', '--name', 'z@yahoo.com'); assert r.returncode == 0 and 'added z' in r.stdout, r.stdout + r.stderr
+    r = run('account', 'list'); assert 'me.one@gmail.com' in r.stdout and 'z@yahoo.com' in r.stdout, r.stdout
+    r = run('account', 'add', '--email'); assert r.returncode == 2 and 'needs a value' in r.stderr, r.stderr
+    print('mailcli simple account add: ok')
+if len(_sys.argv) > 1 and _sys.argv[0].endswith('test_mailcli.py') and _os.path.exists(_sys.argv[1]) and 'SIMPLE' in _os.environ.get('MAILCLI_TESTS', 'SIMPLE'):
+    _simple_add_test(_sys.argv[1])

@@ -425,29 +425,60 @@ i64 cmd_account(String[] a, i64 from) {
         return 0;
     }
     if sub == "add" {
-        if from + 1 >= a.len { jerr << "mailcli: account add NAME --email ADDRESS\n"; return 2; }
-        String name = a[from + 1] + "";
-        if !name_ok(name) { return fail("the name of an account is letters, digits, - and _ (up to 40)"); }
-        String email = ""; String be = "imap"; String ih = ""; String ip = "993"; String sh = ""; String sp = "587"; String user = ""; String pc = "";
-        i64 i = from + 2;
+        // mailcli account add you@gmail.com            (the name is made from the address; Gmail, Outlook, Yahoo and iCloud know their servers)
+        // mailcli account add work --email me@example.org --imap-host imap.example.org --smtp-host smtp.example.org
+        // an option is  --email ADDRESS  or  --email=ADDRESS ; a word without -- is the address (it has an @) or the name
+        String addr_opts = "--name --email --backend --imap-host --imap-port --smtp-host --smtp-port --user --pass-cmd";
+        String name = ""; String email = ""; String be = ""; String ih = ""; String ip = "993"; String sh = ""; String sp = "587"; String user = ""; String pc = "";
+        i64 i = from + 1;
         while i < a.len {
             String o = a[i] + "";
-            if i + 1 >= a.len { wrong_option("mailcli", o, "--email --backend --imap-host --imap-port --smtp-host --smtp-port --user --pass-cmd"); return 2; }
-            String v = a[i + 1] + "";
-            if o == "--email" { email = v; } else if o == "--backend" { be = v; } else if o == "--imap-host" { ih = v; } else if o == "--imap-port" { ip = v; }
+            if !o.starts_with("-") {
+                if o.contains("@") && email.len == 0 { email = o; } else if name.len == 0 { name = o; } else { wrong_option("mailcli", o, addr_opts); return 2; }
+                i += 1;
+                continue;
+            }
+            String v = "";
+            i64 eq = o.find("=");
+            if eq > 2 { v = o.slice(eq + 1, o.len) + ""; o = o.slice(0, eq) + ""; i += 1; }
+            else {
+                if o == "--password" { jerr << "mailcli: a password is never kept in a file: use --pass-cmd (a command that prints it, like `pass show mail`)\n"; return 2; }
+                if addr_opts.find(o + "") < 0 { wrong_option("mailcli", o, addr_opts); return 2; }
+                if i + 1 >= a.len { jerr << "mailcli: " << o << " needs a value:  mailcli account add you@example.org   or   " << o << " VALUE\n"; return 2; }
+                v = a[i + 1] + ""; i += 2;
+            }
+            if o == "--name" { name = v; } else if o == "--email" { email = v; } else if o == "--backend" { be = v; } else if o == "--imap-host" { ih = v; } else if o == "--imap-port" { ip = v; }
             else if o == "--smtp-host" { sh = v; } else if o == "--smtp-port" { sp = v; } else if o == "--user" { user = v; } else if o == "--pass-cmd" { pc = v; }
             else if o == "--password" { jerr << "mailcli: a password is never kept in a file: use --pass-cmd (a command that prints it, like `pass show mail`)\n"; return 2; }
-            else { wrong_option("mailcli", o, "--email --backend --imap-host --imap-port --smtp-host --smtp-port --user --pass-cmd"); return 2; }
-            i += 2;
+            else { wrong_option("mailcli", o, addr_opts); return 2; }
         }
-        if !address_ok(email) { return fail("--email needs one address like name@example.org"); }
+        if email.len == 0 && name.contains("@") { email = name; name = ""; }          // --name you@example.org: the address was meant
+        if email.len == 0 { jerr << "mailcli: account add needs the address:  mailcli account add you@example.org\n"; return 2; }
+        if !address_ok(email) { return fail("the address must look like name@example.org"); }
+        String domain = email.slice(email.find("@") + 1, email.len).lower() + "";
+        // the servers of the well known providers (only filled in when the person did not give them)
+        String note = "";
+        if domain == "gmail.com" || domain == "googlemail.com" { if ih.len == 0 { ih = "imap.gmail.com"; } if sh.len == 0 { sh = "smtp.gmail.com"; } note = "Gmail asks for an app password (Google account > Security > App passwords) or OAuth2 (not made yet)"; }
+        else if domain == "outlook.com" || domain == "hotmail.com" || domain == "live.com" { if ih.len == 0 { ih = "outlook.office365.com"; } if sh.len == 0 { sh = "smtp.office365.com"; } note = "Outlook asks for OAuth2 on most accounts (not made yet): an app password works for some"; }
+        else if domain == "yahoo.com" || domain == "ymail.com" { if ih.len == 0 { ih = "imap.mail.yahoo.com"; } if sh.len == 0 { sh = "smtp.mail.yahoo.com"; } if sp == "587" { sp = "465"; } note = "Yahoo asks for an app password"; }
+        else if domain == "icloud.com" || domain == "me.com" { if ih.len == 0 { ih = "imap.mail.me.com"; } if sh.len == 0 { sh = "smtp.mail.me.com"; } note = "iCloud asks for an app password"; }
+        if be.len == 0 { if ih.len > 0 && sh.len > 0 { be = "imap"; } else { be = "imap"; } }
+        if name.len == 0 {
+            name = email.slice(0, email.find("@")) + "";
+            String clean_name = "";
+            for k in 0..name.len { char ch = name[k]; if (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '-' || ch == '_' { clean_name = clean_name + ch; } else { clean_name = clean_name + "_"; } }
+            name = clean_name;
+            if name.len > 40 { name = name.slice(0, 40) + ""; }
+        }
+        if !name_ok(name) { return fail("the name of an account is letters, digits, - and _ (up to 40): use --name"); }
         if be != "fake" && be != "imap" { return fail("--backend is fake or imap"); }
-        if be == "imap" && (ih.len == 0 || sh.len == 0) { return fail("an imap account needs --imap-host and --smtp-host"); }
+        if be == "imap" && (ih.len == 0 || sh.len == 0) { return fail("this provider is not known: give the servers:  --imap-host imap." + domain + " --smtp-host smtp." + domain); }
         if whole(ip) < 1 || whole(ip) > 65535 || whole(sp) < 1 || whole(sp) > 65535 { return fail("a port is 1 to 65535"); }
-        if find_account(accts, name) >= 0 { return fail("an account named " + name + " is already there"); }
+        if find_account(accts, name) >= 0 { return fail("an account named " + name + " is already there (give another with --name)"); }
         accts.push(name + "\t" + clean(email) + "\t" + be + "\t" + clean(ih) + "\t" + ip + "\t" + clean(sh) + "\t" + sp + "\t" + clean(user) + "\t" + clean(pc));
         save_accounts(accts);
-        say("added " + name);
+        say("added " + name + " (" + email + ")");
+        if note.len > 0 { say(note); }
         return 0;
     }
     wrong_option("mailcli", sub, "add list remove");

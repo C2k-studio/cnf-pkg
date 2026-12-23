@@ -1,5 +1,8 @@
 # mailcli changelog
 
+## Unreleased
+* **Changed: `mailcli account add` is simple** (the owner, 2026-12-23: "make it easier"): `mailcli account add you@gmail.com` is enough: the name of the account is made from the address, Gmail, Outlook, Yahoo and iCloud know their servers (a note says what the provider asks: an app password or OAuth2); an option can be written `--email ADDRESS` or `--email=ADDRESS`; the word without `--` is the address (it has an @) or the name; `--name you@example.org` is taken as the address; an option without its value says so. The old form `account add NAME --email ADDRESS --imap-host H --smtp-host H` still works.
+
 ## 0.3.0
 - MIME through the library `mime` (window D, 0.1.0; needs it on J2K_PATH: until it is merged into Jexcmp-libs use ~/lwork/Jcmp-libs/libs): encoded words in From and Subject are read into letters (index_line), `read` shows the text/plain part or the text/html part made safe (html_to_text: no script, no style, no tags, the common entities), attachments are listed in `read` and `--json read`, new command `attachments ID [--save DIR]` (safe_name: the folder part of a name is dropped, no control letters, a dot name changed, never overwrites, file mode 0600, a file over 25 MB is not saved), `send --attach FILE` (repeatable; 10 MB each, 25 MB in all; the type from the extension; MimeBuild writes the message: a Thai subject becomes an encoded word), search looks into the readable text. A MimeMsg is never passed to a function (it moves): helpers take the text.
 - build.sh: J2K_PATH defaults to ~/Jcmp-libs/libs.
