@@ -5,7 +5,7 @@
 #import <stdlib>
 using Input;
 
-String jsh_version() { return "0.4.2"; }
+String jsh_version() { return "0.4.4"; }
 String[] history;
 String g_kill_text;                                             // what Ctrl-K / Ctrl-U / Ctrl-W cut last (Ctrl-Y puts it back)
 i64 last_status;
@@ -1437,6 +1437,12 @@ String[] words_of(String line) {
                     char nx = line[i + 1];
                     if nx == '$' || nx == '`' || nx == '"' || nx == '\\' { i += 1; push_lit(cur, line[i], true); }      // in double quotes a backslash only makes these plain
                     else { cur.push('\\'); }
+                } else if line[i] == '`' {
+                    cur.push((char)4);
+                    cur.push('$'); cur.push('(');
+                    i += 1;
+                    while i < line.len && line[i] != '`' { cur.push(line[i]); i += 1; }
+                    cur.push(')');
                 } else if line[i] == '$' && i + 1 < line.len && line[i + 1] == '(' {      // "$( ... )": the command inside is left as it is (it is run later)
                     cur.push((char)4);                                           // the mark \x04: what this $ gives is in double quotes, it is not split into words
                     i64 depth = 0;
@@ -1468,10 +1474,24 @@ String[] words_of(String line) {
                 if d == ')' { depth -= 1; if depth == 0 { break; } }
                 i += 1;
             }
+        } else if c == '`' {
+            have = true;                                            // `command` is $(command)
+            cur.push('$'); cur.push('(');
+            i += 1;
+            while i < line.len && line[i] != '`' { cur.push(line[i]); i += 1; }
+            cur.push(')');
         } else if c == '#' && !have {
             i = line.len;                                           // a comment: the rest of the line is ignored
         } else if c == ' ' || c == '\t' {
             if have { w.push(cur); cur = ""; have = false; }
+        } else if c >= '3' && c <= '9' && !have && i + 1 < line.len && (line[i + 1] == '>' || line[i + 1] == '<') {
+            String fop = "";                                         // 3> 3>> 3< 3>&4 3>&- : a file or a copy on a descriptor of the script itself
+            fop.push(c);
+            fop.push(line[i + 1]);
+            i += 1;
+            if line[i] == '>' && i + 1 < line.len && line[i + 1] == '>' { fop.push('>'); i += 1; }
+            else if i + 2 < line.len && line[i + 1] == '&' && ((line[i + 2] >= '0' && line[i + 2] <= '9') || line[i + 2] == '-') { fop.push('&'); fop.push(line[i + 2]); i += 2; }
+            w.push(fop);
         } else if (c == '2' || c == '1') && !have && i + 1 < line.len && line[i + 1] == '>' {
             String op = "";                                         // 2> 2>> 2>&1 1>&2 (a number right in front of >)
             op.push(c);
@@ -1486,6 +1506,7 @@ String[] words_of(String line) {
             op.push(c);
             if c == '>' && i + 1 < line.len && line[i + 1] == '>' { op.push('>'); i += 1; }
             else if c == '>' && i + 2 < line.len && line[i + 1] == '&' && (line[i + 2] == '1' || line[i + 2] == '2') { op.push('&'); op.push(line[i + 2]); i += 2; }
+            else if (c == '>' || c == '<') && i + 2 < line.len && line[i + 1] == '&' && ((line[i + 2] >= '3' && line[i + 2] <= '9') || line[i + 2] == '-') { op.push('&'); op.push(line[i + 2]); i += 2; }
             else if c == '&' && i + 1 < line.len && line[i + 1] == '>' { op.push('>'); i += 1; if i + 1 < line.len && line[i + 1] == '>' { op.push('>'); i += 1; } }
             else if c == '<' && i + 2 < line.len && line[i + 1] == '<' && line[i + 2] == '<' { op.push('<'); op.push('<'); i += 2; }
             else if (c == '|' || c == '&') && i + 1 < line.len && line[i + 1] == c { op.push(c); i += 1; }
@@ -1539,12 +1560,20 @@ bool is_sh_only(String name) {
 void mark_exported(String name) {
     for i in 0..sh_only.len { if sh_only[i] == name { sh_only.remove(i); return; } }
 }
+i64 ro_hit;                                                   // 1 when a set or unset was refused (the status of that command is 1)
+String[] ro_names;                                            // readonly NAME: the name cannot be set or unset again
+bool is_readonly(String name) {
+    for i in 0..ro_names.len { if ro_names[i] == name { return true; } }
+    return false;
+}
 void setv(String name, String val) {
+    if ro_names.len > 0 && is_readonly(name) { jerr << "cmsh: " << name << ": readonly variable\n"; ro_hit = 1; return; }
     i64 k = findv(name);
     String e = name + "=" + val;
     if k >= 0 { envv[k] = e; } else { envv.push(e); if sh_init_done == 1 { sh_only.push(name); } }
 }
 void unsetv(String name) {
+    if ro_names.len > 0 && is_readonly(name) { jerr << "cmsh: " << name << ": cannot unset: readonly variable\n"; ro_hit = 1; return; }
     mark_exported(name);
     i64 k = findv(name);
     if k < 0 { return; }
@@ -2466,6 +2495,41 @@ String command_of_hint(String hint, String[] argv) {
     return word;
 }
 
+String[] g_fops;                                              // the redirects of the command on descriptors 3-9 (and >&3): "kind|fd|arg" with kind out, app, in, dup, close
+
+bool is_fd_op(String w) {
+    if w.len < 2 { return false; }
+    if w[0] >= '3' && w[0] <= '9' && (w[1] == '>' || w[1] == '<') { return true; }
+    if w.len == 3 && (w[0] == '>' || w[0] == '<') && w[1] == '&' && ((w[2] >= '3' && w[2] <= '9') || w[2] == '-') { return true; }
+    return false;
+}
+
+String fop_dup(i64 fd, char target) {
+    if target == '-' { return "close|" + stg(fd) + "|"; }
+    String t = "";
+    t.push(target);
+    return "dup|" + stg(fd) + "|" + t;
+}
+
+// done in the process that runs the command (or in the shell for `exec`): open or copy the descriptors in the order written
+void apply_fops(String[] ops) {
+    for i in 0..ops.len {
+        String[] f = (ops[i] + "").split("|");
+        if f.len < 3 { continue; }
+        String kind = f[0] + "";
+        i64 fd = (i64)(f[1] + "").to_int();
+        String arg = f[2] + "";
+        if kind == "close" { Sys::close(fd); continue; }
+        if kind == "dup" { Sys::dup2((i64)arg.to_int(), fd); continue; }
+        i64 g = 0 - 1;
+        if kind == "out" { g = Sys::open_write(arg.c()); }
+        else if kind == "app" { g = Sys::open_append(arg.c()); }
+        else { g = Sys::open_read(arg.c()); }
+        if g < 0 { jerr << "cmsh: cannot open " << arg << "\n"; Sys::exit(1); }
+        if g != fd { Sys::dup2(g, fd); Sys::close(g); }
+    }
+}
+
 // one program: fork, set the files, exec (the PATH is searched)
 i64 spawn(String[] argv, i64 in_fd, i64 out_fd, i64 out_flags_append, String in_file, String out_file, String err_file, i64 err_mode) {          // err_mode: 0 as is, 1 file, 2 file (append), 3 stderr to where stdout goes, 4 stdout to where stderr goes
     i64^ av = build_argv(argv, argv.len);
@@ -2510,6 +2574,7 @@ i64 spawn(String[] argv, i64 in_fd, i64 out_fd, i64 out_flags_append, String in_
             Sys::dup2(h, 2);
         } else if err_mode == 3 { Sys::dup2(1, 2); }
         else if err_mode == 4 { Sys::dup2(2, 1); }
+        apply_fops(g_fops);
         bool slash = false;
         for i in 0..argv[0].len { if argv[0][i] == '/' { slash = true; } }
         String bn = argv[0];
@@ -2967,7 +3032,7 @@ bool have_program(String name) {
 }
 
 bool is_builtin_name(String n) {
-    return n == "set" || n == "eval" || n == "__grp" || n == "__sub" || n == "shift" || n == "local" || n == "getopts" || n == "pushd" || n == "popd" || n == "dirs" || n == "trap" || n == "command" || n == "exit" || n == "cd" || n == "pwd" || n == "echo" || n == "history" || n == "help" || n == "export" || n == "unset"
+    return n == "set" || n == "readonly" || n == "eval" || n == "__grp" || n == "__sub" || n == "shift" || n == "local" || n == "getopts" || n == "pushd" || n == "popd" || n == "dirs" || n == "trap" || n == "command" || n == "exit" || n == "cd" || n == "pwd" || n == "echo" || n == "history" || n == "help" || n == "export" || n == "unset"
         || n == "cmf" || n == "env" || n == "jaric" || n == "drive" || n == "start" || n == "install" || n == "update" || n == "unstall" || n == "break" || n == "continue" || n == "read" || n == "jobs" || n == "disown" || n == "wait" || n == "kill" || n == "fg" || n == "bg" || n == "test" || n == "[" || n == "[[" || n == "return" || n == "jaric-core" || n == "jaric-setup-folder" || n == "alias" || n == "unalias" || n == "type" || n == "which" || n == "source" || n == ".";
 }
 bool is_jbox_name(String n) {
@@ -3656,6 +3721,18 @@ bool builtin(String[] a) {
         }
         return true;
     }
+    if name == "readonly" {                                   // readonly NAME[=value]...: set, then lock; no words: the list
+        bcode = 0;
+        if a.len == 1 { for i in 0..ro_names.len { jout << "readonly " << ro_names[i] << "=" << getv(ro_names[i] + "") << "\n"; } return true; }
+        for i in 1..a.len {
+            String w = a[i] + "";
+            i64 eq = w.find("=");
+            String nm = w;
+            if eq > 0 { nm = w.slice(0, eq); setv(nm, w.slice(eq + 1, w.len)); }
+            if !is_readonly(nm) { ro_names.push(nm); }
+        }
+        return true;
+    }
     if name == "unset" {
         for i in 1..a.len { unsetv(a[i]); }
         bcode = 0;
@@ -4309,6 +4386,7 @@ String capture(String cmd) {
 bool cmd_pos(String[] t, i64 k) {
     if k == 0 { return true; }
     String p = t[k - 1];
+    if p.len > 2 && p.ends_with("()") { return true; }                 // g() { ... }: the { after a function name opens a body
     return p == ";" || p == "then" || p == "do" || p == "else" || p == "elif" || p == "{" || p == "&&" || p == "||" || p == "|" || p == "!" || p == "if" || p == "while" || p == "until";
 }
 
@@ -4726,6 +4804,7 @@ i64 run_tokens(String[] t) {
 
 // a text of one or many lines (a script, a pasted block, the line of the keyboard)
 i64 run_script_text(String text) {
+    i64 here_base = here_files.len;
     String[] ls = text.split("\n");
     String[] all = arr(16);
     i64 i = 0;
@@ -4770,7 +4849,9 @@ i64 run_script_text(String text) {
         for k in 0..w.len { all.push(w[k]); }
         all.push(";");
     }
-    return run_tokens(all);
+    i64 rc_text = run_tokens(all);
+    while here_files.len > here_base { Fs::remove(here_files[here_files.len - 1]); here_files.pop(); }       // the temporary files of the here-documents of this text (an outer text keeps its own)
+    return rc_text;
 }
 
 // the words of the shell that are not words of a command: pipes, redirects, the end of a command, background
@@ -4845,11 +4926,15 @@ void run_words(String[] raw0) {
         raw = viajbox;
     }
     String[] w = arr(raw.len);
+    bool lead_assign = true;
     for i in 0..raw.len {
         String e = raw[i];
-        if e == "|" || e == "<" || e == ">" || e == ">>" || e == "&" || e == "2>" || e == "2>>" || e == "2>&1" || e == "1>&2" || e == ">&2" || e == ">&1" || e == "1>" || e == "1>>" || e == "&>" || e == "&>>" || e == "<<<" { w.push(e); }
+        if is_fd_op(e) || e == "|" || e == "<" || e == ">" || e == ">>" || e == "&" || e == "2>" || e == "2>>" || e == "2>&1" || e == "1>&2" || e == ">&2" || e == ">&1" || e == "1>" || e == "1>>" || e == "&>" || e == "&>>" || e == "<<<" { w.push(e); }
         else {
-            String[] fields = expand_fields(e);                                       // $x, $(cmd), $@ cut into words where they are not in quotes
+            String[] fields = arr(1);
+            String an = assign_name_of(e);
+            if lead_assign && an.len > 0 { fields.push(expand(e)); }       // NAME=$(cmd a b): the value of an assignment is not cut into words
+            else { lead_assign = false; fields = expand_fields(e); }                  // $x, $(cmd), $@ cut into words where they are not in quotes
             for fi in 0..fields.len {
                 String x = fields[fi];
                 bool star = raw_has_glob(e);
@@ -4877,6 +4962,7 @@ void run_words(String[] raw0) {
         String err_file = "";
         i64 err_mode = 0;
         i64 append = 0;
+        String[] fops = arr(2);
         while i < nwords && w[i] != "|" {
             if w[i] == "<" && i + 1 < nwords { in_file = w[i + 1]; i += 2; }
             else if (w[i] == ">" || w[i] == "1>") && i + 1 < nwords { out_file = w[i + 1]; i += 2; }
@@ -4887,6 +4973,18 @@ void run_words(String[] raw0) {
             else if w[i] == "1>&2" || w[i] == ">&2" { err_mode = 4; i += 1; }
             else if w[i] == "&>" && i + 1 < nwords { out_file = w[i + 1]; err_mode = 3; i += 2; }
             else if w[i] == "&>>" && i + 1 < nwords { out_file = w[i + 1]; append = 1; err_mode = 3; i += 2; }
+            else if is_fd_op(w[i]) {
+                String fo = w[i] + "";
+                if fo[0] == '>' { fops.push(fop_dup(1, fo[2])); i += 1; }
+                else if fo[0] == '<' { fops.push(fop_dup(0, fo[2])); i += 1; }
+                else if fo.len == 4 { fops.push(fop_dup(fo[0] - '0', fo[3])); i += 1; }
+                else if i + 1 < nwords {
+                    String fk = "out";
+                    if fo[1] == '<' { fk = "in"; } else if fo.len == 3 { fk = "app"; }
+                    fops.push(fk + "|" + stg(fo[0] - '0') + "|" + w[i + 1]);
+                    i += 2;
+                } else { i += 1; }
+            }
             else if w[i] == "<<<" && i + 1 < nwords {                                  // a here-string: the word and a new line become the input
                 here_n += 1;
                 in_file = Path::join(getv("HOME"), ".cmsh_here_" + stg(here_n));
@@ -4914,7 +5012,16 @@ void run_words(String[] raw0) {
             out_pipe_read = fds[0] & 4294967295;
             out_pipe_write = fds[0] >> 32;
         }
-        bool redirected = out_file.len > 0 || in_file.len > 0 || err_mode != 0;
+        i64 nfops = fops.len;
+        g_fops = arr(nfops + 1);                                      // a copy: an array that is assigned moves
+        for fk in 0..nfops { g_fops.push(fops[fk] + ""); }
+        if argv[0] == "exec" && argv.len == 1 && nfops > 0 && npid == 0 && !more {          // exec 3>file : the descriptors of the shell itself
+            apply_fops(g_fops);
+            g_fops = arr(2);
+            last_status = 0;
+            return;
+        }
+        bool redirected = out_file.len > 0 || in_file.len > 0 || err_mode != 0 || nfops > 0;
         bool printing = argv[0] == "dir" || argv[0] == "echo" || argv[0] == "pwd" || argv[0] == "history" || argv[0] == "help" || argv[0] == "env"
             || argv[0] == "alias" || argv[0] == "type" || argv[0] == "which" || argv[0] == "__grp" || argv[0] == "__sub";
         if npid == 0 && !more && redirected && printing {
@@ -4938,7 +5045,9 @@ void run_words(String[] raw0) {
                     if h >= 0 { Sys::dup2(h, 2); }
                 } else if err_mode == 3 { Sys::dup2(1, 2); }
                 else if err_mode == 4 { Sys::dup2(2, 1); }
+                apply_fops(g_fops);
                 builtin(argv);
+                __flush();
                 Sys::exit(bcode);
             }
             i64 rs = 0;
@@ -4965,12 +5074,22 @@ void run_words(String[] raw0) {
             i64 ig2 = Sys::open_read(in_file.c());
             if ig2 >= 0 { __flush(); Sys::dup2(0, 62); Sys::dup2(ig2, 0); Sys::close(ig2); swapped = true; }
         }
+        bool fswapped = false;
+        if npid == 0 && !more && nfops > 0 && is_builtin_name(argv[0]) {            // read x <&5 : the copies hold for the builtin only (fds 0 and 1 are kept in 62 and 61)
+            __flush();
+            Sys::dup2(0, 62); Sys::dup2(1, 61);
+            apply_fops(g_fops);
+            fswapped = true;
+        }
         if npid == 0 && !more && builtin(argv) {
+            __flush();
             if swapped { Sys::dup2(62, 0); Sys::close(62); }
+            if fswapped { Sys::dup2(62, 0); Sys::dup2(61, 1); Sys::close(62); Sys::close(61); }
             last_status = bcode;
             return;
         }
         if swapped { Sys::dup2(62, 0); Sys::close(62); }
+        if fswapped { Sys::dup2(62, 0); Sys::dup2(61, 1); Sys::close(62); Sys::close(61); }
         i64 pid = spawn(argv, in_pipe, out_pipe_write, append, in_file, out_file, err_file, err_mode);
         if g_jc {
             if g_next_pg == 0 { g_next_pg = pid; }
@@ -5006,8 +5125,6 @@ void run_words(String[] raw0) {
             say_signal(g_wait_raw);
             if (g_wait_raw & 127) == 2 { interrupted = 1; }          // the shell did not get Ctrl-C (only the job did): a script stops its loop
         }
-        for h in 0..here_files.len { Fs::remove(here_files[h]); }
-        here_files = arr(2);
         return;
     }
     for k in 0..npid {
@@ -5015,8 +5132,6 @@ void run_words(String[] raw0) {
         Sys::wait(pids[k], @raw_status);
         if k == npid - 1 { last_status = status_of(raw_status); say_signal(raw_status); }
     }
-    for h in 0..here_files.len { Fs::remove(here_files[h]); }
-    here_files = arr(2);
 }
 
 // the prompt shows ~ for the home folder, $PREFIX for the programs, and a deeper path as ../parent/folder (pwd gives the full path)
@@ -5109,6 +5224,7 @@ void run_andor(String[] all) {
                     for q in 1..cur.len { rest.push(cur[q] + ""); }
                     if rest.len == 0 { last_status = 1; } else { run_words(rest); if last_status == 0 { last_status = 1; } else { last_status = 0; } }
                 } else { run_words(cur); }
+                if ro_hit == 1 { ro_hit = 0; last_status = 1; }                // shortcut: bash -c stops the script here; cmsh goes on with status 1
                 bool listed = t == "&&" || t == "||";                  // the failure of what is before && or || is not a failure of the script
                 if opt_e == 1 && suppress_e == 0 && last_status != 0 && !listed && !negated {
                     if script_depth > 0 { script_exit = 1; script_code = last_status; } else { running = 0; }
@@ -5323,7 +5439,9 @@ i64 main() {
     job_text = arr(8);
     fn_bodies = arr(8);
     grp_bodies = arr(8);
+    g_fops = arr(2);
     sh_only = arr(8);
+    ro_names = arr(4);
     i64 nenv = 0;
     while Sys::arg(Sys::argc() + 1 + nenv) != null {          // the environment of the shell starts as the one it was given
         String ev = "";

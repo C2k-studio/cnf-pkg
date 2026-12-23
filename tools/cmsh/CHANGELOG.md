@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.4
+- Descriptors 3-9: `exec 3>file`, `exec 3>&-`, `cmd >&3`, `cmd 4>file`, `exec 5<file`, `read x <&5` (words_of: N> N>> N< N>&M N>&- >&N <&N; is_fd_op, fop_dup, apply_fops, g_fops; run_words parses them; spawn, the forked builtin and the in-process builtin apply them; `exec` with only redirects changes the shell itself).
+- test_posix.py: 103 cases, the same as bash (was 100).
+
+## 0.4.3
+- Here-documents: the temporary files are removed at the end of the text (run_script_text, here_base), not after the first command: two here-documents in one script work (before: the second file was gone, status 1).
+- `readonly NAME[=value]` (builtin; setv and unsetv refuse a locked name, status 1; bash -c stops the script there, cmsh goes on: a known difference).
+- Backquotes `cmd` are $(cmd) (words_of, also in double quotes).
+- A function defined inside a function (cmd_pos: the { after NAME() opens a body).
+- NAME=$(cmd a b) and NAME=$x are not cut into words (run_words, lead_assign): a regression of 0.4.1.
+- test_posix.py: 100 cases, the same as bash (was 95).
+
 ## 0.4.2
 - Names: afengine (was jvp4) in the list of tools. Shell: { } groups and ( ) subshells (also in pipes and with redirects: fold_groups, compound_end, stmt_end, builtins __grp and __sub), read with several names and from a file or here-document, eval, ! negation, break N / continue N, case status after ;; (the ;; test came after the command-position test).
 

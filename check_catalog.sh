@@ -29,7 +29,8 @@ for i, l in enumerate(lines("versions.txt"), 1):
     if w[0] in vers: bad(w[0], "versions.txt: the name is twice")
     vers[w[0]] = w[1]
 rows = []                                    # the table of README.md: | [NAME](tools/NAME/README.md) | text |
-for i, l in enumerate(lines("README.md"), 1):
+TABLE = "docs/use/tools.md" if os.path.isfile("docs/use/tools.md") else "README.md"       # the cover is short (README-STANDARD): the table of tools lives in docs/use/tools.md
+for i, l in enumerate([x.replace("](../../tools/", "](tools/") for x in lines(TABLE)], 1):
     m = re.match(r"\| \[([^\]]+)\]\(tools/([^/)]+)/README\.md\) \|", l)
     if l.startswith("| [") and not m: bad("-", "README.md line %d: a table row that is not '| [NAME](tools/NAME/README.md) | ...'" % i)
     if m:

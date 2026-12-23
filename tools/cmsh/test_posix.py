@@ -101,6 +101,14 @@ cases = [
  ("arithmetic assignment and ++", "x=5; x=$((x+1)); echo $x; ((x++)); echo $x; echo $((x+=3)) $x"),
  ("arithmetic ?: and hex", "x=7; echo $((x>3?10:20)) $((0x1f)) $((-7%3)) $((010))"),
  ("only exported names reach a program", "X=1; export X; Y=2; Z=3 env | awk '/^[XYZ]=/' | sort; export Y; env | awk '/^Y=/'"),
+ ("an assignment value is not cut into words", "y=$(echo a b); echo \"[$y]\"; z=\"p q\"; w=$z; echo \"[$w]\""),
+ ("backquotes", "echo `echo bq`; x=`echo a b`; echo \"[$x]\" \"`echo q`\""),
+ ("readonly keeps the value", "readonly R=1; echo $R"),
+ ("a function inside a function", "f() { local a=1; g() { echo $a; }; g; }; f"),
+ ("two here-documents in one script", "cat <<'EOF'\n$notexpanded\nEOF\ncat <<EOF\n$HOME_x done $((1+2))\nEOF"),
+ ("exec opens a descriptor", "exec 3>o3.txt; echo three >&3; echo more >&3; exec 3>&-; cat o3.txt"),
+ ("a descriptor for one command", "echo to4 4>o4.txt >&4; cat o4.txt"),
+ ("read from a descriptor", "printf 'a\\nb\\n' > in3.txt; exec 5<in3.txt; read x <&5; echo got $x; exec 5<&-"),
  ("(( )) as a condition", "x=3; if ((x>2)); then echo big; fi; ((x<2)); echo $?"),
 ]
 def STOPS(script): return '?oops' in script or 'set -u' in script or 'set -eu' in script or 'set -e' in script        # the code of a stop differs (bash 1 or 127, dash 2): only 'not zero' is compared
