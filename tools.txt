@@ -86,3 +86,5 @@ xtorch|Small AI models on the phone: train a GPT (attention) or a small model on
 xxd|Hex dump of a file and back: xxd FILE, xxd -p, xxd -r (the format of the usual xxd)|basics
 yt-dlp|Downloads audio and video from many sites with yt-dlp (needs the tool python); use it only for what you may download|media
 zipj|Old name of cmsize (zip files: zipj, unj); kept for three releases|basics
+pixscli|Look at and render pixel stacks (sprite stacking, .ascii and MagicaVoxel .vox files) in the terminal or as PNG pictures: info, show, spin, render|media
+sfxscli|Render a song of the sfxss sound engine (.trk text file) to a WAV file, and tell what is in a song or a WAV|media
