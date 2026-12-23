@@ -1,6 +1,6 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// afsicli 0.2.0: the music and clips of afsic in the terminal: scan a folder (tags of FLAC, ID3 of MP3, WAV length), list, search, and play from a menu through mujic, in a popup window or on the terminal.
+// afsicli 0.2.1: the music and clips of afsic in the terminal: scan a folder (tags of FLAC, ID3 of MP3, WAV length), list, search, and play from a menu through mujic, in a popup window or on the terminal.
 #import <stdlib>
 using stdlib;
 
@@ -62,7 +62,7 @@ void wrong_option(String tool, String word, String words) {
     jerr << "\noptions: " << words << "\nsee: " << tool << " --help\n";
 }
 
-String version() { return "0.2.0"; }
+String version() { return "0.2.1"; }
 
 void help() {
     jout << "afsicli: your music in the terminal\n\n";
@@ -290,6 +290,7 @@ String parent_name(String dir) {
 
 i64 g_count;
 i64 g_dirs;
+i64 g_skipped;
 String[] g_out;
 
 void scan_dir(String dir, i64 depth) {
@@ -300,6 +301,9 @@ void scan_dir(String dir, i64 depth) {
     for i in 0..names.len {
         String n = names[i] + "";
         if n.starts_with(".") { continue; }
+        bool odd = false;                                          // a name with a tab or a new line cannot be a field of the library: left out (counted)
+        for q in 0..n.len { if n[q] == '\t' || n[q] == '\n' || n[q] == '\r' { odd = true; } }
+        if odd { g_skipped += 1; continue; }
         String path = dir + "/" + n;
         String ext = ext_of(n);
         if is_music(ext) {
@@ -341,6 +345,7 @@ i64 do_scan(String[] a, i64 from) {
     for i in 0..g_out.len { all = all + g_out[i]; }
     Fs::write_text(lib_file(), all);
     jout << g_count << " songs in " << g_dirs << " folders -> " << lib_file() << "\n";
+    if g_skipped > 0 { jerr << "afsicli: " << g_skipped << " file(s) with a tab or a new line in the name were left out\n"; }
     if g_count == 0 { return 1; }
     return 0;
 }

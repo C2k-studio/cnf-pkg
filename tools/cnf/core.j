@@ -322,6 +322,20 @@ String pax_value(String data, String key) {
     return "";
 }
 
+// is a folder on the way to dir/name a link? (a tar that makes a link `l` and then a file `l/x` would write outside the folder: refused)
+bool tar_through_link(String dir, String name) {
+    String path = dir + "";
+    String[] parts = name.split("/");
+    char lb[8];
+    for i in 0..parts.len {
+        if i == parts.len - 1 { break; }                              // the last part is the entry itself
+        if parts[i].len == 0 { continue; }
+        path = path + "/" + parts[i];
+        if Sys::readlink(path.c(), @lb, 8) >= 0 { return true; }
+    }
+    return false;
+}
+
 bool untar_plain(String path, String dir) {
     i64 fd = Sys::open_read(path.c());
     if fd < 0 { err("cnf: cannot read " + path + "\n"); return false; }
@@ -370,6 +384,7 @@ bool untar_plain(String path, String dir) {
         bool bad = name.len == 0 || name[0] == '/';
         for i in 0..name.len { if name[i] == '.' && i + 1 < name.len && name[i + 1] == '.' { bad = true; } }
         if bad { err("cnf: a file name in the tar is not allowed: " + name + "\n"); ok = false; break; }
+        if tar_through_link(dir, name) { err("cnf: a file name in the tar goes through a link: " + name + "\n"); ok = false; break; }
         String full = dir + "/" + name;
         if tar_record && kind != '5' { tar_names += name + "\n"; }
         if kind == '5' || name[name.len - 1] == '/' {
@@ -432,6 +447,8 @@ bool untar_plain(String path, String dir) {
 }
 
 void remove_tree(String path) {
+    char lnk[8];
+    if Sys::readlink(path.c(), @lnk, 8) >= 0 { Sys::unlink(path.c()); return; }       // a link is taken away itself: what it points at is not touched
     if Dir::exists(path) {
         switch Dir::list(path) {
             Result::Ok(names): { for i in 0..names.len { remove_tree(path + "/" + names[i]); } }

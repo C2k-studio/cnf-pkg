@@ -75,18 +75,38 @@ void cdb_save(String name, String prefix) {
 }
 
 // 0 installed; 1 refused (a file differs from META, a conflict) or a failure; 2 the words
+// every file under dir (relative names) into out; false when there is a link (a package does not carry links: they could point anywhere) or a folder that cannot be read
+bool cdb_walk(String dir, String rel, String[] out) {
+    switch Dir::list(dir) {
+        Result::Ok(names): {
+            for i in 0..names.len {
+                String n = names[i] + "";
+                String full = dir + "/" + n;
+                String r = n;
+                if rel.len > 0 { r = rel + "/" + n; }
+                char lb[8];
+                if Sys::readlink(full.c(), @lb, 8) >= 0 { return false; }
+                if Dir::exists(full) { if !cdb_walk(full, r, out) { return false; } }
+                else { out.push(r); }
+            }
+        }
+        Result::Err(e): { return false; }
+    }
+    return true;
+}
+
 i64 cmd_install_cnfpkg(String file, String prefix, bool force) {
     String home = cdb_home();
     String work = home + "/tmp/unpack";
-    Dir::remove(work);
+    remove_tree(work);
     make_dir(home); make_dir(home + "/tmp"); make_dir(work); make_dir(home + "/db");
     if !Fs::exists(file) { jerr << "cnf: install: cannot read " << file << "\n"; return 2; }
-    if !untar(file, work) { jerr << "cnf: install: " << file << " is not a package file\n"; Dir::remove(work); return 1; }
+    if !untar(file, work) { jerr << "cnf: install: " << file << " is not a package file\n"; remove_tree(work); return 1; }
     String meta = "";
-    switch Fs::read_text(work + "/META") { Result::Ok(x): { meta = x; } Result::Err(e): { jerr << "cnf: install: " << file << " has no META\n"; Dir::remove(work); return 1; } }
+    switch Fs::read_text(work + "/META") { Result::Ok(x): { meta = x; } Result::Err(e): { jerr << "cnf: install: " << file << " has no META\n"; remove_tree(work); return 1; } }
     String name = cdb_meta(meta, "name");
     String ver = cdb_meta(meta, "version");
-    if !name_ok(name) || ver.len == 0 { jerr << "cnf: install: the META of " << file << " has no good name or version\n"; Dir::remove(work); return 1; }
+    if !name_ok(name) || ver.len == 0 { jerr << "cnf: install: the META of " << file << " has no good name or version\n"; remove_tree(work); return 1; }
     String[] ml = meta.split("\n");
     String[] paths = arr(16);
     String[] sums = arr(16);
@@ -95,26 +115,34 @@ i64 cmd_install_cnfpkg(String file, String prefix, bool force) {
         if !l.starts_with("file ") { continue; }
         String rest = l.slice(5, l.len) + "";
         i64 sp = rest.find(" ");
-        if sp != 64 { jerr << "cnf: install: a bad file line in META: " << l << "\n"; Dir::remove(work); return 1; }
+        if sp != 64 { jerr << "cnf: install: a bad file line in META: " << l << "\n"; remove_tree(work); return 1; }
         String rel = rest.slice(65, rest.len) + "";
         String want = rest.slice(0, 64) + "";
-        if !cdb_path_ok(rel) { jerr << "cnf: install: the path '" << rel << "' is not allowed in a package\n"; Dir::remove(work); return 1; }
+        if !cdb_path_ok(rel) { jerr << "cnf: install: the path '" << rel << "' is not allowed in a package\n"; remove_tree(work); return 1; }
         String have = "";
         switch Sha256::file(work + "/files/" + rel) { Result::Ok(h): { have = h; } Result::Err(e): { } }
-        if have != want { jerr << "cnf: install: " << rel << " does not match its sha256 in META: nothing was installed\n"; Dir::remove(work); return 1; }
+        if have != want { jerr << "cnf: install: " << rel << " does not match its sha256 in META: nothing was installed\n"; remove_tree(work); return 1; }
         String owner = cdb_owner(rel, name);
-        if owner.len > 0 && !force { jerr << "cnf: install: " << rel << " belongs to " << owner << " (--force to take it): nothing was installed\n"; Dir::remove(work); return 1; }
+        if owner.len > 0 && !force { jerr << "cnf: install: " << rel << " belongs to " << owner << " (--force to take it): nothing was installed\n"; remove_tree(work); return 1; }
         paths.push(rel);
         sums.push(want);
     }
+    String[] found = arr(16);
+    if !cdb_walk(work + "/files", "", found) { jerr << "cnf: install: " << file << " holds a link or a file that cannot be read: nothing was installed\n"; remove_tree(work); return 1; }
+    for i in 0..found.len {
+        bool listed = false;
+        for j in 0..paths.len { if paths[j] == found[i] { listed = true; } }
+        if !listed { jerr << "cnf: install: " << found[i] << " is in the package but not in its META (nothing is installed that was not checked)\n"; remove_tree(work); return 1; }
+    }
+    if prefix.contains("'") { jerr << "cnf: install: the prefix must not hold a quote\n"; remove_tree(work); return 1; }
     bool upgrade = cdb_has(name);
     if upgrade { cdb_save(name, prefix); }
     make_dir(prefix);
-    if !cdb_sh("cp -R '" + work + "/files/.' '" + prefix + "/'") { jerr << "cnf: install: cannot copy the files into " << prefix << "\n"; Dir::remove(work); return 1; }
+    if !cdb_sh("cp -R '" + work + "/files/.' '" + prefix + "/'") { jerr << "cnf: install: cannot copy the files into " << prefix << "\n"; remove_tree(work); return 1; }
     String rec = "version " + ver + "\nplatform " + cdb_meta(meta, "platform") + "\ndepends " + cdb_meta(meta, "depends") + "\n";
     for i in 0..paths.len { rec = rec + sums[i] + "  " + paths[i] + "\n"; }
     if !Fs::write_bytes(cdb_file(name), rec).is_ok() { jerr << "cnf: install: cannot write the record of " << name << "\n"; return 1; }
-    Dir::remove(work);
+    remove_tree(work);
     jout << "cnf: installed " << name << " " << ver << " (" << paths.len << " files) into " << prefix << pick_text(upgrade, " (the old version can come back: cnf rollback " + name + ")", "") << "\n";
     return 0;
 }

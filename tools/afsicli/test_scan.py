@@ -26,12 +26,12 @@ flac(os.path.join(M, 'one.flac'), 'Blue Song', 'The Band', 'First', 44100, 44100
 id3(os.path.join(M, 'Album Two', 'two.mp3'), 3, [('TIT2', 1, b'\xff\xfe' + 'สวัสดี'.encode('utf-16-le')), ('TPE1', 0, 'Caf\xe9'.encode('latin-1')), ('TALB', 1, b'\xff\xfe' + 'Two'.encode('utf-16-le'))])
 id3(os.path.join(M, 'Album Two', 'three.mp3'), 4, [('TIT2', 3, 'Tab\there'.encode()), ('TPE1', 3, b'Zed')])
 w = wave.open(os.path.join(M, 'four.wav'), 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000); w.writeframes(b'\0\0' * 8000 * 3); w.close()
-open(os.path.join(M, 'clip.mp4'), 'wb').write(b'x' * 64); open(os.path.join(M, 'notes.txt'), 'w').write('x'); open(os.path.join(M, '.hidden.flac'), 'w').write('x')
+open(os.path.join(M, 'clip.mp4'), 'wb').write(b'x' * 64); open(os.path.join(M, 'bad\tname.mp3'), 'wb').write(b'x'); open(os.path.join(M, 'notes.txt'), 'w').write('x'); open(os.path.join(M, '.hidden.flac'), 'w').write('x')
 env = dict(os.environ, AFSIC_HOME=os.path.join(H, 'lib'))
 def run(*a, inp=None):
     return subprocess.run([exe, *a], env=env, capture_output=True, text=True, input=inp)
 r = run('scan', M)
-assert r.returncode == 0 and r.stdout.startswith('5 songs in 2 folders'), r
+assert r.returncode == 0 and r.stdout.startswith('5 songs in 2 folders') and '1 file(s) with a tab' in r.stderr, r
 rows = {os.path.basename(l.split('\t')[0]): l.split('\t') for l in open(os.path.join(H, 'lib', 'library.tsv')).read().splitlines()}
 assert rows['one.flac'][1:6] == ['Blue Song', 'The Band', 'First', '125', 'flac'], rows['one.flac']
 assert rows['two.mp3'][1:4] == ['สวัสดี', 'Café', 'Two'], rows['two.mp3']
