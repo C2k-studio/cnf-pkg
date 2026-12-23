@@ -52,6 +52,7 @@ jpty|Run a program on a pseudo terminal, driven through two pipes (for apps and 
 jsh|(now cmsh; kept for three releases) A small shell for Jex machines: line editing, ghost text, pipes, variables, aliases, scripts|basics
 less|Read a long text page by page: less FILE, or the output of a command; search, line numbers|basics
 lint|The warnings and errors of a Jex build, counted; --strict fails on a warning|code
+mailcli|A terminal e-mail client written in Jex: account, sync, inbox, read, send, search, JSON output; offline cache|net
 makej|A build tool for Jex projects: the build file is a plain file (nano makej) or a Jex program|code
 mipo|Mipo, the browser: open a page in a window (a site, localhost, a file or a folder); the work of the web is airn, the checks are airc|net
 mixsf|Mix sounds (WAV) into one: a voice over a song with volumes, starts, ducking, fades|media

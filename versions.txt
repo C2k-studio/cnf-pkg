@@ -48,9 +48,10 @@ jene 0.2.4
 jex 0.2.11
 jexcmp 1.2.49.12
 jpty 0.1.7
-jsh 0.16.13
+jsh 0.16.15
 less 0.1.3
 lint 0.1.0
+mailcli 0.1.0
 makej 0.12.9
 mipo 0.4.5
 mixsf 0.1.3

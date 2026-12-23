@@ -57,6 +57,7 @@ For: anyone who looks for a tool. Assumes nothing. Each row links the page of th
 | [jsh](../../tools/jsh/README.md) | (now cmsh; kept for three releases) A small shell for Jex machines: line editing, ghost text, pipes, variables, aliases, scripts |
 | [less](../../tools/less/README.md) | read a long text page by page, with search (MPL-2.0) |
 | [lint](../../tools/lint/README.md) | the warnings and errors of a Jex build, counted; --strict fails on a w |
+| [mailcli](../../tools/mailcli/README.md) | a terminal e-mail client: accounts, sync, inbox, read, send, search, --json; a local cache that works offline (MPL-2.0) |
 | [makej](../../tools/makej/README.md) | the build tool: `makej`, `-j N` (many cores, a bar for each job and each core), `init`, `init -pro`, `init -game`, `init -ai` (a project that trains an AI into a `.jw`), `apk`, `pack` (.jc), `dist`, `targets` |
 | [mipo](../../tools/mipo/README.md) | the browser: `mipo open` a page of the web (a site, localhost, a file or a folder) in a window of cmf; [who is Mipo](../MIPO.md) (MPL-2.0) |
 | [mixsf](../../tools/mixsf/README.md) | mix sounds into one: voice and music, volume, ducking, fades (MPL-2.0) |
