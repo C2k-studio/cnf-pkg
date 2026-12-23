@@ -52,7 +52,7 @@ void prefetch(String[] urls0, String[] labels0, String dir) {
     for i in 0..urls.len { tos.push(d + "/" + labels[i]); }          // the name on the bar is the name of the tool
     Cgate::label("fetching " + stg(urls.len) + " files");
     Cgate::look("none");                                                // only the bars and a spinner (the radar is gone)
-    Cgate::get_many(urls, tos, 4, false);
+    Cgate::get_many(urls, tos, 8, false);                       // 8 files at a time (4 tools: each has its sums and its program)
     for i in 0..urls.len {
         if Fs::exists(tos[i] + "") { g_pre_index = g_pre_index + urls[i] + "\t" + tos[i] + "\n"; }
     }

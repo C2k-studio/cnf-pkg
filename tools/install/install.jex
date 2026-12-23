@@ -62,7 +62,7 @@ void wrong_option(String tool, String word, String words) {
     jerr << "\noptions: " << words << "\nsee: " << tool << " --help\n";
 }
 
-String version() { return "0.1.0"; }
+String version() { return "0.1.1"; }
 
 void help() {
     jout << "install: copy files, set a mode\n\n";
@@ -126,8 +126,16 @@ i64 copy_one(String src, String dest, i64 mode, bool verbose, bool mk) {
     if mk { if !make_dirs(parent_of(dest), 493) { jerr << "install: cannot create directory '" << parent_of(dest) << "'\n"; return 1; } }
     String data = r.take();
     if Fs::exists(dest) { Fs::remove(dest); }                  // GNU unlinks first: a running program can be replaced
-    Result<i64, Error> w = Fs::write_bytes(dest, data);
-    if w.is_err() { jerr << "install: cannot create regular file '" << dest << "'\n"; return 1; }
+    i64 fd = Sys::open(dest.c(), 1 | 64 | 128, 384);               // write only, create, fail if it appeared meanwhile (a link put there), mode 600: nobody else reads it before the final mode is set
+    if fd < 0 { jerr << "install: cannot create regular file '" << dest << "'\n"; return 1; }
+    char^ bp = data.c();
+    i64 off = 0;
+    while off < data.len {
+        i64 wn = Sys::write(fd, (char^)((i64)bp + off), data.len - off);
+        if wn <= 0 { Sys::close(fd); Sys::unlink(dest.c()); jerr << "install: cannot write '" << dest << "'\n"; return 1; }
+        off += wn;
+    }
+    Sys::close(fd);
     Sys::chmod(dest.c(), mode);
     if verbose { jout << "'" << src << "' -> '" << dest << "'\n"; }
     return 0;

@@ -31,7 +31,7 @@ for n in $names; do
     fi
     grep -q "^$n|" tools.txt || add "not in tools.txt"
     [ -f "install-$n.sh" ] || add "no install-$n.sh"
-    grep -q "(tools/$n/README.md)" README.md || add "not in the table of README.md"
+    grep -q "(\(\.\./\.\./\)\{0,1\}tools/$n/README.md)" docs/use/tools.md README.md 2>/dev/null || add "not in the table of docs/use/tools.md"
     # the program itself, when it is built: --version says NAME X.Y.Z and --help works without a terminal
     if [ -x "$d/dist/$n" ] && ! echo " $OTHERS " | grep -q " $n "; then
         v=$("$d/dist/$n" --version 2>/dev/null | head -n 1)
