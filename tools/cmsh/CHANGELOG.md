@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.6
 * **Added: `CMSH_TRACE=FILE`**: every drawing of the line adds one line to FILE (`cols`, `rows`, the width of the prompt and of the line, the cursor, how many rows up it went, the row of the end and of the cursor): to find why a line is drawn again on a new row when the screen of the app and the size that the shell reads are not the same. (The bug of the repeated prompts when typing or deleting a long line could not be made again with the same size: it appears when the pty says 80 columns and the screen has 52.)
 
 ## 0.4.5
