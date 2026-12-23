@@ -37,5 +37,9 @@ r = run('--recipe', recipe('failtest', extra='build: false\n'), '--out', os.path
 if r.returncode != 1 or 'the step failed: false' not in r.stderr: bad('failing step: rc %d %s' % (r.returncode, r.stderr))
 r = run('--recipe', os.path.join(T, 'nosuch.recipe'))
 if r.returncode != 2: bad('missing file: rc %d' % r.returncode)
-print('cnf recipe test: ok (6 checks)')
+# the second build of the same recipe starts in a clean folder: no files/stage inside the package
+r = run('--recipe', recipe('good'), '--out', os.path.join(T, 'out4'))
+with tarfile.open(os.path.join(T, 'out4', 'hello-1.0-linux-arm64.cpk')) as t4:
+    if sorted(t4.getnames()) != sorted(names): bad('a second build gives other members (a stale build folder): %s' % sorted(t4.getnames()))
+print('cnf recipe test: ok (7 checks)')
 shutil.rmtree(T, True)

@@ -89,7 +89,7 @@ i64 cmd_build_recipe(String file, String outdir) {
     String home = env_or("CNF_HOME", env_or("HOME", ".") + "/.cnf");
     String work = home + "/build/" + name + "-" + ver;
     String log = home + "/logs/" + name + "-" + ver + ".log";
-    Dir::remove(work);
+    remove_tree(work);
     make_dir(home); make_dir(home + "/build"); make_dir(home + "/logs"); make_dir(work); make_dir(work + "/src"); make_dir(work + "/stage");
     Fs::remove(log);
     // the source: "URL-or-PATH sha256=HEX" (no source: the steps make everything)

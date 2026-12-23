@@ -5,7 +5,7 @@
 #import <stdlib>
 using Input;
 
-String jsh_version() { return "0.4.4"; }
+String jsh_version() { return "0.4.5"; }
 String[] history;
 String g_kill_text;                                             // what Ctrl-K / Ctrl-U / Ctrl-W cut last (Ctrl-Y puts it back)
 i64 last_status;
@@ -2145,6 +2145,75 @@ i64^ envp_for(String full, i64^ envp) {
 String g_start_fail;                 // why a command that IS in PATH could not be started (set only when g_start_failed)
 bool g_start_failed;
 
+// ---- a program built for glibc Linux (claude, installed by npm): its ELF names a loader that Android does not have (/lib/ld-linux-aarch64.so.1).
+// The package `glibc` of cnf has a loader and the libraries: the loader is started by hand with the program as its argument.
+// the interpreter (PT_INTERP) of an ELF file; "" when the file is not a 64-bit ELF or has none
+String elf_interp(String path) {
+    i64 fd = Sys::open_read(path.c());
+    if fd < 0 { return ""; }
+    char h[8192];
+    i64 n = Sys::read(fd, @h, 8192);
+    Sys::close(fd);
+    if n < 64 || h[0] != 127 || h[1] != 'E' || h[2] != 'L' || h[3] != 'F' || h[4] != 2 { return ""; }
+    i64 phoff = 0;
+    for k in 0..8 { phoff = phoff | ((h[32 + k] & 255) << (8 * k)); }
+    i64 phentsize = (h[54] & 255) | ((h[55] & 255) << 8);
+    i64 phnum = (h[56] & 255) | ((h[57] & 255) << 8);
+    if phentsize < 56 || phnum > 64 { return ""; }
+    for i in 0..phnum {
+        i64 p = phoff + i * phentsize;
+        if p + 56 > n { break; }
+        i64 ptype = (h[p] & 255) | ((h[p + 1] & 255) << 8) | ((h[p + 2] & 255) << 16) | ((h[p + 3] & 255) << 24);
+        if ptype != 3 { continue; }
+        i64 off = 0; i64 sz = 0;
+        for k in 0..8 { off = off | ((h[p + 8 + k] & 255) << (8 * k)); sz = sz | ((h[p + 32 + k] & 255) << (8 * k)); }
+        if off < 0 || sz < 2 || sz > 200 || off + sz > n { return ""; }
+        String r = "";
+        for k in 0..sz - 1 { r.push(h[off + k]); }
+        return r;
+    }
+    return "";
+}
+
+bool is_glibc_loader(String interp) { return interp.len > 0 && (interp.contains("ld-linux") || interp.contains("/ld.so") || interp.contains("ld-musl") == false && interp.contains("/lib64/ld")); }
+
+// where the package glibc of cnf puts its files: $CNF_PREFIX, else $CNF_HOME, else ~/.cnf
+String glibc_dir() {
+    String base = getv("CNF_PREFIX");
+    if base.len == 0 { base = getv("CNF_HOME"); }
+    if base.len == 0 { base = getv("HOME") + "/.cnf"; }
+    return base + "/glibc";
+}
+
+// glibc_retry: the ELF needs a glibc loader that is not here, and the package glibc is: start it through the loader of the package (comes back only when it cannot)
+void glibc_retry(String file, i64^ av, i64^ envp) {
+    String interp = elf_interp(file);
+    if !is_glibc_loader(interp) { return; }
+    if file_mode_of(interp) >= 0 { return; }                                   // the interpreter is there: the failure is another one
+    String dir = glibc_dir();
+    String loader = dir + "/lib/ld-linux-aarch64.so.1";
+    if file_mode_of(loader) < 0 {
+        g_start_fail = "needs glibc (its loader " + interp + " is missing): cnf install glibc";
+        g_start_failed = true;
+        return;
+    }
+    String[] na = arr(16);
+    na.push(loader + "");
+    na.push("--library-path");
+    na.push(dir + "/lib");
+    na.push(file + "");
+    i64 q = 1;
+    while av[q] != 0 { String one = ""; one.append((char^)av[q]); na.push(one + ""); q += 1; }
+    // said once for a shell: the first start writes a mark that carries the number of the shell
+    String mark = getv("HOME") + "/.cmsh_glibc_noted_" + stg(Sys::call(173, 0, 0, 0, 0, 0, 0));
+    if !Fs::exists(mark) {
+        Fs::write_text(mark, "1");
+        if Sys::isatty(2) == 1 { jerr << "\e[2m(running through the glibc loader of cnf)\e[0m\n"; } else { jerr << "(running through the glibc loader of cnf)\n"; }
+    }
+    i64^ nav = build_argv(na, na.len);
+    Sys::execve(loader.c(), nav, envp_for(loader, envp));
+}
+
 void exec_shebang(String file, i64^ av, i64^ envp) {
     i64 fd = Sys::open_read(file.c());
     if fd < 0 { return; }
@@ -2198,7 +2267,7 @@ void exec_path(String name, i64^ av, i64^ envp) {
             String full = path.slice(start, i) + "/" + name;
             i64 er = Sys::execve(full.c(), av, envp_for(full, envp));
             if er == 0 - 2 {
-                if file_mode_of(full + "") >= 0 { exec_shebang(full + "", av, envp); }
+                if file_mode_of(full + "") >= 0 { glibc_retry(full + "", av, envp); exec_shebang(full + "", av, envp); }
                 else {
                     char to[16];
                     i64 ln = Sys::readlink(full.c(), @to, 15);
@@ -2531,7 +2600,7 @@ void apply_fops(String[] ops) {
 }
 
 // one program: fork, set the files, exec (the PATH is searched)
-i64 spawn(String[] argv, i64 in_fd, i64 out_fd, i64 out_flags_append, String in_file, String out_file, String err_file, i64 err_mode) {          // err_mode: 0 as is, 1 file, 2 file (append), 3 stderr to where stdout goes, 4 stdout to where stderr goes
+i64 spawn_cmd(String[] argv, i64 in_fd, i64 out_fd, i64 out_flags_append, String in_file, String out_file, String err_file, i64 err_mode) {          // err_mode: 0 as is, 1 file, 2 file (append), 3 stderr to where stdout goes, 4 stdout to where stderr goes
     i64^ av = build_argv(argv, argv.len);
     i64^ envp = (i64^)Mem::alloc(8 * (envv.len + 1));
     i64 ne = 0;
@@ -2585,7 +2654,7 @@ i64 spawn(String[] argv, i64 in_fd, i64 out_fd, i64 out_flags_append, String in_
         }
         if slash {
             i64 er = Sys::execve(argv[0].c(), av, envp_for(argv[0], envp));           // comes back only when it failed
-            if er == 0 - 2 && file_mode_of(argv[0]) >= 0 { exec_shebang(argv[0] + "", av, envp); }
+            if er == 0 - 2 && file_mode_of(argv[0]) >= 0 { glibc_retry(argv[0] + "", av, envp); exec_shebang(argv[0] + "", av, envp); }
             jerr << "cmsh: " << argv[0] << ": " << exec_failed_text(argv[0], er) << "\n";
             if file_mode_of(argv[0]) < 0 { Sys::exit(127); }          // not there: 127; there but cannot be started: 126
             Sys::exit(126);
@@ -3056,7 +3125,11 @@ String exec_failed_text(String path, i64 er) {
         return "permission denied: a program cannot run from this place (shared storage like 0:/ does not allow it). Copy it to h:/ and run it there";
     }
     if er == 0 - 8 { return "this file is not a program that this phone can run (wrong format or built for another system)"; }
-    if er == 0 - 2 { return "the file is there, but the system could not load it (its loader is missing: built for another system?)"; }
+    if er == 0 - 2 {
+        String ip = elf_interp(path);
+        if is_glibc_loader(ip) { return "needs glibc (its loader " + ip + " is missing): cnf install glibc"; }
+        return "the file is there, but the system could not load it (its loader is missing: built for another system?)";
+    }
     if er == 0 - 26 { return "the file is being written by another program (text file busy)"; }
     return "cannot run it (error " + stg(0 - er) + ")";
 }
@@ -5090,7 +5163,7 @@ void run_words(String[] raw0) {
         }
         if swapped { Sys::dup2(62, 0); Sys::close(62); }
         if fswapped { Sys::dup2(62, 0); Sys::dup2(61, 1); Sys::close(62); Sys::close(61); }
-        i64 pid = spawn(argv, in_pipe, out_pipe_write, append, in_file, out_file, err_file, err_mode);
+        i64 pid = spawn_cmd(argv, in_pipe, out_pipe_write, append, in_file, out_file, err_file, err_mode);
         if g_jc {
             if g_next_pg == 0 { g_next_pg = pid; }
             syscall(154, pid, g_next_pg, 0, 0, 0, 0);    // the same call in the parent: the group exists before the shell goes on

@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.35.35
+- recipe.j, cnfdb.j, build.j: the build folder and the rollback folder were never really removed (Dir::remove removes only an empty folder): a second build of a recipe put the stage folder inside the package again (files/stage/...); now remove_tree. test_recipe.py: a second build gives the same members. pkg/glibc/make.sh (new): makes the package glibc-VERSION-linux-arm64.cpk from the glibc runtime of Termux (the loader, libc, libm, libdl, libpthread, librt, libresolv, libgcc_s and the copyright texts: 1.97 MB packed, 4.8 MB installed).
+
 ## 0.35.34
 * **Changed: the package file made by `cnf build --recipe` is named `NAME-VERSION-PLATFORM.cpk`** (was `.cnfpkg`, the first name of 0.35.29 .. 0.35.33; the owner: the file name is `.cpk`). `cnf install FILE.cpk` tells the two kinds of `.cpk` by the first bytes: a gzip tar (1f 8b: a package of tools and libraries made by `cnf build`) or a zip (PK: a program package with a manifest.toml); a file with the old name `.cnfpkg` still installs.
 

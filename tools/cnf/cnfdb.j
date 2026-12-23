@@ -72,7 +72,7 @@ String cdb_meta(String text, String key) {
 // copies the files of a record into a folder (the rollback copy)
 void cdb_save(String name, String prefix) {
     String keep = cdb_home() + "/rollback/" + name;
-    Dir::remove(keep);
+    remove_tree(keep);
     make_dir(cdb_home() + "/rollback"); make_dir(keep);
     String[] ls = cdb_text(name).split("\n");
     for i in 0..ls.len {
@@ -213,7 +213,7 @@ i64 cmd_cdb_rollback(String name, String prefix) {
     if !Fs::exists(keep + "/record") { jerr << "cnf: rollback: there is no older version of " << name << " kept\n"; return 1; }
     cmd_cdb_remove(name, prefix);
     if !cdb_sh("cp -R '" + keep + "/files/.' '" + prefix + "/' && cp '" + keep + "/record' '" + cdb_file(name) + "'") { jerr << "cnf: rollback: cannot restore " << name << "\n"; return 1; }
-    Dir::remove(keep);
+    remove_tree(keep);
     jout << "cnf: " << name << " is back to the version before\n";
     return 0;
 }

@@ -40,6 +40,7 @@ fd|Find files and folders by name: fd report, fd -e pdf, fd -t d config|basics
 fedcpk|For the person who looks after packages: fedcpk check (is the upstream newer), build, test, new; never publishes|code
 files|A few things cp/mv/rm do not: sizes, trash can (undoable delete), find duplicate files|basics
 format|Format Jex code (the formatter of the compiler): check, print or write the files|code
+glibc-run|Run a program built for glibc Linux (like claude from npm) through the glibc loader of cnf: glibc-run PROG args|basics
 hash|Checksums: md5 sha1 sha256 sha512 crc32; check a value; identify a hash|basics
 image|Pictures: look at pictures and PDF pages in a window, and prepare pictures for a game (cut, scale, normal maps, credits); was imgj|media
 install|Copy files and set their mode: install -m 755 SRC DEST, install -d DIR, -D makes the folders, -t DIR|basics

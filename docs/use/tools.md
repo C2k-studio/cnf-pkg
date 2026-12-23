@@ -45,6 +45,7 @@ For: anyone who looks for a tool. Assumes nothing. Each row links the page of th
 | [fedcpk](../../tools/fedcpk/README.md) | For the person who looks after packages: fedcpk check (is the upstream newer), build, test, new; never publishes |
 | [files](../../tools/files/README.md) | a few things cp/mv/rm do not: human sizes, an undoable trash can, find duplicate files (MPL-2.0) |
 | [format](../../tools/format/README.md) | format Jex code (the formatter of the compiler) |
+| [glibc-run](../../tools/glibc-run/README.md) | run a program built for glibc Linux through the loader of the package glibc (glibc-run claude --version) (MPL-2.0) |
 | [hash](../../tools/hash/README.md) | makes and checks checksums |
 | [image](../../tools/image/README.md) | look at pictures and PDF pages in a window, and prepare pictures for a game (was imgj) (MPL-2.0) |
 | [install](../../tools/install/README.md) | copy files and set their mode, make folders (GNU install: -m -d -D -t -v -p) (MPL-2.0) |

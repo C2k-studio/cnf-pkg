@@ -34,14 +34,14 @@ i64 cmd_build(String name) {
     if pkg_installed(name) { jout << "cnf: " << name << " is installed already (cnf unstall " << name << " to build it again)\n"; return 0; }
     String root = pkg_root();
     String work = root + "/.build-" + name;
-    Dir::remove(work);
+    remove_tree(work);
     make_dir(work);
     make_dir(work + "/pkg");
     make_dir(work + "/pkg/recipes");
     String rec = work + "/pkg/recipes/" + name + ".sh";
-    if !download(bust(build_base() + "/recipes/" + name + ".sh"), rec, true) { err("cnf: there is no recipe for " + name + " (cnf search WORD)\n"); Dir::remove(work); return 1; }
-    if !download(bust(build_base() + "/recipes/lib.sh"), work + "/pkg/recipes/lib.sh", true) { err("cnf: cannot fetch lib.sh of the recipes\n"); Dir::remove(work); return 1; }
-    if !download(bust(build_base() + "/repack_tree.py"), work + "/pkg/repack_tree.py", true) { err("cnf: cannot fetch repack_tree.py\n"); Dir::remove(work); return 1; }
+    if !download(bust(build_base() + "/recipes/" + name + ".sh"), rec, true) { err("cnf: there is no recipe for " + name + " (cnf search WORD)\n"); remove_tree(work); return 1; }
+    if !download(bust(build_base() + "/recipes/lib.sh"), work + "/pkg/recipes/lib.sh", true) { err("cnf: cannot fetch lib.sh of the recipes\n"); remove_tree(work); return 1; }
+    if !download(bust(build_base() + "/repack_tree.py"), work + "/pkg/repack_tree.py", true) { err("cnf: cannot fetch repack_tree.py\n"); remove_tree(work); return 1; }
     String text = "";
     switch Fs::read_text(rec) { Result::Ok(t): { text = t; } Result::Err(e): { } }
     // what the build needs: ready packages (the compiler, make, the libraries), then it can start
@@ -54,7 +54,7 @@ i64 cmd_build(String name) {
         if missing.len > 0 {
             jout << "cnf: the build needs " << list_text(missing) << "\n";
             for i in 0..missing.len {
-                if pkg_install(index, missing[i] + "", 0) != 0 { err("cnf: cannot install " + missing[i] + ", needed to build " + name + "\n"); Dir::remove(work); return 1; }
+                if pkg_install(index, missing[i] + "", 0) != 0 { err("cnf: cannot install " + missing[i] + ", needed to build " + name + "\n"); remove_tree(work); return 1; }
             }
         }
     }
@@ -71,7 +71,7 @@ i64 cmd_build(String name) {
     if built { built = rr.take() == 0; }
     if !built {
         err("cnf: the build of " + name + " failed (the lines above say where)\n  the full logs: " + logdir + "\n  report it with:  cnf report\n");
-        Dir::remove(work);
+        remove_tree(work);
         return 1;
     }
     // the archive that the recipe made: NAME-VERSION-ARCH.tar.gz
@@ -81,7 +81,7 @@ i64 cmd_build(String name) {
     Result<String, Error> lo = Proc::output("sh", la);
     String arch = "";
     if lo.is_ok() { arch = lo.take().trim() + ""; }
-    if arch.len == 0 { err("cnf: the recipe made no archive for " + name + "\n"); Dir::remove(work); return 1; }
+    if arch.len == 0 { err("cnf: the recipe made no archive for " + name + "\n"); remove_tree(work); return 1; }
     String ver = arch.slice(name.len + 1, arch.len);
     i64 dash = ver.find("-");
     if dash > 0 { ver = ver.slice(0, dash); }
@@ -90,10 +90,10 @@ i64 cmd_build(String name) {
     tar_record = true;
     bool ok = untar(dist + "/" + arch, root);
     tar_record = false;
-    if !ok { err("cnf: cannot unpack " + name + "\n"); Dir::remove(work); return 1; }
+    if !ok { err("cnf: cannot unpack " + name + "\n"); remove_tree(work); return 1; }
     relocate_scripts(root, tar_names);
     Result<i64, Error> wr = Fs::write_bytes(pkg_state() + "/" + name + ".list", ver + "\n" + tar_names);
-    Dir::remove(work);
+    remove_tree(work);
     if !wr.is_ok() { err("cnf: cannot write the list of " + name + "\n"); return 1; }
     // AUTO: a recipe can say  # test: COMMAND  : it is tried at once; a program that was built wrong is taken away again (it is not left half done)
     String check = recipe_line(text, "test");

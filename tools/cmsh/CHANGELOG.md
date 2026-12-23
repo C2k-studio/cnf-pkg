@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.5
+- TASKS item 20 (GLIBC-PROGRAMS): a program built for glibc Linux (claude from npm: an ELF whose PT_INTERP is /lib/ld-linux-aarch64.so.1) is started through the loader of the package glibc of cnf (elf_interp, is_glibc_loader, glibc_dir, glibc_retry: LOADER --library-path DIR/lib FILE args; the note `(running through the glibc loader of cnf)` once for a shell); with no package the message is `needs glibc (its loader ... is missing): cnf install glibc` (exec_failed_text). The function spawn is now spawn_cmd (spawn is a keyword of the new compiler). test_glibc.py (new): a fake ELF with a missing interpreter and a fake loader.
+
 ## 0.4.4
 - Descriptors 3-9: `exec 3>file`, `exec 3>&-`, `cmd >&3`, `cmd 4>file`, `exec 5<file`, `read x <&5` (words_of: N> N>> N< N>&M N>&- >&N <&N; is_fd_op, fop_dup, apply_fops, g_fops; run_words parses them; spawn, the forked builtin and the in-process builtin apply them; `exec` with only redirects changes the shell itself).
 - test_posix.py: 103 cases, the same as bash (was 100).
