@@ -52,7 +52,7 @@ jpty 0.1.7
 jsh 0.16.13
 less 0.1.3
 lint 0.1.0
-mailcli 0.3.2
+mailcli 0.3.3
 makej 0.12.9
 mipo 0.4.5
 mixsf 0.1.3

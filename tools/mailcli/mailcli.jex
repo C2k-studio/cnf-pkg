@@ -63,7 +63,7 @@ void wrong_option(String tool, String word, String words) {
     jerr << "\noptions: " << words << "\nsee: " << tool << " --help\n";
 }
 
-String version() { return "0.3.2"; }
+String version() { return "0.3.3"; }
 
 // ================================================================ small helpers
 String env_or(String name, String fallback) {
