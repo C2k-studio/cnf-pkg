@@ -988,8 +988,21 @@ String menu_text(bool plain) {
     return t;
 }
 
+// the width of the screen as the SCREEN says it (ESC [ 18 t is answered by the emulator with ESC [ 8 ; rows ; columns t): the size that the pty
+// holds (Term::cols) can be another one for a moment (a resize that did not reach it); a line of 80 columns drawn on a screen of 52 gives the repeated
+// prompts when typing and deleting. The answer is read by line_key (it comes with the next key) and is used from the next drawing on.
+i64 scr_cols;              // 0: the screen has not answered
+bool scr_asked;            // the question was sent for this prompt and the answer has not come yet
+bool scr_answered;
+
+i64 screen_cols() {
+    if scr_cols >= 10 { return scr_cols; }
+    return Term::cols();
+}
+
 void redraw(String prompt, String line, i64 cursor) {
-    i64 cols = Term::cols();
+    if !scr_asked && Sys::isatty(1) == 1 && Sys::isatty(0) == 1 { jout << esc() << "[18t"; scr_asked = true; scr_answered = false; }
+    i64 cols = screen_cols();
     if cols < 10 { cols = 80; }
     i64 pw = visible_width(prompt);
     // a screen of a new width lays the line out again (the cursor stays on its letter): the rows up to the first one are counted anew
@@ -1061,6 +1074,11 @@ void redraw(String prompt, String line, i64 cursor) {
 
 // Enter: the cursor goes to the end of the text, then to the next line
 void finish_line() {
+    if scr_asked && !scr_answered {                                         // the answer must not reach the program that the line starts
+        i64 spent = 0;
+        while !scr_answered && spent < 5 && Input::ready(20) { i64 d = line_key(); if d < 0 { break; } spent += 1; }
+    }
+    scr_asked = false;
     if ghost_shown { jout << esc() << "[K"; ghost_shown = false; }          // the grey suggestion must not stay on the screen after Enter (it looked like text that was typed)
     if redraw_end > redraw_row { jout << esc() << "[" << redraw_end - redraw_row << "B"; }
     redraw_row = 0;
@@ -1115,11 +1133,17 @@ i64 line_key() {
     }
     i64 num = 0;
     i64 first = -1;
+    i64 second = -1;
     while c >= 0 && ((c >= '0' && c <= '9') || c == ';') {
-        if c == ';' { if first < 0 { first = num; } num = 0; }
+        if c == ';' { if first < 0 { first = num; } else if second < 0 { second = num; } num = 0; }
         else if num < 10000 { num = num * 10 + (c - '0'); }
         if !Input::ready(40) { break; }
         c = read_byte();
+    }
+    if c == 't' && first == 8 && second > 0 {                                  // the answer of the screen: ESC [ 8 ; rows ; columns t
+        if num >= 10 { scr_cols = num; }
+        scr_answered = true;
+        return 27;
     }
     if (c == 'C' || c == 'D') && (num == 5 || num == 3) { if c == 'C' { return 281; } return 280; }       // Ctrl or Alt with an arrow: by words
     if c == 'A' { return 257; }
@@ -1278,6 +1302,19 @@ bool read_command_keys(String prompt) {
             shown = ".. " + prompt_mark();
             finish_line();
             jout << shown;
+            continue;
+        }
+        if cursor == 0 && pending.len > 0 && (k == 127 || k == 8 || ((k == 260 || k == 257) && line.len == 0)) {       // at the start of a line made with New line: back to the line above (Backspace joins the two)
+            i64 at = pending.len - 1;                                    // pending ends with a newline
+            while at > 0 && pending[at - 1] != '\n' { at -= 1; }
+            String above = pending.slice(at, pending.len - 1) + "";
+            pending = pending.slice(0, at) + "";
+            line = above + line;
+            cursor = above.len;
+            if pending.len > 0 { shown = ".. " + prompt_mark(); } else { shown = prompt; }
+            jout << "\r" << esc() << "[K" << esc() << "[A";
+            redraw_row = 0; redraw_end = 0; redraw_at = 0;
+            redraw(shown, line, cursor);
             continue;
         }
         if k == 4 {
