@@ -1,5 +1,8 @@
 # mailcli changelog
 
+## Unreleased
+* **Changed: `account` without `add` is understood**: `mailcli account work --email me@example.org`, `mailcli account --email me@gmail.com` and `mailcli account me@gmail.com` do `account add` (the owner typed the first two and got `unknown option`).
+
 ## 0.3.1
 * **Changed: `mailcli account add` is simple** (the owner, 2026-12-23: "make it easier"): `mailcli account add you@gmail.com` is enough: the name of the account is made from the address, Gmail, Outlook, Yahoo and iCloud know their servers (a note says what the provider asks: an app password or OAuth2); an option can be written `--email ADDRESS` or `--email=ADDRESS`; the word without `--` is the address (it has an @) or the name; `--name you@example.org` is taken as the address; an option without its value says so. The old form `account add NAME --email ADDRESS --imap-host H --smtp-host H` still works.
 

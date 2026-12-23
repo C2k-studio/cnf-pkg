@@ -424,13 +424,19 @@ i64 cmd_account(String[] a, i64 from) {
         say("removed " + name + " (its cache stays in " + cache_dir(name) + ")");
         return 0;
     }
-    if sub == "add" {
+    // `mailcli account you@gmail.com` and `mailcli account work --email you@gmail.com` mean `account add` (the owner typed them twice, 2026-12-23)
+    bool implied = false;
+    String second = "";
+    if from + 1 < a.len { second = a[from + 1] + ""; }
+    if sub != "add" && sub != "list" && sub != "remove" && (sub.starts_with("-") || sub.contains("@") || second.starts_with("-")) { implied = true; }
+    if sub == "add" || implied {
         // mailcli account add you@gmail.com            (the name is made from the address; Gmail, Outlook, Yahoo and iCloud know their servers)
         // mailcli account add work --email me@example.org --imap-host imap.example.org --smtp-host smtp.example.org
         // an option is  --email ADDRESS  or  --email=ADDRESS ; a word without -- is the address (it has an @) or the name
         String addr_opts = "--name --email --backend --imap-host --imap-port --smtp-host --smtp-port --user --pass-cmd";
         String name = ""; String email = ""; String be = ""; String ih = ""; String ip = "993"; String sh = ""; String sp = "587"; String user = ""; String pc = "";
         i64 i = from + 1;
+        if implied { i = from; }
         while i < a.len {
             String o = a[i] + "";
             if !o.starts_with("-") {
