@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.11
 * **Fixed (a mistake of 0.4.8): a resize while a long line is being typed drew the line again on new rows** (found with the real `PtySession`: 60 held keys with a 62 -> 52 column resize in the middle left 18 prompt rows): the width that the screen had answered (`scr_cols`, asked once per prompt) was kept after the size of the pty changed, so the rows to go up were counted with the old width. Now `screen_cols` forgets the answer when `Term::cols()` changes, trusts the pty and asks the screen again.
 
 ## 0.4.10
