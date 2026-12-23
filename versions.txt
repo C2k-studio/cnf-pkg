@@ -1,5 +1,5 @@
 afengine 0.5.0
-afsicli 0.2.0
+afsicli 0.2.1
 airc 0.5.17
 airn 0.1.9
 alarm 0.1.6

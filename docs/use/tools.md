@@ -57,7 +57,7 @@ For: anyone who looks for a tool. Assumes nothing. Each row links the page of th
 | [less](../../tools/less/README.md) | read a long text page by page, with search (MPL-2.0) |
 | [lint](../../tools/lint/README.md) | the warnings and errors of a Jex build, counted; --strict fails on a w |
 | [makej](../../tools/makej/README.md) | the build tool: `makej`, `-j N` (many cores, a bar for each job and each core), `init`, `init -pro`, `init -game`, `init -ai` (a project that trains an AI into a `.jw`), `apk`, `pack` (.jc), `dist`, `targets` |
-| [mipo](../../tools/mipo/README.md) | the browser: `mipo open` a page of the web (a site, localhost, a file or a folder) in a window of cmf; [who is Mipo](docs/MIPO.md) (MPL-2.0) |
+| [mipo](../../tools/mipo/README.md) | the browser: `mipo open` a page of the web (a site, localhost, a file or a folder) in a window of cmf; [who is Mipo](../MIPO.md) (MPL-2.0) |
 | [mixsf](../../tools/mixsf/README.md) | mix sounds into one: voice and music, volume, ducking, fades (MPL-2.0) |
 | [mnt](../../tools/mnt/README.md) | what is mounted where (MPL-2.0) |
 | [mujic](../../tools/mujic/README.md) | a music player with a typing box and a `/` menu: your songs, free songs to fetch, `/find`, `/import`, `/mv` (sort into folders), synced lyrics, `mujic -session` (own tab) |
