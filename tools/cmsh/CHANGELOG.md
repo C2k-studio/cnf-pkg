@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.13
 * **Changed: the grey guess is chosen by what fits, not by the last old line** (owner, 2026-12-23: "find what fits first, do not take the old ones"): `word_guess` (the word that follows the words typed) now comes BEFORE `history_guess` (a whole old line) in `suggestion_full`; a word is chosen by a score: how often it came there (10 each) + how new it is (up to 9) + how often it was typed in this folder in the last 400 lines (`folder_bonus`, 15 each, at most 3) ; `history_guess` offers a line only when it was typed at least twice or within the last 100 lines. Example (30 `git commit -m ...` and 3 `git config ...` in the history, the last one a `git config`): `git co` gave `nfig` before and gives `mmit` now; (a word of a program that is not installed is still offered: the tests of Tab expect it, `cnf install` follows).
 
 ## 0.4.12
