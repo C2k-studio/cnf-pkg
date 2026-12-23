@@ -1048,6 +1048,11 @@ void redraw(String prompt, String line, i64 cursor) {
     if endrow > tr { jout << esc() << "[" << endrow - tr << "A"; }
     jout << "\r";
     if tc > 0 { jout << esc() << "[" << tc << "C"; }
+    // CMSH_TRACE=FILE: what each drawing of the line decided (to find a line that is drawn again on a new row: the size the program thinks the screen has)
+    switch Env::get("CMSH_TRACE") {
+        Option::Some(tf): { if tf.len > 0 { Fs::append_text(tf, "redraw cols=" + stg(cols) + " rows=" + stg(Term::rows()) + " prompt=" + stg(pw) + " line=" + stg(lw) + " cursor=" + stg(cursor) + " up=" + stg(redraw_row) + " endrow=" + stg(endrow) + " cursor_row=" + stg(tr) + " col=" + stg(tc) + "\n"); } }
+        Option::None: { }
+    }
     redraw_row = tr;
     redraw_end = endrow;
     redraw_cols = cols;

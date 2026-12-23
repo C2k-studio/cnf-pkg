@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+* **Added: `CMSH_TRACE=FILE`**: every drawing of the line adds one line to FILE (`cols`, `rows`, the width of the prompt and of the line, the cursor, how many rows up it went, the row of the end and of the cursor): to find why a line is drawn again on a new row when the screen of the app and the size that the shell reads are not the same. (The bug of the repeated prompts when typing or deleting a long line could not be made again with the same size: it appears when the pty says 80 columns and the screen has 52.)
+
 ## 0.4.5
 - TASKS item 20 (GLIBC-PROGRAMS): a program built for glibc Linux (claude from npm: an ELF whose PT_INTERP is /lib/ld-linux-aarch64.so.1) is started through the loader of the package glibc of cnf (elf_interp, is_glibc_loader, glibc_dir, glibc_retry: LOADER --library-path DIR/lib FILE args; the note `(running through the glibc loader of cnf)` once for a shell); with no package the message is `needs glibc (its loader ... is missing): cnf install glibc` (exec_failed_text). The function spawn is now spawn_cmd (spawn is a keyword of the new compiler). test_glibc.py (new): a fake ELF with a missing interpreter and a fake loader.
 
