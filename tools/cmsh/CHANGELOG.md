@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+* **Fixed (a mistake of 0.4.8): a resize while a long line is being typed drew the line again on new rows** (found with the real `PtySession`: 60 held keys with a 62 -> 52 column resize in the middle left 18 prompt rows): the width that the screen had answered (`scr_cols`, asked once per prompt) was kept after the size of the pty changed, so the rows to go up were counted with the old width. Now `screen_cols` forgets the answer when `Term::cols()` changes, trusts the pty and asks the screen again.
+
 ## 0.4.10
 * **Fixed (a mistake of 0.4.9): the prompt was drawn at the top of the screen and the line above disappeared** (owner, 2026-12-23): the reset before each prompt included `ESC[r` (reset of the scroll region), which also moves the cursor to the home position. `ESC[<u` (pop of the keyboard protocol) is taken by the app's terminal as `ESC[u` (restore the cursor) and moved the cursor too. Both are removed; the other resets stay. Found by typing under a `TOPLINE` in the app's `Terminal` (`App3`: the screen had one row).
 

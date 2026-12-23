@@ -997,9 +997,16 @@ bool scr_answered;
 
 String flag01(bool b) { if b { return "1"; } return "0"; }
 
+i64 last_pty_cols;          // the width that the pty had when the screen last answered: when the pty changes (a zoom, the keyboard), the answer is old
 i64 screen_cols() {
+    i64 pc = Term::cols();
+    if pc != last_pty_cols {                // the size changed under us: forget what the screen said, trust the pty and ask the screen again
+        last_pty_cols = pc;
+        scr_cols = 0;
+        scr_asked = false;
+    }
     if scr_cols >= 10 { return scr_cols; }
-    return Term::cols();
+    return pc;
 }
 
 void redraw(String prompt, String line, i64 cursor) {
