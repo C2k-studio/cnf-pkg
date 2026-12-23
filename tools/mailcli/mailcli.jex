@@ -1,7 +1,8 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// mailcli 0.2.0: an e-mail client for the terminal (stage 1: the commands, a plain-file cache that works offline, a fake backend for the tests; the real IMAP and SMTP come with the libraries imap, smtp and mime).
+// mailcli 0.3.0: an e-mail client for the terminal (stage 1: the commands, a plain-file cache that works offline, a fake backend for the tests; the real IMAP and SMTP come with the libraries imap, smtp and mime).
 #import <stdlib>
+#import <mime>
 using stdlib;
 
 
@@ -62,7 +63,7 @@ void wrong_option(String tool, String word, String words) {
     jerr << "\noptions: " << words << "\nsee: " << tool << " --help\n";
 }
 
-String version() { return "0.2.0"; }
+String version() { return "0.3.0"; }
 
 // ================================================================ small helpers
 String env_or(String name, String fallback) {
@@ -253,7 +254,65 @@ String body_of(String eml) {
 }
 
 String index_line(String id, String folder, String flags, String eml) {
-    return id + "\t" + folder + "\t" + flags + "\t" + clean(header_of(eml, "Date")) + "\t" + clean(header_of(eml, "From")) + "\t" + clean(header_of(eml, "Subject")) + "\t" + stg(eml.len) + "\t";
+    MimeMsg m = Mime::parse(eml);                                   // the encoded words (=?utf-8?B?...?=) of the From and the Subject are read into letters
+    return id + "\t" + folder + "\t" + flags + "\t" + clean(m.header("date")) + "\t" + clean(m.header("from")) + "\t" + clean(m.header("subject")) + "\t" + stg(eml.len) + "\t";
+}
+
+// the text of a message to read: the text/plain part, else the text/html part made safe (no script, no style, no tags)
+String html_to_text(String h) {
+    String o = "";
+    i64 i = 0;
+    while i < h.len {
+        if h[i] == '<' {
+            i64 e = i + 1;
+            while e < h.len && h[e] != '>' { e += 1; }
+            String tag = h.slice(i + 1, e).lower() + "";
+            if tag.starts_with("script") || tag.starts_with("style") {
+                String closer = "</" + tag.slice(0, 5);
+                i64 c = h.lower().find(closer);
+                if c > i { i = c; while i < h.len && h[i] != '>' { i += 1; } i += 1; continue; }
+            }
+            if tag.starts_with("br") || tag.starts_with("/p") || tag.starts_with("/div") || tag.starts_with("/tr") || tag.starts_with("/li") || tag.starts_with("/h") { o.push('\n'); }
+            i = e + 1;
+            continue;
+        }
+        if h[i] == '&' {
+            i64 e = i + 1;
+            while e < h.len && e - i < 8 && h[e] != ';' && h[e] != ' ' { e += 1; }
+            String ent = h.slice(i, e + 1) + "";
+            if e < h.len && h[e] == ';' {
+                String r = "";
+                if ent == "&amp;" { r = "&"; } else if ent == "&lt;" { r = "<"; } else if ent == "&gt;" { r = ">"; } else if ent == "&quot;" { r = "\""; } else if ent == "&nbsp;" { r = " "; } else if ent == "&#39;" || ent == "&apos;" { r = "'"; }
+                if r.len > 0 { o = o + r; i = e + 1; continue; }
+            }
+        }
+        o.push(h[i]);
+        i += 1;
+    }
+    return o;
+}
+
+// (a MimeMsg is not passed to a function: a struct that frees itself moves, and the caller would have nothing left)
+String readable_text(String plain, String html) {
+    if plain.len > 0 { return plain; }
+    if html.len > 0 { return html_to_text(html); }
+    return "";
+}
+
+// a file name from a message is only a name: no folder, no control letter, never empty, never a dot name
+String safe_name(String n, i64 index) {
+    String o = "";
+    for i in 0..n.len {
+        char c = n[i];
+        if c == '/' || c == '\\' { o = ""; continue; }               // everything before the last slash is a folder: dropped
+        if (c & 255) < 32 || c == ':' || c == '\x7f' { continue; }
+        o.push(c);
+    }
+    String t = o.trim() + "";
+    if t.len == 0 || t == "." || t == ".." { t = "attachment-" + stg(index); }
+    if t.starts_with(".") { t = "_" + t; }
+    if t.len > 120 { t = t.slice(0, 120) + ""; }
+    return t;
 }
 
 // the line with column k (0 id, 1 folder, 2 flags, 7 label) changed
@@ -466,7 +525,7 @@ i64 cmd_search(String want, String words) {
         String l = idx[i] + "";
         String hay = (field(l, 4) + " " + field(l, 5)).lower() + "";
         Result<String, Error> m = Fs::read_bytes(eml_file(acct, field(l, 0)));
-        if m.is_ok() { hay = hay + " " + body_of(m.take()).lower(); }
+        if m.is_ok() { MimeMsg pm = Mime::parse(m.take()); hay = hay + " " + readable_text(pm.first_text("text/plain"), pm.first_text("text/html")).lower(); }
         bool all = true;
         for k in 0..ws.len { String w = ws[k] + ""; if w.len > 0 && !hay.contains(w) { all = false; } }
         if all { rows.push(l); }
@@ -475,26 +534,74 @@ i64 cmd_search(String want, String words) {
     return show_rows(rows, -1);
 }
 
+String attachments_json(String eml) {
+    MimeMsg m = Mime::parse(eml);
+    String o = "[";
+    bool first = true;
+    for i in 0..m.parts() {
+        if !m.is_attachment(i) { continue; }
+        if !first { o = o + ","; }
+        first = false;
+        o = o + "{\"index\":" + stg(i) + ",\"filename\":" + json_str(m.filename(i)) + ",\"type\":" + json_str(m.ctype(i)) + ",\"size\":" + stg(m.bytes(i).len) + "}";
+    }
+    return o + "]";
+}
+
 i64 cmd_read(String want, String id) {
     String acct = pick_account(want);
     if acct.len == 0 { return 1; }
     if !name_ok(id) { return fail("not a message id: " + id); }
     String[] idx = load_index(acct);
-    i64 at = -1;
-    for i in 0..idx.len { if field(idx[i] + "", 0) == id { at = i; } }
+    i64 at = index_of(idx, id);
     if at < 0 { return fail("no message " + id + " (mailcli inbox)"); }
-    Result<String, Error> m = Fs::read_bytes(eml_file(acct, id));
-    if m.is_err() { return fail("the message " + id + " is in the index but its file is gone (run sync)"); }
-    String eml = m.take();
+    Result<String, Error> mr = Fs::read_bytes(eml_file(acct, id));
+    if mr.is_err() { return fail("the message " + id + " is in the index but its file is gone (run sync)"); }
+    String eml = mr.take();
     String l = idx[at] + "";
-    if field(l, 2).contains("N") { idx[at] = with_col(l, 2, "S"); save_index(acct, idx); }
-    String body = body_of(eml);
+    String fl = field(l, 2);
+    if fl.contains("N") { idx[at] = with_col(l, 2, "S"); save_index(acct, idx); }
+    MimeMsg m = Mime::parse(eml);
+    String body = readable_text(m.first_text("text/plain"), m.first_text("text/html"));
     if g_json {
-        jout << "{\"id\":" << json_str(id) << ",\"from\":" << json_str(header_of(eml, "From")) << ",\"to\":" << json_str(header_of(eml, "To")) << ",\"date\":" << json_str(header_of(eml, "Date")) << ",\"subject\":" << json_str(header_of(eml, "Subject")) << ",\"body\":" << json_str(body) << "}\n";
+        jout << "{\"id\":" << json_str(id) << ",\"from\":" << json_str(m.header("from")) << ",\"to\":" << json_str(m.header("to")) << ",\"date\":" << json_str(m.header("date")) << ",\"subject\":" << json_str(m.header("subject")) << ",\"body\":" << json_str(body) << ",\"attachments\":" << attachments_json(eml) << "}\n";
         return 0;
     }
-    jout << "From: " << header_of(eml, "From") << "\nTo: " << header_of(eml, "To") << "\nDate: " << header_of(eml, "Date") << "\nSubject: " << header_of(eml, "Subject") << "\n\n" << body;
+    jout << "From: " << m.header("from") << "\nTo: " << m.header("to") << "\nDate: " << m.header("date") << "\nSubject: " << m.header("subject") << "\n";
+    i64 na = 0;
+    for i in 0..m.parts() { if m.is_attachment(i) { na += 1; } }
+    if na > 0 { jout << "Attachments: " << na << " (mailcli attachments " << id << ")\n"; }
+    jout << "\n" << body;
     if !body.ends_with("\n") { jout << "\n"; }
+    return 0;
+}
+
+// the attachments of a message: the list, or with --save DIR the files (a message never opens or runs anything)
+i64 cmd_attachments(String want, String id, String dir) {
+    String acct = pick_account(want);
+    if acct.len == 0 { return 1; }
+    if !name_ok(id) { return fail("not a message id: " + id); }
+    Result<String, Error> mr = Fs::read_bytes(eml_file(acct, id));
+    if mr.is_err() { return fail("no message " + id); }
+    String raw = mr.take();
+    MimeMsg m = Mime::parse(raw);
+    if dir.len == 0 {
+        if g_json { jout << attachments_json(raw) << "\n"; return 0; }
+        for i in 0..m.parts() { if m.is_attachment(i) { jout << i << "  " << m.filename(i) << "  " << m.ctype(i) << "  " << m.bytes(i).len << " bytes\n"; } }
+        return 0;
+    }
+    ensure_path(dir);
+    i64 saved = 0;
+    for i in 0..m.parts() {
+        if !m.is_attachment(i) { continue; }
+        String data = m.bytes(i);
+        if data.len > 26214400 { jerr << "mailcli: attachment " << i << " is over 25 MB: not saved\n"; continue; }
+        String name = safe_name(m.filename(i), i);
+        String path = dir + "/" + name;
+        i64 n = 1;
+        while Fs::exists(path) { path = dir + "/" + stg(n) + "-" + name; n += 1; }          // nothing is overwritten
+        if Fs::write_bytes(path, data).is_ok() { Sys::chmod(path.c(), 384); saved += 1; say("saved " + path); }
+    }
+    if saved == 0 { return 1; }
     return 0;
 }
 
@@ -525,7 +632,18 @@ String date_text(i64 ms) {
     return dn[days % 7] + ", " + stg(d) + " " + mn[m - 1] + " " + stg(y) + " " + h2 + ":" + m2 + ":" + s2 + " +0000";
 }
 
-i64 cmd_send(String want, String to, String subject, String body, String file, bool body_given) {
+// the type of an attachment from its extension (the receiver decides what to do with it: nothing is opened here)
+String content_type_of(String path) {
+    String p = path.lower() + "";
+    if p.ends_with(".txt") { return "text/plain"; } if p.ends_with(".html") || p.ends_with(".htm") { return "text/html"; }
+    if p.ends_with(".pdf") { return "application/pdf"; } if p.ends_with(".png") { return "image/png"; }
+    if p.ends_with(".jpg") || p.ends_with(".jpeg") { return "image/jpeg"; } if p.ends_with(".gif") { return "image/gif"; }
+    if p.ends_with(".zip") { return "application/zip"; } if p.ends_with(".json") { return "application/json"; }
+    if p.ends_with(".csv") { return "text/csv"; } if p.ends_with(".mp3") { return "audio/mpeg"; }
+    return "application/octet-stream";
+}
+
+i64 cmd_send(String want, String to, String subject, String body, String file, bool body_given, String[] attach) {
     String acct = pick_account(want);
     if acct.len == 0 { return 1; }
     if !address_ok(to) { return fail("--to needs one address like name@example.org"); }
@@ -545,10 +663,23 @@ i64 cmd_send(String want, String to, String subject, String body, String file, b
     String[] accts = load_accounts();
     String from = field(accts[find_account(accts, acct)] + "", 1);
     i64 now = Time::now_ms();
-    String eml = "Date: " + date_text(now) + "\r\nFrom: " + from + "\r\nTo: " + to + "\r\nSubject: " + subject + "\r\nMessage-ID: <" + stg(now) + "." + stg(Sys::getpid()) + "@mailcli>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n";
-    for i in 0..text.len {                                          // the lines of the body end with CR LF
-        if text[i] == '\n' && (i == 0 || text[i - 1] != '\r') { eml = eml + "\r\n"; } else { eml.push(text[i]); }
+    MimeBuild mb = MimeBuild::make();
+    mb.header("From", from);
+    mb.header("To", to);
+    mb.header("Subject", subject);                                  // letters of other alphabets become encoded words
+    mb.text(text);
+    i64 total = text.len;
+    for i in 0..attach.len {
+        String path = attach[i] + "";
+        Result<String, Error> ar = Fs::read_bytes(path);
+        if ar.is_err() { return fail("cannot read the attachment " + path); }
+        String data = ar.take();
+        if data.len > 10485760 { return fail("an attachment over 10 MB is refused: " + path); }
+        total += data.len;
+        if total > 26214400 { return fail("the message is over 25 MB"); }
+        mb.attach(safe_name(path, i), content_type_of(path), data);
     }
+    String eml = mb.render(now);
     if !backend_send(acct, eml) { return 1; }
     String[] idx = load_index(acct);
     String sid = "sent-" + stg(now);
@@ -598,7 +729,8 @@ String page(String c) {
     if c == "inbox" { return "USAGE\n  mailcli inbox [-n N] [--unread] [--folder F] [-a NAME]\n\nThe messages of the cache, the newest first. * marks an unread one. At a terminal the list has a\nheader; piped, it is tab-separated lines.\n\nFLAGS\n  -n N                only the newest N\n  --unread            only the unread ones\n  --folder F          a folder other than INBOX (see mailcli folders)\n\nEXAMPLES\n  mailcli inbox -n 10\n  mailcli --json inbox --unread\n\nSEE ALSO\n  mailcli help read\n"; }
     if c == "read" { return "USAGE\n  mailcli read ID [-a NAME]\n\nShow one message and mark it as read.\n\nEXAMPLES\n  mailcli read 003\n  mailcli --json read 003\n\nSEE ALSO\n  mailcli help inbox\n"; }
     if c == "search" { return "USAGE\n  mailcli search WORDS [-a NAME]\n\nThe messages that hold all the words in the sender, the subject or the body (case ignored).\nExit 1 when there is none.\n\nEXAMPLES\n  mailcli search invoice\n  mailcli --json search noon report\n\nEXIT CODES\n  0 found, 1 nothing found\n"; }
-    if c == "send" { return "USAGE\n  mailcli send --to ADDRESS --subject TEXT [--body TEXT | --file FILE | -] [-a NAME]\n\nMake a message (plain text, UTF-8) and send it through the backend; a copy is kept in Sent.\nWith no --body and no --file the text is read from the standard input.\n\nFLAGS\n  --to ADDRESS       one address\n  --subject TEXT     one line\n\nEXAMPLES\n  mailcli send --to you@example.org --subject Hi --body \"hello\"\n  echo \"report\" | mailcli send --to you@example.org --subject Report\n"; }
+    if c == "send" { return "USAGE\n  mailcli send --to ADDRESS --subject TEXT [--body TEXT | --file FILE | -]\n       [--attach FILE]... [-a NAME]\n\nMake a message (plain text, UTF-8) and send it through the backend; a copy is kept in Sent.\nWith no --body and no --file the text is read from the standard input.\n\nFLAGS\n  --to ADDRESS       one address\n  --subject TEXT     one line\n\nEXAMPLES\n  mailcli send --to you@example.org --subject Hi --body \"hello\"\n  mailcli send --to you@example.org --subject Report --file note.txt --attach report.pdf\n  echo \"report\" | mailcli send --to you@example.org --subject Report\n"; }
+    if c == "attachments" { return "USAGE\n  mailcli attachments ID [--save DIR] [-a NAME]\n\nList the attachments of a message, or save them into DIR. A file name from a message is only a name: the folder part is dropped, nothing is overwritten, nothing is opened or run, one file over 25 MB is not saved.\n\nEXAMPLES\n  mailcli attachments 002\n  mailcli attachments 002 --save downloads\n"; }
     if c == "folders" { return "USAGE\n  mailcli folders [-a NAME]\n\nThe folders of the cache with the number of messages and of unread ones.\n\nEXAMPLES\n  mailcli folders\n  mailcli --json folders\n"; }
     if c == "move" { return "USAGE\n  mailcli move ID FOLDER [-a NAME]\n\nMove a message to a folder (INBOX, Archive, Trash, Sent or a name of letters and digits).\n\nEXAMPLES\n  mailcli move 002 Archive\n  mailcli move 002 INBOX\n"; }
     if c == "delete" { return "USAGE\n  mailcli delete ID [--purge] [-y] [-a NAME]\n\nMove a message to Trash. With --purge it is removed for good: the file is overwritten with zeros\nfirst (secure delete); that asks y/n at a terminal and needs --yes in a script.\n\nEXAMPLES\n  mailcli delete 002\n  mailcli delete 002 --purge --yes\n"; }
@@ -641,7 +773,7 @@ String wrap78(String text) {
 
 String spaces_n(i64 n) { String z = ""; for i in 0..n { z.push(' '); } return z; }
 
-String commands_list() { return "account benchmark completion config delete doctor export folders help inbox mark move notify read rule search send sync test watch"; }
+String commands_list() { return "account attachments benchmark completion config delete doctor export folders help inbox mark move notify read rule search send sync test watch"; }
 
 void help_all() {
     jout << "mailcli: e-mail in the terminal\n\nUSAGE\n  mailcli COMMAND [ARGUMENTS] [FLAGS]\n\nCORE COMMANDS\n";
@@ -1083,7 +1215,9 @@ i64 main() {
     bool purge = false; bool want_read = false; bool want_unread = false; bool saw_read_flag = false;
     i64 interval = 60; i64 count = -1;
     bool stdin_flag = false;
-    String valued = " -a --account -n --to --subject --body --file --folder --format -o --output --interval --count ";
+    String valued = " -a --account -n --to --subject --body --file --folder --format -o --output --interval --count --attach --save ";
+    String[] attach = arr(4);
+    String save_dir = "";
     i64 i = 1;
     bool no_more = false;
     while i < a.len {
@@ -1114,6 +1248,7 @@ i64 main() {
                 else if x == "--to" { to = v; } else if x == "--subject" { subject = v; } else if x == "--body" { body = v; body_given = true; }
                 else if x == "--file" { file = v; } else if x == "--folder" { folder = v; } else if x == "--format" { fmt = v; }
                 else if x == "-o" || x == "--output" { outp = v; }
+                else if x == "--attach" { attach.push(v); } else if x == "--save" { save_dir = v; }
                 else if x == "--interval" { interval = whole(v); if interval < 1 { jerr << "mailcli: --interval needs a number of seconds\n"; return 2; } }
                 else if x == "--count" { count = whole(v); if count < 1 { jerr << "mailcli: --count needs a number\n"; return 2; } }
             }
@@ -1142,6 +1277,10 @@ i64 main() {
         return cmd_inbox(acct, limit, unread);
     }
     if cmd == "folders" { return cmd_folders(acct); }
+    if cmd == "attachments" {
+        if rest.len < 2 { jerr << "mailcli: attachments ID [--save DIR]\n"; return 2; }
+        return cmd_attachments(acct, rest[1] + "", save_dir);
+    }
     if cmd == "read" {
         if rest.len < 2 { jerr << "mailcli: read ID (mailcli inbox shows the ids)\n"; return 2; }
         return cmd_read(acct, rest[1] + "");
@@ -1166,7 +1305,7 @@ i64 main() {
     }
     if cmd == "send" {
         if to.len == 0 || subject.len == 0 { jerr << "mailcli: send needs --to ADDRESS and --subject TEXT\n"; return 2; }
-        return cmd_send(acct, to, subject, body, file, body_given && !stdin_flag);
+        return cmd_send(acct, to, subject, body, file, body_given && !stdin_flag, attach);
     }
     if cmd == "export" { return cmd_export(acct, fmt, folder, outp); }
     if cmd == "notify" { if !want_unread { jerr << "mailcli: notify --unread\n"; return 2; } return cmd_notify(acct); }

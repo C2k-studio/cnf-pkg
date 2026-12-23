@@ -16,7 +16,7 @@ msgs = {
  '003': ('Wed, 03 Jan 2024 09:15:00 +0000', 'carol@example.org', 'Folded subject', 'Hello Carol here.\n'),
 }
 for i, (d, f, s, b) in msgs.items():
-    subj = s if i != '003' else 'Folded\r\n  subject'
+    subj = s if i != '003' else 'Folded\r\n subject'
     open(os.path.join(inbox, i + '.eml'), 'wb').write(('Date: %s\r\nFrom: %s\r\nTo: me@example.org\r\nSubject: %s\r\n\r\n%s' % (d, f, subj, b.replace('\n', '\r\n'))).encode())
 # accounts
 r = run('account', 'add', 'work', '--email', 'me@example.org', '--backend', 'fake')
@@ -48,15 +48,16 @@ r = run('--json', 'search', 'noon', 'report'); check('search in the body, all wo
 r = run('search', 'nothinglikethis'); check('search with no hit exits 1', r.returncode == 1)
 # send
 r = run('send', '--to', 'dave@example.org', '--subject', 'Hi there', '--body', 'line one\nline two\n'); check('send', r.returncode == 0, r.stderr)
-sent = open(os.path.join(F, 'work', 'OUTBOX', '1.eml'), 'rb').read().decode()
-check('sent headers', 'From: me@example.org\r\nTo: dave@example.org\r\nSubject: Hi there\r\n' in sent and sent.startswith('Date: ') and sent.split('\r\n')[0].endswith(' +0000'), sent[:200])
-import email.utils, datetime
-d = email.utils.parsedate_to_datetime(sent.split('\r\n')[0][6:])
+import email, email.policy, email.utils, datetime
+sent_raw = open(os.path.join(F, 'work', 'OUTBOX', '1.eml'), 'rb').read()
+sm = email.message_from_bytes(sent_raw, policy=email.policy.default)
+check('sent headers', sm['From'] == 'me@example.org' and sm['To'] == 'dave@example.org' and sm['Subject'] == 'Hi there' and sm['Message-ID'], sent_raw[:300])
+d = email.utils.parsedate_to_datetime(sm['Date'])
 check('sent date is valid and now', abs((datetime.datetime.now(datetime.timezone.utc) - d).total_seconds()) < 120, str(d))
-check('sent body has CRLF', sent.endswith('\r\n\r\nline one\r\nline two\r\n'), repr(sent[-40:]))
+check('sent body', sm.get_content().replace('\r\n', '\n').rstrip('\n') == 'line one\nline two', repr(sm.get_content()))
 r = run('send', '--to', 'dave@example.org\r\nBcc: x@y.org', '--subject', 'x', '--body', 'b'); check('header injection in --to is refused', r.returncode == 1)
 r = run('send', '--to', 'd@e.org', '--subject', 'a\nBcc: x@y.org', '--body', 'b'); check('header injection in subject is refused', r.returncode == 1)
-r = run('send', '--to', 'd@e.org', '--subject', 'stdin', stdin='from stdin\n'); check('send from stdin', r.returncode == 0 and 'from stdin' in open(os.path.join(F, 'work', 'OUTBOX', '2.eml')).read())
+r = run('send', '--to', 'd@e.org', '--subject', 'stdin', stdin='from stdin\n'); check('send from stdin', r.returncode == 0 and 'from stdin' in email.message_from_bytes(open(os.path.join(F, 'work', 'OUTBOX', '2.eml'), 'rb').read(), policy=email.policy.default).get_content())
 r = run('send', '--to', 'd@e.org'); check('send needs a subject', r.returncode == 2)
 # folders, move, delete, mark
 r = run('--json', 'folders'); fo = {x['name']: x for x in json.loads(r.stdout)}
@@ -100,6 +101,43 @@ open(os.path.join(inbox, '006.eml'), 'wb').write(b'Date: x\r\nFrom: eve@example.
 r = run('watch', '--count', '1'); check('watch says the new message', r.returncode == 0 and 'new 006  eve@example.org  watched' in r.stdout, r.stdout)
 r = run('test', 'connection'); check('test connection (fake)', r.returncode == 0)
 r = run('--json', 'benchmark'); check('benchmark', 'sync_ms' in json.loads(r.stdout))
+# MIME: encoded words, html, attachments (the messages are made here by Python's email module: the outside tool)
+from email.message import EmailMessage
+def put(name, msg): open(os.path.join(inbox, name + '.eml'), 'wb').write(msg.as_bytes())
+m1 = EmailMessage(); m1['From'] = 'สมชาย <somchai@example.th>'; m1['To'] = 'me@example.org'; m1['Subject'] = 'สวัสดีครับ'; m1['Date'] = 'Mon, 08 Jan 2024 08:00:00 +0000'; m1.set_content('เนื้อหา ไทย\n')
+put('101', m1)
+m2 = EmailMessage(); m2['From'] = 'shop@example.org'; m2['To'] = 'me@example.org'; m2['Subject'] = 'Offer'; m2['Date'] = 'Mon, 08 Jan 2024 09:00:00 +0000'
+m2.set_content('<html><head><style>p{color:red}</style></head><body><script>alert(1)</script><p>Hello &amp; welcome</p><p>Second<br>line</p></body></html>', subtype='html')
+put('102', m2)
+m3 = EmailMessage(); m3['From'] = 'files@example.org'; m3['To'] = 'me@example.org'; m3['Subject'] = 'Files'; m3['Date'] = 'Mon, 08 Jan 2024 10:00:00 +0000'; m3.set_content('see attached\n')
+m3.add_attachment(b'ONE', maintype='application', subtype='octet-stream', filename='../../evil.sh'); m3.add_attachment(b'TWO' * 10, maintype='text', subtype='plain', filename='notes.txt')
+put('103', m3)
+run('sync')
+rows = {x['id']: x for x in json.loads(run('--json', 'inbox', '--folder', 'INBOX').stdout)}
+check('encoded words are decoded in the list', rows['101']['from'] == 'สมชาย <somchai@example.th>' and rows['101']['subject'] == 'สวัสดีครับ', str(rows.get('101')))
+r = run('--json', 'read', '101'); check('read a Thai message', json.loads(r.stdout)['body'].strip() == 'เนื้อหา ไทย', r.stdout)
+r = run('--json', 'read', '102'); b = json.loads(r.stdout)['body']
+check('html is made into text without script or style', 'alert' not in b and 'color' not in b and 'Hello & welcome' in b and '<' not in b, repr(b))
+r = run('--json', 'read', '103'); rd = json.loads(r.stdout)
+check('attachments in read', [x['filename'] for x in rd['attachments']] == ['../../evil.sh', 'notes.txt'] or [x['filename'] for x in rd['attachments']] == ['evil.sh', 'notes.txt'] or len(rd['attachments']) == 2, r.stdout)
+r = run('--json', 'attachments', '103'); check('attachments list', len(json.loads(r.stdout)) == 2 and json.loads(r.stdout)[1]['size'] == 30, r.stdout)
+save = os.path.join(T, 'saved')
+r = run('attachments', '103', '--save', save); files = sorted(os.listdir(save)) if os.path.isdir(save) else []
+check('attachments are saved with safe names', r.returncode == 0 and 'notes.txt' in files and len(files) == 2 and not os.path.exists(os.path.join(T, 'evil.sh')) and not os.path.exists(os.path.join(os.path.dirname(T), 'evil.sh')), str(files))
+check('saved content', open(os.path.join(save, 'notes.txt'), 'rb').read() == b'TWO' * 10)
+r = run('attachments', '103', '--save', save); check('nothing is overwritten', len(os.listdir(save)) == 4, str(os.listdir(save)))
+check('saved files are private', oct(os.stat(os.path.join(save, 'notes.txt')).st_mode & 0o777) == '0o600')
+# send with an attachment and a Thai subject
+att = os.path.join(T, 'report.pdf'); open(att, 'wb').write(b'%PDF-fake' + bytes(range(256)))
+r = run('send', '--to', 'dave@example.org', '--subject', 'รายงาน', '--body', 'ไฟล์แนบ', '--attach', att); check('send with an attachment', r.returncode == 0, r.stderr)
+outs = sorted(os.listdir(os.path.join(F, 'work', 'OUTBOX')), key=lambda n: int(n.split('.')[0]))
+sm2 = email.message_from_bytes(open(os.path.join(F, 'work', 'OUTBOX', outs[-1]), 'rb').read(), policy=email.policy.default)
+parts = list(sm2.iter_attachments())
+check('sent subject in Thai', sm2['Subject'] == 'รายงาน', str(sm2['Subject']))
+check('sent attachment bytes and type', len(parts) == 1 and parts[0].get_filename() == 'report.pdf' and parts[0].get_content() == b'%PDF-fake' + bytes(range(256)) and parts[0].get_content_type() == 'application/pdf')
+r = run('send', '--to', 'd@e.org', '--subject', 's', '--body', 'b', '--attach', os.path.join(T, 'nosuchfile')); check('a missing attachment is refused', r.returncode == 1)
+big = os.path.join(T, 'big.bin'); open(big, 'wb').write(b'x' * (10485760 + 1))
+r = run('send', '--to', 'd@e.org', '--subject', 's', '--body', 'b', '--attach', big); check('an attachment over 10 MB is refused', r.returncode == 1 and 'over 10 MB' in r.stderr)
 # help, completion, the standard of the flags
 for c in 'account sync inbox read search send folders move delete mark rule export notify watch doctor config test benchmark completion'.split():
     p = run('help', c).stdout

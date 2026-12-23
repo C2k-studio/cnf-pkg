@@ -12,7 +12,8 @@ mailcli send --to you@example.org --subject Hi --body "hello"
 mailcli --json inbox            # for another program
 ```
 **Has:** the commands `folders move delete mark rule export notify watch test benchmark completion help`, accounts (a name, an address, a backend; `account add|list|remove`), a plain-file cache in `~/.mailcli` (private, 0700; works offline), `sync`, `inbox [--unread] [-n N]`, `read`, `search`, `send` (the body from `--body`, `--file` or the standard input), `--json`, `--quiet`, `doctor`, `config validate`. Security from the start: no password is ever written to a file (`--password` is refused; a command that prints it, `--pass-cmd`, will be used by the real backends), a header injection through `--to` or `--subject` is refused, a message id is a plain name (no path), the accounts file is 0600.
-**Not yet:** the real protocols (IMAP, SMTP, POP3), MIME (attachments, HTML, encoded words), TLS, OAuth2, SQLite storage (the cache sits behind small functions so that the backend can change by a line of the configuration), forward and vacation rules, folders on the server, `fish` completion, a plugin system.
+**Also:** MIME through the library `mime`: Thai and other encoded headers, HTML mail shown as safe text, `attachments ID [--save DIR]`, `send --attach FILE`.
+**Not yet:** the real protocols (IMAP, SMTP, POP3), TLS, OAuth2, SQLite storage (the cache sits behind small functions so that the backend can change by a line of the configuration), forward and vacation rules, folders on the server, `fish` completion, a plugin system.
 
 ## Install
 ```

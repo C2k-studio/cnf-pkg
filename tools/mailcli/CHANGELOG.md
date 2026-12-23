@@ -1,5 +1,10 @@
 # mailcli changelog
 
+## 0.3.0
+- MIME through the library `mime` (window D, 0.1.0; needs it on J2K_PATH: until it is merged into Jexcmp-libs use ~/lwork/Jcmp-libs/libs): encoded words in From and Subject are read into letters (index_line), `read` shows the text/plain part or the text/html part made safe (html_to_text: no script, no style, no tags, the common entities), attachments are listed in `read` and `--json read`, new command `attachments ID [--save DIR]` (safe_name: the folder part of a name is dropped, no control letters, a dot name changed, never overwrites, file mode 0600, a file over 25 MB is not saved), `send --attach FILE` (repeatable; 10 MB each, 25 MB in all; the type from the extension; MimeBuild writes the message: a Thai subject becomes an encoded word), search looks into the readable text. A MimeMsg is never passed to a function (it moves): helpers take the text.
+- build.sh: J2K_PATH defaults to ~/Jcmp-libs/libs.
+- test_mailcli.py: the messages with encoded words, html and attachments are made by Python email (the outside tool); the sent messages are read back by Python email.
+
 ## 0.2.0
 - To the CLI standard (docs/CLI-STANDARD.md): a page for each command (USAGE, text, FLAGS, EXAMPLES, wrapped at 78 columns: page, wrap78, cmd_help), `mailcli help [COMMAND|-a|TOPIC]`, `COMMAND --help`, topics exit-codes, environment, formats; `completion bash|zsh`; `--name=value`, `--`, `-v -q -y -o`, `--no-color`; y/n before a destructive command (confirm; a script needs --yes); a header line at a terminal and none when piped (g_tty). `--help` stays at most 38 columns.
 - New commands: folders, move, delete (Trash; --purge overwrites the file with zeros, removes the server copy too, asks first), mark, rule add|list|remove|apply (label, archive, read, delete; run on sync: apply_rules), export eml|json|mbox, notify --unread, watch, test connection, benchmark. The index has a label column (with_col).
