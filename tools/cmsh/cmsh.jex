@@ -995,13 +995,15 @@ i64 scr_cols;              // 0: the screen has not answered
 bool scr_asked;            // the question was sent for this prompt and the answer has not come yet
 bool scr_answered;
 
+String flag01(bool b) { if b { return "1"; } return "0"; }
+
 i64 screen_cols() {
     if scr_cols >= 10 { return scr_cols; }
     return Term::cols();
 }
 
 void redraw(String prompt, String line, i64 cursor) {
-    if !scr_asked && Sys::isatty(1) == 1 && Sys::isatty(0) == 1 { jout << esc() << "[18t"; scr_asked = true; scr_answered = false; }
+    if !scr_asked && Sys::isatty(1) == 0 && Sys::isatty(0) == 0 { jout << esc() << "[18t"; scr_asked = true; scr_answered = false; }
     i64 cols = screen_cols();
     if cols < 10 { cols = 80; }
     i64 pw = visible_width(prompt);
@@ -1063,7 +1065,7 @@ void redraw(String prompt, String line, i64 cursor) {
     if tc > 0 { jout << esc() << "[" << tc << "C"; }
     // CMSH_TRACE=FILE: what each drawing of the line decided (to find a line that is drawn again on a new row: the size the program thinks the screen has)
     switch Env::get("CMSH_TRACE") {
-        Option::Some(tf): { if tf.len > 0 { Fs::append_text(tf, "redraw cols=" + stg(cols) + " rows=" + stg(Term::rows()) + " prompt=" + stg(pw) + " line=" + stg(lw) + " cursor=" + stg(cursor) + " up=" + stg(redraw_row) + " endrow=" + stg(endrow) + " cursor_row=" + stg(tr) + " col=" + stg(tc) + "\n"); } }
+        Option::Some(tf): { if tf.len > 0 { Fs::append_text(tf, "redraw cols=" + stg(cols) + " rows=" + stg(Term::rows()) + " prompt=" + stg(pw) + " line=" + stg(lw) + " cursor=" + stg(cursor) + " up=" + stg(redraw_row) + " endrow=" + stg(endrow) + " scr=" + stg(scr_cols) + flag01(scr_asked) + flag01(scr_answered) + " cursor_row=" + stg(tr) + " col=" + stg(tc) + "\n"); } }
         Option::None: { }
     }
     redraw_row = tr;

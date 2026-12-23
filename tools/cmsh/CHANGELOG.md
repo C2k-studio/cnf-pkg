@@ -2,7 +2,8 @@
 
 ## 0.4.7
 * **Fixed: after New line (Ctrl-J / Shift+Enter) the line above could not be reached.** At the start of a line made with New line, `Backspace` now joins it to the line above (the cursor goes to the join), and `Left` or `Up` on an empty such line goes back up to edit it; a drawing of the rows is made again from there. Before: the lines above were closed and only a new command from History could bring them back. Checked on a pty (Backspace, Up, two lines).
-* **Added: the width of the screen is asked (ESC [ 18 t) and used for the drawing of the line** (`screen_cols`), the answer is read in `line_key` and never reaches the program that is started.
+* **Fixed: a line drawn again on a new row for every key typed (or Left/Backspace)** when the width that the pty holds is not the width of the screen (the picture of the owner, 2026-12-23: `cnf h:/> export` 4 times). Reproduced with the real `PtySession` + `jpty` (pty 80, screen 52). cmsh now asks the screen its width at every prompt (ESC [ 18 t, answer ESC [ 8 ; rows ; cols t, read by `line_key`, never given to the program that is started) and draws with that width (`screen_cols`) from the first answer on: the same test shows no repeated rows after the first command. Before the first answer (the first keys of a session) the pty width is still used.
+* **Added: `CMSH_TRACE=FILE` also writes `scr=` (asked, answered).**
 ## 0.4.6
 * **Added: `CMSH_TRACE=FILE`**: every drawing of the line adds one line to FILE (`cols`, `rows`, the width of the prompt and of the line, the cursor, how many rows up it went, the row of the end and of the cursor): to find why a line is drawn again on a new row when the screen of the app and the size that the shell reads are not the same. (The bug of the repeated prompts when typing or deleting a long line could not be made again with the same size: it appears when the pty says 80 columns and the screen has 52.)
 
