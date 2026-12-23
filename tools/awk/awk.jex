@@ -1,0 +1,2209 @@
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
+// distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+// awk 0.1.0: the awk language, a POSIX subset: patterns (BEGIN END, expressions, /regex/, ranges), actions, fields ($0 $1 $NF NF), variables, arrays (in delete for-in
+// split), the operators of awk (concatenation, ~ !~, in, ?:, ++ --, ^), print / printf with > >> redirects, getline (plain, var, < file), the builtin functions
+// length substr index split sub gsub match sprintf tolower toupper sin cos atan2 exp log sqrt int rand srand system, -F -v -f and var=value operands.
+// Not done (stage 1): user functions (function f(a) {...}), a pipe to or from a command (| "cmd"), RS other than a new line or one character, the paragraph mode.
+#import <stdlib>
+using stdlib;
+
+// ---- the standard of docs/CLI-STANDARD.md: a wrong option is marked with the word that was meant
+i64 typo_cost(String a, String b) {
+    i64 d[1681];
+    i64 n = a.len; i64 m = b.len;
+    if n > 40 || m > 40 { return 99; }
+    for i = 0 < n + 1; i++ { d[i * 41] = i; }
+    for j = 0 < m + 1; j++ { d[j] = j; }
+    for i = 1 < n + 1; i++ {
+        for j = 1 < m + 1; j++ {
+            i64 sub = 1; if a[i - 1] == b[j - 1] { sub = 0; }
+            i64 v = d[(i - 1) * 41 + j - 1] + sub;
+            i64 u = d[(i - 1) * 41 + j] + 1; if u < v { v = u; }
+            i64 l = d[i * 41 + j - 1] + 1; if l < v { v = l; }
+            d[i * 41 + j] = v;
+        }
+    }
+    return d[n * 41 + m];
+}
+
+String nearest_word(String w, String words) {
+    String best = "";
+    i64 cost = 99;
+    String one = "";
+    for i = 0 < words.len + 1; i++ {
+        bool end = i == words.len;
+        if !end { end = words[i] == ' '; }
+        if end {
+            if one.len > 0 {
+                i64 c = typo_cost(w + "", one + "");
+                if c < cost { cost = c; best = one + ""; }
+            }
+            one = "";
+        } else { one = one + words[i]; }
+    }
+    i64 most = 2; if w.len <= 3 { most = 1; }
+    if cost > most { return ""; }
+    return best;
+}
+
+void wrong_option(String tool, String word, String words) {
+    jerr << tool << ": unknown option \"" << word << "\"\n\n  " << tool << " " << word << "\n  ";
+    for i = 0 < tool.len; i++ { jerr << " "; }
+    jerr << " ";
+    for i = 0 < word.len; i++ { jerr << "^"; }
+    jerr << "\n";
+    String near = nearest_word(word + "", words + "");
+    if near.len > 0 { jerr << "\ndid you mean:  " << tool << " " << near << "\n"; }
+    jerr << "\noptions: " << words << "\nsee: " << tool << " --help\n";
+}
+
+String version() { return "0.1.0"; }
+
+void help() {
+    jout << "awk: patterns and actions\n\n";
+    jout << "  awk [-F FS] [-v VAR=VALUE]\n";
+    jout << "      'PROGRAM' [FILE ...]\n";
+    jout << "  awk -f PROGFILE [FILE ...]\n";
+    jout << "  pattern { action }  pairs;\n";
+    jout << "  BEGIN and END; $1 $NF NF NR;\n";
+    jout << "  print printf if while for\n";
+    jout << "  arrays, sub gsub split match\n";
+    jout << "  VAR=VALUE between the FILEs\n";
+    jout << "  sets a variable there.\n";
+    jout << "Not yet: function f(a) {...},\n";
+    jout << "a pipe to or from a command.\n";
+    jout << "Exit: 0 ok, 1 an error, 2 a\n";
+    jout << "wrong word; exit N from awk.\n";
+}
+
+// ================================================================ numbers and strings
+double abs_d(double x) { if x < 0.0 { return 0.0 - x; } return x; }
+
+double pow10(i64 n) {
+    double r = 1.0;
+    if n >= 0 { for i in 0..n { r = r * 10.0; } }
+    else { for i in 0..0 - n { r = r / 10.0; } }
+    return r;
+}
+
+// the number at the start of a string (awk: leading blanks, a sign, digits, a point, an exponent); 0 when there is none
+double str_to_num(String s) {
+    i64 i = 0;
+    while i < s.len && (s[i] == ' ' || s[i] == '\t' || s[i] == '\n') { i += 1; }
+    bool neg = false;
+    if i < s.len && (s[i] == '+' || s[i] == '-') { neg = s[i] == '-'; i += 1; }
+    i64 mant = 0;                         // up to 18 digits are kept exactly; the others only move the point
+    i64 kept = 0;
+    i64 e10 = 0;
+    i64 digits = 0;
+    while i < s.len && s[i] >= '0' && s[i] <= '9' {
+        if kept < 18 { mant = mant * 10 + (s[i] - '0'); if mant > 0 { kept += 1; } } else { e10 += 1; }
+        i += 1; digits += 1;
+    }
+    if i < s.len && s[i] == '.' {
+        i += 1;
+        while i < s.len && s[i] >= '0' && s[i] <= '9' {
+            if kept < 18 { mant = mant * 10 + (s[i] - '0'); if mant > 0 { kept += 1; } e10 -= 1; }
+            i += 1; digits += 1;
+        }
+    }
+    if digits == 0 { return 0.0; }
+    if i < s.len && (s[i] == 'e' || s[i] == 'E') {
+        i64 j = i + 1;
+        bool eneg = false;
+        if j < s.len && (s[j] == '+' || s[j] == '-') { eneg = s[j] == '-'; j += 1; }
+        i64 ex = 0;
+        i64 ed = 0;
+        while j < s.len && s[j] >= '0' && s[j] <= '9' { ex = ex * 10 + (s[j] - '0'); j += 1; ed += 1; if ex > 4000 { ex = 4000; } }
+        if ed > 0 { if eneg { e10 -= ex; } else { e10 += ex; } }
+    }
+    double v = (double)mant;
+    if e10 > 0 { v = v * pow10(e10); }
+    else if e10 < 0 { v = v / pow10(0 - e10); }
+    if neg { return 0.0 - v; }
+    return v;
+}
+
+// does the whole string look like a number (a field that is numeric compares as a number)
+bool looks_numeric(String s) {
+    i64 i = 0;
+    while i < s.len && (s[i] == ' ' || s[i] == '\t' || s[i] == '\n') { i += 1; }
+    i64 e = s.len;
+    while e > i && (s[e - 1] == ' ' || s[e - 1] == '\t' || s[e - 1] == '\n') { e -= 1; }
+    if i >= e { return false; }
+    if s[i] == '+' || s[i] == '-' { i += 1; }
+    i64 digits = 0;
+    while i < e && s[i] >= '0' && s[i] <= '9' { i += 1; digits += 1; }
+    if i < e && s[i] == '.' { i += 1; while i < e && s[i] >= '0' && s[i] <= '9' { i += 1; digits += 1; } }
+    if digits == 0 { return false; }
+    if i < e && (s[i] == 'e' || s[i] == 'E') {
+        i += 1;
+        if i < e && (s[i] == '+' || s[i] == '-') { i += 1; }
+        i64 ed = 0;
+        while i < e && s[i] >= '0' && s[i] <= '9' { i += 1; ed += 1; }
+        if ed == 0 { return false; }
+    }
+    return i == e;
+}
+
+String zeros(i64 n) { String z = ""; for i in 0..n { z.push('0'); } return z; }
+String spaces(i64 n) { String z = ""; for i in 0..n { z.push(' '); } return z; }
+
+// ---- exact rounding: the value of a double is m * 2^e2 exactly; round(value * 10^p) is found with whole-number arithmetic on digits (little end first), ties to even
+void big_mul(i64[] d, i64 k) {
+    i64 carry = 0;
+    for i in 0..d.len {
+        i64 v = d[i] * k + carry;
+        d[i] = v % 10;
+        carry = v / 10;
+    }
+    while carry > 0 { d.push(carry % 10); carry = carry / 10; }
+}
+
+String exact_round(double ax, i64 p) {
+    if ax == 0.0 { return "0"; }
+    i64 bits = Math::to_bits(ax);
+    i64 ex = (bits >> 52) & 2047;
+    i64 m = bits & 4503599627370495;
+    if ex == 0 { ex = 1; } else { m = m | 4503599627370496; }
+    i64 e2 = ex - 1075;
+    i64[] d = arr(400);
+    i64 t = m;
+    while t > 0 { d.push(t % 10); t = t / 10; }
+    if p > 0 { for i in 0..p { big_mul(d, 10); } }
+    i64 shift = 0;
+    if p < 0 { shift = 0 - p; }
+    if e2 > 0 { for i in 0..e2 { big_mul(d, 2); } }
+    if e2 < 0 { for i in 0..0 - e2 { big_mul(d, 5); } shift = shift + (0 - e2); }
+    // drop `shift` digits with the rounding
+    bool up = false;
+    if shift > 0 {
+        if shift > d.len { shift = d.len + 1; }
+        i64 first = 0;
+        if shift - 1 < d.len { first = d[shift - 1]; }
+        bool rest_nonzero = false;
+        for i in 0..shift - 1 { if i < d.len && d[i] != 0 { rest_nonzero = true; } }
+        if first > 5 || (first == 5 && rest_nonzero) { up = true; }
+        else if first == 5 && !rest_nonzero { i64 last = 0; if shift < d.len { last = d[shift]; } up = last % 2 == 1; }
+    }
+    String o = "";
+    i64 top = d.len - 1;
+    while top >= shift && d[top] == 0 { top -= 1; }
+    // the kept digits are d[shift..top]; add one when up
+    i64[] kept = arr(d.len + 2);
+    for i in shift..top + 1 { kept.push(d[i]); }
+    if up {
+        i64 c = 1;
+        for i in 0..kept.len { if c == 0 { break; } i64 v = kept[i] + c; kept[i] = v % 10; c = v / 10; }
+        if c > 0 { kept.push(c); }
+    }
+    if kept.len == 0 { return "0"; }
+    for i in 0..kept.len { String one = ""; one.push((char)('0' + kept[kept.len - 1 - i])); o = o + one; }
+    return o;
+}
+
+// the digits of x (x > 0) rounded to n significant digits: the digit string (n long) and the decimal exponent in g_exp10
+i64 g_exp10;
+String sig_digits(double x, i64 n) {
+    // the first guess of the exponent from the size; the exact digits correct it
+    i64 e = 0;
+    double t = x;
+    if t >= 10.0 { while t >= 10.0 { t = t / 10.0; e += 1; } }
+    else if t < 1.0 { while t < 1.0 { t = t * 10.0; e -= 1; } }
+    String ds = exact_round(x, n - 1 - e);
+    if ds.len > n { e += 1; ds = exact_round(x, n - 1 - e); }
+    else if ds.len < n { e -= 1; ds = exact_round(x, n - 1 - e); }
+    while ds.len < n { ds = ds + "0"; }
+    g_exp10 = e;
+    return ds;
+}
+
+String strip_zeros(String frac) {
+    i64 e = frac.len;
+    while e > 0 && frac[e - 1] == '0' { e -= 1; }
+    return frac.slice(0, e) + "";
+}
+
+String exp_text(i64 e) {
+    String s = "e+";
+    i64 a = e;
+    if e < 0 { s = "e-"; a = 0 - e; }
+    if a < 10 { s = s + "0"; }
+    return s + stg(a);
+}
+
+// %e with prec digits after the point
+String fmt_e(double x, i64 prec, bool upper, bool alt) {
+    if x == 0.0 { String z = "0"; if prec > 0 || alt { z = z + "."; } z = z + zeros(prec); z = z + "e+00"; if upper { z = z.upper(); } return z; }
+    String ds = sig_digits(abs_d(x), prec + 1);
+    String r = ds.slice(0, 1) + "";
+    if prec > 0 || alt { r = r + "."; }
+    r = r + ds.slice(1, ds.len) + exp_text(g_exp10);
+    if upper { r = r.upper(); }
+    return r;
+}
+
+// %f with prec digits after the point
+String fmt_f(double x, i64 prec) {
+    double ax = abs_d(x);
+    String digits = exact_round(ax, prec);
+    while digits.len <= prec { digits = "0" + digits; }
+    String ip = digits.slice(0, digits.len - prec) + "";
+    String fp = digits.slice(digits.len - prec, digits.len) + "";
+    String r = ip;
+    if prec > 0 { r = r + "." + fp; }
+    return r;
+}
+
+// %g with prec significant digits
+String fmt_g(double x, i64 prec0, bool upper, bool alt) {
+    i64 prec = prec0;
+    if prec == 0 { prec = 1; }
+    if x == 0.0 { return "0"; }
+    String ds = sig_digits(abs_d(x), prec);
+    i64 e = g_exp10;
+    String r = "";
+    if e < 0 - 4 || e >= prec {
+        String frac = ds.slice(1, ds.len) + "";
+        if !alt { frac = strip_zeros(frac); }
+        r = ds.slice(0, 1) + "";
+        if frac.len > 0 { r = r + "." + frac; }
+        r = r + exp_text(e);
+        if upper { r = r.upper(); }
+    } else if e >= 0 {
+        String ip = ds.slice(0, e + 1) + "";
+        String frac = ds.slice(e + 1, ds.len) + "";
+        if !alt { frac = strip_zeros(frac); }
+        r = ip;
+        if frac.len > 0 { r = r + "." + frac; }
+    } else {
+        String frac = zeros(0 - e - 1) + ds;
+        if !alt { frac = strip_zeros(frac); }
+        r = "0." + frac;
+    }
+    return r;
+}
+
+// a number as awk prints it: a whole number as an integer, else CONVFMT or OFMT (only %.Ng is understood: the usual ones)
+String g_convfmt;
+String g_ofmt;
+String num_text(double d, bool output) {
+    if d == Math::floor(d) && abs_d(d) < 1.0e300 {                // a whole number is written as an integer, however large (awk: %d, else %.0f)
+        if abs_d(d) < 1.0e15 { i64 v = (i64)d; return stg(v); }
+        String big = exact_round(abs_d(d), 0);
+        if d < 0.0 { return "-" + big; }
+        return big;
+    }
+    String f = g_convfmt;
+    if output { f = g_ofmt; }
+    i64 prec = 6;
+    if f.len > 3 && f[0] == '%' && f[1] == '.' { prec = (i64)str_to_num(f.slice(2, f.len - 1) + ""); }
+    char conv = 'g';
+    if f.len > 0 { conv = f[f.len - 1]; }
+    if conv == 'f' { String r = fmt_f(d, prec); if d < 0.0 { r = "-" + r; } return r; }
+    if conv == 'e' { String r2 = fmt_e(d, prec, false, false); if d < 0.0 { r2 = "-" + r2; } return r2; }
+    String r3 = fmt_g(d, prec, false, false);
+    if d < 0.0 { r3 = "-" + r3; }
+    return r3;
+}
+
+// ================================================================ the values
+// every value is a (text, number, kind): kind 0 not set, 1 a number, 2 a string, 3 a string that looks like a number (a field)
+String rs;
+double rd;
+i64 rk;
+
+void set_num(double d) { rd = d; rk = 1; rs = ""; }
+void set_str(String s) { rs = s; rk = 2; rd = 0.0; }
+void set_strnum(String s) { rs = s; rd = str_to_num(s); if looks_numeric(s) { rk = 3; } else { rk = 2; } }
+String as_str() { if rk == 1 { return num_text(rd, false); } return rs + ""; }
+String as_out() { if rk == 1 { return num_text(rd, true); } return rs + ""; }
+double as_num() { if rk == 1 || rk == 3 { return rd; } if rk == 0 { return 0.0; } return str_to_num(rs); }
+bool as_bool() {
+    if rk == 1 || rk == 3 { return rd != 0.0; }
+    if rk == 0 { return false; }
+    return rs.len > 0;
+}
+
+// ================================================================ the program: tokens
+#define T_EOF 0
+#define T_NUM 1
+#define T_STR 2
+#define T_ERE 3
+#define T_NAME 4
+#define T_FUNC 5
+#define T_KW 6
+#define T_OP 7
+#define T_NL 8
+
+i64[] tk_t;
+String[] tk_s;
+double[] tk_d;
+i64 tk_n;
+
+bool is_alpha(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'; }
+bool is_digit(char c) { return c >= '0' && c <= '9'; }
+
+bool is_keyword(String w) {
+    return w == "BEGIN" || w == "END" || w == "if" || w == "else" || w == "while" || w == "for" || w == "do" || w == "break" || w == "continue" || w == "next" || w == "exit" || w == "delete" || w == "in" || w == "print" || w == "printf" || w == "getline" || w == "function" || w == "return";
+}
+
+bool is_builtin(String w) {
+    return w == "length" || w == "substr" || w == "index" || w == "split" || w == "sub" || w == "gsub" || w == "match" || w == "sprintf" || w == "sin" || w == "cos" || w == "atan2" || w == "exp" || w == "log" || w == "sqrt" || w == "int" || w == "rand" || w == "srand" || w == "tolower" || w == "toupper" || w == "system" || w == "close" || w == "fflush";
+}
+
+void tok(i64 t, String s, double d) { tk_t.push(t); tk_s.push(s); tk_d.push(d); }
+
+String lex_err;
+
+// may a / here start a regular expression? Not after a value (a name, a number, a string, ) ] $ ++ --)
+bool slash_is_regex() {
+    if tk_t.len == 0 { return true; }
+    i64 t = tk_t[tk_t.len - 1];
+    if t == T_NUM || t == T_STR || t == T_NAME || t == T_ERE { return false; }
+    if t == T_FUNC { return false; }
+    if t == T_KW { String k = tk_s[tk_s.len - 1] + ""; return k != "getline"; }
+    if t == T_OP {
+        String o = tk_s[tk_s.len - 1] + "";
+        if o == ")" || o == "]" || o == "$" || o == "++" || o == "--" { return false; }
+    }
+    return true;
+}
+
+bool lex(String src) {
+    tk_t = arr(256);
+    tk_s = arr(256);
+    tk_d = arr(256);
+    i64 i = 0;
+    while i < src.len {
+        char c = src[i];
+        if c == ' ' || c == '\t' || c == '\r' { i += 1; continue; }
+        if c == '\\' && i + 1 < src.len && src[i + 1] == '\n' { i += 2; continue; }
+        if c == '\n' { tok(T_NL, "\n", 0.0); i += 1; continue; }
+        if c == '#' { while i < src.len && src[i] != '\n' { i += 1; } continue; }
+        if is_digit(c) || (c == '.' && i + 1 < src.len && is_digit(src[i + 1])) {
+            i64 j = i;
+            while j < src.len && is_digit(src[j]) { j += 1; }
+            if j < src.len && src[j] == '.' { j += 1; while j < src.len && is_digit(src[j]) { j += 1; } }
+            if j < src.len && (src[j] == 'e' || src[j] == 'E') {
+                i64 k = j + 1;
+                if k < src.len && (src[k] == '+' || src[k] == '-') { k += 1; }
+                if k < src.len && is_digit(src[k]) { while k < src.len && is_digit(src[k]) { k += 1; } j = k; }
+            }
+            String num = src.slice(i, j) + "";
+            tok(T_NUM, num, str_to_num(num));
+            i = j;
+            continue;
+        }
+        if is_alpha(c) {
+            i64 j = i;
+            while j < src.len && (is_alpha(src[j]) || is_digit(src[j])) { j += 1; }
+            String w = src.slice(i, j) + "";
+            if is_keyword(w) { tok(T_KW, w, 0.0); }
+            else if is_builtin(w) { tok(T_FUNC, w, 0.0); }
+            else { tok(T_NAME, w, 0.0); }
+            i = j;
+            continue;
+        }
+        if c == '"' {
+            String s = "";
+            i += 1;
+            while i < src.len && src[i] != '"' {
+                if src[i] == '\\' && i + 1 < src.len {
+                    i += 1;
+                    char e = src[i];
+                    if e == 'n' { s.push('\n'); } else if e == 't' { s.push('\t'); } else if e == 'r' { s.push('\r'); }
+                    else if e == '\\' { s.push('\\'); } else if e == '"' { s.push('"'); } else if e == '/' { s.push('/'); }
+                    else if e == 'a' { s.push((char)7); } else if e == 'b' { s.push((char)8); } else if e == 'f' { s.push((char)12); } else if e == 'v' { s.push((char)11); }
+                    else if e >= '0' && e <= '7' {
+                        i64 v = 0;
+                        i64 cnt = 0;
+                        while i < src.len && cnt < 3 && src[i] >= '0' && src[i] <= '7' { v = v * 8 + (src[i] - '0'); i += 1; cnt += 1; }
+                        i -= 1;
+                        s.push((char)v);
+                    }
+                    else if e == '\n' { }
+                    else { s.push('\\'); s.push(e); }
+                    i += 1;
+                } else { s.push(src[i]); i += 1; }
+            }
+            if i >= src.len { lex_err = "a string is not closed"; return false; }
+            i += 1;
+            tok(T_STR, s, 0.0);
+            continue;
+        }
+        if c == '/' && slash_is_regex() {
+            String s = "";
+            i += 1;
+            bool inbr = false;
+            while i < src.len && (src[i] != '/' || inbr) {
+                if src[i] == '\n' { lex_err = "a regular expression is not closed"; return false; }
+                if src[i] == '\\' && i + 1 < src.len {
+                    if src[i + 1] == '/' { s.push('/'); } else { s.push('\\'); s.push(src[i + 1]); }
+                    i += 2;
+                    continue;
+                }
+                if src[i] == '[' { inbr = true; }
+                else if src[i] == ']' { inbr = false; }
+                s.push(src[i]);
+                i += 1;
+            }
+            if i >= src.len { lex_err = "a regular expression is not closed"; return false; }
+            i += 1;
+            tok(T_ERE, s, 0.0);
+            continue;
+        }
+        // operators: the longest first
+        String two = "";
+        if i + 1 < src.len { two.push(c); two.push(src[i + 1]); }
+        if two == "&&" || two == "||" || two == "==" || two == "!=" || two == "<=" || two == ">=" || two == "++" || two == "--" || two == "+=" || two == "-=" || two == "*=" || two == "/=" || two == "%=" || two == "^=" || two == ">>" || two == "!~" {
+            tok(T_OP, two, 0.0);
+            i += 2;
+            continue;
+        }
+        if c == '*' && i + 1 < src.len && src[i + 1] == '*' {
+            if i + 2 < src.len && src[i + 2] == '=' { tok(T_OP, "^=", 0.0); i += 3; } else { tok(T_OP, "^", 0.0); i += 2; }
+            continue;
+        }
+        String one = "";
+        one.push(c);
+        if one == "{" || one == "}" || one == "(" || one == ")" || one == "[" || one == "]" || one == ";" || one == "," || one == "+" || one == "-" || one == "*" || one == "/" || one == "%" || one == "^" || one == "!" || one == ">" || one == "<" || one == "|" || one == "?" || one == ":" || one == "~" || one == "$" || one == "=" {
+            tok(T_OP, one, 0.0);
+            i += 1;
+            continue;
+        }
+        lex_err = "a letter that awk does not know: " + one;
+        return false;
+    }
+    tok(T_EOF, "", 0.0);
+    return true;
+}
+
+// ================================================================ the tree
+// node kinds
+#define N_NUM 1
+#define N_STR 2
+#define N_ERE 3
+#define N_VAR 4
+#define N_FIELD 5
+#define N_INDEX 6
+#define N_ASSIGN 7
+#define N_COND 8
+#define N_OR 9
+#define N_AND 10
+#define N_IN 11
+#define N_MATCH 12
+#define N_CMP 13
+#define N_CONCAT 14
+#define N_ARITH 15
+#define N_NEG 16
+#define N_PLUS 17
+#define N_NOT 18
+#define N_PREINC 19
+#define N_POSTINC 20
+#define N_CALL 21
+#define N_GETLINE 22
+#define N_GROUP 23
+// statements
+#define S_BLOCK 40
+#define S_IF 41
+#define S_WHILE 42
+#define S_DO 43
+#define S_FOR 44
+#define S_FORIN 45
+#define S_PRINT 46
+#define S_PRINTF 47
+#define S_NEXT 48
+#define S_EXIT 49
+#define S_BREAK 50
+#define S_CONTINUE 51
+#define S_DELETE 52
+#define S_EXPR 53
+
+i64[] n_op;
+i64[] n_a;
+i64[] n_b;
+i64[] n_c;
+i64[] n_nx;          // the next node of a list (arguments, statements)
+i64[] n_e;           // a fourth child (the body of a for loop)
+String[] n_s;
+double[] n_d;
+
+i64 mk(i64 op, i64 a, i64 b, i64 c, String s, double d) {
+    n_op.push(op); n_a.push(a); n_b.push(b); n_c.push(c); n_nx.push(0 - 1); n_e.push(0 - 1); n_s.push(s); n_d.push(d);
+    return n_op.len - 1;
+}
+
+// the names of variables and arrays get a number (a slot)
+Map<String, i64> var_slot;
+Map<String, i64> arr_slot;
+i64 var_count;
+i64 arr_count;
+
+#define V_NR 0
+#define V_NF 1
+#define V_FNR 2
+#define V_FS 3
+#define V_OFS 4
+#define V_ORS 5
+#define V_RS 6
+#define V_SUBSEP 7
+#define V_RSTART 8
+#define V_RLENGTH 9
+#define V_FILENAME 10
+#define V_CONVFMT 11
+#define V_OFMT 12
+#define V_ARGC 13
+
+i64 slot_of(String name) {
+    if var_slot.has(name) { return var_slot.get(name); }
+    i64 s = var_count;
+    var_count += 1;
+    var_slot.put(name, s);
+    return s;
+}
+
+i64 aslot_of(String name) {
+    if arr_slot.has(name) { return arr_slot.get(name); }
+    i64 s = arr_count;
+    arr_count += 1;
+    arr_slot.put(name, s);
+    return s;
+}
+
+String parse_err;
+i64 tp;                                   // the place in the tokens
+bool in_print;                            // inside the arguments of print: a > is a redirect, not a comparison
+i64 paren_depth;
+
+String cur_s() { return tk_s[tp] + ""; }
+i64 cur_t() { return tk_t[tp]; }
+bool at_op(String o) { return tk_t[tp] == T_OP && tk_s[tp] == o; }
+bool at_c(char c) { if tk_t[tp] != T_OP { return false; } String o = tk_s[tp] + ""; return o.len == 1 && o[0] == c; }
+bool at_2(char c, char d) { if tk_t[tp] != T_OP { return false; } String o = tk_s[tp] + ""; return o.len == 2 && o[0] == c && o[1] == d; }
+bool at_in() { return tk_t[tp] == T_KW && tk_s[tp] == "in"; }
+bool at_kw(String k) { return tk_t[tp] == T_KW && tk_s[tp] == k; }
+
+void fail_parse(String m) { if parse_err.len == 0 { parse_err = m + " (near token " + stg(tp) + ")"; } }
+
+void skip_nl() { while tk_t[tp] == T_NL { tp += 1; } }
+void skip_terms() { while tk_t[tp] == T_NL || at_c(';') { tp += 1; } }
+
+bool expect_op(String o) {
+    if at_op(o) { tp += 1; return true; }
+    fail_parse("expected " + o);
+    return false;
+}
+
+// a list of expressions separated by commas; the first node, the others linked by n_nx
+i64 parse_expr_list(String closer) {
+    i64 first = 0 - 1;
+    i64 last = 0 - 1;
+    skip_nl();
+    if at_op(closer) { return first; }
+    while parse_err.len == 0 {
+        skip_nl();
+        i64 e = parse_expr();
+        if first < 0 { first = e; } else { n_nx[last] = e; }
+        last = e;
+        if at_c(',') { tp += 1; skip_nl(); continue; }
+        break;
+    }
+    return first;
+}
+
+i64 parse_primary() {
+    i64 t = cur_t();
+    String s = cur_s();
+    if t == T_NUM { tp += 1; return mk(N_NUM, 0, 0, 0, s, tk_d[tp - 1]); }
+    if t == T_STR { tp += 1; return mk(N_STR, 0, 0, 0, s, 0.0); }
+    if t == T_ERE { tp += 1; return mk(N_ERE, 0, 0, 0, s, 0.0); }
+    if t == T_OP && s == "(" {
+        tp += 1;
+        paren_depth += 1;
+        bool keep = in_print;
+        in_print = false;
+        i64 e = parse_expr();
+        skip_nl();
+        // (a, b) in arr : a list of subscripts
+        if at_c(',') {
+            i64 last = e;
+            while at_c(',') { tp += 1; i64 e2 = parse_expr(); n_nx[last] = e2; last = e2; }
+            expect_op(")");
+            paren_depth -= 1;
+            in_print = keep;
+            if at_in() { tp += 1; String an = cur_s(); tp += 1; return mk(N_IN, e, aslot_of(an), 0, "", 0.0); }
+            fail_parse("a list in () needs in ARRAY");
+            return e;
+        }
+        expect_op(")");
+        paren_depth -= 1;
+        in_print = keep;
+        return mk(N_GROUP, e, 0, 0, "", 0.0);
+    }
+    if t == T_OP && s == "$" {
+        tp += 1;
+        i64 e = parse_incdec_operand();
+        return mk(N_FIELD, e, 0, 0, "", 0.0);
+    }
+    if t == T_OP && s == "-" { tp += 1; i64 e = parse_unary_operand(); return mk(N_NEG, e, 0, 0, "", 0.0); }
+    if t == T_OP && s == "+" { tp += 1; i64 e = parse_unary_operand(); return mk(N_PLUS, e, 0, 0, "", 0.0); }
+    if t == T_OP && s == "!" { tp += 1; i64 e = parse_unary_operand(); return mk(N_NOT, e, 0, 0, "", 0.0); }
+    if t == T_OP && (s == "++" || s == "--") {
+        tp += 1;
+        i64 lv = parse_primary();
+        i64 d = 1;
+        if s == "--" { d = 0 - 1; }
+        return mk(N_PREINC, lv, d, 0, "", 0.0);
+    }
+    if t == T_FUNC {
+        tp += 1;
+        i64 args = 0 - 1;
+        if at_c('(') {
+            tp += 1;
+            paren_depth += 1;
+            bool keep = in_print;
+            in_print = false;
+            args = parse_expr_list(")");
+            skip_nl();
+            expect_op(")");
+            paren_depth -= 1;
+            in_print = keep;
+        } else if s != "length" { fail_parse("a function needs ( )"); }
+        i64 count = 0;
+        i64 q = args;
+        while q >= 0 { count += 1; q = n_nx[q]; }
+        return mk(N_CALL, args, count, 0, s, 0.0);
+    }
+    if t == T_KW && s == "getline" {
+        tp += 1;
+        i64 lv = 0 - 1;
+        if cur_t() == T_NAME || at_c('$') { lv = parse_primary(); }
+        i64 file = 0 - 1;
+        if at_c('<') { tp += 1; file = parse_concat_operand(); }
+        return mk(N_GETLINE, lv, file, 0 - 1, "", 0.0);
+    }
+    if t == T_NAME {
+        tp += 1;
+        if at_c('[') {
+            tp += 1;
+            i64 subs = parse_expr_list("]");
+            expect_op("]");
+            return mk(N_INDEX, aslot_of(s), subs, 0, s, 0.0);
+        }
+        return mk(N_VAR, slot_of(s), 0, 0, s, 0.0);
+    }
+    fail_parse("an expression was expected, found '" + s + "'");
+    tp += 1;
+    return mk(N_NUM, 0, 0, 0, "0", 0.0);
+}
+
+i64 parse_incdec_operand() {
+    // the thing after $ : a number, a variable, a ( ), or ++x; x++ after it is the increment of the FIELD ($i++ is ($i)++)
+    return parse_primary();
+}
+
+i64 parse_postfix() {
+    i64 e = parse_primary();
+    i64 k = n_op[e];
+    if (k == N_VAR || k == N_INDEX || k == N_FIELD) {
+        if at_2('+','+') { tp += 1; return mk(N_POSTINC, e, 1, 0, "", 0.0); }
+        if at_2('-','-') { tp += 1; return mk(N_POSTINC, e, 0 - 1, 0, "", 0.0); }
+    }
+    return e;
+}
+
+i64 parse_pow() {
+    i64 base = parse_postfix();
+    if at_c('^') { tp += 1; i64 ex = parse_unary_operand(); return mk(N_ARITH, base, ex, '^', "", 0.0); }
+    return base;
+}
+
+// the operand of a unary operator: - ! + bind tighter than * / but looser than ^
+i64 parse_unary_operand() {
+    if at_c('-') { tp += 1; i64 e = parse_unary_operand(); return mk(N_NEG, e, 0, 0, "", 0.0); }
+    if at_c('+') { tp += 1; i64 e2 = parse_unary_operand(); return mk(N_PLUS, e2, 0, 0, "", 0.0); }
+    if at_c('!') { tp += 1; i64 e3 = parse_unary_operand(); return mk(N_NOT, e3, 0, 0, "", 0.0); }
+    return parse_pow();
+}
+
+i64 parse_mul() {
+    i64 l = parse_unary_operand();
+    while at_c('*') || at_c('/') || at_c('%') {
+        String ops = cur_s();
+        i64 op = ops[0];
+        tp += 1;
+        i64 r = parse_unary_operand();
+        l = mk(N_ARITH, l, r, op, "", 0.0);
+    }
+    return l;
+}
+
+i64 parse_add() {
+    i64 l = parse_mul();
+    while at_c('+') || at_c('-') {
+        String ops = cur_s();
+        i64 op = ops[0];
+        tp += 1;
+        i64 r = parse_mul();
+        l = mk(N_ARITH, l, r, op, "", 0.0);
+    }
+    return l;
+}
+
+// can the next token start an operand of a concatenation? (not an operator that is binary, not a keyword that ends the expression)
+bool starts_operand() {
+    i64 t = cur_t();
+    String s = cur_s();
+    if t == T_NUM || t == T_STR || t == T_ERE || t == T_NAME || t == T_FUNC { return true; }
+    if t == T_OP { return s == "$" || s == "(" || s == "-" || s == "+" || s == "++" || s == "--"; }
+    return false;
+}
+
+i64 parse_concat_operand() { return parse_add(); }
+
+i64 parse_concat() {
+    i64 l = parse_add();
+    while starts_operand() && !at_c('-') && !at_c('+') && !at_in() {
+        i64 r = parse_add();
+        l = mk(N_CONCAT, l, r, 0, "", 0.0);
+    }
+    return l;
+}
+
+i64 parse_cmp() {
+    i64 l = parse_concat();
+    while at_c('|') && tk_t[tp + 1] == T_KW && tk_s[tp + 1] == "getline" {         // "command" | getline [var]
+        tp += 2;
+        i64 lv = 0 - 1;
+        if cur_t() == T_NAME || at_c('$') { lv = parse_primary(); }
+        i64 g = mk(N_GETLINE, lv, 0 - 1, l, "", 0.0);
+        l = g;
+    }
+    if at_c('<') || at_2('<','=') || at_2('=','=') || at_2('!','=') || at_2('>','=') || (at_c('>') && !in_print) {
+        String o = cur_s();
+        tp += 1;
+        i64 r = parse_concat();
+        i64 code = 0;
+        if o == "<" { code = 1; } else if o == "<=" { code = 2; } else if o == "==" { code = 3; } else if o == "!=" { code = 4; } else if o == ">=" { code = 5; } else { code = 6; }
+        return mk(N_CMP, l, r, code, "", 0.0);
+    }
+    return l;
+}
+
+i64 parse_match() {
+    i64 l = parse_cmp();
+    while at_c('~') || at_2('!','~') {
+        bool neg = cur_s() == "!~";
+        tp += 1;
+        i64 r = parse_cmp();
+        i64 ng = 0;
+        if neg { ng = 1; }
+        l = mk(N_MATCH, l, r, ng, "", 0.0);
+    }
+    return l;
+}
+
+i64 parse_in() {
+    i64 l = parse_match();
+    while at_in() {
+        tp += 1;
+        String an = cur_s();
+        tp += 1;
+        l = mk(N_IN, l, aslot_of(an), 0, "", 0.0);
+    }
+    return l;
+}
+
+i64 parse_and() {
+    i64 l = parse_in();
+    while at_2('&','&') {
+        tp += 1;
+        skip_nl();
+        i64 r = parse_in();
+        l = mk(N_AND, l, r, 0, "", 0.0);
+    }
+    return l;
+}
+
+i64 parse_or() {
+    i64 l = parse_and();
+    while at_2('|','|') {
+        tp += 1;
+        skip_nl();
+        i64 r = parse_and();
+        l = mk(N_OR, l, r, 0, "", 0.0);
+    }
+    return l;
+}
+
+i64 parse_ternary() {
+    i64 c = parse_or();
+    if at_c('?') {
+        tp += 1;
+        skip_nl();
+        i64 a = parse_ternary();
+        skip_nl();
+        expect_op(":");
+        skip_nl();
+        i64 b = parse_ternary();
+        return mk(N_COND, c, a, b, "", 0.0);
+    }
+    return c;
+}
+
+bool is_lvalue(i64 e) { i64 k = n_op[e]; return k == N_VAR || k == N_INDEX || k == N_FIELD; }
+
+// assignment is the loosest and goes right to left
+i64 parse_expr() {
+    i64 l = parse_ternary();
+    if tk_t[tp] == T_OP && is_lvalue(l) {
+        String o = cur_s();
+        if o == "=" || o == "+=" || o == "-=" || o == "*=" || o == "/=" || o == "%=" || o == "^=" {
+            tp += 1;
+            skip_nl();
+            i64 r = parse_expr();
+            i64 code = '=';
+            if o != "=" { code = o[0]; }
+            return mk(N_ASSIGN, l, r, code, "", 0.0);
+        }
+    }
+    return l;
+}
+
+// ---- statements
+i64 parse_block() {
+    // after {
+    i64 first = 0 - 1;
+    i64 last = 0 - 1;
+    skip_terms();
+    while !at_c('}') && cur_t() != T_EOF && parse_err.len == 0 {
+        i64 s = parse_stmt();
+        if first < 0 { first = s; } else { n_nx[last] = s; }
+        last = s;
+        skip_terms();
+    }
+    expect_op("}");
+    return mk(S_BLOCK, first, 0, 0, "", 0.0);
+}
+
+// the end of a simple statement: ; or a new line or } (not consumed)
+void end_simple() {
+    if at_c(';') || cur_t() == T_NL { tp += 1; return; }
+    if at_c('}') || cur_t() == T_EOF { return; }
+    fail_parse("the end of the statement was expected, found '" + cur_s() + "'");
+}
+
+i64 parse_simple_or_block_body() {
+    skip_nl();
+    if at_c('{') { tp += 1; return parse_block(); }
+    return parse_stmt();
+}
+
+i64 parse_stmt() {
+    String s = cur_s();
+    i64 t = cur_t();
+    if t == T_OP && s == "{" { tp += 1; return parse_block(); }
+    if t == T_OP && s == ";" { tp += 1; return mk(S_BLOCK, 0 - 1, 0, 0, "", 0.0); }
+    if t == T_KW && s == "if" {
+        tp += 1;
+        expect_op("(");
+        i64 c = parse_expr();
+        expect_op(")");
+        i64 a = parse_simple_or_block_body();
+        i64 save = tp;
+        skip_terms();
+        i64 b = 0 - 1;
+        if at_kw("else") { tp += 1; b = parse_simple_or_block_body(); } else { tp = save; }
+        return mk(S_IF, c, a, b, "", 0.0);
+    }
+    if t == T_KW && s == "while" {
+        tp += 1;
+        expect_op("(");
+        i64 c = parse_expr();
+        expect_op(")");
+        if at_c(';') { tp += 1; return mk(S_WHILE, c, 0 - 1, 0, "", 0.0); }
+        i64 body = parse_simple_or_block_body();
+        return mk(S_WHILE, c, body, 0, "", 0.0);
+    }
+    if t == T_KW && s == "do" {
+        tp += 1;
+        i64 body = parse_simple_or_block_body();
+        skip_terms();
+        if !at_kw("while") { fail_parse("do needs while"); return body; }
+        tp += 1;
+        expect_op("(");
+        i64 c = parse_expr();
+        expect_op(")");
+        end_simple();
+        return mk(S_DO, c, body, 0, "", 0.0);
+    }
+    if t == T_KW && s == "for" {
+        tp += 1;
+        expect_op("(");
+        // for (k in arr)
+        if cur_t() == T_NAME && tk_t[tp + 1] == T_KW && tk_s[tp + 1] == "in" && tk_t[tp + 2] == T_NAME && tk_t[tp + 3] == T_OP && tk_s[tp + 3] == ")" {
+            String vn = cur_s();
+            String an = tk_s[tp + 2] + "";
+            tp += 4;
+            i64 body = parse_simple_or_block_body();
+            return mk(S_FORIN, slot_of(vn), aslot_of(an), body, "", 0.0);
+        }
+        i64 init = 0 - 1;
+        if !at_c(';') { init = parse_expr(); }
+        expect_op(";");
+        skip_nl();
+        i64 cond = 0 - 1;
+        if !at_c(';') { cond = parse_expr(); }
+        expect_op(";");
+        skip_nl();
+        i64 step = 0 - 1;
+        if !at_c(')') { step = parse_expr(); }
+        expect_op(")");
+        i64 fbody = 0 - 1;
+        if at_c(';') { tp += 1; } else { fbody = parse_simple_or_block_body(); }
+        i64 node = mk(S_FOR, init, cond, step, "", 0.0);
+        n_e[node] = fbody;
+        return node;
+    }
+    if t == T_KW && (s == "print" || s == "printf") {
+        tp += 1;
+        bool keep = in_print;
+        in_print = true;
+        i64 args = 0 - 1;
+        // print (a, b) > "file"  : the parentheses hold the list
+        bool got_list = false;
+        if at_c('(') {                                           // print (a, b) > "file": the parentheses hold the list when nothing but the end follows
+            i64 save = tp;
+            tp += 1;
+            i64 lst = parse_expr_list(")");
+            if parse_err.len == 0 && at_c(')') {
+                tp += 1;
+                if at_c(';') || cur_t() == T_NL || at_c('}') || cur_t() == T_EOF || at_c('>') || at_2('>','>') || at_c('|') { args = lst; got_list = true; }
+            }
+            if !got_list { tp = save; parse_err = ""; }
+        }
+        if !got_list && !at_c(';') && cur_t() != T_NL && !at_c('}') && !at_c('>') && !at_2('>','>') && !at_c('|') {
+            args = parse_expr_list("}");
+        }
+        in_print = keep;
+        i64 kind = 0;
+        i64 target = 0 - 1;
+        if at_c('>') { kind = 1; tp += 1; in_print = true; target = parse_concat(); in_print = keep; }
+        else if at_2('>','>') { kind = 2; tp += 1; in_print = true; target = parse_concat(); in_print = keep; }
+        else if at_c('|') { kind = 3; tp += 1; in_print = true; target = parse_concat(); in_print = keep; }
+        end_simple();
+        i64 op = S_PRINT;
+        if s == "printf" { op = S_PRINTF; }
+        return mk(op, args, target, kind, "", 0.0);
+    }
+    if t == T_KW && s == "next" { tp += 1; end_simple(); return mk(S_NEXT, 0, 0, 0, "", 0.0); }
+    if t == T_KW && s == "break" { tp += 1; end_simple(); return mk(S_BREAK, 0, 0, 0, "", 0.0); }
+    if t == T_KW && s == "continue" { tp += 1; end_simple(); return mk(S_CONTINUE, 0, 0, 0, "", 0.0); }
+    if t == T_KW && s == "exit" {
+        tp += 1;
+        i64 e = 0 - 1;
+        if !at_c(';') && cur_t() != T_NL && !at_c('}') && cur_t() != T_EOF { e = parse_expr(); }
+        end_simple();
+        return mk(S_EXIT, e, 0, 0, "", 0.0);
+    }
+    if t == T_KW && s == "delete" {
+        tp += 1;
+        String an = cur_s();
+        tp += 1;
+        i64 subs = 0 - 1;
+        if at_c('[') { tp += 1; subs = parse_expr_list("]"); expect_op("]"); }
+        end_simple();
+        return mk(S_DELETE, aslot_of(an), subs, 0, "", 0.0);
+    }
+    if t == T_KW && (s == "function" || s == "return") { fail_parse("functions of your own are not done yet"); tp += 1; return mk(S_BLOCK, 0 - 1, 0, 0, "", 0.0); }
+    i64 e = parse_expr();
+    end_simple();
+    return mk(S_EXPR, e, 0, 0, "", 0.0);
+}
+
+// the items: pattern { action } ; BEGIN { } ; END { }
+i64[] it_kind;        // 0 pattern/action, 1 BEGIN, 2 END, 3 range
+i64[] it_pat;
+i64[] it_pat2;
+i64[] it_act;         // -1: print $0
+bool[] it_inrange;
+
+bool parse_program() {
+    it_kind = arr(16); it_pat = arr(16); it_pat2 = arr(16); it_act = arr(16); it_inrange = arr(16);
+    tp = 0;
+    skip_terms();
+    while cur_t() != T_EOF && parse_err.len == 0 {
+        i64 kind = 0;
+        i64 pat = 0 - 1;
+        i64 pat2 = 0 - 1;
+        i64 act = 0 - 1;
+        if at_kw("BEGIN") { kind = 1; tp += 1; }
+        else if at_kw("END") { kind = 2; tp += 1; }
+        else if !at_c('{') {
+            pat = parse_expr();
+            if at_c(',') { tp += 1; skip_nl(); pat2 = parse_expr(); kind = 3; }
+        }
+        if at_c('{') {
+            tp += 1;
+            act = parse_block();
+        } else if kind == 1 || kind == 2 { fail_parse("BEGIN and END need { }"); }
+        it_kind.push(kind); it_pat.push(pat); it_pat2.push(pat2); it_act.push(act); it_inrange.push(false);
+        skip_terms();
+    }
+    return parse_err.len == 0;
+}
+
+// ================================================================ the state of a run
+String[] var_s;
+double[] var_d;
+i64[] var_k;
+Map<String, String> ar_s;
+Map<String, double> ar_d;
+Map<String, i64> ar_k;
+i64 ctl;                          // 0 going on, 1 break, 2 continue, 3 next, 4 exit
+i64 exit_code;
+bool in_end;
+String run_err;
+
+String rec;                       // $0
+String[] fld;                     // the fields (fld[0] is not used)
+i64 nf;
+bool split_done;
+bool rec_ok;                      // false: $0 must be made again from the fields
+
+String vget_s(i64 slot) { return var_s[slot] + ""; }
+
+void vset_str(i64 slot, String s) { var_s[slot] = s; var_d[slot] = 0.0; var_k[slot] = 2; }
+void vset_num(i64 slot, double d) { var_s[slot] = ""; var_d[slot] = d; var_k[slot] = 1; }
+
+String key_of(i64 slot, String sub) { return stg(slot) + "\x1c" + sub; }
+
+// ---- regular expressions: POSIX classes are written out; the library finds the first match
+String rx_fix(String p) {
+    if !p.contains("[:") { return p + ""; }
+    String o = "";
+    i64 i = 0;
+    while i < p.len {
+        if p[i] == '[' && i + 1 < p.len && p[i + 1] == ':' {
+            i64 e = i + 2;
+            while e + 1 < p.len && !(p[e] == ':' && p[e + 1] == ']') { e += 1; }
+            if e + 1 < p.len {
+                String name = p.slice(i + 2, e) + "";
+                String r = "";
+                if name == "alpha" { r = "a-zA-Z"; } else if name == "digit" { r = "0-9"; } else if name == "alnum" { r = "a-zA-Z0-9"; }
+                else if name == "upper" { r = "A-Z"; } else if name == "lower" { r = "a-z"; } else if name == "space" { r = " \t\n\r\x0c\x0b"; }
+                else if name == "blank" { r = " \t"; } else if name == "punct" { r = "!-/:-@\\[-`{-~"; } else if name == "xdigit" { r = "0-9a-fA-F"; }
+                else if name == "word" { r = "a-zA-Z0-9_"; } else if name == "print" { r = " -~"; } else if name == "graph" { r = "!-~"; } else if name == "cntrl" { r = "\x01-\x1f"; }
+                o = o + r;
+                i = e + 2;
+                continue;
+            }
+        }
+        o.push(p[i]);
+        i += 1;
+    }
+    return o;
+}
+
+i64 m_start;
+i64 m_len;
+// the first match of pat in text from the place `from`; false when there is none (m_start and m_len say where)
+bool rx_find(String pat0, String text, i64 from) {
+    String pat = rx_fix(pat0);
+    if from > 0 && pat.starts_with("^") { return false; }
+    String t2 = text;
+    if from > 0 { t2 = text.slice(from, text.len); }
+    i64 p = Regex::find(pat, t2);
+    if p < 0 { return false; }
+    String mt = Regex::find_text(pat, t2);
+    m_start = from + p;
+    m_len = mt.len;
+    return true;
+}
+
+// ---- fields
+// cut text by FS into out (0-based): " " blanks, one other character as it is, a longer string as a regular expression
+void split_text(String text, String fs, String[] out) {
+    if fs == " " {
+        i64 i = 0;
+        while i < text.len {
+            while i < text.len && (text[i] == ' ' || text[i] == '\t' || text[i] == '\n') { i += 1; }
+            if i >= text.len { break; }
+            i64 j = i;
+            while j < text.len && text[j] != ' ' && text[j] != '\t' && text[j] != '\n' { j += 1; }
+            out.push(text.slice(i, j) + "");
+            i = j;
+        }
+        return;
+    }
+    if text.len == 0 { return; }
+    if fs.len == 0 { for i in 0..text.len { String one = ""; one.push(text[i]); out.push(one); } return; }
+    if fs.len == 1 && fs != "\\" {
+        i64 st = 0;
+        for i in 0..text.len { if text[i] == fs[0] { out.push(text.slice(st, i) + ""); st = i + 1; } }
+        out.push(text.slice(st, text.len) + "");
+        return;
+    }
+    i64 pos = 0;
+    while pos <= text.len {
+        if !rx_find(fs, text, pos) || m_len == 0 { break; }
+        out.push(text.slice(pos, m_start) + "");
+        pos = m_start + m_len;
+    }
+    out.push(text.slice(pos, text.len) + "");
+}
+
+void set_record(String s) { rec = s; split_done = false; rec_ok = true; }
+
+void ensure_split() {
+    if split_done { return; }
+    String[] parts = arr(16);
+    split_text(rec, vget_s(V_FS), parts);
+    fld = arr(parts.len + 2);
+    fld.push("");
+    for i in 0..parts.len { fld.push(parts[i] + ""); }
+    nf = parts.len;
+    split_done = true;
+    vset_num(V_NF, (double)nf);
+}
+
+String get_rec() {
+    if !rec_ok {
+        String o = "";
+        String ofs = vget_s(V_OFS);
+        for i in 1..nf + 1 { if i > 1 { o = o + ofs; } o = o + fld[i]; }
+        rec = o;
+        rec_ok = true;
+    }
+    return rec + "";
+}
+
+String get_field(i64 i) {
+    if i == 0 { return get_rec(); }
+    ensure_split();
+    if i < 0 || i > nf { return ""; }
+    return fld[i] + "";
+}
+
+void set_nf(i64 n) {
+    ensure_split();
+    if n < 0 { n = 0; }
+    if n < nf {
+        String[] keep = arr(n + 2);
+        for i in 0..n + 1 { keep.push(fld[i] + ""); }
+        fld = keep;
+    } else { for i in nf + 1..n + 1 { fld.push(""); } }
+    nf = n;
+    vset_num(V_NF, (double)nf);
+    rec_ok = false;
+}
+
+void set_field(i64 i, String s) {
+    if i == 0 { set_record(s); return; }
+    ensure_split();
+    if i > nf { set_nf(i); }
+    fld[i] = s;
+    rec_ok = false;
+}
+
+// ---- reading the input
+String[] argv_list;
+i64 arg_pos;                      // the next operand to look at
+String in_text;
+i64 in_pos;
+bool in_open;
+bool used_file;                   // a file operand was seen (else the standard input is read)
+bool from_stdin;
+
+String read_all_fd(i64 fd) {
+    String out = "";
+    char buf[4096];
+    i64 n = Sys::read(fd, @buf, 4096);
+    while n > 0 {
+        for i in 0..n { out.push(buf[i]); }
+        n = Sys::read(fd, @buf, 4096);
+    }
+    return out;
+}
+
+// var=value on the command line: the value is a string that may look like a number; escapes are taken
+String unescape_arg(String v) {
+    String o = "";
+    i64 i = 0;
+    while i < v.len {
+        if v[i] == '\\' && i + 1 < v.len {
+            char e = v[i + 1];
+            if e == 'n' { o.push('\n'); } else if e == 't' { o.push('\t'); } else if e == '\\' { o.push('\\'); } else { o.push('\\'); o.push(e); }
+            i += 2;
+        } else { o.push(v[i]); i += 1; }
+    }
+    return o;
+}
+
+bool is_assign_arg(String a) {
+    i64 eq = a.find("=");
+    if eq <= 0 { return false; }
+    if !is_alpha(a[0]) { return false; }
+    for i in 0..eq { if !(is_alpha(a[i]) || is_digit(a[i])) { return false; } }
+    return true;
+}
+
+void set_var_text(String name, String value) {
+    i64 slot = slot_of(name);
+    while var_s.len <= slot { var_s.push(""); var_d.push(0.0); var_k.push(0); }
+    String v = unescape_arg(value);
+    var_s[slot] = v;
+    var_d[slot] = str_to_num(v);
+    if looks_numeric(v) { var_k[slot] = 3; } else { var_k[slot] = 2; }
+}
+
+// open the next input: the next file operand, else (when there was none) the standard input once; false when all is read
+bool open_next_input() {
+    while arg_pos < argv_list.len {
+        String a = argv_list[arg_pos] + "";
+        arg_pos += 1;
+        if is_assign_arg(a) { i64 eq = a.find("="); set_var_text(a.slice(0, eq) + "", a.slice(eq + 1, a.len) + ""); continue; }
+        used_file = true;
+        if a == "-" { in_text = read_all_fd(0); }
+        else {
+            Result<String, Error> r = Fs::read_bytes(a);
+            if r.is_err() { jerr << "awk: cannot open file " << a << " for reading\n"; exit_code = 2; continue; }
+            in_text = r.take();
+        }
+        in_pos = 0;
+        in_open = true;
+        vset_str(V_FILENAME, a);
+        vset_num(V_FNR, 0.0);
+        return true;
+    }
+    if !used_file && !from_stdin {
+        from_stdin = true;
+        in_text = read_all_fd(0);
+        in_pos = 0;
+        in_open = true;
+        return true;
+    }
+    return false;
+}
+
+// the next record into out (without the separator); false at the end of all input
+String rec_out;
+bool next_record() {
+    while true {
+        if !in_open { if !open_next_input() { return false; } }
+        if in_pos >= in_text.len { in_open = false; continue; }
+        String rsep = vget_s(V_RS);
+        char sep = '\n';
+        if rsep.len > 0 { sep = rsep[0]; }
+        i64 e = in_pos;
+        while e < in_text.len && in_text[e] != sep { e += 1; }
+        rec_out = in_text.slice(in_pos, e) + "";
+        in_pos = e + 1;
+        return true;
+    }
+    return false;
+}
+
+// ---- output
+Map<String, i64> out_fd;
+Map<String, String> pipe_text;                 // the text waiting for a command that print | "cmd" feeds
+
+i64 open_output(String name, i64 kind) {
+    if name == "/dev/stdout" || name == "-" { return 1; }
+    if name == "/dev/stderr" { return 2; }
+    if out_fd.has(name) { return out_fd.get(name); }
+    i64 fd = 0 - 1;
+    if kind == 2 { fd = Sys::open_append(name.c()); } else { fd = Sys::open_write(name.c()); }
+    if fd < 0 { run_err = "cannot open " + name + " for writing"; return 0 - 1; }
+    out_fd.put(name, fd);
+    return fd;
+}
+
+void write_fd(i64 fd, String s) {
+    if fd == 1 { jout << s; return; }
+    __flush();
+    char one[1];
+    i64 i = 0;
+    while i < s.len {
+        i64 n = s.len - i;
+        if n > 4096 { n = 4096; }
+        char buf[4096];
+        for k in 0..n { buf[k] = s[i + k]; }
+        Sys::write(fd, @buf, n);
+        i += n;
+    }
+}
+
+// run the commands that were fed with print | "cmd": the text is the input of the command, its output goes to ours
+void run_pipes() {
+    if pipe_text.len == 0 { return; }
+    __flush();
+    String[] cmds = pipe_text.keys_list();
+    for i in 0..cmds.len {
+        String cmd = cmds[i] + "";
+        String tmp = "/data/data/com.termux/files/usr/tmp/.awk_pipe_" + stg(Sys::getpid()) + "_" + stg(i);
+        String dir = "";
+        switch Env::get("TMPDIR") { Option::Some(v): { if v.len > 0 { dir = v; } } Option::None: { } }
+        if dir.len > 0 { tmp = dir + "/.awk_pipe_" + stg(Sys::getpid()) + "_" + stg(i); }
+        Fs::write_text(tmp, pipe_text.get(cmd) + "");
+        String[] sa = arr(2);
+        sa.push("-c");
+        sa.push("(" + cmd + ") < '" + tmp + "'");
+        Proc::run("sh", sa);
+        Fs::remove(tmp);
+    }
+    for i in 0..cmds.len { pipe_text.remove(cmds[i] + ""); }
+}
+
+void close_outputs() {
+    run_pipes();
+    __flush();
+    if out_fd.len == 0 { return; }                               // keys_list of a map that was never used is null
+    String[] ks = out_fd.keys_list();
+    for i in 0..ks.len { Sys::close(out_fd.get(ks[i] + "")); }
+}
+
+// ---- printf
+String pad_to(String s, i64 width, bool left, char padc) {
+    if s.len >= width { return s; }
+    i64 n = width - s.len;
+    if left { return s + spaces(n); }
+    if padc == '0' { String z = zeros(n); return z + s; }
+    return spaces(n) + s;
+}
+
+String oxpre(char c) { String p = "0"; p.push(c); return p; }
+
+String fmt_int_digits(i64 v, i64 base, bool upper) {
+    if v == 0 { return "0"; }
+    String digits = "0123456789abcdef";
+    String o = "";
+    i64 x = v;
+    while x > 0 {
+        i64 d = x % base;
+        String one = "";
+        one.push(digits[d]);
+        o = one + o;
+        x = x / base;
+    }
+    if upper { o = o.upper(); }
+    return o;
+}
+
+String[] pf_s;
+double[] pf_d;
+i64[] pf_k;
+
+// the format with the values in pf_*: the conversions of C that awk has
+String do_format(String fmt) {
+    String out = "";
+    i64 ai = 0;
+    i64 i = 0;
+    while i < fmt.len {
+        char c = fmt[i];
+        if c != '%' { out.push(c); i += 1; continue; }
+        i += 1;
+        if i >= fmt.len { out.push('%'); break; }
+        if fmt[i] == '%' { out.push('%'); i += 1; continue; }
+        bool left = false; bool plus = false; bool space = false; bool alt = false; bool zero = false;
+        while i < fmt.len && (fmt[i] == '-' || fmt[i] == '+' || fmt[i] == ' ' || fmt[i] == '#' || fmt[i] == '0') {
+            if fmt[i] == '-' { left = true; } else if fmt[i] == '+' { plus = true; } else if fmt[i] == ' ' { space = true; } else if fmt[i] == '#' { alt = true; } else { zero = true; }
+            i += 1;
+        }
+        i64 width = 0 - 1;
+        if i < fmt.len && fmt[i] == '*' {
+            if ai < pf_s.len { width = (i64)pf_d[ai]; ai += 1; if width < 0 { left = true; width = 0 - width; } }
+            i += 1;
+        } else {
+            while i < fmt.len && is_digit(fmt[i]) { if width < 0 { width = 0; } width = width * 10 + (fmt[i] - '0'); i += 1; }
+        }
+        i64 prec = 0 - 1;
+        if i < fmt.len && fmt[i] == '.' {
+            i += 1;
+            prec = 0;
+            if i < fmt.len && fmt[i] == '*' { if ai < pf_s.len { prec = (i64)pf_d[ai]; ai += 1; } i += 1; }
+            else { while i < fmt.len && is_digit(fmt[i]) { prec = prec * 10 + (fmt[i] - '0'); i += 1; } }
+        }
+        while i < fmt.len && (fmt[i] == 'l' || fmt[i] == 'h' || fmt[i] == 'q' || fmt[i] == 'L') { i += 1; }
+        if i >= fmt.len { break; }
+        char conv = fmt[i];
+        i += 1;
+        String a_str = "";
+        double a_num = 0.0;
+        i64 a_kind = 0;
+        if ai < pf_s.len { a_str = pf_s[ai] + ""; a_num = pf_d[ai]; a_kind = pf_k[ai]; ai += 1; }
+        String body = "";
+        if conv == 'd' || conv == 'i' {
+            double nv = a_num;
+            if a_kind == 2 || a_kind == 3 { nv = str_to_num(a_str); }
+            if nv < 0.0 { body = "-"; nv = 0.0 - nv; } else if plus { body = "+"; } else if space { body = " "; }
+            String dg = "0";
+            if nv >= 9.0e18 { dg = fmt_f(nv, 0); } else { dg = stg((i64)nv); }
+            if prec >= 0 { while dg.len < prec { dg = "0" + dg; } if prec == 0 && nv == 0.0 { dg = ""; } }
+            body = body + dg;
+            bool zp = zero && !left && prec < 0;
+            if zp && width > body.len { String sign = ""; String rest = body; if body.len > 0 && (body[0] == '-' || body[0] == '+' || body[0] == ' ') { sign = body.slice(0, 1) + ""; rest = body.slice(1, body.len) + ""; } body = sign + zeros(width - body.len) + rest; }
+        } else if conv == 'o' || conv == 'x' || conv == 'X' || conv == 'u' {
+            double nv2 = a_num;
+            if a_kind == 2 || a_kind == 3 { nv2 = str_to_num(a_str); }
+            i64 iv = (i64)nv2;
+            String dg2 = "";
+            if conv == 'u' { dg2 = stg(iv); if iv < 0 { dg2 = fmt_f(nv2, 0); } }
+            else if conv == 'o' { dg2 = fmt_int_digits(iv, 8, false); }
+            else { dg2 = fmt_int_digits(iv, 16, conv == 'X'); }
+            if prec >= 0 { while dg2.len < prec { dg2 = "0" + dg2; } }
+            if alt && iv != 0 { if conv == 'x' { dg2 = oxpre('x') + dg2; } else if conv == 'X' { dg2 = oxpre('X') + dg2; } else if conv == 'o' { dg2 = "0" + dg2; } }
+            body = dg2;
+            if zero && !left && prec < 0 && width > body.len { body = zeros(width - body.len) + body; }
+        } else if conv == 'e' || conv == 'E' || conv == 'f' || conv == 'F' || conv == 'g' || conv == 'G' {
+            double nv3 = a_num;
+            if a_kind == 2 || a_kind == 3 { nv3 = str_to_num(a_str); }
+            String sign3 = "";
+            if nv3 < 0.0 { sign3 = "-"; nv3 = 0.0 - nv3; } else if plus { sign3 = "+"; } else if space { sign3 = " "; }
+            i64 pr = prec;
+            if pr < 0 { pr = 6; }
+            String num3 = "";
+            if conv == 'f' || conv == 'F' { num3 = fmt_f(nv3, pr); if alt && pr == 0 { num3 = num3 + "."; } }
+            else if conv == 'e' || conv == 'E' { num3 = fmt_e(nv3, pr, conv == 'E', alt); }
+            else { num3 = fmt_g(nv3, pr, conv == 'G', alt); }
+            body = sign3 + num3;
+            if zero && !left && width > body.len { body = sign3 + zeros(width - body.len) + num3; }
+        } else if conv == 'c' {
+            if a_kind == 1 { i64 cv = (i64)a_num; String ch = ""; ch.push((char)cv); body = ch; }
+            else if a_str.len > 0 { body = a_str.slice(0, 1) + ""; }
+        } else if conv == 's' {
+            String sv = a_str;
+            if a_kind == 1 { sv = num_text(a_num, false); }
+            if prec >= 0 && prec < sv.len { sv = sv.slice(0, prec) + ""; }
+            body = sv;
+        } else { body = "%"; body.push(conv); }
+        if width > body.len { body = pad_to(body, width, left, ' '); }
+        out = out + body;
+    }
+    return out;
+}
+
+// ================================================================ evaluating
+i64 g_rand_seed;
+double g_srand_prev;
+
+void fatal(String m) { run_err = m; ctl = 4; exit_code = 2; }
+
+// the subscript of a list of expressions (joined with SUBSEP)
+String sub_key(i64 list) {
+    String key = "";
+    i64 q = list;
+    bool first = true;
+    while q >= 0 {
+        ev(q);
+        if !first { key = key + vget_s(V_SUBSEP); }
+        key = key + as_str();
+        first = false;
+        q = n_nx[q];
+    }
+    return key;
+}
+
+void read_var(i64 slot) {
+    if slot == V_NF { ensure_split(); set_num((double)nf); return; }
+    i64 k = var_k[slot];
+    if k == 1 { set_num(var_d[slot]); return; }
+    if k == 0 { rk = 0; rs = ""; rd = 0.0; return; }
+    rs = var_s[slot] + "";
+    rd = var_d[slot];
+    rk = k;
+}
+
+void store_elem(String key, String s, double d, i64 k) {
+    ar_s.put(key, s);
+    ar_d.put(key, d);
+    ar_k.put(key, k);
+}
+
+void load_elem(String key) {
+    if !ar_k.has(key) { store_elem(key, "", 0.0, 0); rk = 0; rs = ""; rd = 0.0; return; }
+    rk = ar_k.get(key);
+    rs = ar_s.get(key) + "";
+    rd = ar_d.get(key);
+}
+
+// give the value (s, d, k) to an lvalue node
+void assign_lv(i64 lv, String s, double d, i64 k) {
+    i64 op = n_op[lv];
+    if op == N_VAR {
+        i64 slot = n_a[lv];
+        if slot == V_NF { set_nf((i64)d); return; }
+        var_s[slot] = s; var_d[slot] = d; var_k[slot] = k;
+        if slot == V_CONVFMT { g_convfmt = s; }
+        if slot == V_OFMT { g_ofmt = s; }
+        return;
+    }
+    if op == N_INDEX {
+        String key = key_of(n_a[lv], sub_key(n_b[lv]));
+        store_elem(key, s, d, k);
+        return;
+    }
+    if op == N_FIELD {
+        ev(n_a[lv]);
+        i64 idx = (i64)as_num();
+        String text = s;
+        if k == 1 { text = num_text(d, false); }
+        set_field(idx, text);
+        return;
+    }
+}
+
+i64 cmp_values(String a_s, double a_d, i64 a_k, String b_s, double b_d, i64 b_k) {
+    bool a_num = a_k == 1 || a_k == 3 || a_k == 0;
+    bool b_num = b_k == 1 || b_k == 3 || b_k == 0;
+    if a_num && b_num && !(a_k == 0 && b_k == 0 && false) {
+        if a_d < b_d { return 0 - 1; }
+        if a_d > b_d { return 1; }
+        return 0;
+    }
+    String x = a_s;
+    String y = b_s;
+    if a_k == 1 { x = num_text(a_d, false); }
+    if b_k == 1 { y = num_text(b_d, false); }
+    i64 m = x.len;
+    if y.len < m { m = y.len; }
+    for i in 0..m {
+        i64 cx = x[i] & 255;
+        i64 cy = y[i] & 255;
+        if cx < cy { return 0 - 1; }
+        if cx > cy { return 1; }
+    }
+    if x.len < y.len { return 0 - 1; }
+    if x.len > y.len { return 1; }
+    return 0;
+}
+
+// the text of the regular expression of a node: /re/ as it is, any other expression by its string
+String regex_of(i64 n) {
+    if n_op[n] == N_ERE { return n_s[n] + ""; }
+    ev(n);
+    return as_str();
+}
+
+i64 arg_node(i64 args, i64 k) {
+    i64 q = args;
+    for i in 0..k { if q >= 0 { q = n_nx[q]; } }
+    return q;
+}
+
+void clear_array(i64 aslot) {
+    String prefix = stg(aslot) + "\x1c";
+    if ar_k.len == 0 { return; }
+    String[] ks = ar_k.keys_list();
+    for i in 0..ks.len {
+        String k = ks[i] + "";
+        if k.starts_with(prefix) { ar_k.remove(k); ar_s.remove(k); ar_d.remove(k); }
+    }
+}
+
+// the replacement of sub and gsub: an ampersand is the match, a backslash before it makes it plain
+String sub_with(String repl, String matched) {
+    String o = "";
+    i64 i = 0;
+    while i < repl.len {
+        if repl[i] == '\\' && i + 1 < repl.len && (repl[i + 1] == '&' || repl[i + 1] == '\\') { o.push(repl[i + 1]); i += 2; }
+        else if repl[i] == '&' { o = o + matched; i += 1; }
+        else { o.push(repl[i]); i += 1; }
+    }
+    return o;
+}
+
+i64 do_sub(String pat, String repl, String text, bool global, String[] outp) {
+    String res = "";
+    i64 pos = 0;
+    i64 count = 0;
+    i64 prev_end = 0 - 1;
+    while pos <= text.len {
+        if !rx_find(pat, text, pos) { break; }
+        if m_len == 0 && m_start == prev_end {
+            if m_start < text.len { res = res + text.slice(pos, m_start + 1); }
+            pos = m_start + 1;
+            continue;
+        }
+        res = res + text.slice(pos, m_start) + sub_with(repl, text.slice(m_start, m_start + m_len) + "");
+        count += 1;
+        if m_len == 0 {
+            if m_start < text.len { res = res + text.slice(m_start, m_start + 1); }
+            pos = m_start + 1;
+        } else { pos = m_start + m_len; prev_end = pos; }
+        if !global { break; }
+    }
+    if pos <= text.len { res = res + text.slice(pos, text.len); }
+    outp.push(res);
+    return count;
+}
+
+double rnd_next() {
+    g_rand_seed = (g_rand_seed * 1103515245 + 12345) & 2147483647;
+    return (double)g_rand_seed / 2147483648.0;
+}
+
+void call_builtin(i64 n) {
+    String name = n_s[n] + "";
+    i64 args = n_a[n];
+    i64 count = n_b[n];
+    if name == "length" {
+        if count == 0 { set_num((double)get_rec().len); return; }
+        String argname = n_s[args] + "";
+        if n_op[args] == N_VAR && arr_slot.has(argname) {             // length(array): how many elements
+            String pre = stg(arr_slot.get(argname)) + "\x1c";
+            i64 cnt = 0;
+            if ar_k.len > 0 { String[] ks = ar_k.keys_list(); for i in 0..ks.len { String k = ks[i] + ""; if k.starts_with(pre) { cnt += 1; } } }
+            set_num((double)cnt);
+            return;
+        }
+        ev(args);
+        set_num((double)as_str().len);
+        return;
+    }
+    if name == "substr" {
+        ev(args); String s = as_str();
+        ev(arg_node(args, 1)); double m = as_num();
+        double from = (double)((i64)m);
+        double nn = 1.0e18;
+        if count > 2 { ev(arg_node(args, 2)); nn = (double)((i64)as_num()); if nn < 0.0 { nn = 0.0; } }
+        if from < 1.0 { from = 1.0; }
+        double to = from + nn;
+        if to > (double)s.len + 1.0 { to = (double)s.len + 1.0; }
+        if to <= from { set_str(""); return; }
+        set_str(s.slice((i64)from - 1, (i64)to - 1) + "");
+        return;
+    }
+    if name == "index" {
+        ev(args); String s2 = as_str();
+        ev(arg_node(args, 1)); String t2 = as_str();
+        i64 p = s2.find(t2);
+        set_num((double)(p + 1));
+        return;
+    }
+    if name == "split" {
+        ev(args); String s3 = as_str();
+        i64 an = arg_node(args, 1);
+        i64 aslot = aslot_of(n_s[an] + "");
+        String fs = vget_s(V_FS);
+        if count > 2 {
+            i64 fn = arg_node(args, 2);
+            fs = regex_of(fn);
+            if n_op[fn] == N_ERE && fs.len == 1 { fs = "[" + fs + "]"; if fs == "[ ]" { fs = "[ ]"; } }
+        }
+        clear_array(aslot);
+        String[] parts = arr(16);
+        split_text(s3, fs, parts);
+        for i in 0..parts.len { String v = parts[i] + ""; double dv = str_to_num(v); i64 kk = 2; if looks_numeric(v) { kk = 3; } store_elem(key_of(aslot, stg(i + 1)), v, dv, kk); }
+        set_num((double)parts.len);
+        return;
+    }
+    if name == "sub" || name == "gsub" {
+        String pat = regex_of(args);
+        ev(arg_node(args, 1)); String repl = as_str();
+        i64 target = 0 - 1;
+        String text = "";
+        if count > 2 { target = arg_node(args, 2); ev(target); text = as_str(); } else { text = get_rec(); }
+        String[] outp = arr(2);
+        i64 cnt = do_sub(pat, repl, text, name == "gsub", outp);
+        if cnt > 0 {
+            String res = outp[0] + "";
+            if target >= 0 { assign_lv(target, res, str_to_num(res), 2); }
+            else { set_record(res); }
+        }
+        set_num((double)cnt);
+        return;
+    }
+    if name == "match" {
+        ev(args); String s4 = as_str();
+        String pat4 = regex_of(arg_node(args, 1));
+        if rx_find(pat4, s4, 0) {
+            vset_num(V_RSTART, (double)(m_start + 1));
+            vset_num(V_RLENGTH, (double)m_len);
+            set_num((double)(m_start + 1));
+        } else {
+            vset_num(V_RSTART, 0.0);
+            vset_num(V_RLENGTH, 0.0 - 1.0);
+            set_num(0.0);
+        }
+        return;
+    }
+    if name == "sprintf" {
+        if count == 0 { set_str(""); return; }
+        ev(args); String f = as_str();
+        pf_s = arr(8); pf_d = arr(8); pf_k = arr(8);
+        i64 q = n_nx[args];
+        while q >= 0 { ev(q); pf_s.push(rs + ""); pf_d.push(as_num()); pf_k.push(rk); q = n_nx[q]; }
+        set_str(do_format(f));
+        return;
+    }
+    if name == "tolower" { ev(args); set_str(as_str().lower() + ""); return; }
+    if name == "toupper" { ev(args); set_str(as_str().upper() + ""); return; }
+    if name == "int" { ev(args); double x = as_num(); if x < 0.0 { set_num(0.0 - Math::floor(0.0 - x)); } else { set_num(Math::floor(x)); } return; }
+    if name == "sqrt" { ev(args); set_num(Math::sqrt(as_num())); return; }
+    if name == "exp" { ev(args); set_num(Math::exp(as_num())); return; }
+    if name == "log" { ev(args); set_num(Math::log(as_num())); return; }
+    if name == "sin" { ev(args); set_num(Math::sin(as_num())); return; }
+    if name == "cos" { ev(args); set_num(Math::cos(as_num())); return; }
+    if name == "atan2" { ev(args); double y = as_num(); ev(arg_node(args, 1)); set_num(Math::atan2(y, as_num())); return; }
+    if name == "rand" { set_num(rnd_next()); return; }
+    if name == "srand" {
+        double prev = g_srand_prev;
+        if count > 0 { ev(args); g_srand_prev = as_num(); g_rand_seed = (i64)g_srand_prev; } else { g_srand_prev = 0.0; g_rand_seed = 0; }
+        set_num(prev);
+        return;
+    }
+    if name == "system" {
+        ev(args);
+        String cmd = as_str();
+        __flush();
+        String[] sa = arr(2);
+        sa.push("-c");
+        sa.push(cmd);
+        Result<i64, Error> r = Proc::run("sh", sa);
+        if r.is_err() { set_num(127.0); return; }
+        set_num((double)r.take());
+        return;
+    }
+    if name == "close" || name == "fflush" { if count > 0 { ev(args); } __flush(); set_num(0.0); return; }
+    set_num(0.0);
+}
+
+// getline: the forms  getline  getline var  getline < file  getline var < file
+Map<String, String> file_text;
+Map<String, i64> file_pos;
+void ev_getline(i64 n) {
+    i64 lv = n_a[n];
+    i64 fnode = n_b[n];
+    String line = "";
+    if n_c[n] >= 0 {                                             // "command" | getline: the output of the command is read line by line
+        ev(n_c[n]);
+        String cmd = "|" + as_str();
+        if !file_text.has(cmd) {
+            String[] sa = arr(2);
+            sa.push("-c");
+            sa.push(cmd.slice(1, cmd.len) + "");
+            __flush();
+            Result<String, Error> r = Proc::output("sh", sa);
+            if r.is_err() { set_num(0.0 - 1.0); return; }
+            file_text.put(cmd, r.take());
+            file_pos.put(cmd, 0);
+        }
+        String t = file_text.get(cmd) + "";
+        i64 p = file_pos.get(cmd);
+        if p >= t.len { set_num(0.0); return; }
+        i64 e = p;
+        while e < t.len && t[e] != '\n' { e += 1; }
+        line = t.slice(p, e) + "";
+        file_pos.put(cmd, e + 1);
+        if lv >= 0 { assign_lv(lv, line, str_to_num(line), 3); } else { set_record(line); vset_num(V_NF, 0.0); vset_num(V_NR, var_d[V_NR] + 1.0); }
+        set_num(1.0);
+        return;
+    }
+    if fnode >= 0 {
+        ev(fnode);
+        String name = as_str();
+        if !file_text.has(name) {
+            Result<String, Error> r = Fs::read_bytes(name);
+            if r.is_err() { set_num(0.0 - 1.0); return; }
+            file_text.put(name, r.take());
+            file_pos.put(name, 0);
+        }
+        String t = file_text.get(name) + "";
+        i64 p = file_pos.get(name);
+        if p >= t.len { set_num(0.0); return; }
+        i64 e = p;
+        while e < t.len && t[e] != '\n' { e += 1; }
+        line = t.slice(p, e) + "";
+        file_pos.put(name, e + 1);
+        if lv >= 0 { String ls = line; assign_lv(lv, ls, str_to_num(ls), 3); } else { set_record(line); vset_num(V_NF, 0.0); }
+        set_num(1.0);
+        return;
+    }
+    if !next_record() { set_num(0.0); return; }
+    line = rec_out + "";
+    vset_num(V_NR, var_d[V_NR] + 1.0);
+    vset_num(V_FNR, var_d[V_FNR] + 1.0);
+    if lv >= 0 { assign_lv(lv, line, str_to_num(line), 3); } else { set_record(line); }
+    set_num(1.0);
+}
+
+void ev(i64 n) {
+    i64 op = n_op[n];
+    if op == N_NUM { set_num(n_d[n]); return; }
+    if op == N_STR { set_str(n_s[n] + ""); return; }
+    if op == N_GROUP { ev(n_a[n]); return; }
+    if op == N_ERE {
+        if rx_find(n_s[n] + "", get_rec(), 0) { set_num(1.0); } else { set_num(0.0); }
+        return;
+    }
+    if op == N_VAR { read_var(n_a[n]); return; }
+    if op == N_FIELD {
+        ev(n_a[n]);
+        i64 idx = (i64)as_num();
+        if idx < 0 { fatal("attempt to access field " + stg(idx)); set_str(""); return; }
+        set_strnum(get_field(idx));
+        return;
+    }
+    if op == N_INDEX { load_elem(key_of(n_a[n], sub_key(n_b[n]))); return; }
+    if op == N_ASSIGN {
+        i64 code = n_c[n];
+        i64 lv = n_a[n];
+        if code == '=' {
+            ev(n_b[n]);
+            String s = rs + ""; double d = rd; i64 k = rk;
+            if k == 0 { k = 0; }
+            assign_lv(lv, s, d, k);
+            rs = s; rd = d; rk = k;
+            return;
+        }
+        ev(lv);
+        double cur = as_num();
+        ev(n_b[n]);
+        double rhs = as_num();
+        double res = 0.0;
+        if code == '+' { res = cur + rhs; }
+        else if code == '-' { res = cur - rhs; }
+        else if code == '*' { res = cur * rhs; }
+        else if code == '/' { if rhs == 0.0 { fatal("division by zero in /="); set_num(0.0); return; } res = cur / rhs; }
+        else if code == '%' { if rhs == 0.0 { fatal("division by zero in %="); set_num(0.0); return; } res = cur - (double)((i64)(cur / rhs)) * rhs; }
+        else { res = Math::pow(cur, rhs); }
+        assign_lv(lv, "", res, 1);
+        set_num(res);
+        return;
+    }
+    if op == N_COND { ev(n_a[n]); if as_bool() { ev(n_b[n]); } else { ev(n_c[n]); } return; }
+    if op == N_OR { ev(n_a[n]); if as_bool() { set_num(1.0); return; } ev(n_b[n]); if as_bool() { set_num(1.0); } else { set_num(0.0); } return; }
+    if op == N_AND { ev(n_a[n]); if !as_bool() { set_num(0.0); return; } ev(n_b[n]); if as_bool() { set_num(1.0); } else { set_num(0.0); } return; }
+    if op == N_NOT { ev(n_a[n]); if as_bool() { set_num(0.0); } else { set_num(1.0); } return; }
+    if op == N_NEG { ev(n_a[n]); set_num(0.0 - as_num()); return; }
+    if op == N_PLUS { ev(n_a[n]); set_num(as_num()); return; }
+    if op == N_IN {
+        String key = key_of(n_b[n], sub_key(n_a[n]));
+        if ar_k.has(key) { set_num(1.0); } else { set_num(0.0); }
+        return;
+    }
+    if op == N_MATCH {
+        ev(n_a[n]);
+        String text = as_str();
+        String pat = regex_of(n_b[n]);
+        bool hit = rx_find(pat, text, 0);
+        if n_c[n] == 1 { hit = !hit; }
+        if hit { set_num(1.0); } else { set_num(0.0); }
+        return;
+    }
+    if op == N_CMP {
+        ev(n_a[n]);
+        String a_s = rs + ""; double a_d = rd; i64 a_k = rk;
+        ev(n_b[n]);
+        i64 c = cmp_values(a_s, a_d, a_k, rs + "", rd, rk);
+        i64 code = n_c[n];
+        bool ok = false;
+        if code == 1 { ok = c < 0; } else if code == 2 { ok = c <= 0; } else if code == 3 { ok = c == 0; } else if code == 4 { ok = c != 0; } else if code == 5 { ok = c >= 0; } else { ok = c > 0; }
+        if ok { set_num(1.0); } else { set_num(0.0); }
+        return;
+    }
+    if op == N_CONCAT {
+        ev(n_a[n]);
+        String l = as_str();
+        ev(n_b[n]);
+        String r = as_str();
+        set_str(l + r);
+        return;
+    }
+    if op == N_ARITH {
+        ev(n_a[n]);
+        double l = as_num();
+        ev(n_b[n]);
+        double r = as_num();
+        i64 code = n_c[n];
+        if code == '+' { set_num(l + r); }
+        else if code == '-' { set_num(l - r); }
+        else if code == '*' { set_num(l * r); }
+        else if code == '/' { if r == 0.0 { fatal("division by zero"); set_num(0.0); return; } set_num(l / r); }
+        else if code == '%' { if r == 0.0 { fatal("division by zero in %"); set_num(0.0); return; } set_num(l - (double)((i64)(l / r)) * r); }
+        else { set_num(Math::pow(l, r)); }
+        return;
+    }
+    if op == N_PREINC {
+        ev(n_a[n]);
+        double v = as_num() + (double)n_b[n];
+        assign_lv(n_a[n], "", v, 1);
+        set_num(v);
+        return;
+    }
+    if op == N_POSTINC {
+        ev(n_a[n]);
+        double v = as_num();
+        assign_lv(n_a[n], "", v + (double)n_b[n], 1);
+        set_num(v);
+        return;
+    }
+    if op == N_CALL { call_builtin(n); return; }
+    if op == N_GETLINE { ev_getline(n); return; }
+    set_num(0.0);
+}
+
+// ================================================================ statements
+void do_print(i64 n, bool is_printf) {
+    i64 args = n_a[n];
+    String text = "";
+    if is_printf {
+        if args < 0 { fatal("printf needs a format"); return; }
+        ev(args);
+        String f = as_str();
+        pf_s = arr(8); pf_d = arr(8); pf_k = arr(8);
+        i64 q = n_nx[args];
+        while q >= 0 { ev(q); pf_s.push(rs + ""); pf_d.push(as_num()); pf_k.push(rk); q = n_nx[q]; }
+        text = do_format(f);
+    } else {
+        if args < 0 { text = get_rec(); }
+        else {
+            String ofs = vget_s(V_OFS);
+            i64 q = args;
+            bool first = true;
+            while q >= 0 {
+                ev(q);
+                if !first { text = text + ofs; }
+                text = text + as_out();
+                first = false;
+                q = n_nx[q];
+            }
+        }
+        text = text + vget_s(V_ORS);
+    }
+    i64 kind = n_c[n];
+    if ctl == 4 { return; }                                      // an error while the arguments were worked out: nothing is printed
+    if kind == 0 { jout << text; return; }
+    if kind == 3 {                                               // print | "command": the text is kept and the command runs at close or at the end
+        ev(n_b[n]);
+        String cmd = as_str();
+        String old = "";
+        if pipe_text.has(cmd) { old = pipe_text.get(cmd) + ""; }
+        pipe_text.put(cmd, old + text);
+        return;
+    }
+    ev(n_b[n]);
+    String name = as_str();
+    i64 fd = open_output(name, kind);
+    if fd < 0 { fatal(run_err); return; }
+    write_fd(fd, text);
+}
+
+void exec(i64 n) {
+    if n < 0 || ctl != 0 { return; }
+    i64 op = n_op[n];
+    if op == S_BLOCK {
+        i64 q = n_a[n];
+        while q >= 0 && ctl == 0 { exec(q); q = n_nx[q]; }
+        return;
+    }
+    if op == S_EXPR { ev(n_a[n]); return; }
+    if op == S_IF {
+        ev(n_a[n]);
+        if as_bool() { exec(n_b[n]); } else { exec(n_c[n]); }
+        return;
+    }
+    if op == S_WHILE {
+        while ctl == 0 {
+            ev(n_a[n]);
+            if !as_bool() { break; }
+            exec(n_b[n]);
+            if ctl == 1 { ctl = 0; break; }
+            if ctl == 2 { ctl = 0; }
+        }
+        return;
+    }
+    if op == S_DO {
+        while ctl == 0 {
+            exec(n_b[n]);
+            if ctl == 1 { ctl = 0; break; }
+            if ctl == 2 { ctl = 0; }
+            if ctl != 0 { break; }
+            ev(n_a[n]);
+            if !as_bool() { break; }
+        }
+        return;
+    }
+    if op == S_FOR {
+        if n_a[n] >= 0 { ev(n_a[n]); }
+        while ctl == 0 {
+            if n_b[n] >= 0 { ev(n_b[n]); if !as_bool() { break; } }
+            exec(n_e[n]);
+            if ctl == 1 { ctl = 0; break; }
+            if ctl == 2 { ctl = 0; }
+            if ctl != 0 { break; }
+            if n_c[n] >= 0 { ev(n_c[n]); }
+        }
+        return;
+    }
+    if op == S_FORIN {
+        String prefix = stg(n_b[n]) + "\x1c";
+        if ar_k.len == 0 { return; }
+        String[] ks = ar_k.keys_list();
+        String[] mine = arr(ks.len + 1);
+        for i in 0..ks.len { String k = ks[i] + ""; if k.starts_with(prefix) { mine.push(k.slice(prefix.len, k.len) + ""); } }
+        for i in 0..mine.len {
+            if ctl != 0 { break; }
+            String kk = mine[i] + "";
+            if !ar_k.has(prefix + kk) { continue; }
+            var_s[n_a[n]] = kk; var_d[n_a[n]] = str_to_num(kk); var_k[n_a[n]] = 2;
+            exec(n_c[n]);
+            if ctl == 1 { ctl = 0; break; }
+            if ctl == 2 { ctl = 0; }
+        }
+        return;
+    }
+    if op == S_PRINT { do_print(n, false); return; }
+    if op == S_PRINTF { do_print(n, true); return; }
+    if op == S_NEXT { ctl = 3; return; }
+    if op == S_BREAK { ctl = 1; return; }
+    if op == S_CONTINUE { ctl = 2; return; }
+    if op == S_EXIT { if n_a[n] >= 0 { ev(n_a[n]); exit_code = (i64)as_num(); } ctl = 4; return; }
+    if op == S_DELETE {
+        if n_b[n] < 0 { clear_array(n_a[n]); return; }
+        String key = key_of(n_a[n], sub_key(n_b[n]));
+        ar_k.remove(key); ar_s.remove(key); ar_d.remove(key);
+        return;
+    }
+}
+
+// ================================================================ the run
+bool match_pattern(i64 k) {
+    i64 pat = it_pat[k];
+    if pat < 0 { return true; }
+    ev(pat);
+    return as_bool();
+}
+
+void run_items(i64 kind) {
+    for k in 0..it_kind.len {
+        if ctl != 0 { return; }
+        if it_kind[k] != kind { continue; }
+        if kind == 1 || kind == 2 { exec(it_act[k]); continue; }
+    }
+}
+
+void run_record_items() {
+    for k in 0..it_kind.len {
+        if ctl != 0 { return; }
+        i64 kd = it_kind[k];
+        if kd == 1 || kd == 2 { continue; }
+        bool hit = false;
+        if kd == 0 { hit = match_pattern(k); }
+        else {
+            if it_inrange[k] {
+                hit = true;
+                ev(it_pat2[k]);
+                if as_bool() { it_inrange[k] = false; }
+            } else {
+                ev(it_pat[k]);
+                if as_bool() {
+                    hit = true;
+                    ev(it_pat2[k]);
+                    if !as_bool() { it_inrange[k] = true; }
+                }
+            }
+        }
+        if !hit { continue; }
+        if it_act[k] < 0 { jout << get_rec() << vget_s(V_ORS); } else { exec(it_act[k]); }
+    }
+}
+
+String fs_arg(String f) {
+    if f == "t" { return "\t"; }
+    return unescape_arg(f);
+}
+
+i64 main() {
+    String[] a = Env::args();
+    if a.len == 2 && a[1] == "--words" {
+        jout << "# awk " << version() << "\n";
+        jout << "flag  awk  -F   the field separator\n";
+        jout << "flag  awk  -v   VAR=VALUE before BEGIN\n";
+        jout << "flag  awk  -f   a file with the program\n";
+        jout << "arg   awk  PROGRAM [FILE ...]\n";
+        return 0;
+    }
+    parse_err = ""; lex_err = ""; run_err = ""; rs = ""; rec = ""; in_text = ""; rec_out = ""; g_convfmt = "%.6g"; g_ofmt = "%.6g";       // a global String that is not set is null: .len would stop the program
+    String fsx = " ";
+    bool have_fs = false;
+    String[] assigns = arr(4);
+    String prog = "";
+    bool have_prog = false;
+    i64 i = 1;
+    while i < a.len {
+        String x = a[i] + "";
+        if x == "--" { i += 1; break; }
+        if x == "-h" || x == "--help" { help(); return 0; }
+        if x == "-V" || x == "--version" { jout << "awk " << version() << "\n"; return 0; }
+        if x == "-F" && i + 1 < a.len { i += 1; fsx = fs_arg(a[i] + ""); have_fs = true; i += 1; continue; }
+        if x.starts_with("-F") && x.len > 2 { fsx = fs_arg(x.slice(2, x.len) + ""); have_fs = true; i += 1; continue; }
+        if x == "-v" && i + 1 < a.len { i += 1; assigns.push(a[i] + ""); i += 1; continue; }
+        if x.starts_with("-v") && x.len > 2 { assigns.push(x.slice(2, x.len) + ""); i += 1; continue; }
+        if x == "-f" && i + 1 < a.len {
+            i += 1;
+            Result<String, Error> r = Fs::read_text(a[i] + "");
+            if r.is_err() { jerr << "awk: cannot read the program file " << a[i] << "\n"; return 2; }
+            prog = prog + r.take() + "\n";
+            have_prog = true;
+            i += 1;
+            continue;
+        }
+        if x.starts_with("-") && x.len > 1 { wrong_option("awk", x + "", "-F -v -f --help --version"); return 2; }
+        break;
+    }
+    if !have_prog {
+        if i >= a.len { jerr << "awk: no program given\nsee: awk --help\n"; return 2; }
+        prog = a[i] + "";
+        i += 1;
+    }
+    argv_list = arr(8);
+    while i < a.len { argv_list.push(a[i] + ""); i += 1; }
+    // the names that awk itself knows come first, so that their slots are fixed
+    slot_of("NR"); slot_of("NF"); slot_of("FNR"); slot_of("FS"); slot_of("OFS"); slot_of("ORS"); slot_of("RS"); slot_of("SUBSEP");
+    slot_of("RSTART"); slot_of("RLENGTH"); slot_of("FILENAME"); slot_of("CONVFMT"); slot_of("OFMT"); slot_of("ARGC");
+    aslot_of("ENVIRON"); aslot_of("ARGV");
+    n_op = arr(256); n_a = arr(256); n_b = arr(256); n_c = arr(256); n_nx = arr(256); n_e = arr(256); n_s = arr(256); n_d = arr(256);
+    if !lex(prog) { jerr << "awk: syntax error: " << lex_err << "\n"; return 1; }
+    if !parse_program() { jerr << "awk: syntax error: " << parse_err << "\n"; return 1; }
+    var_s = arr(var_count + 8); var_d = arr(var_count + 8); var_k = arr(var_count + 8);
+    for q in 0..var_count + 8 { var_s.push(""); var_d.push(0.0); var_k.push(0); }
+    g_convfmt = "%.6g"; g_ofmt = "%.6g";
+    vset_str(V_FS, " "); vset_str(V_OFS, " "); vset_str(V_ORS, "\n"); vset_str(V_RS, "\n"); vset_str(V_SUBSEP, "\x1c");
+    vset_str(V_CONVFMT, "%.6g"); vset_str(V_OFMT, "%.6g"); vset_num(V_NR, 0.0); vset_num(V_FNR, 0.0); vset_num(V_NF, 0.0);
+    vset_num(V_RSTART, 0.0); vset_num(V_RLENGTH, 0.0 - 1.0); vset_str(V_FILENAME, "");
+    vset_num(V_ARGC, (double)(argv_list.len + 1));
+    store_elem(key_of(1, "0"), "awk", 0.0, 2);
+    for q in 0..argv_list.len { String av = argv_list[q] + ""; store_elem(key_of(1, stg(q + 1)), av, str_to_num(av), 3); }
+    if have_fs { vset_str(V_FS, fsx); }
+    for q in 0..assigns.len {
+        String as_ = assigns[q] + "";
+        if !is_assign_arg(as_) { jerr << "awk: the -v argument must be VAR=VALUE: " << as_ << "\n"; return 2; }
+        i64 eq = as_.find("=");
+        set_var_text(as_.slice(0, eq) + "", as_.slice(eq + 1, as_.len) + "");
+    }
+    if g_convfmt.len == 0 { g_convfmt = "%.6g"; }
+    rec = ""; fld = arr(4); fld.push(""); nf = 0; split_done = true; rec_ok = true;
+    g_rand_seed = 0; g_srand_prev = 0.0;
+    ctl = 0; exit_code = 0;
+    run_items(1);
+    bool need_input = false;
+    for k in 0..it_kind.len { if it_kind[k] != 1 { need_input = true; } }
+    if ctl == 0 && need_input {
+        while ctl == 0 && next_record() {
+            vset_num(V_NR, var_d[V_NR] + 1.0);
+            vset_num(V_FNR, var_d[V_FNR] + 1.0);
+            set_record(rec_out + "");
+            run_record_items();
+            if ctl == 3 { ctl = 0; }
+        }
+    }
+    if ctl == 4 && run_err.len > 0 { jerr << "awk: " << run_err << "\n"; close_outputs(); return 2; }
+    ctl = 0;
+    run_items(2);
+    close_outputs();
+    if run_err.len > 0 { jerr << "awk: " << run_err << "\n"; return 2; }
+    return exit_code;
+}

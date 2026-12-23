@@ -11,6 +11,7 @@ ask|Find the answer in your own documents: a search (BM25) over .md, .txt and .j
 at|Run a command later: at +10m COMMAND, at 18:30 COMMAND; list, output, cancel|basics
 authcli|Your keys, tokens and two-step codes in one locked vault, like gh auth: login, add (a paste box), edit, get, code, history, sync|basics
 authj|Old name of authcli (one-time codes for two-step logins); kept for three releases, use authcli|basics
+awk|The awk language (POSIX subset): fields, patterns, actions, variables, arrays, printf, regular expressions: awk '/x/ { print $1 }' FILE|basics
 bc|A calculator language: bc, scale=3, sqrt, bc -l (doubles, about 15 digits; feed it with a pipe)|basics
 beam|Send a file to another device on the same network with a one-time code|net
 cal|A calendar for the terminal: cal, cal YEAR, cal MONTH YEAR|basics
