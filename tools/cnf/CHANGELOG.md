@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.35.33
+- SECURITY: (1) core.j untar_plain: a tar that makes a link `l` and then a file `l/x` wrote outside the folder; new tar_through_link refuses any name whose folder on the way is a link. (2) cnfdb.j cmd_install_cnfpkg: `cp -R files/.` copied everything in the package, also files and links that META does not list (no hash, no path check); now cdb_walk lists the files, a link or an unlisted file refuses the package, and the prefix may not hold a quote (it goes into a shell line). (3) the folder of the unpack was never cleaned (Dir::remove removes only an empty folder): the files of an earlier package were copied again with the next one; now remove_tree. (4) core.j remove_tree followed a link to a folder and deleted what it points at; now it unlinks the link. test_hostile.py (new): 3 hostile packages and a link-in-package are refused, a good one installs; the old binary fails it.
+
 ## 0.35.32
 - fetchmany.j prefetch: 8 files at a time instead of 4 (Cgate::get_many). Found with a local server: a slow or silent file holds the whole batch (the library cgate has no stall timeout and returns only when all files are done): asked of the library window.
 

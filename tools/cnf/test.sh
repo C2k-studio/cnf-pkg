@@ -17,6 +17,7 @@ cp "$E" "$FX/bin/cnf"
 out=$( cd "$FX/bin" && JCMPTOOLS_RAW="file://$FX/raw" JCMPTOOLS_DL="file://$FX/dl" ./cnf install zz -y 2>&1 ) || { echo "cnf test: install of one tool: $out"; exit 1; }
 echo "$out" | grep -q "installed zz 0.0.1" && [ -x "$FX/bin/zz" ] || { echo "cnf test: install of one tool did not install: $out"; exit 1; }
 python3 test_sort.py "$E" || { echo "cnf test: a list is not A to Z"; exit 1; }
+python3 test_hostile.py "$E" || { echo "cnf test: a hostile package was installed"; exit 1; }
 python3 test_lock.py "$E" || { echo "cnf test: the radar that locks on, the red question, the install"; exit 1; }
 python3 test_pkgscan.py "$E" || { echo "cnf test: scanup and search look at the packages"; exit 1; }
 python3 test_unstall.py "$E" || { echo "cnf test: unstall asks about the data that cannot be made again"; exit 1; }
