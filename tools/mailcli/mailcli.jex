@@ -1,6 +1,6 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// mailcli 0.1.0: an e-mail client for the terminal (stage 1: the commands, a plain-file cache that works offline, a fake backend for the tests; the real IMAP and SMTP come with the libraries imap, smtp and mime).
+// mailcli 0.2.0: an e-mail client for the terminal (stage 1: the commands, a plain-file cache that works offline, a fake backend for the tests; the real IMAP and SMTP come with the libraries imap, smtp and mime).
 #import <stdlib>
 using stdlib;
 
@@ -62,32 +62,7 @@ void wrong_option(String tool, String word, String words) {
     jerr << "\noptions: " << words << "\nsee: " << tool << " --help\n";
 }
 
-String version() { return "0.1.0"; }
-
-void help() {
-    jout << "mailcli: e-mail in the terminal\n\n";
-    jout << "  mailcli account add NAME\n";
-    jout << "      --email ADDRESS\n";
-    jout << "      [--backend fake|imap]\n";
-    jout << "  mailcli account list|remove\n";
-    jout << "  mailcli sync [-a NAME]\n";
-    jout << "  mailcli inbox [-n N]\n";
-    jout << "      [--unread] [-a NAME]\n";
-    jout << "  mailcli read ID\n";
-    jout << "  mailcli search WORDS\n";
-    jout << "  mailcli send --to ADDRESS\n";
-    jout << "      --subject TEXT\n";
-    jout << "      [--body TEXT|--file FILE]\n";
-    jout << "  mailcli doctor | config validate\n";
-    jout << "  --json  one JSON text out\n";
-    jout << "  --quiet  only errors\n";
-    jout << "Stage 1: the cache, the commands\n";
-    jout << "and a test backend (fake) work;\n";
-    jout << "the real IMAP and SMTP come with\n";
-    jout << "the libraries imap, smtp, mime.\n";
-    jout << "Exit: 0 ok, 1 an error, 2 wrong\n";
-    jout << "words.\n";
-}
+String version() { return "0.2.0"; }
 
 // ================================================================ small helpers
 String env_or(String name, String fallback) {
@@ -101,6 +76,7 @@ String env_or(String name, String fallback) {
 String home() { return env_or("MAILCLI_HOME", env_or("HOME", ".") + "/.mailcli"); }
 
 bool g_json;
+bool g_tty;
 bool g_quiet;
 bool g_verbose;
 
@@ -277,7 +253,26 @@ String body_of(String eml) {
 }
 
 String index_line(String id, String folder, String flags, String eml) {
-    return id + "\t" + folder + "\t" + flags + "\t" + clean(header_of(eml, "Date")) + "\t" + clean(header_of(eml, "From")) + "\t" + clean(header_of(eml, "Subject")) + "\t" + stg(eml.len);
+    return id + "\t" + folder + "\t" + flags + "\t" + clean(header_of(eml, "Date")) + "\t" + clean(header_of(eml, "From")) + "\t" + clean(header_of(eml, "Subject")) + "\t" + stg(eml.len) + "\t";
+}
+
+// the line with column k (0 id, 1 folder, 2 flags, 7 label) changed
+String with_col(String line, i64 k, String value) {
+    String[] f = line.split("\t");
+    String o = "";
+    for i in 0..8 {
+        String v = "";
+        if i < f.len { v = f[i] + ""; }
+        if i == k { v = clean(value); }
+        if i > 0 { o = o + "\t"; }
+        o = o + v;
+    }
+    return o;
+}
+
+i64 index_of(String[] idx, String id) {
+    for i in 0..idx.len { if field(idx[i] + "", 0) == id { return i; } }
+    return -1;
 }
 
 // ================================================================ backends: the fake one (a folder is the server) and the real ones (to come)
@@ -312,7 +307,7 @@ i64 backend_sync(String acct) {
             if m.is_err() { continue; }
             String eml = m.take();
             Fs::write_bytes(eml_file(acct, id), eml);
-            idx.push(index_line(id, "INBOX", "N", eml));
+            idx.push(apply_rules(index_line(id, "INBOX", "N", eml), eml));
             added += 1;
         }
         save_index(acct, idx);
@@ -320,6 +315,11 @@ i64 backend_sync(String acct) {
     }
     jerr << "mailcli: the backend '" << be << "' needs the libraries imap and mime, which are not here yet\n";
     return -1;
+}
+
+// a message removed for good is removed on the server too (the fake one: its file)
+void backend_delete(String acct, String id) {
+    if backend_of(acct) == "fake" { Fs::remove(fake_root() + "/" + acct + "/INBOX/" + id + ".eml"); }
 }
 
 bool backend_send(String acct, String eml) {
@@ -428,6 +428,7 @@ i64 show_rows(String[] rows, i64 limit) {
         jout << o << "]\n";
         return 0;
     }
+    if g_tty && n > 0 { jout << "  ID  FROM  SUBJECT\n"; }
     for k in 0..n - start {
         i64 i = n - 1 - k;
         String l = rows[i] + "";
@@ -438,14 +439,16 @@ i64 show_rows(String[] rows, i64 limit) {
     return 0;
 }
 
-i64 cmd_inbox(String want, i64 limit, bool unread) {
+i64 cmd_inbox(String want, i64 limit, bool unread) { return cmd_inbox_folder(want, limit, unread, "INBOX"); }
+
+i64 cmd_inbox_folder(String want, i64 limit, bool unread, String folder) {
     String acct = pick_account(want);
     if acct.len == 0 { return 1; }
     String[] idx = load_index(acct);
     String[] rows = arr(idx.len + 1);
     for i in 0..idx.len {
         String l = idx[i] + "";
-        if field(l, 1) != "INBOX" { continue; }
+        if field(l, 1) != folder { continue; }
         String fl = field(l, 2);
         if unread && !fl.contains("N") { continue; }
         rows.push(l);
@@ -484,7 +487,7 @@ i64 cmd_read(String want, String id) {
     if m.is_err() { return fail("the message " + id + " is in the index but its file is gone (run sync)"); }
     String eml = m.take();
     String l = idx[at] + "";
-    if field(l, 2).contains("N") { idx[at] = field(l, 0) + "\t" + field(l, 1) + "\tS\t" + field(l, 3) + "\t" + field(l, 4) + "\t" + field(l, 5) + "\t" + field(l, 6); save_index(acct, idx); }
+    if field(l, 2).contains("N") { idx[at] = with_col(l, 2, "S"); save_index(acct, idx); }
     String body = body_of(eml);
     if g_json {
         jout << "{\"id\":" << json_str(id) << ",\"from\":" << json_str(header_of(eml, "From")) << ",\"to\":" << json_str(header_of(eml, "To")) << ",\"date\":" << json_str(header_of(eml, "Date")) << ",\"subject\":" << json_str(header_of(eml, "Subject")) << ",\"body\":" << json_str(body) << "}\n";
@@ -587,66 +590,573 @@ i64 cmd_config_validate() {
     return 0;
 }
 
-i64 main() {
-    String[] a = Env::args();
-    if a.len == 2 && a[1] == "--words" {
-        jout << "# mailcli " << version() << "\n";
-        jout << "cmd   account   add, list or remove an account\n";
-        jout << "arg   account   add|list|remove\n";
-        jout << "cmd   config    validate the settings\n";
-        jout << "arg   config    validate\n";
-        jout << "cmd   doctor    what is in place\n";
-        jout << "cmd   inbox     the messages of the cache, the newest first\n";
-        jout << "cmd   read      one message\n";
-        jout << "arg   read      ID\n";
-        jout << "cmd   search    messages that hold all the words\n";
-        jout << "arg   search    WORDS\n";
-        jout << "cmd   send      send a message\n";
-        jout << "cmd   sync      bring new messages into the cache\n";
-        jout << "flag  mailcli   --json   one JSON text out\n";
-        jout << "flag  mailcli   --quiet   only errors\n";
-        jout << "flag  mailcli   --verbose   say more\n";
+
+// ================================================================ the pages of help (docs/CLI-STANDARD.md section 2): USAGE, text, ARGUMENTS, FLAGS, EXAMPLES, EXIT CODES, SEE ALSO
+String page(String c) {
+    if c == "account" { return "USAGE\n  mailcli account add NAME --email ADDRESS [--backend fake|imap] [FLAGS]\n  mailcli account list\n  mailcli account remove NAME\n\nAn account is a name, an address and a backend. No password is ever written to a file:\nan imap account names a command that prints it.\n\nFLAGS\n  --email ADDRESS     the address of the account\n  --backend B         fake (a test server in a folder) or imap\n  --imap-host H --imap-port P --smtp-host H --smtp-port P --user U\n  --pass-cmd CMD      a command that prints the password (like `pass show mail`)\n  -y, --yes           do not ask before remove\n\nEXAMPLES\n  mailcli account add work --email me@example.org --backend fake\n  mailcli account list --json\n\nSEE ALSO\n  mailcli help sync\n"; }
+    if c == "sync" { return "USAGE\n  mailcli sync [-a NAME]\n\nBring the new messages of the server into the local cache, then apply the rules.\n\nFLAGS\n  -a, --account NAME  the account (needed when there is more than one)\n\nEXAMPLES\n  mailcli sync\n  mailcli --json sync -a work\n\nSEE ALSO\n  mailcli help rule\n"; }
+    if c == "inbox" { return "USAGE\n  mailcli inbox [-n N] [--unread] [--folder F] [-a NAME]\n\nThe messages of the cache, the newest first. * marks an unread one. At a terminal the list has a\nheader; piped, it is tab-separated lines.\n\nFLAGS\n  -n N                only the newest N\n  --unread            only the unread ones\n  --folder F          a folder other than INBOX (see mailcli folders)\n\nEXAMPLES\n  mailcli inbox -n 10\n  mailcli --json inbox --unread\n\nSEE ALSO\n  mailcli help read\n"; }
+    if c == "read" { return "USAGE\n  mailcli read ID [-a NAME]\n\nShow one message and mark it as read.\n\nEXAMPLES\n  mailcli read 003\n  mailcli --json read 003\n\nSEE ALSO\n  mailcli help inbox\n"; }
+    if c == "search" { return "USAGE\n  mailcli search WORDS [-a NAME]\n\nThe messages that hold all the words in the sender, the subject or the body (case ignored).\nExit 1 when there is none.\n\nEXAMPLES\n  mailcli search invoice\n  mailcli --json search noon report\n\nEXIT CODES\n  0 found, 1 nothing found\n"; }
+    if c == "send" { return "USAGE\n  mailcli send --to ADDRESS --subject TEXT [--body TEXT | --file FILE | -] [-a NAME]\n\nMake a message (plain text, UTF-8) and send it through the backend; a copy is kept in Sent.\nWith no --body and no --file the text is read from the standard input.\n\nFLAGS\n  --to ADDRESS       one address\n  --subject TEXT     one line\n\nEXAMPLES\n  mailcli send --to you@example.org --subject Hi --body \"hello\"\n  echo \"report\" | mailcli send --to you@example.org --subject Report\n"; }
+    if c == "folders" { return "USAGE\n  mailcli folders [-a NAME]\n\nThe folders of the cache with the number of messages and of unread ones.\n\nEXAMPLES\n  mailcli folders\n  mailcli --json folders\n"; }
+    if c == "move" { return "USAGE\n  mailcli move ID FOLDER [-a NAME]\n\nMove a message to a folder (INBOX, Archive, Trash, Sent or a name of letters and digits).\n\nEXAMPLES\n  mailcli move 002 Archive\n  mailcli move 002 INBOX\n"; }
+    if c == "delete" { return "USAGE\n  mailcli delete ID [--purge] [-y] [-a NAME]\n\nMove a message to Trash. With --purge it is removed for good: the file is overwritten with zeros\nfirst (secure delete); that asks y/n at a terminal and needs --yes in a script.\n\nEXAMPLES\n  mailcli delete 002\n  mailcli delete 002 --purge --yes\n"; }
+    if c == "mark" { return "USAGE\n  mailcli mark ID --read | --unread [-a NAME]\n\nSet or clear the unread mark of a message.\n\nEXAMPLES\n  mailcli mark 003 --unread\n  mailcli mark 003 --read\n"; }
+    if c == "rule" { return "USAGE\n  mailcli rule add [--from TEXT] [--subject TEXT] [--label L] [--action A]\n  mailcli rule list\n  mailcli rule remove ID\n  mailcli rule apply [-a NAME]\n\nA rule fires on a message whose sender and subject hold the texts (case ignored). A: none, read,\narchive or delete (to Trash). The label is a word kept with the message. Rules run on sync.\n\nEXAMPLES\n  mailcli rule add --from github.com --label Development --action archive\n  mailcli rule list --json\n"; }
+    if c == "export" { return "USAGE\n  mailcli export --format eml|json|mbox [--folder F] [-o PATH] [-a NAME]\n\neml: one file for each message in the folder PATH (default ./mailcli-export). json: one JSON array\n(to PATH, or - for the standard output, the default). mbox: one file (PATH or the standard output).\n\nEXAMPLES\n  mailcli export --format json\n  mailcli export --format eml -o backup\n"; }
+    if c == "notify" { return "USAGE\n  mailcli notify --unread [-a NAME]\n\nSay how many unread messages there are. Exit 0 when there are some, 1 when there are none (for a script).\n\nEXAMPLES\n  mailcli notify --unread\n  mailcli notify --unread --quiet && echo you have mail\n"; }
+    if c == "watch" { return "USAGE\n  mailcli watch [--interval SECONDS] [--count N] [-a NAME]\n\nSync every SECONDS (default 60) and say each new message; stop after N rounds (default: never, until Ctrl-C).\n\nEXAMPLES\n  mailcli watch --interval 30\n  mailcli watch --count 1\n"; }
+    if c == "doctor" { return "USAGE\n  mailcli doctor\n\nWhat is in place: the home folder, the accounts and what each backend still needs.\n\nEXAMPLES\n  mailcli doctor\n"; }
+    if c == "config" { return "USAGE\n  mailcli config validate\n\nCheck the accounts file: names, addresses, backends. Exit 1 when something is wrong.\n\nEXAMPLES\n  mailcli config validate\n"; }
+    if c == "test" { return "USAGE\n  mailcli test connection [-a NAME]\n\nTry to reach the server of the account. The fake backend always answers; imap and smtp need the libraries that are not here yet.\n\nEXAMPLES\n  mailcli test connection\n"; }
+    if c == "benchmark" { return "USAGE\n  mailcli benchmark [-a NAME]\n\nTime a sync, an inbox and a search on the cache (milliseconds).\n\nEXAMPLES\n  mailcli benchmark\n"; }
+    if c == "completion" { return "USAGE\n  mailcli completion bash|zsh\n\nPrint the completion of the commands and flags for the shell (the words come from mailcli --words).\n\nEXAMPLES\n  eval \"$(mailcli completion bash)\"\n  mailcli completion zsh\n"; }
+    if c == "exit-codes" { return "EXIT CODES\n  0  done\n  1  the work failed (no account, no message, a refused address, nothing found)\n  2  wrong use (a word that mailcli does not know, a missing argument)\n  130 Ctrl-C\n"; }
+    if c == "environment" { return "ENVIRONMENT\n  MAILCLI_HOME   where the accounts and the cache are (default ~/.mailcli)\n  MAILCLI_FAKE   the folder of the test server (default $MAILCLI_HOME/fake)\n  NO_COLOR       no colours\n"; }
+    if c == "formats" { return "FORMATS\n  --json prints one JSON value: an array for a list, an object for one message:\n  inbox, search: id folder unread date from subject size\n  read: id from to date subject body\n  account list: name email backend\n"; }
+    return "";
+}
+
+// the page cut at 78 columns, at a space; a cut line keeps the indent of its first part (docs/CLI-STANDARD.md section 2)
+String wrap78(String text) {
+    String[] ls = text.split("\n");
+    String out = "";
+    for i in 0..ls.len {
+        String l = ls[i] + "";
+        while l.len > 78 {
+            i64 cut = 78;
+            while cut > 0 && l[cut] != ' ' { cut -= 1; }
+            if cut <= 0 { break; }
+            i64 ind = 0;
+            while ind < l.len && l[ind] == ' ' { ind += 1; }
+            out = out + l.slice(0, cut) + "\n";
+            l = spaces_n(ind) + l.slice(cut + 1, l.len);
+        }
+        out = out + l;
+        if i + 1 < ls.len { out = out + "\n"; }
+    }
+    return out;
+}
+
+String spaces_n(i64 n) { String z = ""; for i in 0..n { z.push(' '); } return z; }
+
+String commands_list() { return "account benchmark completion config delete doctor export folders help inbox mark move notify read rule search send sync test watch"; }
+
+void help_all() {
+    jout << "mailcli: e-mail in the terminal\n\nUSAGE\n  mailcli COMMAND [ARGUMENTS] [FLAGS]\n\nCORE COMMANDS\n";
+    jout << "  account    add, list or remove an account\n  sync       bring new messages into the cache\n  inbox      the messages, the newest first\n  read       show one message\n  send       send a message\n  search     find messages by words\n\n";
+    jout << "ADDITIONAL COMMANDS\n  folders    the folders and their counts\n  move       move a message to a folder\n  delete     to Trash, or for good with --purge\n  mark       mark as read or unread\n  rule       rules that run on sync\n  export     eml, json or mbox\n  notify     how many unread\n  watch      sync again and again\n  doctor     what is in place\n  config     validate the settings\n  test       test the connection\n  benchmark  time the cache\n  completion bash or zsh\n\n";
+    jout << "HELP TOPICS\n  exit-codes  environment  formats\n\nFLAGS\n  -h, --help      this page, or mailcli COMMAND --help\n  -V, --version   the version\n  -q, --quiet     only errors\n  -v, --verbose   say more on the standard error\n  -y, --yes       do not ask\n  -o, --output F  where an export goes\n  --json          one JSON value out\n  --no-color      no colours\n\n";
+    jout << "EXAMPLES\n  mailcli account add work --email me@example.org --backend fake\n  mailcli sync && mailcli inbox -n 5\n  mailcli --json search invoice\n\nLEARN MORE\n  mailcli help COMMAND   mailcli help exit-codes\n\nStage 1: the cache and the commands work with the test backend (fake);\nthe real IMAP and SMTP come with the libraries imap, smtp and mime.\n";
+}
+
+i64 cmd_help(String[] a, i64 from) {
+    if from >= a.len { help_all(); return 0; }
+    String c = a[from] + "";
+    if c == "-a" {
+        String[] cs = commands_list().split(" ");
+        for i in 0..cs.len { String p = page(cs[i] + ""); if p.len > 0 { jout << "== mailcli " << cs[i] << "\n" << wrap78(p) << "\n"; } }
         return 0;
     }
+    String p = page(c);
+    if p.len == 0 { wrong_option("mailcli", c, commands_list() + " exit-codes environment formats"); return 2; }
+    jout << wrap78(p);
+    return 0;
+}
+
+// the short page of mailcli --help: at most 38 columns (the app, a phone); mailcli help is the full page
+void help() {
+    jout << "mailcli: e-mail in the terminal\n\n";
+    jout << "  mailcli COMMAND [ARGS] [FLAGS]\n\n";
+    jout << "  account sync inbox read send\n";
+    jout << "  search folders move delete\n";
+    jout << "  mark rule export notify watch\n";
+    jout << "  doctor config test benchmark\n";
+    jout << "  completion help\n\n";
+    jout << "  mailcli help COMMAND  a page\n";
+    jout << "  mailcli help          all of it\n";
+    jout << "  --json  one JSON text out\n";
+    jout << "  -q  only errors  -v  more\n";
+    jout << "  -y  do not ask\n";
+    jout << "Stage 1: the cache and a test\n";
+    jout << "backend work; the real IMAP and\n";
+    jout << "SMTP come with the libraries\n";
+    jout << "imap, smtp, mime.\n";
+    jout << "Exit: 0 ok, 1 an error, 2 wrong\n";
+    jout << "words.\n";
+}
+
+void vlog(String m) { if g_verbose { jerr << "mailcli: " << m << "\n"; } }
+
+// at a terminal a destructive command asks; a script must say --yes
+bool g_yes;
+bool confirm(String question) {
+    if g_yes { return true; }
+    if Sys::isatty(0) != 1 { jerr << "mailcli: " << question << " needs --yes in a script\n"; return false; }
+    jerr << "mailcli: " << question << " [y/n] ";
+    char c[2];
+    i64 n = Sys::read(0, @c, 1);
+    String rest = "";
+    char d[2];
+    i64 m = n;
+    while m > 0 && c[0] != 10 { m = Sys::read(0, @d, 1); if m <= 0 || d[0] == 10 { break; } }
+    return n > 0 && (c[0] == 'y' || c[0] == 'Y');
+}
+
+// ================================================================ folders, move, delete, mark
+bool folder_ok(String f) {
+    if f.len == 0 || f.len > 40 { return false; }
+    for i in 0..f.len { char c = f[i]; bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-'; if !ok { return false; } }
+    return true;
+}
+
+i64 cmd_folders(String want) {
+    String acct = pick_account(want);
+    if acct.len == 0 { return 1; }
+    String[] idx = load_index(acct);
+    String[] names = arr(8);
+    names.push("INBOX"); names.push("Sent"); names.push("Archive"); names.push("Trash");
+    for i in 0..idx.len { String f = field(idx[i] + "", 1); bool known = false; for k in 0..names.len { if names[k] == f { known = true; } } if !known { names.push(f); } }
+    String o = "[";
+    for k in 0..names.len {
+        String nm = names[k] + "";
+        i64 total = 0; i64 unr = 0;
+        for i in 0..idx.len { String l = idx[i] + ""; if field(l, 1) == nm { total += 1; String fl = field(l, 2); if fl.contains("N") { unr += 1; } } }
+        if g_json { if k > 0 { o = o + ","; } o = o + "{\"name\":" + json_str(nm) + ",\"messages\":" + stg(total) + ",\"unread\":" + stg(unr) + "}"; }
+        else { jout << nm << "\t" << total << "\t" << unr << "\n"; }
+    }
+    if g_json { jout << o << "]\n"; }
+    return 0;
+}
+
+i64 cmd_move(String want, String id, String folder) {
+    String acct = pick_account(want);
+    if acct.len == 0 { return 1; }
+    if !name_ok(id) { return fail("not a message id: " + id); }
+    if !folder_ok(folder) { return fail("a folder is letters, digits, - and _"); }
+    String[] idx = load_index(acct);
+    i64 at = index_of(idx, id);
+    if at < 0 { return fail("no message " + id); }
+    idx[at] = with_col(idx[at] + "", 1, folder);
+    save_index(acct, idx);
+    say("moved " + id + " to " + folder);
+    return 0;
+}
+
+// the file is overwritten with zeros before it is removed
+void secure_delete(String path) {
+    Result<i64, Error> sz = Fs::size(path);
+    if sz.is_ok() {
+        i64 n = sz.take();
+        i64 fd = Sys::open(path.c(), 1, 0);
+        if fd >= 0 {
+            char z[4096];
+            for k in 0..4096 { z[k] = 0; }
+            i64 left = n;
+            while left > 0 { i64 w = left; if w > 4096 { w = 4096; } Sys::write(fd, @z, w); left -= w; }
+            Sys::close(fd);
+        }
+    }
+    Fs::remove(path);
+}
+
+i64 cmd_delete(String want, String id, bool purge) {
+    String acct = pick_account(want);
+    if acct.len == 0 { return 1; }
+    if !name_ok(id) { return fail("not a message id: " + id); }
+    String[] idx = load_index(acct);
+    i64 at = index_of(idx, id);
+    if at < 0 { return fail("no message " + id); }
+    if !purge {
+        idx[at] = with_col(idx[at] + "", 1, "Trash");
+        save_index(acct, idx);
+        say("moved " + id + " to Trash");
+        return 0;
+    }
+    if !confirm("remove " + id + " for good") { return 1; }
+    String[] keep = arr(idx.len + 1);
+    for i in 0..idx.len { if i != at { keep.push(idx[i] + ""); } }
+    secure_delete(eml_file(acct, id));
+    backend_delete(acct, id);
+    save_index(acct, keep);
+    say("removed " + id + " for good");
+    return 0;
+}
+
+i64 cmd_mark(String want, String id, bool read_it) {
+    String acct = pick_account(want);
+    if acct.len == 0 { return 1; }
+    if !name_ok(id) { return fail("not a message id: " + id); }
+    String[] idx = load_index(acct);
+    i64 at = index_of(idx, id);
+    if at < 0 { return fail("no message " + id); }
+    String fl = "N";
+    if read_it { fl = "S"; }
+    idx[at] = with_col(idx[at] + "", 2, fl);
+    save_index(acct, idx);
+    return 0;
+}
+
+// ================================================================ rules: RULE-ID \t FROM \t SUBJECT \t LABEL \t ACTION   (the file of the home folder)
+String rules_file() { return home() + "/rules.tsv"; }
+
+String[] load_rules() {
+    String[] out = arr(4);
+    Result<String, Error> r = Fs::read_text(rules_file());
+    if r.is_err() { return out; }
+    String text = r.take();
+    String[] ls = text.split("\n");
+    for i in 0..ls.len { if ls[i].len > 0 { out.push(ls[i] + ""); } }
+    return out;
+}
+
+void save_rules(String[] rules) {
+    ensure_path(home());
+    String t = "";
+    for i in 0..rules.len { t = t + rules[i] + "\n"; }
+    Fs::write_text(rules_file(), t);
+}
+
+// apply the rules to one index line: the line after them
+String apply_rules(String line, String eml) {
+    String[] rules = load_rules();
+    String from = (header_of(eml, "From")).lower() + "";
+    String subj = (header_of(eml, "Subject")).lower() + "";
+    String l = line;
+    for i in 0..rules.len {
+        String r = rules[i] + "";
+        String rf = field(r, 1).lower() + "";
+        String rs_ = field(r, 2).lower() + "";
+        if rf.len == 0 && rs_.len == 0 { continue; }
+        bool hit = true;
+        if rf.len > 0 && !from.contains(rf) { hit = false; }
+        if rs_.len > 0 && !subj.contains(rs_) { hit = false; }
+        if !hit { continue; }
+        String lab = field(r, 3);
+        if lab.len > 0 { l = with_col(l, 7, lab); }
+        String act = field(r, 4);
+        if act == "archive" { l = with_col(l, 1, "Archive"); }
+        else if act == "delete" { l = with_col(l, 1, "Trash"); }
+        else if act == "read" { l = with_col(l, 2, "S"); }
+        vlog("rule " + field(r, 0) + " fired on " + field(l, 0));
+    }
+    return l;
+}
+
+i64 cmd_rule(String[] a, i64 from, String want) {
+    if from >= a.len { jerr << "mailcli: rule: add, list, remove or apply\n"; return 2; }
+    String sub = a[from] + "";
+    String[] rules = load_rules();
+    if sub == "list" {
+        if g_json {
+            String o = "[";
+            for i in 0..rules.len { if i > 0 { o = o + ","; } String r = rules[i] + ""; o = o + "{\"id\":" + json_str(field(r, 0)) + ",\"from\":" + json_str(field(r, 1)) + ",\"subject\":" + json_str(field(r, 2)) + ",\"label\":" + json_str(field(r, 3)) + ",\"action\":" + json_str(field(r, 4)) + "}"; }
+            jout << o << "]\n";
+            return 0;
+        }
+        for i in 0..rules.len { String r = rules[i] + ""; jout << field(r, 0) << "  from=" << field(r, 1) << " subject=" << field(r, 2) << " label=" << field(r, 3) << " action=" << field(r, 4) << "\n"; }
+        return 0;
+    }
+    if sub == "remove" {
+        if from + 1 >= a.len { jerr << "mailcli: rule remove ID\n"; return 2; }
+        String id = a[from + 1] + "";
+        String[] keep = arr(rules.len + 1);
+        bool found = false;
+        for i in 0..rules.len { if field(rules[i] + "", 0) == id { found = true; } else { keep.push(rules[i] + ""); } }
+        if !found { return fail("no rule " + id); }
+        save_rules(keep);
+        return 0;
+    }
+    if sub == "apply" {
+        String acct = pick_account(want);
+        if acct.len == 0 { return 1; }
+        String[] idx = load_index(acct);
+        i64 changed = 0;
+        for i in 0..idx.len {
+            String l = idx[i] + "";
+            if field(l, 1) != "INBOX" { continue; }
+            Result<String, Error> m = Fs::read_bytes(eml_file(acct, field(l, 0)));
+            if m.is_err() { continue; }
+            String nl = apply_rules(l, m.take());
+            if nl != l { idx[i] = nl; changed += 1; }
+        }
+        save_index(acct, idx);
+        say(stg(changed) + " message(s) changed");
+        return 0;
+    }
+    if sub == "add" {
+        String rf = ""; String rsub = ""; String lab = ""; String act = "none";
+        i64 i = from + 1;
+        while i < a.len {
+            String o = a[i] + "";
+            if i + 1 >= a.len { wrong_option("mailcli", o, "--from --subject --label --action"); return 2; }
+            String v = a[i + 1] + "";
+            if o == "--from" { rf = v; } else if o == "--subject" { rsub = v; } else if o == "--label" { lab = v; } else if o == "--action" { act = v; }
+            else { wrong_option("mailcli", o, "--from --subject --label --action"); return 2; }
+            i += 2;
+        }
+        if rf.len == 0 && rsub.len == 0 { return fail("a rule needs --from or --subject"); }
+        if act != "none" && act != "read" && act != "archive" && act != "delete" { return fail("--action is none, read, archive or delete"); }
+        i64 n = 1;
+        for k in 0..rules.len { i64 v = whole(field(rules[k] + "", 0)); if v >= n { n = v + 1; } }
+        rules.push(stg(n) + "\t" + clean(rf) + "\t" + clean(rsub) + "\t" + clean(lab) + "\t" + act);
+        save_rules(rules);
+        say("rule " + stg(n) + " added");
+        return 0;
+    }
+    wrong_option("mailcli", sub, "add list remove apply");
+    return 2;
+}
+
+// ================================================================ export, notify, watch, test, benchmark, completion
+i64 cmd_export(String want, String fmt, String folder, String out) {
+    String acct = pick_account(want);
+    if acct.len == 0 { return 1; }
+    if fmt != "eml" && fmt != "json" && fmt != "mbox" { jerr << "mailcli: export --format eml|json|mbox\n"; return 2; }
+    String[] idx = load_index(acct);
+    if fmt == "eml" {
+        String dir = out;
+        if dir.len == 0 || dir == "-" { dir = "mailcli-export"; }
+        ensure_path(dir);
+        i64 n = 0;
+        for i in 0..idx.len {
+            String l = idx[i] + "";
+            String lf = field(l, 1);
+            if folder.len > 0 && lf != folder { continue; }
+            Result<String, Error> m = Fs::read_bytes(eml_file(acct, field(l, 0)));
+            if m.is_err() { continue; }
+            Fs::write_bytes(dir + "/" + field(l, 0) + ".eml", m.take());
+            n += 1;
+        }
+        say("exported " + stg(n) + " message(s) to " + dir);
+        return 0;
+    }
+    String text = "";
+    if fmt == "json" {
+        text = "[";
+        bool first = true;
+        for i in 0..idx.len {
+            String l = idx[i] + "";
+            String lf = field(l, 1);
+            if folder.len > 0 && lf != folder { continue; }
+            Result<String, Error> m = Fs::read_bytes(eml_file(acct, field(l, 0)));
+            if m.is_err() { continue; }
+            String eml = m.take();
+            if !first { text = text + ","; }
+            first = false;
+            text = text + "{\"id\":" + json_str(field(l, 0)) + ",\"folder\":" + json_str(field(l, 1)) + ",\"from\":" + json_str(header_of(eml, "From")) + ",\"to\":" + json_str(header_of(eml, "To")) + ",\"date\":" + json_str(header_of(eml, "Date")) + ",\"subject\":" + json_str(header_of(eml, "Subject")) + ",\"body\":" + json_str(body_of(eml)) + "}";
+        }
+        text = text + "]\n";
+    } else {
+        for i in 0..idx.len {
+            String l = idx[i] + "";
+            String lf = field(l, 1);
+            if folder.len > 0 && lf != folder { continue; }
+            Result<String, Error> m = Fs::read_bytes(eml_file(acct, field(l, 0)));
+            if m.is_err() { continue; }
+            String eml = m.take();
+            text = text + "From " + clean(header_of(eml, "From")) + " " + clean(header_of(eml, "Date")) + "\n";
+            String[] ls = eml.split("\n");
+            for k in 0..ls.len {
+                String ln = ls[k] + "";
+                if ln.ends_with("\r") { ln = ln.slice(0, ln.len - 1) + ""; }
+                if ln.starts_with("From ") { ln = ">" + ln; }              // mboxo: a line that starts with From is quoted
+                text = text + ln + "\n";
+            }
+            text = text + "\n";
+        }
+    }
+    if out.len == 0 || out == "-" { jout << text; return 0; }
+    if Fs::write_text(out, text).is_err() { return fail("cannot write " + out); }
+    say("exported to " + out);
+    return 0;
+}
+
+i64 cmd_notify(String want) {
+    String acct = pick_account(want);
+    if acct.len == 0 { return 1; }
+    String[] idx = load_index(acct);
+    i64 n = 0;
+    for i in 0..idx.len { String l = idx[i] + ""; String fl = field(l, 2); if field(l, 1) == "INBOX" && fl.contains("N") { n += 1; } }
+    if g_json { jout << "{\"unread\":" << n << "}\n"; }
+    else if n > 0 { jout << n << " unread\n"; }
+    if n > 0 { return 0; }
+    return 1;
+}
+
+i64 cmd_watch(String want, i64 interval, i64 count) {
+    String acct = pick_account(want);
+    if acct.len == 0 { return 1; }
+    i64 round = 0;
+    while count < 0 || round < count {
+        String[] before = load_index(acct);
+        i64 n = backend_sync(acct);
+        if n < 0 { return 1; }
+        String[] after = load_index(acct);
+        for i in before.len..after.len { String l = after[i] + ""; jout << "new " << field(l, 0) << "  " << field(l, 4) << "  " << field(l, 5) << "\n"; }
+        __flush();
+        round += 1;
+        if count < 0 || round < count { Sys::sleep_ms(interval * 1000); }
+    }
+    return 0;
+}
+
+i64 cmd_test(String[] rest, String want) {
+    if rest.len < 2 || rest[1] != "connection" { jerr << "mailcli: test connection\n"; return 2; }
+    String acct = pick_account(want);
+    if acct.len == 0 { return 1; }
+    String be = backend_of(acct);
+    if be == "fake" { say(acct + ": the test server answers"); return 0; }
+    jerr << "mailcli: " << acct << ": the backend '" << be << "' needs the libraries imap, smtp and mime, which are not here yet\n";
+    return 1;
+}
+
+i64 cmd_benchmark(String want) {
+    String acct = pick_account(want);
+    if acct.len == 0 { return 1; }
+    i64 t0 = Time::now_ms();
+    backend_sync(acct);
+    i64 t1 = Time::now_ms();
+    String[] idx = load_index(acct);
+    i64 t2 = Time::now_ms();
+    i64 hits = 0;
+    for i in 0..idx.len { Result<String, Error> m = Fs::read_bytes(eml_file(acct, field(idx[i] + "", 0))); if m.is_ok() { String t = m.take(); if t.contains("a") { hits += 1; } } }
+    i64 t3 = Time::now_ms();
+    if g_json { jout << "{\"messages\":" << idx.len << ",\"sync_ms\":" << (t1 - t0) << ",\"index_ms\":" << (t2 - t1) << ",\"scan_ms\":" << (t3 - t2) << "}\n"; return 0; }
+    jout << idx.len << " messages: sync " << (t1 - t0) << " ms, index " << (t2 - t1) << " ms, scan of every message " << (t3 - t2) << " ms\n";
+    return 0;
+}
+
+i64 cmd_completion(String shell) {
+    if shell != "bash" && shell != "zsh" { jerr << "mailcli: completion bash|zsh\n"; return 2; }
+    if shell == "zsh" { jout << "autoload -U +X bashcompinit && bashcompinit\n"; }
+    jout << "_mailcli_complete() \x7B\n    local cur=\"$\x7BCOMP_WORDS[COMP_CWORD]\x7D\" w\n";
+    jout << "    w=$(mailcli --words 2>/dev/null | awk -v pos=\"$COMP_CWORD\" -v dash=\"$\x7Bcur:0:1\x7D\" '\n";
+    jout << "        $1 == \"cmd\" && pos == 1 \x7B print $2 \x7D\n";
+    jout << "        $1 == \"flag\" && dash == \"-\" \x7B for (i = 3; i <= NF; i++) if ($i ~ /^-/) print $i \x7D')\n";
+    jout << "    COMPREPLY=($(compgen -W \"$w\" -- \"$cur\"))\n\x7D\n";
+    jout << "complete -o default -F _mailcli_complete mailcli\n";
+    return 0;
+}
+
+i64 main() {
+    String[] a0 = Env::args();
+    if a0.len == 2 && a0[1] == "--words" {
+        jout << "# mailcli " << version() << "\n";
+        String[] cs = commands_list().split(" ");
+        for i in 0..cs.len { jout << "cmd   " << cs[i] << "   mailcli help " << cs[i] << "\n"; }
+        jout << "arg   account   add|list|remove\n";
+        jout << "arg   config   validate\n";
+        jout << "arg   completion   bash|zsh\n";
+        jout << "arg   rule   add|list|remove|apply\n";
+        jout << "arg   test   connection\n";
+        jout << "flag  mailcli   -h --help   the help\n";
+        jout << "flag  mailcli   -V --version   the version\n";
+        jout << "flag  mailcli   -q --quiet   only errors\n";
+        jout << "flag  mailcli   -v --verbose   say more on stderr\n";
+        jout << "flag  mailcli   -y --yes   do not ask\n";
+        jout << "flag  mailcli   -o --output   where an export goes\n";
+        jout << "flag  mailcli   -a --account   the account\n";
+        jout << "flag  mailcli   --json   one JSON text out\n";
+        jout << "flag  mailcli   --no-color   no colours\n";
+        jout << "flag  mailcli   --unread --folder --format --interval --count --purge --read --to --subject --body --file\n";
+        return 0;
+    }
+    // --name=value is the same as --name value; -- ends the flags
+    String[] a = arr(a0.len + 4);
+    bool dashdash = false;
+    for q in 0..a0.len {
+        String x = a0[q] + "";
+        if !dashdash && x == "--" { dashdash = true; a.push(x); continue; }
+        i64 eq = x.find("=");
+        if !dashdash && x.starts_with("--") && eq > 2 { a.push(x.slice(0, eq) + ""); a.push(x.slice(eq + 1, x.len) + ""); }
+        else { a.push(x); }
+    }
+    g_tty = Sys::isatty(1) == 1;
     String[] rest = arr(a.len + 1);
     String acct = "";
     i64 limit = -1;
     bool unread = false;
-    String to = ""; String subject = ""; String body = ""; String file = "";
+    String to = ""; String subject = ""; String body = ""; String file = ""; String folder = ""; String fmt = ""; String outp = "";
     bool body_given = false;
+    bool purge = false; bool want_read = false; bool want_unread = false; bool saw_read_flag = false;
+    i64 interval = 60; i64 count = -1;
+    bool stdin_flag = false;
+    String valued = " -a --account -n --to --subject --body --file --folder --format -o --output --interval --count ";
     i64 i = 1;
+    bool no_more = false;
     while i < a.len {
         String x = a[i] + "";
-        if x == "-h" || x == "--help" { help(); return 0; }
-        if x == "-V" || x == "--version" { jout << "mailcli " << version() << "\n"; return 0; }
-        if x == "--json" { g_json = true; }
-        else if x == "--quiet" || x == "-q" { g_quiet = true; }
-        else if x == "--verbose" { g_verbose = true; }
-        else if x == "--unread" { unread = true; }
-        else if (x == "-a" || x == "--account" || x == "-n" || x == "--to" || x == "--subject" || x == "--body" || x == "--file") && rest.len > 0 && i + 1 < a.len {
-            String v = a[i + 1] + "";
-            if x == "-a" || x == "--account" { acct = v; }
-            else if x == "-n" { limit = whole(v); if limit < 0 { jerr << "mailcli: -n needs a number\n"; return 2; } }
-            else if x == "--to" { to = v; } else if x == "--subject" { subject = v; } else if x == "--body" { body = v; body_given = true; } else { file = v; }
-            i += 1;
-        }
-        else if x.starts_with("-") && x.len > 1 && rest.len == 0 { wrong_option("mailcli", x + "", "--json --quiet --verbose --help --version"); return 2; }
-        else if x.starts_with("-") && x.len > 1 && rest.len > 0 {
-            String sub0 = rest[0] + "";
-            if sub0 == "account" { rest.push(x); }
-            else { wrong_option("mailcli", x + "", "-a -n --to --subject --body --file --unread --json --quiet --verbose"); return 2; }
-        }
+        if !no_more && x == "--" { no_more = true; i += 1; continue; }
+        if !no_more && x.starts_with("-") && x.len > 1 {
+            if x == "-h" || x == "--help" {
+                if rest.len > 0 { String p = page(rest[0] + ""); if p.len > 0 { jout << wrap78(p); return 0; } }
+                help();
+                return 0;
+            }
+            if x == "-V" || x == "--version" { jout << "mailcli " << version() << "\n"; return 0; }
+            String xs = " " + x + " ";
+            if x == "--json" { g_json = true; }
+            else if x == "-q" || x == "--quiet" { g_quiet = true; }
+            else if x == "-v" || x == "--verbose" { g_verbose = true; }
+            else if x == "-y" || x == "--yes" { g_yes = true; }
+            else if x == "--no-color" { }
+            else if x == "--unread" { unread = true; want_unread = true; }
+            else if x == "--purge" { purge = true; }
+            else if x == "--read" { want_read = true; saw_read_flag = true; }
+            else if valued.contains(xs) {
+                if i + 1 >= a.len { jerr << "mailcli: " << x << " needs a value\n"; return 2; }
+                String v = a[i + 1] + "";
+                i += 1;
+                if x == "-a" || x == "--account" { acct = v; }
+                else if x == "-n" { limit = whole(v); if limit < 0 { jerr << "mailcli: -n needs a number\n"; return 2; } }
+                else if x == "--to" { to = v; } else if x == "--subject" { subject = v; } else if x == "--body" { body = v; body_given = true; }
+                else if x == "--file" { file = v; } else if x == "--folder" { folder = v; } else if x == "--format" { fmt = v; }
+                else if x == "-o" || x == "--output" { outp = v; }
+                else if x == "--interval" { interval = whole(v); if interval < 1 { jerr << "mailcli: --interval needs a number of seconds\n"; return 2; } }
+                else if x == "--count" { count = whole(v); if count < 1 { jerr << "mailcli: --count needs a number\n"; return 2; } }
+            }
+            else if rest.len > 0 && (rest[0] == "account" || rest[0] == "rule") { rest.push(x); }          // their own flags are read by the command
+            else { wrong_option("mailcli", x + "", "--help --version --json --quiet --verbose --yes --output --account -n --unread --folder --format --purge --read --to --subject --body --file --interval --count"); return 2; }
+        } else if !no_more && x == "-" && rest.len > 0 && rest[0] == "send" { stdin_flag = true; }
         else { rest.push(x); }
         i += 1;
     }
     if rest.len == 0 { help(); return 2; }
     String cmd = rest[0] + "";
-    if cmd == "account" { return cmd_account(rest, 1); }
+    vlog("command " + cmd);
+    if cmd == "help" { return cmd_help(rest, 1); }
+    if cmd == "completion" { if rest.len < 2 { jerr << "mailcli: completion bash|zsh\n"; return 2; } return cmd_completion(rest[1] + ""); }
+    if cmd == "account" {
+        if rest.len >= 3 && rest[1] == "remove" {
+            String q = "remove the account " + rest[2];
+            if !confirm(q) { return 1; }
+        }
+        return cmd_account(rest, 1);
+    }
+    if cmd == "rule" { return cmd_rule(rest, 1, acct); }
     if cmd == "sync" { return cmd_sync(acct); }
-    if cmd == "inbox" { return cmd_inbox(acct, limit, unread); }
+    if cmd == "inbox" {
+        if folder.len > 0 { return cmd_inbox_folder(acct, limit, unread, folder); }
+        return cmd_inbox(acct, limit, unread);
+    }
+    if cmd == "folders" { return cmd_folders(acct); }
     if cmd == "read" {
         if rest.len < 2 { jerr << "mailcli: read ID (mailcli inbox shows the ids)\n"; return 2; }
         return cmd_read(acct, rest[1] + "");
+    }
+    if cmd == "move" {
+        if rest.len < 3 { jerr << "mailcli: move ID FOLDER\n"; return 2; }
+        return cmd_move(acct, rest[1] + "", rest[2] + "");
+    }
+    if cmd == "delete" {
+        if rest.len < 2 { jerr << "mailcli: delete ID\n"; return 2; }
+        return cmd_delete(acct, rest[1] + "", purge);
+    }
+    if cmd == "mark" {
+        if rest.len < 2 || (!saw_read_flag && !want_unread) { jerr << "mailcli: mark ID --read | --unread\n"; return 2; }
+        return cmd_mark(acct, rest[1] + "", want_read);
     }
     if cmd == "search" {
         String words = "";
@@ -656,14 +1166,19 @@ i64 main() {
     }
     if cmd == "send" {
         if to.len == 0 || subject.len == 0 { jerr << "mailcli: send needs --to ADDRESS and --subject TEXT\n"; return 2; }
-        return cmd_send(acct, to, subject, body, file, body_given);
+        return cmd_send(acct, to, subject, body, file, body_given && !stdin_flag);
     }
+    if cmd == "export" { return cmd_export(acct, fmt, folder, outp); }
+    if cmd == "notify" { if !want_unread { jerr << "mailcli: notify --unread\n"; return 2; } return cmd_notify(acct); }
+    if cmd == "watch" { return cmd_watch(acct, interval, count); }
     if cmd == "doctor" { return cmd_doctor(); }
+    if cmd == "test" { return cmd_test(rest, acct); }
+    if cmd == "benchmark" { return cmd_benchmark(acct); }
     if cmd == "config" {
         if rest.len >= 2 && rest[1] == "validate" { return cmd_config_validate(); }
         jerr << "mailcli: config validate\n";
         return 2;
     }
-    wrong_option("mailcli", cmd, "account config doctor inbox read search send sync");
+    wrong_option("mailcli", cmd, commands_list());
     return 2;
 }
