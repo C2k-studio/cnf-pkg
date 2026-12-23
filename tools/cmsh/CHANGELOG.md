@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.7
 * **Fixed: after New line (Ctrl-J / Shift+Enter) the line above could not be reached.** At the start of a line made with New line, `Backspace` now joins it to the line above (the cursor goes to the join), and `Left` or `Up` on an empty such line goes back up to edit it; a drawing of the rows is made again from there. Before: the lines above were closed and only a new command from History could bring them back. Checked on a pty (Backspace, Up, two lines).
 * **Added: the width of the screen is asked (ESC [ 18 t) and used for the drawing of the line** (`screen_cols`), the answer is read in `line_key` and never reaches the program that is started.
 ## 0.4.6
