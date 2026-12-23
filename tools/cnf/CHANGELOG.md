@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## Unreleased
+* **Changed: the package file made by `cnf build --recipe` is named `NAME-VERSION-PLATFORM.cpk`** (was `.cnfpkg`, the first name of 0.35.29 .. 0.35.33; the owner: the file name is `.cpk`). `cnf install FILE.cpk` tells the two kinds of `.cpk` by the first bytes: a gzip tar (1f 8b: a package of tools and libraries made by `cnf build`) or a zip (PK: a program package with a manifest.toml); a file with the old name `.cnfpkg` still installs.
+
 ## 0.35.33
 - SECURITY: (1) core.j untar_plain: a tar that makes a link `l` and then a file `l/x` wrote outside the folder; new tar_through_link refuses any name whose folder on the way is a link. (2) cnfdb.j cmd_install_cnfpkg: `cp -R files/.` copied everything in the package, also files and links that META does not list (no hash, no path check); now cdb_walk lists the files, a link or an unlisted file refuses the package, and the prefix may not hold a quote (it goes into a shell line). (3) the folder of the unpack was never cleaned (Dir::remove removes only an empty folder): the files of an earlier package were copied again with the next one; now remove_tree. (4) core.j remove_tree followed a link to a folder and deleted what it points at; now it unlinks the link. test_hostile.py (new): 3 hostile packages and a link-in-package are refused, a good one installs; the old binary fails it.
 

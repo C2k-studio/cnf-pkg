@@ -1,4 +1,4 @@
-# cnf build --recipe: a recipe is built into a .cnfpkg (a local fixture; the expected names and words are written by hand from orders/CNF-PKG-SYSTEM.md sections 2-3)
+# cnf build --recipe: a recipe is built into a .cpk (a local fixture; the expected names and words are written by hand from orders/CNF-PKG-SYSTEM.md sections 2-3)
 import os, sys, subprocess, tarfile, tempfile, hashlib, shutil
 E = os.path.abspath(sys.argv[1])
 T = tempfile.mkdtemp()
@@ -17,7 +17,7 @@ def run(*a): return subprocess.run([E, 'build'] + list(a), capture_output=True, 
 out = os.path.join(T, 'out')
 r = run('--recipe', recipe('good'), '--out', out)
 if r.returncode != 0: bad('good recipe: rc %d %s' % (r.returncode, r.stderr))
-pk = os.path.join(out, 'hello-1.0-linux-arm64.cnfpkg')
+pk = os.path.join(out, 'hello-1.0-linux-arm64.cpk')
 if not os.path.exists(pk): bad('no package file: %s' % os.listdir(out))
 with tarfile.open(pk) as t:
     names = sorted(t.getnames())

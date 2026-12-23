@@ -1,4 +1,4 @@
-# cnf install FILE.cnfpkg / files / which / verify / remove / rollback with a local fixture (expected words written by hand from orders/CNF-PKG-SYSTEM.md section 3)
+# cnf install FILE.cpk / files / which / verify / remove / rollback with a local fixture (expected words written by hand from orders/CNF-PKG-SYSTEM.md section 3)
 import os, sys, subprocess, tarfile, tempfile, hashlib, shutil
 E = os.path.abspath(sys.argv[1])
 T = tempfile.mkdtemp()
@@ -17,7 +17,7 @@ def make(name, ver, body, dest='bin/hello'):
     open(rp, 'w').write('name: %s\nversion: %s\nplatforms: linux-arm64\nsource: file://%s sha256=%s\nbuild: chmod +x %s-%s/prog.sh\ninstall: %s-%s/prog.sh -> %s\n' % (name, ver, tgz, sha, name, ver, name, ver, dest))
     r = run('build', '--recipe', rp, '--out', os.path.join(T, 'pk'))
     if r.returncode != 0: bad('build %s %s: %s' % (name, ver, r.stderr))
-    return os.path.join(T, 'pk', '%s-%s-linux-arm64.cnfpkg' % (name, ver))
+    return os.path.join(T, 'pk', '%s-%s-linux-arm64.cpk' % (name, ver))
 v1 = make('hello', '1.0', '#!/bin/sh\necho one\n')
 v2 = make('hello', '1.1', '#!/bin/sh\necho two\n')
 other = make('other', '1.0', '#!/bin/sh\necho other\n', dest='bin/other')
@@ -49,7 +49,7 @@ r = run('install', clash)
 if r.returncode != 1 or 'belongs to hello' not in r.stderr: bad('conflict: %d %s' % (r.returncode, r.stderr))
 if subprocess.run([os.path.join(P, 'bin/hello')], capture_output=True, text=True).stdout != 'one\n': bad('the refused install changed a file')
 # a package whose file differs from META is refused
-bp = os.path.join(T, 'damaged.cnfpkg')
+bp = os.path.join(T, 'damaged.cpk')
 with tarfile.open(other) as src, tarfile.open(bp, 'w:gz') as dst:
     for m in src.getmembers():
         f = src.extractfile(m) if m.isfile() else None

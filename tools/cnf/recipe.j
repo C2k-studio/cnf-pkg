@@ -1,4 +1,4 @@
-// recipe.j: a recipe file (recipes/NAME.recipe) is read and built into a package file NAME-VERSION-PLATFORM.cnfpkg (orders/CNF-PKG-SYSTEM.md, sections 2 and 3).
+// recipe.j: a recipe file (recipes/NAME.recipe) is read and built into a package file NAME-VERSION-PLATFORM.cpk (orders/CNF-PKG-SYSTEM.md, sections 2 and 3).
 // `cnf build --recipe FILE [--out DIR]`: a clean folder, the source (its sha256 is checked), the build steps, the install lines into a staging folder, the test, then the package.
 // A line of a recipe is  key: value.  The keys build, install, test and patches may repeat (one step each). Lines that start with # are notes.
 
@@ -150,7 +150,7 @@ i64 cmd_build_recipe(String file, String outdir) {
     String out = outdir;
     if out.len == 0 { out = "."; }
     make_dir(out);
-    String pkg = out + "/" + name + "-" + ver + "-" + plat + ".cnfpkg";
+    String pkg = out + "/" + name + "-" + ver + "-" + plat + ".cpk";
     String pk = "cp -R stage pack/files && cd pack && tar -czf '" + pkg + "' META files";
     String[] pa = arr(4);
     pa.push("-c");
