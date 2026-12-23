@@ -27,7 +27,7 @@
 #import "scanup"
 #import "bugs"
 
-String ex_version() { return "0.35.33"; }
+String ex_version() { return "0.35.34"; }
 
 i64 fail(String msg) {
     jerr << "cnf: " << msg << "\n";
@@ -888,7 +888,7 @@ i64 cmd_words_export() {
     c.push("build|build a package here from its source (nginx ...)|NAME");
     c.push("scanbug|test the installed tools for bugs; the result goes to a log of its own|[NAME...]");
     c.push("report|tell a bug of a tool (it goes to the log; the text of an issue is written, nothing is sent)|TOOL TEXT");
-    c.push("install|get a tool or a package (or a FILE.cnfpkg)|TOOL...");
+    c.push("install|get a tool or a package (or a FILE.cpk)|TOOL...");
     c.push("files|the files of a package that came from a package file|NAME");
     c.push("which|the package that owns a file|FILE");
     c.push("rollback|bring back the version before the last install of a package file|NAME");
@@ -1122,7 +1122,7 @@ i64 cnf_main() {
     String a2 = "";
     if a.len >= 3 { a2 = a[2] + ""; }
     bool a2known = cdb_has(a2);
-    bool a2pkg = a2.ends_with(".cnfpkg");
+    bool a2pkg = a2.ends_with(".cnfpkg") || (a2.ends_with(".cpk") && cdb_is_gzip(a2));       // .cnfpkg was the first name of the package file (0.35.29 .. 0.35.33)
     if a.len >= 3 && (a[1] == "files" || a[1] == "which" || a[1] == "rollback" || ((a[1] == "remove" || a[1] == "verify") && a2known) || (a[1] == "install" && a2pkg)) {
         String pfx = env_or("CNF_PREFIX", cdb_home());
         bool frc = false;

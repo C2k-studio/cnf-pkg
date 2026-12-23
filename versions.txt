@@ -19,7 +19,7 @@ cam 0.4.6
 cgate 0.6.11
 cmsh 0.4.4
 cmsize 0.1.3
-cnf 0.35.33
+cnf 0.35.34
 cnflink 0.4.3
 column 0.1.3
 compass 0.1.4
@@ -48,7 +48,7 @@ jene 0.2.4
 jex 0.2.11
 jexcmp 1.2.49.12
 jpty 0.1.7
-jsh 0.16.15
+jsh 0.16.13
 less 0.1.3
 lint 0.1.0
 makej 0.12.9

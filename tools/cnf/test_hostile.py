@@ -10,7 +10,7 @@ def pkg(name, entries, listed=('bin/ok',)):
     meta = 'name %s\nversion 1\nplatform linux-arm64\ndepends \n' % name
     data = b'ok\n'
     for p in listed: meta += 'file %s %s\n' % (hashlib.sha256(data).hexdigest(), p)
-    path = os.path.join(T, name + '.cnfpkg')
+    path = os.path.join(T, name + '.cpk')
     with tarfile.open(path, 'w:gz') as t:
         def add(n, content=None, link=None):
             ti = tarfile.TarInfo(n)

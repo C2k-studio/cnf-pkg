@@ -1,6 +1,15 @@
-// cnfdb.j: installing a package file (NAME-VERSION-PLATFORM.cnfpkg, made by `cnf build --recipe`) with an exact record of its files (orders/CNF-PKG-SYSTEM.md, section 3).
+// cnfdb.j: installing a package file (NAME-VERSION-PLATFORM.cpk, made by `cnf build --recipe`) with an exact record of its files (orders/CNF-PKG-SYSTEM.md, section 3).
 // The record of a package is  $CNF_HOME/db/NAME  (default CNF_HOME is ~/.cnf):  first lines "version V", "platform P", "depends D", then one line  SHA256  PATH  for every file.
 // The files go below the prefix ($CNF_PREFIX or --prefix, default CNF_HOME). `remove`, `files`, `which`, `verify`, `rollback` read the record: they are exact.
+
+// a .cpk file made by `cnf build --recipe` is a gzip tar (the first two bytes 1f 8b); the .cpk of a program (cnf install FILE.cpk of an app) is a zip (PK)
+bool cdb_is_gzip(String file) {
+    switch Fs::read_bytes(file) {
+        Result::Ok(z): { return z.len >= 2 && z[0] == 31 && z[1] == 139; }
+        Result::Err(e): { return false; }
+    }
+    return false;
+}
 
 String cdb_home() { return env_or("CNF_HOME", env_or("HOME", ".") + "/.cnf"); }
 String cdb_file(String name) { return cdb_home() + "/db/" + name; }

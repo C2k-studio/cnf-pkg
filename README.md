@@ -21,7 +21,7 @@ ar p lib.a b.txt                            # world
 This example is run by `sh tests/readme_example.sh BINDIR` (BINDIR holds the built `dd` and `ar`).
 
 ## What it can do
-* **Install and keep tools** (`cnf install`, `update`, `search`, `verify`, `remove`), packages (`.cnfpkg`) and recipes (`cnf build --recipe`); every list is in alphabetical order; every file is checked with SHA-256.
+* **Install and keep tools** (`cnf install`, `update`, `search`, `verify`, `remove`), packages (`.cpk`) and recipes (`cnf build --recipe`); every list is in alphabetical order; every file is checked with SHA-256.
 * **84 tools**: a shell (`cmsh`), file tools (`dd`, `install`, `ar`, `du`, `df`, `mnt`, `tar`, `xxd`), the net (`cgate`, `curl`, `whois`, `traceroute`, `beam`), music and films (`mujic`, `afsicli`, `afengine`), the build tools (`makej`, `jexcmp`), and more: the table is in [docs/use/tools.md](docs/use/tools.md).
 * **Same words everywhere:** every tool answers `--help`, `--version` and `--words`, prints errors as `name: message` and exits 0, 1 or 2 ([the standard](docs/STANDARD.md)).
 * **Does not work yet:** the tools are built for Linux ARM64 only (no x86-64 or Windows package yet); `afengine` plays FLAC and WAV with its own decoder, MP3 and AAC need another player for now; `python` is a package, not a tool.
