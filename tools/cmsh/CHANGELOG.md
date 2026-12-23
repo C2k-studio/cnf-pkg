@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+* **Changed: the grey guess is chosen by what fits, not by the last old line** (owner, 2026-12-23: "find what fits first, do not take the old ones"): `word_guess` (the word that follows the words typed) now comes BEFORE `history_guess` (a whole old line) in `suggestion_full`; a word is chosen by a score: how often it came there (10 each) + how new it is (up to 9) + how often it was typed in this folder in the last 400 lines (`folder_bonus`, 15 each, at most 3) ; `history_guess` offers a line only when it was typed at least twice or within the last 100 lines. Example (30 `git commit -m ...` and 3 `git config ...` in the history, the last one a `git config`): `git co` gave `nfig` before and gives `mmit` now; (a word of a program that is not installed is still offered: the tests of Tab expect it, `cnf install` follows).
+
 ## 0.4.12
 * **Fixed (a mistake of 0.4.8: keys were lost when a text with a new line was pasted): the keys that come before the answer of the screen are given back, not thrown away** (`finish_line` read up to 5 keys while it waited for the answer to ESC[18t and discarded them: pasting `echo a` + new line + `echo b` ran `showBBB` without its `echo `, and the answer ESC[8;..t reached the command as input; found in the log of the app (`cmf set keylog on`, the owner's session) and made again with the real PtySession). Now `line_key_read` reads, `pq_push` keeps the keys, `line_key` gives them back first and in order; the wait is 60 ms of silence and up to 400 keys.
 

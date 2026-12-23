@@ -461,6 +461,34 @@ void wtree_sync() {
     }
 }
 
+// how many of the last 400 lines typed in THIS folder have `word` after the words typed so far (each counts 15, at most 3): the guess follows the work of the folder
+String hist_here_cache;
+i64 folder_bonus(String[] ws, i64 complete, String word) {
+    char cw[512];
+    String here = "";
+    if Sys::getcwd(@cw, 512) > 0 { here = (char^)@cw; }
+    if here.len == 0 { return 0; }
+    i64 found = 0;
+    i64 i = history.len - 1;
+    i64 lowest = history.len - 400;
+    if lowest < 0 { lowest = 0; }
+    while i >= lowest && found < 3 {
+        if i < hist_cwd.len && hist_cwd[i] == here {
+            String[] segs = segments_of(history[i]);
+            for si in 0..segs.len {
+                String[] hw = split_words(segs[si]);
+                if hw.len > complete && hw[complete] == word {
+                    bool same = true;
+                    for q in 0..complete { if hw[q] != ws[q] { same = false; } }
+                    if same { found += 1; }
+                }
+            }
+        }
+        i -= 1;
+    }
+    return found * 15;
+}
+
 // the end of the word that follows the words of the last command of the line, from the tree; "" when nothing fits well
 String word_guess(String line) {
     String[] segs = segments_of(line);
@@ -482,12 +510,22 @@ String word_guess(String line) {
         if node < 0 { return ""; }
     }
     i64 best = 0 - 1;
+    i64 best_score = 0 - 1;
     i64 total = 0;
+    i64 nh = history.len;
+    if nh < 1 { nh = 1; }
     i64 k = w_kid[node];
     while k > 0 {
         total += w_cnt[k];
         if w_word[k].starts_with(partial) && (w_word[k].len > partial.len || partial.len == 0) {
-            if best < 0 || w_cnt[k] > w_cnt[best] || (w_cnt[k] == w_cnt[best] && w_last[k] > w_last[best]) { best = k; }
+            // what fits is chosen by a score, not by the last line that was typed: how often the word came here (10 each), how new it is (up to 9), whether it was typed in this
+            // folder (up to 45)
+            bool alive = true;
+
+            if alive {
+                i64 score = w_cnt[k] * 10 + w_last[k] * 9 / nh + folder_bonus(ws, complete, w_word[k]);
+                if score > best_score { best_score = score; best = k; }
+            }
         }
         k = w_sib[k];
     }
@@ -531,10 +569,13 @@ String history_guess(String line) {
     i64 best = 0;
     i64 best_score = 0 - 1;
     for j in 0..cand.len {
+        if cnt[j] < 2 && newest[j] < n - 100 { continue; }                // a line that was typed once, long ago: not a guess
+
         i64 score = cnt[j] * 10 + newest[j] * 9 / n;
         if samedir[j] { score += 20; }
         if score > best_score { best_score = score; best = j; }
     }
+    if best_score < 0 { return ""; }
     return cand[best].slice(line.len, cand[best].len);
 }
 
@@ -647,10 +688,10 @@ String suggestion_full(String line) {
     if ph.len > 0 { return ph; }
     String v = var_guess(line);
     if v.len > 0 { return v; }
+    String w = word_guess(line);                                      // the best word by a score (often, new, this folder, still there) before an old line
+    if w.len > 0 { return w; }
     String h = history_guess(line);
     if h.len > 0 { return h; }
-    String w = word_guess(line);
-    if w.len > 0 { return w; }
     String[] c = candidates(line);
     if c.len == 0 { return ""; }
     i64 sp = 0 - 1;
