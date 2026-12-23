@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.8
+* Built again with the libraries that were fixed (see the CHANGELOG of the library).
+
 ## 0.4.7
 * **Fixed: after New line (Ctrl-J / Shift+Enter) the line above could not be reached.** At the start of a line made with New line, `Backspace` now joins it to the line above (the cursor goes to the join), and `Left` or `Up` on an empty such line goes back up to edit it; a drawing of the rows is made again from there. Before: the lines above were closed and only a new command from History could bring them back. Checked on a pty (Backspace, Up, two lines).
 * **Fixed: a line drawn again on a new row for every key typed (or Left/Backspace)** when the width that the pty holds is not the width of the screen (the picture of the owner, 2026-12-23: `cnf h:/> export` 4 times). Reproduced with the real `PtySession` + `jpty` (pty 80, screen 52). cmsh now asks the screen its width at every prompt (ESC [ 18 t, answer ESC [ 8 ; rows ; cols t, read by `line_key`, never given to the program that is started) and draws with that width (`screen_cols`) from the first answer on: the same test shows no repeated rows after the first command. Before the first answer (the first keys of a session) the pty width is still used.
