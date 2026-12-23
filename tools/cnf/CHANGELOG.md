@@ -1,6 +1,6 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
-## Unreleased
+## 0.35.34
 * **Changed: the package file made by `cnf build --recipe` is named `NAME-VERSION-PLATFORM.cpk`** (was `.cnfpkg`, the first name of 0.35.29 .. 0.35.33; the owner: the file name is `.cpk`). `cnf install FILE.cpk` tells the two kinds of `.cpk` by the first bytes: a gzip tar (1f 8b: a package of tools and libraries made by `cnf build`) or a zip (PK: a program package with a manifest.toml); a file with the old name `.cnfpkg` still installs.
 
 ## 0.35.33
