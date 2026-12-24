@@ -90,7 +90,7 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String version() { return "0.4.8"; }
+String version() { return "0.4.9"; }
 String model_sum() { return "70759cb94915e70dae724be8b36f807553e5f0ae3cc91ec00afaf9965721e388"; }
 
 i64 wrong(String why) { jerr << "exai: " << why << "\n"; return 2; }
@@ -193,7 +193,7 @@ i64 main() {
     if command == "look" {                                  // the colours and the light: plain code, no model
         String shown = "";
         bool as_json = false;
-        for k in 2..a.len { String w = a[k] + ""; if w == "--json" { as_json = true; } else if shown.len == 0 { shown = w; } }
+        for k = 2 < a.len; k++ { String w = a[k] + ""; if w == "--json" { as_json = true; } else if shown.len == 0 { shown = w; } }
         if shown.len == 0 { return wrong("exai look PHOTO   (exai --help)"); }
         return cmd_look(shown, as_json);
     }
@@ -220,7 +220,7 @@ i64 main() {
             i += 1;
             String t = a[i] + "";
             seconds = 0;
-            for k in 0..t.len { if t[k] < '0' || t[k] > '9' || seconds > 100000 { return wrong("--timeout needs seconds"); } seconds = seconds * 10 + (t[k] - '0'); }
+            for k = 0 < t.len; k++ { if t[k] < '0' || t[k] > '9' || seconds > 100000 { return wrong("--timeout needs seconds"); } seconds = seconds * 10 + (t[k] - '0'); }
             if seconds < 1 { return wrong("--timeout needs seconds"); }
         }
         else if x == "-o" { i += 1; out_path = a[i] + ""; }
@@ -230,7 +230,7 @@ i64 main() {
             String t = a[i] + "";                           // 0.D or 0.DD
             i64 hundredths = 0;
             if t.len >= 3 && t.len <= 4 && t.starts_with("0.") {
-                for k in 2..t.len { if t[k] < '0' || t[k] > '9' { hundredths = -1000; } else { hundredths = hundredths * 10 + (t[k] - '0'); } }
+                for k = 2 < t.len; k++ { if t[k] < '0' || t[k] > '9' { hundredths = -1000; } else { hundredths = hundredths * 10 + (t[k] - '0'); } }
                 if t.len == 3 { hundredths = hundredths * 10; }
             }
             least = (double)hundredths / 100.0;
@@ -334,20 +334,20 @@ i64 main() {
         if !ran { jerr << "exai: the NPU could not run the model\n"; return 1; }
         ms = (Time::mono_ns() - t0) / 1000000;
         Face[] got = best_faces(faces_of(@net, y, side, least));
-        for k in 0..got.len { Face f = in_dots(got[k], scale); faces.push(f); }
+        for k = 0 < got.len; k++ { Face f = in_dots(got[k], scale); faces.push(f); }
         net.destroy();
     }
     String noun = "faces";
     if faces.len == 1 { noun = "face"; }
     jout << faces.len << " " << noun << "  (" << ms << " ms)\n";
-    for k in 0..faces.len {
+    for k = 0 < faces.len; k++ {
         Face f = faces[k];
         jout << "  x " << whole(f.x) << "  y " << whole(f.y) << "  " << whole(f.w) << " x " << whole(f.h) << "  " << percent(f.score) << "%\n";
     }
     if out_path.len > 0 {
         Image shown = upright(im, turn);
         double one = 1.0;
-        for k in 0..faces.len { Face f = faces[k]; draw_face(shown, f, one); }
+        for k = 0 < faces.len; k++ { Face f = faces[k]; draw_face(shown, f, one); }
         if !save_png(out_path, shown) { String why = "cannot write " + out_path; return wrong(why); }
         jout << "drawn in " << out_path << "\n";
     }
@@ -374,11 +374,11 @@ i64 check(String model, i64 numbers, String input, String expected) {
     float^ y = (float^)Mem::alloc(want.len + 16);
     char^ xb = (char^)x;
     char^ wb = (char^)w;
-    for i in 0..in.len { xb[i] = in[i]; }
-    for i in 0..want.len { wb[i] = want[i]; }
+    for i = 0 < in.len; i++ { xb[i] = in[i]; }
+    for i = 0 < want.len; i++ { wb[i] = want[i]; }
     if !net.run(x, y) { jerr << "exai: the NPU could not run the model\n"; return 1; }
     double worst = 0.0;
-    for i in 0..net.out_total {
+    for i = 0 < net.out_total; i++ {
         double d = Math::abs((double)(y[i] - w[i]));
         if d > worst { worst = d; }
     }
