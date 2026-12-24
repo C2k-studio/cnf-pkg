@@ -65,7 +65,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.7"; }
+String version() { return "0.1.8"; }
 
 void help() {
     jout << "nc: talk over a TCP connection\n\n";
@@ -82,14 +82,14 @@ void help() {
 i64 whole_of(String s, i64 other) {
     if s.len == 0 || s.len > 9 { return other; }
     i64 v = 0;
-    for k in 0..s.len { if s[k] < '0' || s[k] > '9' { return other; } v = v * 10 + (s[k] - '0'); }
+    for k = 0 < s.len; k++ { if s[k] < '0' || s[k] > '9' { return other; } v = v * 10 + (s[k] - '0'); }
     return v;
 }
 
 bool is_address(String s) {
     String[] p = s.split(".");
     if p.len != 4 { return false; }
-    for k in 0..4 { i64 v = whole_of(p[k] + "", 0 - 1); if v < 0 || v > 255 { return false; } }
+    for k = 0 < 4; k++ { i64 v = whole_of(p[k] + "", 0 - 1); if v < 0 || v > 255 { return false; } }
     return true;
 }
 
@@ -221,7 +221,7 @@ i64 main() {
             }
         }
         i64 open_count = 0;
-        for rp in p1..p2 + 1 {
+        for rp = p1 < p2 + 1; rp++ {
             switch Net::tcp_connect(rip, rp) {
                 Result::Ok(rfd): { Net::close(rfd); open_count += 1; jout << host << " " << rp << " open\n"; }
                 Result::Err(re2): { if verbose { jerr << "nc: " << host << " " << rp << " closed\n"; } }
