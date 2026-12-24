@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.4
 * **Added: `watch completion bash|zsh`**: the script that completes the commands and flags of `watch` from `watch --words` (the CLI standard, section 1; made by `tools/_gh/apply_completion.py`).
 * **Changed: the 6 loops of the source are written in the counting form of the language** (`for i = a < b; i++`; `tools/loop_migrate.py`): the tests of the tool pass as before.
 
