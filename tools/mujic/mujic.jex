@@ -2201,7 +2201,7 @@ i64 do_remove_cli(String[] a) {
 
 i64 main() {
     g_album = "";
-    String mj_version = "0.15.8";
+    String mj_version = "0.15.9";
     String[] args = Env::args();
     if args.len >= 2 && args[1] == "completion" {
         String csh = "";

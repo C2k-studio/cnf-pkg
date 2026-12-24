@@ -1,6 +1,6 @@
 # mujic changelog
 
-## Unreleased
+## 0.15.9
 * **Added: `mujic completion bash|zsh`**: the script that completes the commands and flags of `mujic` from `mujic --words` (the CLI standard, section 1; made by `tools/_gh/apply_completion.py`).
 
 ## 0.15.8
