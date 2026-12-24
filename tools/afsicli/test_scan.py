@@ -51,6 +51,9 @@ r = run('play', 'blue'); assert open(log).read().strip() == M + '|play one.flac 
 run('mode', 'terminal'); run('play', 'zed'); assert open(log).read().strip() == M + '/Album Two|play three.mp3'
 open(os.path.join(B, 'afengine'), 'w').write('#!/bin/sh\necho "afengine $*" > %s\n' % log); os.chmod(os.path.join(B, 'afengine'), 0o755)
 run('play', 'clip'); assert open(log).read().strip() == 'afengine play ' + M + '/clip.mp4', open(log).read()
-# the menu: a search, the mode key, a number, quit
+# the menu: a search, the mode key (inline -> popup), a number, quit
+run('mode', 'inline')
 r = run(inp='/blue\nm\n1\nq\n'); assert r.returncode == 0 and open(log).read().strip() == M + '|play one.flac -b' and 'mode: popup' in r.stdout, (r.stdout, open(log).read())
+assert run('mode').stdout.strip() == 'mode: popup'
+run('mode', 'terminal'); r = run(inp='m\nq\n'); assert 'mode: terminal' in r.stdout and run('mode').stdout.strip() == 'mode: inline', (r.stdout, run('mode').stdout)
 print('afsicli test: ok')

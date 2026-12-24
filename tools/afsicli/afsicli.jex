@@ -1,6 +1,6 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// afsicli 0.2.1: the music and clips of afsic in the terminal: scan a folder (tags of FLAC, ID3 of MP3, WAV length), list, search, and play from a menu through mujic, in a popup window or on the terminal.
+// afsicli 0.3.1: the music and clips of afsic in the terminal: scan a folder (tags of FLAC, ID3 of MP3, WAV length), list, search, and play from a menu through mujic, in a popup window or on the terminal.
 #import <stdlib>
 using stdlib;
 
@@ -62,7 +62,7 @@ void wrong_option(String tool, String word, String words) {
     jerr << "\noptions: " << words << "\nsee: " << tool << " --help\n";
 }
 
-String version() { return "0.2.1"; }
+String version() { return "0.3.1"; }
 
 void help() {
     jout << "afsicli: your music in the terminal\n\n";
@@ -74,10 +74,11 @@ void help() {
     jout << "      title, artist, album)\n";
     jout << "  afsicli [WORDS]\n";
     jout << "      a menu: a number plays it,\n";
-    jout << "      m picks popup or terminal\n";
+    jout << "      m picks inline, popup\n";
+    jout << "      or terminal\n";
     jout << "  afsicli play WORDS\n";
     jout << "      play the first match\n";
-    jout << "  afsicli mode popup|terminal\n";
+    jout << "  afsicli mode inline|popup|terminal\n";
     jout << "      how songs are played\n";
     jout << "Exit: 0 ok, 1 nothing found,\n";
     jout << "2 wrong words.\n";
@@ -106,7 +107,7 @@ String head(String path, i64 n) {
         if want > 4096 { want = 4096; }
         i64 got = Sys::read(fd, @buf, want);
         if got <= 0 { break; }
-        for i in 0..got { out.push(buf[i]); }
+        for i = 0 < got; i++ { out.push(buf[i]); }
     }
     Sys::close(fd);
     return out;
@@ -122,14 +123,14 @@ String slice(String s, i64 a, i64 n) {
     if a < 0 { return o; }
     i64 e = a + n;
     if e > s.len { e = s.len; }
-    for i in a..e { o.push(s[i]); }
+    for i = a < e; i++ { o.push(s[i]); }
     return o;
 }
 
 // no tab, new line or control character inside a field of the library
 String clean(String s) {
     String o = "";
-    for i in 0..s.len {
+    for i = 0 < s.len; i++ {
         i64 c = s[i] & 255;
         if c < 32 { if c == 9 || c == 10 || c == 13 { o.push(' '); } continue; }
         o.push(s[i]);
@@ -162,7 +163,7 @@ String id3_text(String b) {
         }
         return clean(o);
     }
-    for i in 1..b.len {
+    for i = 1 < b.len; i++ {
         i64 c = byte_at(b, i);
         if c == 0 { break; }
         if enc == 0 && c >= 128 { put_utf8(o, c); } else { o.push((char)c); }
@@ -256,7 +257,7 @@ Tags read_wav(String d, i64 size) {
 i64 whole(String s) {
     if s.len == 0 || s.len > 15 { return -1; }
     i64 v = 0;
-    for k in 0..s.len { if s[k] < '0' || s[k] > '9' { return -1; } v = v * 10 + (s[k] - '0'); }
+    for k = 0 < s.len; k++ { if s[k] < '0' || s[k] > '9' { return -1; } v = v * 10 + (s[k] - '0'); }
     return v;
 }
 
@@ -264,7 +265,7 @@ String lower(String s) { return Net::http_lower_ascii(s + "") + ""; }
 
 String ext_of(String name) {
     i64 dot = -1;
-    for i in 0..name.len { if name[i] == '.' { dot = i; } }
+    for i = 0 < name.len; i++ { if name[i] == '.' { dot = i; } }
     if dot < 0 { return ""; }
     return lower(slice(name, dot + 1, name.len));
 }
@@ -277,14 +278,14 @@ bool is_music(String ext) {
 
 String base_noext(String name) {
     i64 dot = -1;
-    for i in 0..name.len { if name[i] == '.' { dot = i; } }
+    for i = 0 < name.len; i++ { if name[i] == '.' { dot = i; } }
     if dot < 1 { return name + ""; }
     return slice(name, 0, dot);
 }
 
 String parent_name(String dir) {
     i64 s = -1;
-    for i in 0..dir.len { if dir[i] == '/' { s = i; } }
+    for i = 0 < dir.len; i++ { if dir[i] == '/' { s = i; } }
     return slice(dir, s + 1, dir.len);
 }
 
@@ -298,11 +299,11 @@ void scan_dir(String dir, i64 depth) {
     if r.is_err() { return; }
     String[] names = r.take();
     g_dirs += 1;
-    for i in 0..names.len {
+    for i = 0 < names.len; i++ {
         String n = names[i] + "";
         if n.starts_with(".") { continue; }
         bool odd = false;                                          // a name with a tab or a new line cannot be a field of the library: left out (counted)
-        for q in 0..n.len { if n[q] == '\t' || n[q] == '\n' || n[q] == '\r' { odd = true; } }
+        for q = 0 < n.len; q++ { if n[q] == '\t' || n[q] == '\n' || n[q] == '\r' { odd = true; } }
         if odd { g_skipped += 1; continue; }
         String path = dir + "/" + n;
         String ext = ext_of(n);
@@ -330,19 +331,19 @@ void scan_dir(String dir, i64 depth) {
 i64 do_scan(String[] a, i64 from) {
     g_out = [];
     String[] roots = [];
-    for i in from..a.len { roots.push(a[i] + ""); }
+    for i = from < a.len; i++ { roots.push(a[i] + ""); }
     if roots.len == 0 {
         String m = env_or("MUJIC_DIR", "");
         if m.len > 0 { roots.push(m); } else { roots.push("/sdcard/Music"); roots.push("/sdcard/jsong"); }
     }
-    for i in 0..roots.len {
+    for i = 0 < roots.len; i++ {
         String r = roots[i] + "";
         while r.len > 1 && r.ends_with("/") { r = slice(r, 0, r.len - 1); }
         scan_dir(r, 0);
     }
     Sys::mkdir(lib_dir().c(), 493);
     String all = "";
-    for i in 0..g_out.len { all = all + g_out[i]; }
+    for i = 0 < g_out.len; i++ { all = all + g_out[i]; }
     Fs::write_text(lib_file(), all);
     jout << g_count << " songs in " << g_dirs << " folders -> " << lib_file() << "\n";
     if g_skipped > 0 { jerr << "afsicli: " << g_skipped << " file(s) with a tab or a new line in the name were left out\n"; }
@@ -359,14 +360,14 @@ Song[] load(String words) {
     String text = r.take();
     String[] lines = text.split("\n");
     String[] want = lower(words).split(" ");
-    for i in 0..lines.len {
+    for i = 0 < lines.len; i++ {
         String l = lines[i] + "";
         if l.len == 0 { continue; }
         String[] f = l.split("\t");
         if f.len < 7 { continue; }
         String hay = lower(f[1] + " " + f[2] + " " + f[3]);
         bool ok = true;
-        for k in 0..want.len {
+        for k = 0 < want.len; k++ {
             String w = want[k] + "";
             if w.len > 0 && hay.find(w) < 0 { ok = false; }
         }
@@ -387,14 +388,14 @@ String clock(i64 s) {
 
 String mode_get() {
     Result<String, Error> r = Fs::read_text(mode_file());
-    if r.is_ok() { String t = r.take().trim() + ""; if t == "popup" || t == "terminal" { return t; } }
-    return "terminal";
+    if r.is_ok() { String t = r.take().trim() + ""; if t == "popup" || t == "terminal" || t == "inline" { return t; } }
+    return "inline";
 }
 
 i64 mode_set(String m) { Sys::mkdir(lib_dir().c(), 493); Fs::write_text(mode_file(), m + "\n"); return 0; }
 
 void show(Song[] s, i64 from, i64 n) {
-    for i in from..from + n {
+    for i = from < from + n; i++ {
         if i >= s.len { break; }
         String num = stg(i + 1);
         while num.len < 3 { num = " " + num; }
@@ -407,7 +408,88 @@ void show(Song[] s, i64 from, i64 n) {
 }
 
 // plays one song with mujic: on the terminal, or in the popup window of the app
+// a bar of `width` places for the place `pos` of `len` seconds: ━━━━○────
+String bar(i64 pos, i64 len, i64 width) {
+    i64 at = 0;
+    if len > 0 { at = pos * (width - 1) / len; }
+    if at < 0 { at = 0; }
+    if at > width - 1 { at = width - 1; }
+    String o = "";
+    for i = 0 < width; i++ {
+        if i < at { o = o + "━"; } else if i == at { o = o + "○"; } else { o = o + "─"; }
+    }
+    return o;
+}
+
+// runs `mujic WORD` (pause, resume, stop) for a song that plays in the background
+void mujic_do(String word) {
+    String[] args = [word];
+    Proc::run("mujic", args);
+}
+
+// the player in the place where you are (no new screen: the lines above stay, afterwards the terminal is as it was): mujic plays in the background, one line shows
+//   ▶ 1:23 ━━━━━━○───────── 3:45   space pause  q stop
+// the time is counted here (the tags give the length); space pauses and resumes, q or Ctrl-C stops. Without a keyboard (a script) it only plays.
+i64 play_inline(Song s) {
+    String dir = ".";
+    i64 slash = -1;
+    for i = 0 < s.path.len; i++ { if s.path[i] == '/' { slash = i; } }
+    if slash >= 0 { dir = slice(s.path, 0, slash); }
+    String file = slice(s.path, slash + 1, s.path.len);
+    String[] args = ["MUJIC_DIR=" + dir, "mujic", "play", file, "-b"];
+    __flush();
+    Result<i64, Error> r = Proc::run("env", args);
+    if r.is_err() { jerr << "afsicli: cannot run mujic (is it installed?)\n"; return 1; }
+    String who = s.artist + "";
+    if who.len > 0 { who = "  -  " + who; }
+    jout << "\n  ♪ " << s.title << who << "\n";
+    bool keys = Sys::isatty(0) == 0 && Sys::isatty(1) == 0;
+    if !keys {
+        String len_text = "?";
+        if s.secs > 0 { len_text = clock(s.secs); }
+        jout << "  playing (" << len_text << ")\n";
+        __flush();
+        return 0;
+    }
+    Term::raw_on();
+    i64 t0 = Time::now_ms();
+    i64 paused_at = 0 - 1;
+    i64 paused_total = 0;
+    i64 width = Term::cols() - 34;
+    if width > 40 { width = 40; }
+    if width < 8 { width = 8; }
+    bool stopped = false;
+    while true {
+        i64 now = Time::now_ms();
+        i64 el = now - t0 - paused_total;
+        if paused_at >= 0 { el = paused_at - t0 - paused_total; }
+        i64 sec = el / 1000;
+        String mark = "▶";
+        if paused_at >= 0 { mark = "❚❚"; }
+        String total = "";
+        if s.secs > 0 { total = " " + clock(s.secs); }
+        jout << "\r  " << mark << " " << clock(sec) << " " << bar(sec, s.secs, width) << total << "   space pause  q stop\e[K";
+        __flush();
+        if s.secs > 0 && sec > s.secs + 1 { break; }
+        if Input::ready(250) {
+            char c[2];
+            i64 n = Sys::read(0, @c, 1);
+            if n <= 0 { break; }
+            if c[0] == 'q' || c[0] == 3 || c[0] == 27 { stopped = true; break; }
+            if c[0] == ' ' {
+                if paused_at >= 0 { paused_total += Time::now_ms() - paused_at; paused_at = 0 - 1; mujic_do("resume"); }
+                else { paused_at = Time::now_ms(); mujic_do("pause"); }
+            }
+        }
+    }
+    if stopped || s.secs <= 0 { mujic_do("stop"); }
+    Term::raw_off();
+    jout << "\n";
+    return 0;
+}
+
 i64 play(Song s, String mode) {
+    if mode == "inline" && !is_video(s.ext) { return play_inline(s); }
     if is_video(s.ext) {                                          // a clip: our own engine shows it (afengine play FILE)
         __flush();
         String[] vargs = ["play", s.path + ""];
@@ -417,7 +499,7 @@ i64 play(Song s, String mode) {
     }
     String dir = ".";
     i64 slash = -1;
-    for i in 0..s.path.len { if s.path[i] == '/' { slash = i; } }
+    for i = 0 < s.path.len; i++ { if s.path[i] == '/' { slash = i; } }
     if slash >= 0 { dir = slice(s.path, 0, slash); }
     String file = slice(s.path, slash + 1, s.path.len);
     String[] args = ["MUJIC_DIR=" + dir, "mujic", "play", file];
@@ -453,7 +535,7 @@ i64 menu(String words) {
         jout << "> "; __flush();
         String l = read_line();
         if l == "\x04" || l == "q" { return 0; }
-        if l == "m" { if mode == "popup" { mode = "terminal"; } else { mode = "popup"; } mode_set(mode); continue; }
+        if l == "m" { if mode == "inline" { mode = "popup"; } else if mode == "popup" { mode = "terminal"; } else { mode = "inline"; } mode_set(mode); continue; }
         if l == "n" { if (page + 1) * per < s.len { page += 1; } continue; }
         if l == "p" { if page > 0 { page -= 1; } continue; }
         if l.starts_with("/") { s = load(slice(l, 1, l.len)); page = 0; if s.len == 0 { jout << "nothing matches\n"; s = load(""); } continue; }
@@ -488,7 +570,7 @@ i64 main() {
         jout << "cmd   play     play the first match\n";
         jout << "arg   play     WORDS\n";
         jout << "cmd   mode     how songs are played\n";
-        jout << "arg   mode     popup|terminal\n";
+        jout << "arg   mode     inline|popup|terminal\n";
         return 0;
     }
     if a.len >= 2 {
@@ -498,7 +580,7 @@ i64 main() {
         if x == "scan" { return do_scan(a, 2); }
         if x == "list" || x == "play" {
             String w = "";
-            for i in 2..a.len { w = w + " " + a[i]; }
+            for i = 2 < a.len; i++ { w = w + " " + a[i]; }
             Song[] s = load(w.trim() + "");
             if s.len == 0 { jerr << "afsicli: nothing found\n"; return 1; }
             if x == "list" { show(s, 0, s.len); return 0; }
@@ -507,12 +589,12 @@ i64 main() {
         if x == "mode" {
             if a.len < 3 { jout << "mode: " << mode_get() << "\n"; return 0; }
             String m = a[2] + "";
-            if m != "popup" && m != "terminal" { jerr << "afsicli: mode is popup or terminal\n"; return 2; }
+            if m != "popup" && m != "terminal" && m != "inline" { jerr << "afsicli: mode is inline, popup or terminal\n"; return 2; }
             return mode_set(m);
         }
         if x.starts_with("-") && x.len > 1 { wrong_option("afsicli", x + "", "scan list play mode --help --version --words"); return 2; }
     }
     String w = "";
-    for i in 1..a.len { w = w + " " + a[i]; }
+    for i = 1 < a.len; i++ { w = w + " " + a[i]; }
     return menu(w.trim() + "");
 }

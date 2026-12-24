@@ -10,3 +10,4 @@ A="$PWD/_out/afsicli"
 "$A" --words | head -1 | grep -q "^# afsicli $(cat VERSION)$" || { echo "afsicli test: --words: the first line"; exit 1; }
 PY=$(command -v python3)
 "$PY" test_scan.py "$A"
+"$PY" test_inline.py "$A"
