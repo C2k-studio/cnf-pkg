@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1
 * **Added: `discli completion bash|zsh`**: the script that completes the commands and flags of `discli` from `discli --words` (the CLI standard, section 1; made by `tools/_gh/apply_completion.py`).
 * **Changed: the 9 loops of the source are written in the counting form of the language** (`for i = a < b; i++`; `tools/loop_migrate.py`): the tests of the tool pass as before.
 

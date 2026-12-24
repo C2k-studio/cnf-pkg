@@ -6,7 +6,7 @@
 #import <discord>
 using stdlib;
 
-String version() { return "0.3.0"; }
+String version() { return "0.3.1"; }
 
 // ---- the account: ~/.config/discli/config (token = ...), mode 600; DISCLI_TOKEN wins over the file
 String config_dir() {
@@ -22,7 +22,7 @@ String file_token() {
     Result<String, Error> r = Fs::read_text(config_path());
     if !r.is_ok() { return ""; }
     String[] lines = r.take().split("\n");
-    for i in 0..lines.len {
+    for i = 0 < lines.len; i++ {
         String l = lines[i].trim();
         if l.starts_with("token") {
             i64 eq = l.find("=");
@@ -189,13 +189,13 @@ i64 wrong_word(String what, String word, String words) {
 
 bool number_id(String id) {
     if id.len == 0 { return false; }
-    for i in 0..id.len { if id[i] < '0' || id[i] > '9' { return false; } }
+    for i = 0 < id.len; i++ { if id[i] < '0' || id[i] > '9' { return false; } }
     return true;
 }
 
 String words(String[] a, i64 start) {
     String out = "";
-    for i in start..a.len {
+    for i = start < a.len; i++ {
         if i > start { out.push(' '); }
         out.append(a[i]);
     }
@@ -214,7 +214,7 @@ i64 send_one(Discord bot, String channel, String message) {
 i64 read_recent(Discord bot, String channel, i64 count) {
     switch bot.messages(channel, "", count) {
         Result::Ok(ms): {
-            for i in 0..ms.count() {
+            for i = 0 < ms.count(); i++ {
                 DcMessage m = ms.get(i);
                 jout << m.author << ": " << m.text << "\n";
             }
@@ -240,7 +240,7 @@ String read_bots(String path, String[] channels, String[] names, String[] prefix
     Result<String, Error> r = Fs::read_text(path);
     if !r.is_ok() { return "cannot read " + path; }
     String[] ls = r.take().split("\n");
-    for i in 0..ls.len {
+    for i = 0 < ls.len; i++ {
         String line = ls[i].trim() + "";
         if line.len == 0 || line.starts_with("#") { continue; }
         String where = "line " + stg(i + 1) + ": ";
@@ -250,7 +250,7 @@ String read_bots(String path, String[] channels, String[] names, String[] prefix
         String cur = "";
         bool inq = false;
         bool has = false;
-        for k in 0..line.len {
+        for k = 0 < line.len; k++ {
             char c = line[k];
             if c == '"' { inq = !inq; has = true; continue; }
             if c == ' ' && !inq { if has || cur.len > 0 { w.push(cur + ""); cur = ""; has = false; } continue; }
@@ -275,7 +275,7 @@ String read_bots(String path, String[] channels, String[] names, String[] prefix
             else { return where + "unknown option " + x + " (--name --prefix --reply)"; }
             j += 2;
         }
-        for k in 0..channels.len { if channels[k] == channel { return where + "the channel " + channel + " is in the file twice"; } }
+        for k = 0 < channels.len; k++ { if channels[k] == channel { return where + "the channel " + channel + " is in the file twice"; } }
         channels.push(channel);
         names.push(name);
         prefixes.push(prefix);
@@ -291,7 +291,7 @@ i64 live_many(String token, String[] channels, String[] names, String[] prefixes
     switch Gw::connect(token, Gw::intents()) {
         Result::Ok(gw): {
             jout << "discli: " << channels.len << " bots listening (Ctrl-C stops)\n";
-            for i in 0..channels.len { jout << "  " << names[i] << "  channel " << channels[i] << "  prefix " << prefixes[i] << "\n"; }
+            for i = 0 < channels.len; i++ { jout << "  " << names[i] << "  channel " << channels[i] << "  prefix " << prefixes[i] << "\n"; }
             while true {
                 DcEvent e = gw.next(1000);
                 if e.kind == "CLOSED" || e.kind == "RECONNECT" || e.kind == "INVALID_SESSION" {
@@ -301,7 +301,7 @@ i64 live_many(String token, String[] channels, String[] names, String[] prefixes
                 }
                 if e.kind != "MESSAGE_CREATE" || e.by_bot { continue; }
                 i64 at = 0 - 1;
-                for i in 0..channels.len { if channels[i] == e.channel { at = i; } }
+                for i = 0 < channels.len; i++ { if channels[i] == e.channel { at = i; } }
                 if at < 0 { continue; }
                 jout << names[at] << " " << e.author << ": " << e.text << "\n";
                 String pre = prefixes[at] + "";
