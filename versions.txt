@@ -43,7 +43,7 @@ glibc-run 0.1.1
 hash 0.1.4
 image 0.3.6
 install 0.1.2
-jash 0.1.4
+jash 0.1.5
 jbox 0.17.9
 jene 0.2.4
 jex 0.2.11

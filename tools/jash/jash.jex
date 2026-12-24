@@ -71,7 +71,7 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String jash_version() { return "0.1.4"; }
+String jash_version() { return "0.1.5"; }
 
 i64 fail(String msg) {
     jerr << "jash: " << msg << "\n";
@@ -115,7 +115,7 @@ bool split_name(String name) {
 String get_value(String[] lines, String sec, String key, bool^ ok) {
     ok[0] = false;
     String cur = "";
-    for i in 0..lines.len {
+    for i = 0 < lines.len; i++ {
         String ln = lines[i].trim();
         if ln.len == 0 || ln[0] == '#' { continue; }
         if ln[0] == '[' {
@@ -140,7 +140,7 @@ String with_value(String[] lines, String sec, String key, String value, bool rem
     bool done = false;
     bool sec_seen = false;
     bool header = false;
-    for i in 0..lines.len {
+    for i = 0 < lines.len; i++ {
         String raw = lines[i];
         String ln = raw.trim();
         if i == lines.len - 1 && ln.len == 0 { continue; }
@@ -183,7 +183,7 @@ i64 do_list(String[] a) {
     if a.len > 2 { want = a[2]; }
     String cur = "";
     i64 shown = 0;
-    for i in 0..lines.len {
+    for i = 0 < lines.len; i++ {
         String ln = lines[i].trim();
         if ln.len == 0 || ln == "[#jash]" { continue; }
         if ln[0] == '#' { continue; }
@@ -212,7 +212,7 @@ i64 do_set(String[] a) {
     if a.len < 4 { return fail("usage: jash set SECTION.KEY VALUE"); }
     if !split_name(a[2]) { return fail("the name is SECTION.KEY, for example jsh.color_mark"); }
     String value = a[3];
-    for i in 4..a.len { value = value + " " + a[i]; }
+    for i = 4 < a.len; i++ { value = value + " " + a[i]; }
     write_file(with_value(read_lines(file_path()), g_sec, g_key, value, false));
     return 0;
 }
@@ -244,10 +244,10 @@ i64 do_import() {
     names.push("app"); names.push("theme");
     String[] files = arr(2);
     files.push(prefix + "/etc/config.local"); files.push(prefix + "/etc/theme.toml");
-    for f in 0..files.len {
+    for f = 0 < files.len; f++ {
         if prefix.len == 0 || !Fs::exists(files[f]) { continue; }
         String[] src = read_lines(files[f]);
-        for i in 0..src.len {
+        for i = 0 < src.len; i++ {
             String ln = src[i].trim();
             i64 eq = ln.find("=");
             if ln.len == 0 || ln[0] == '#' || ln[0] == '[' || eq <= 0 { continue; }
@@ -257,7 +257,7 @@ i64 do_import() {
     }
     String rc = env_or("HOME", ".") + "/.jshrc";
     String[] rcl = read_lines(rc);
-    for i in 0..rcl.len {
+    for i = 0 < rcl.len; i++ {
         String ln = rcl[i].trim();
         if !ln.starts_with("export JSH_COLOR_") { continue; }
         i64 eq = ln.find("=");
@@ -267,7 +267,7 @@ i64 do_import() {
         n += 1;
     }
     String all = "";
-    for i in 0..lines.len { if !(i == lines.len - 1 && lines[i].len == 0) { all = all + lines[i] + "\n"; } }
+    for i = 0 < lines.len; i++ { if !(i == lines.len - 1 && lines[i].len == 0) { all = all + lines[i] + "\n"; } }
     write_file(all);
     jout << "jash: " << n << " settings taken from the older files into " << file_path() << "\n";
     return 0;
