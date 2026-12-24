@@ -92,14 +92,14 @@ i64 main() {
         return 0;
     }
     if a.len == 2 && a[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
-        jout << "# jpty 0.1.7\n";
+        jout << "# jpty 0.1.9\n";
         jout << "cmd   jpty     run a program on a pseudo terminal\n";
         jout << "arg   jpty     PROGRAM [arguments]\n";
         jout << "flag  jpty -w COLUMNS\n";
         jout << "flag  jpty -h ROWS\n";
         return 0;
     }
-    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "jpty 0.1.7\n"; return 0; }
+    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "jpty 0.1.9\n"; return 0; }
     if a.len > 1 && a[1] == "--help" { jout << "jpty: run a program on a pseudo terminal.   jpty [-w COLUMNS] [-h ROWS] PROGRAM [arguments]\n"; return 0; }
     i64 cols = 80;
     i64 rows = 24;
@@ -118,7 +118,7 @@ i64 main() {
     Sys::pty_num(master, @num);                               // TIOCGPTN: the number of the slave
     String slave = "/dev/pts/" + stg(num & 4294967295);
     char ws[8];                                                                          // struct winsize: rows, columns, 0, 0 (16 bits each)
-    for k in 0..8 { ws[k] = 0; }
+    for k = 0 < 8; k++ { ws[k] = 0; }
     ws[0] = rows & 255;
     ws[1] = (rows >> 8) & 255;
     ws[2] = cols & 255;
@@ -138,12 +138,12 @@ i64 main() {
         Sys::close(master);
         i64 n = a.len - i;
         i64^ av = (i64^)Mem::alloc(8 * (n + 1));
-        for k in 0..n { av[k] = (i64)a[i + k].c(); }
+        for k = 0 < n; k++ { av[k] = (i64)a[i + k].c(); }
         av[n] = 0;
         i64 ne = 0;
         while Sys::arg(Sys::argc() + 1 + ne) != null { ne += 1; }
         i64^ envp = (i64^)Mem::alloc(8 * (ne + 1));
-        for k in 0..ne { envp[k] = (i64)Sys::arg(Sys::argc() + 1 + k); }
+        for k = 0 < ne; k++ { envp[k] = (i64)Sys::arg(Sys::argc() + 1 + k); }
         envp[ne] = 0;
         Sys::execve(a[i].c(), av, envp);
         jerr << "jpty: cannot run " << a[i] << "\n";
@@ -198,7 +198,7 @@ i64 main() {
                         if m >= 5 && buf[at + 4] != 't' { part = false; }
                         if m >= 6 && buf[at + 5] != 'y' { part = false; }
                         if m >= 7 && buf[at + 6] != ';' { part = false; }
-                        for q in at + 7..n { if buf[q] == 7 { part = false; } }
+                        for q = at + 7 < n; q++ { if buf[q] == 7 { part = false; } }
                         if part { break; }
                     }
                     bool mark = at + 7 < n && buf[at] == 27 && buf[at + 1] == 93 && buf[at + 2] == 'j' && buf[at + 3] == 'p' && buf[at + 4] == 't' && buf[at + 5] == 'y' && buf[at + 6] == ';';
@@ -222,7 +222,7 @@ i64 main() {
                         at += 1;
                     }
                 }
-                for k in 0..out {                                                                  // Ctrl-C (byte 3) in the typing
+                for k = 0 < out; k++ {                                                                  // Ctrl-C (byte 3) in the typing
                     if buf[k] == 3 {
                         i64 now = Time::now_ms();
                         if cc_count == 0 || now - cc_first > 3000 { cc_count = 0; cc_first = now; }
@@ -245,7 +245,7 @@ i64 main() {
                     }
                 }
                 if out > 0 { wr(master, @buf, out); }
-                if at < n { plen = n - at; for k in 0..plen { buf[k] = buf[at + k]; } }
+                if at < n { plen = n - at; for k = 0 < plen; k++ { buf[k] = buf[at + k]; } }
             }
         }
     }
