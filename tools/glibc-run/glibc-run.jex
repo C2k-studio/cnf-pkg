@@ -62,7 +62,7 @@ void wrong_option(String tool, String word, String words) {
     jerr << "\noptions: " << words << "\nsee: " << tool << " --help\n";
 }
 
-String version() { return "0.1.0"; }
+String version() { return "0.1.1"; }
 
 void help() {
     jout << "glibc-run: run a glibc program\n\n";
@@ -100,7 +100,7 @@ String find_program(String name) {
     if name.contains("/") { return name; }
     String path = env_or("PATH", "/usr/bin:/bin");
     String[] dirs = path.split(":");
-    for i in 0..dirs.len {
+    for i = 0 < dirs.len; i++ {
         String f = dirs[i] + "/" + name;
         if Fs::exists(f) { return f; }
     }
@@ -154,7 +154,7 @@ i64 main() {
     args.push("--library-path");
     args.push(dir + "/lib");
     args.push(prog);
-    for k in i + 1..a.len { args.push(a[k] + ""); }
+    for k = i + 1 < a.len; k++ { args.push(a[k] + ""); }
     __flush();
     Result<i64, Error> r = Proc::run(loader, args);
     if r.is_err() { jerr << "glibc-run: cannot start the loader " << loader << "\n"; return 1; }
