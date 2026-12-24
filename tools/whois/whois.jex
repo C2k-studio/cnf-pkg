@@ -1,11 +1,11 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// whois 0.1.0: who owns a domain or an address (RFC 3912: a TCP connection to port 43, one line out, the answer in until the server closes).
+// whois 0.1.2: who owns a domain or an address (RFC 3912: a TCP connection to port 43, one line out, the answer in until the server closes).
 // Without -h the question goes to whois.iana.org, which names the registry; the registry (and the registrar it names) are asked next.
 #import <stdlib>
 using stdlib;
 
-String version() { return "0.1.0"; }
+String version() { return "0.1.2"; }
 
 void help() {
     jout << "whois: who owns a name or address\n\n";
@@ -26,7 +26,7 @@ void help() {
 String whois_field(String text, String key) {
     String[] ls = text.split("\n");
     String want = Net::http_lower_ascii(key) + ":";
-    for i in 0..ls.len {
+    for i = 0 < ls.len; i++ {
         String l = (ls[i] + "").trim() + "";
         String low = Net::http_lower_ascii(l);
         if low.starts_with(want) {
@@ -44,7 +44,7 @@ i64 whois_port_of(String s, i64 dflt) {
     if k < 0 { return dflt; }
     i64 n = 0;
     String d = s.slice(k + 1, s.len) + "";
-    for i in 0..d.len { i64 c = d[i] & 255; if c < 48 || c > 57 { return dflt; } n = n * 10 + (c - 48); }
+    for i = 0 < d.len; i++ { i64 c = d[i] & 255; if c < 48 || c > 57 { return dflt; } n = n * 10 + (c - 48); }
     if n < 1 || n > 65535 { return dflt; }
     return n;
 }
@@ -94,7 +94,7 @@ i64 main() {
         return 0;
     }
     if a.len == 2 && a[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
-        jout << "# whois 0.1.0\n";
+        jout << "# whois 0.1.2\n";
         jout << "cmd   whois    who owns a domain or an address\n";
         jout << "arg   whois    NAME\n";
         jout << "flag  whois -h HOST   ask this server\n";
@@ -125,10 +125,10 @@ i64 main() {
     }
     if name.len == 0 { jerr << "whois: a name or an address is needed\nTry 'whois --help' for more information.\n"; return 2; }
     if name.len > 255 { jerr << "whois: the name is too long\n"; return 2; }
-    for k in 0..name.len { i64 c = name[k] & 255; if c < 32 || c == 127 { jerr << "whois: the name has a character that cannot be asked\n"; return 2; } }
+    for k = 0 < name.len; k++ { i64 c = name[k] & 255; if c < 32 || c == 127 { jerr << "whois: the name has a character that cannot be asked\n"; return 2; } }
     String answer = "";
     String ask = name;
-    for hop in 0..3 {
+    for hop = 0 < 3; hop++ {
         if verbose { jerr << "whois: asking " << host << " port " << stg(port) << "\n"; }
         String got = whois_ask(host, port, ask);
         bool failed = got.len == 0 || got.starts_with("\x01");
