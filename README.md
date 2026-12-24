@@ -26,6 +26,17 @@ This example is run by `sh tests/readme_example.sh BINDIR` (BINDIR holds the bui
 * **Same words everywhere:** every tool answers `--help`, `--version` and `--words`, prints errors as `name: message` and exits 0, 1 or 2 ([the standard](docs/STANDARD.md)).
 * **Does not work yet:** the tools are built for Linux ARM64 only (no x86-64 or Windows package yet); `afengine` plays FLAC and WAV with its own decoder, MP3 and AAC need another player for now; `python` is a package, not a tool.
 
+## What's new
+
+Each tool keeps its own list of changes (`tools/NAME/CHANGELOG.md`, every change a line with the names and the numbers); this is the short list of the last release round (2026-12-24).
+
+* **`completion bash|zsh` in 70 tools** (the words come from `NAME --words`; the CLI standard, section 1).
+* **Every loop in the counting form** `for i = a < b; i++` (68 tools; the tests of each pass as before).
+* **`cgate -j N`**: files are downloaded side by side (4 by default); 6 files arrive byte for byte, 1.08 s down to 0.46 s.
+* **`mailcli` 0.4**: real IMAP and SMTP over TLS, sign-in with OAuth2 (`auth login`, `auth status`).
+* **`pixscli` 0.3**: `pixelate`, `convert`, `inspect`, `view` and `sheet` (animation sheets); `afsicli` 0.3: plays inside the line (inline mode); `cmsh` 0.5: edits several lines; `fcode` 0.9.15: brighter colours, tappable key bar, bracket pairs.
+* **Fixed:** `beam` and `authcli` / `authj` did not build with the newest compiler (a zero byte inside a text literal is now an error); the tests of `tar`, `unzip`, `wget` and `pixscli` followed an old version number.
+
 ## The three doors
 * **[Learn](docs/learn/README.md):** lessons from the first command to the shell.
 * **[Use](docs/use/README.md):** how to do each thing, and every tool, A to Z.
