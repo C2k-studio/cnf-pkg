@@ -3,7 +3,7 @@
 #import <stdlib>
 #import <math>
 
-String calc_version() { return "0.3.3"; }
+String calc_version() { return "0.3.4"; }
 
 // ---- the result of the last parse: an integer or a double
 i64 r_i;
@@ -34,7 +34,7 @@ void skip_ws() { while pos < src.len && (src[pos] == ' ' || src[pos] == 9) { pos
 bool word_is(String w) {                // the word w is next (and not the start of a longer name)
     skip_ws();
     if pos + w.len > src.len { return false; }
-    for k in 0..w.len { if src[pos + k] != w[k] { return false; } }
+    for k = 0 < w.len; k++ { if src[pos + k] != w[k] { return false; } }
     if pos + w.len < src.len {
         char c = src[pos + w.len];
         bool more = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
@@ -46,7 +46,7 @@ bool word_is(String w) {                // the word w is next (and not the start
 bool op_is(String o) {                  // the operator o is next
     skip_ws();
     if pos + o.len > src.len { return false; }
-    for k in 0..o.len { if src[pos + k] != o[k] { return false; } }
+    for k = 0 < o.len; k++ { if src[pos + k] != o[k] { return false; } }
     return true;
 }
 
@@ -120,13 +120,13 @@ void parse_number() {
         return;
     }
     String text = "";
-    for k in start..pos { if src[k] != '_' { text.push(src[k]); } }
+    for k = start < pos; k++ { if src[k] != '_' { text.push(src[k]); } }
     if dot { set_dbl(text.to_double()); } else { set_int(text.to_int()); }
 }
 
 // ---- names: constants, variables, functions
 i64 find_var(String n) {
-    for i in 0..var_name.len { if var_name[i] == n { return i; } }
+    for i = 0 < var_name.len; i++ { if var_name[i] == n { return i; } }
     return 0 - 1;
 }
 
@@ -148,7 +148,7 @@ i64 as_whole(double d, i64 i, bool f) { if f { return (i64)Math::trunc(d); } ret
 void factorial(i64 n) {
     if n < 0 || n > 20 { fail_at("the factorial is for 0 .. 20 (bigger does not fit in 64 bits)"); return; }
     i64 p = 1;
-    for k in 2..n + 1 { p = p * k; }
+    for k = 2 < n + 1; k++ { p = p * k; }
     set_int(p);
 }
 
@@ -215,7 +215,7 @@ void call_function(String n) {
         i64 x = low_bits(i0, w);
         i64 by = i1 % w;
         if n == "rotr" { by = (w - by) % w; }
-        for k in 0..by { i64 top = (x >> (w - 1)) & 1; x = low_bits(x << 1, w) | top; }
+        for k = 0 < by; k++ { i64 top = (x >> (w - 1)) & 1; x = low_bits(x << 1, w) | top; }
         set_int(x);
     }
     else if n == "clz" || n == "ctz" || n == "parity" {
@@ -223,7 +223,7 @@ void call_function(String n) {
         if argc > 1 { w = i1; }
         if w < 1 || w > 64 { fail_at("the width is 1 .. 64"); return; }
         i64 c = 0;
-        if n == "parity" { for k in 0..w { c = c xor ((i0 >> k) & 1); } }
+        if n == "parity" { for k = 0 < w; k++ { c = c xor ((i0 >> k) & 1); } }
         else if n == "ctz" { while c < w && ((i0 >> c) & 1) == 0 { c += 1; } }
         else { while c < w && ((i0 >> (w - 1 - c)) & 1) == 0 { c += 1; } }
         set_int(c);
@@ -231,8 +231,8 @@ void call_function(String n) {
     else if n == "ncr" || n == "npr" {
         if i0 < 0 || i1 < 0 || i1 > i0 || i0 > 60 { fail_at(n + "(n, k) is for 0 <= k <= n <= 60"); return; }
         i64 r = 1;
-        if n == "ncr" { for k in 1..i1 + 1 { r = r * (i0 - i1 + k) / k; } }
-        else { for k in i0 - i1 + 1..i0 + 1 { r = r * k; } }
+        if n == "ncr" { for k = 1 < i1 + 1; k++ { r = r * (i0 - i1 + k) / k; } }
+        else { for k = i0 - i1 + 1 < i0 + 1; k++ { r = r * k; } }
         set_int(r);
     }
     else if n == "sinh" { set_dbl(Math::sinh(a0)); }
@@ -256,8 +256,8 @@ void call_function(String n) {
     else if n == "gcd" { set_int(gcd_i(i0, i1)); }
     else if n == "lcm" { i64 g = gcd_i(i0, i1); if g == 0 { set_int(0); } else { i64 l = i0 / g * i1; if l < 0 { l = 0 - l; } set_int(l); } }
     else if n == "fact" { factorial(i0); }
-    else if n == "popcount" { i64 c = 0; i64 x = i0; for k in 0..64 { c += (x >> k) & 1; } set_int(c); }
-    else if n == "bswap" { i64 x = i0; i64 y = 0; for k in 0..8 { y = (y << 8) | ((x >> (k * 8)) & 255); } set_int(y); }
+    else if n == "popcount" { i64 c = 0; i64 x = i0; for k = 0 < 64; k++ { c += (x >> k) & 1; } set_int(c); }
+    else if n == "bswap" { i64 x = i0; i64 y = 0; for k = 0 < 8; k++ { y = (y << 8) | ((x >> (k * 8)) & 255); } set_int(y); }
     else { fail_at("no function " + n); }
 }
 
@@ -334,7 +334,7 @@ void parse_power() {                    // ** binds tighter than the signs on it
         if err.len > 0 { return; }
         if !lf && !r_f && r_i >= 0 {
             i64 p = 1;
-            for k in 0..r_i { p = p * li; }
+            for k = 0 < r_i; k++ { p = p * li; }
             set_int(p);
         } else {
             double base = (double)li;
@@ -530,7 +530,7 @@ String group4(String bin) {                              // 11111111 -> 1111_111
     while padded.len % 4 != 0 { padded = "0" + padded; }
     String out = "";
     i64 n = padded.len;
-    for i in 0..n {
+    for i = 0 < n; i++ {
         if i > 0 && (n - i) % 4 == 0 { out.push('_'); }
         out.push(padded[i]);
     }
@@ -554,7 +554,7 @@ String fmt_double(double d) {
     i64 ip = (i64)Math::floor(d);
     double frac = d - (double)ip;
     String f = "";
-    for k in 0..12 {
+    for k = 0 < 12; k++ {
         frac = frac * 10.0;
         i64 dg = (i64)frac;
         f.push((char)('0' + dg));
@@ -580,7 +580,7 @@ String fmt_sci(double d) {
     i64 ip = (i64)d;
     double frac = d - (double)ip;
     String f = "";
-    for k in 0..9 { frac = frac * 10.0; i64 dg = (i64)frac; f.push((char)('0' + dg)); frac = frac - (double)dg; }
+    for k = 0 < 9; k++ { frac = frac * 10.0; i64 dg = (i64)frac; f.push((char)('0' + dg)); frac = frac - (double)dg; }
     while f.len > 0 && f[f.len - 1] == '0' { f.pop(); }
     String out = sign + stg(ip);
     if f.len > 0 { out = out + "." + f; }
@@ -687,7 +687,7 @@ void help() {
     jout << "calc: a calculator.\n\nUSAGE\n";
     jout << "  calc            the screen\n  calc \"EXPR\"     one sum\n  calc -l         line by line\n  calc -q EXPR    the value only\n\n";
     String[] h = help_lines();
-    for i in 0..h.len { jout << "  " << h[i] << "\n"; }
+    for i = 0 < h.len; i++ { jout << "  " << h[i] << "\n"; }
 }
 
 #import "ui"
@@ -719,7 +719,7 @@ i64 main() {
     bool quiet = false;
     bool lines = false;
     String expr = "";
-    for i in 1..a.len {
+    for i = 1 < a.len; i++ {
         if a[i] == "--version" || a[i] == "-V" { jout << "calc " << calc_version() << "\n"; return 0; }
         if a[i] == "--help" || a[i] == "-h" || a[i] == "-help" || a[i] == "help" { help(); return 0; }
         if a[i] == "-q" { quiet = true; continue; }
