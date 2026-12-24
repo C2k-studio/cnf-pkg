@@ -1,10 +1,10 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// unzip 0.1.2: the common unzip words, forwarded to zipj (our own zip reader/writer).
+// unzip 0.1.5: the common unzip words, forwarded to zipj (our own zip reader/writer).
 #import <stdlib>
 using stdlib;
 
-String version() { return "0.1.2"; }
+String version() { return "0.1.5"; }
 
 void help() {
     jout << "unzip: open a .zip file (forwards to zipj)\n\n";
@@ -31,7 +31,7 @@ i64 main() {
         return 0;
     }
     if a.len == 2 && a[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
-        jout << "# unzip 0.1.2\n";
+        jout << "# unzip 0.1.5\n";
         jout << "cmd   unzip    open a .zip file (forwards to zipj)\n";
         jout << "arg   unzip    FILE.zip   extract into this folder\n";
         jout << "flag  unzip -d DIR   extract into DIR\n";

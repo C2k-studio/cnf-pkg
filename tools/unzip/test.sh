@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")"
 sh build.sh >/dev/null
 U="$PWD/_out/unzip"
-[ "$("$U" --version)" = "unzip 0.1.2 (forwards to zipj)" ] || { echo "unzip test: --version"; exit 1; }
+[ "$("$U" --version)" = "unzip $(cat VERSION) (forwards to zipj)" ] || { echo "unzip test: --version"; exit 1; }
 "$U" --help > /dev/null || { echo "unzip test: --help"; exit 1; }
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/bin"; printf '#!/bin/sh\necho "unj got: $*" > "%s/called.txt"\n' "$T" > "$T/bin/unj"; chmod +x "$T/bin/unj"
