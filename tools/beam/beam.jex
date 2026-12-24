@@ -1,12 +1,12 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// beam 0.1.0: send a file to another device on the same network. `beam send FILE` waits and prints a code (ADDRESS:PORT/TOKEN); `beam get CODE` on the other device takes the file.
+// beam 0.1.3: send a file to another device on the same network. `beam send FILE` waits and prints a code (ADDRESS:PORT/TOKEN); `beam get CODE` on the other device takes the file.
 // The protocol (one TCP connection): the receiver writes "BEAM1 TOKEN\n"; the sender answers "OK NAME SIZE SHA256\n" and then SIZE bytes (or "NO\n" for a wrong token);
 // the receiver checks the size and the sha256 before the file gets its name. A token is good for one transfer. Nothing is encrypted: use it on a network you trust.
 #import <stdlib>
 using stdlib;
 
-String version() { return "0.1.0"; }
+String version() { return "0.1.3"; }
 
 void help() {
     jout << "beam: send a file on the network\n\n";
@@ -49,7 +49,7 @@ String base_name(String path) {
 String new_token() {
     String letters = "abcdefghjkmnpqrstuvwxyz23456789";
     String t = "";
-    i64 fd = Sys::open_read("/dev/urandom\0");
+    i64 fd = Sys::open_read("/dev/urandom");
     char b[8];
     i64 got = 0;
     if fd >= 0 { got = Sys::read(fd, @b, 8); Sys::close(fd); }
@@ -220,7 +220,7 @@ i64 main() {
         return 0;
     }
     if a.len == 2 && a[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
-        jout << "# beam 0.1.0\n";
+        jout << "# beam 0.1.3\n";
         jout << "cmd   send     wait for one device and give it a file\n";
         jout << "arg   send     FILE\n";
         jout << "cmd   get      take a file with the code of the sender\n";
