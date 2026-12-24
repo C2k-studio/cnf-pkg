@@ -38,7 +38,7 @@ String next_message(i64 wait_ms) {
 
 String joined(String[] a, i64 from) {
     String r = "";
-    for i in from..a.len { if i > from { r += " "; } r += a[i]; }
+    for i = from < a.len; i++ { if i > from { r += " "; } r += a[i]; }
     return r;
 }
 
@@ -167,11 +167,11 @@ i64 main() {
         return 0;
     }
     if a.len == 2 && a[1] == "--words" {
-        jout << "# cnflink 0.4.3\n";
+        jout << "# cnflink 0.4.5\n";
         jout << "arg   cnflink  (see cnflink --help)\n";
         return 0;
     }
-    if a.len > 1 && (a[1] == "--version") { jout << "cnflink 0.4.3\n"; return 0; }
+    if a.len > 1 && (a[1] == "--version") { jout << "cnflink 0.4.5\n"; return 0; }
     if a.len < 2 { jerr << "cnflink: needs a command\n\n"; help_page(""); return 2; }
     if a[1] == "--help" || a[1] == "-h" { help_page(""); return 0; }
     if a[1] == "help" {
