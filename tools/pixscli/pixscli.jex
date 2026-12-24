@@ -1,4 +1,4 @@
-// pixscli 0.3.4: the command line tool of the engine pix2d: look at a stack (.ascii) in the terminal.   pixscli help
+// pixscli 0.3.5: the command line tool of the engine pix2d: look at a stack (.ascii) in the terminal.   pixscli help
 #import <stdlib>
 #import <deflate>
 #import <png>
@@ -6,7 +6,7 @@
 #import <popupcanvas>
 #import <pix2d>
 
-String version() { return "0.3.4"; }
+String version() { return "0.3.5"; }
 
 i64 lev(String a, String b) {
     i64[] prev = arr(b.len + 2);
@@ -48,7 +48,7 @@ void help_short() {
     jout << "  spin   draw it at 8 angles, one after the other\n";
     jout << "  render make a PNG picture of it (one angle or a row of angles)\n";
     jout << "  help   pixscli help COMMAND  a page\n\n";
-    jout << "  -V  the version     FILE is a .ascii or .vox file, or a PNG strip (--slices N)\n";
+    jout << "  -V  the version     FILE is a .ascii, .vox, .obj or .glb file, or a PNG strip (--slices N)\n";
     jout << "Exit: 0 ok, 1 an error, 2 wrong words.\n";
 }
 
@@ -98,6 +98,12 @@ Result<Stack, Error> load_stack(String path, i64 slices) {
         if rm.is_ok() { mtl = rm.take(); }
         String objtext = ro.take();
         return Obj::to_stack(objtext, mtl, g_res, g_fill, 1);
+    }
+    if path.ends_with(".glb") {
+        Result<String, Error> rg = Fs::read_bytes(path);
+        if rg.is_err() { return Result<Stack, Error>::Err(Error::make(ErrorKind::Invalid, "cannot read " + path)); }
+        String gd = rg.take();
+        return Gltf::to_stack(gd, g_res, g_fill, 1);
     }
     if path.ends_with(".vox") {
         Result<String, Error> rv = Fs::read_bytes(path);
@@ -570,7 +576,7 @@ i64 cmd_convert(String[] a) {
     if file.len == 0 || out.len == 0 { jerr << "pixscli: convert FILE -o OUTDIR [--resolution N] [--fill] [--sheet N] [--scale N] [--light DEG] [--slices N]\n"; return 2; }
     if sheet < 0 || sheet > 64 || scale < 1 || scale > 16 { jerr << "pixscli: --sheet 0..64, --scale 1..16\n"; return 2; }
     Result<Stack, Error> r = load_stack(file, slices);
-    if r.is_err() { jerr << "pixscli: cannot read " << file << " as a model (.obj .vox .ascii, or a .png strip with --slices)\n"; return 1; }
+    if r.is_err() { jerr << "pixscli: cannot read " << file << " as a model (.obj .glb .vox .ascii, or a .png strip with --slices)\n"; return 1; }
     Stack s = r.take();
     Dir::make_all(out);
     String name = base_name(file);
@@ -650,7 +656,7 @@ i64 cmd_sheet(String[] a) {
     if file.len == 0 || out.len == 0 { jerr << "pixscli: sheet FILE -o OUT.png [--frames N] [--scale N] [--fps N] [--bob AMP]\n"; return 2; }
     if frames < 1 || frames > 64 || scale < 1 || scale > 16 || fps < 1 || fps > 120 || amp > 64 { jerr << "pixscli: --frames 1..64, --scale 1..16, --fps 1..120, --bob 0..64\n"; return 2; }
     Result<Stack, Error> r = load_stack(file, slices);
-    if r.is_err() { jerr << "pixscli: cannot read " << file << " as a model (.obj .vox .ascii, or a .png strip with --slices)\n"; return 1; }
+    if r.is_err() { jerr << "pixscli: cannot read " << file << " as a model (.obj .glb .vox .ascii, or a .png strip with --slices)\n"; return 1; }
     Stack s = r.take();
     Sheet sh = Anim::turntable(@s, frames, scale, fps);
     if amp >= 0 { sh = Anim::bob(@s, frames, scale, amp, fps); }

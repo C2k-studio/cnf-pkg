@@ -1625,3 +1625,108 @@ struct Obj {
         return Result<Stack, Error>::Ok(m.to_stack(layer));
     }
 }
+
+// ---- 0.9.0: glTF binary (.glb): the triangles of the meshes (positions and indices) and the base colour of the materials become an Obj text and a Mtl text, then Obj::to_stack makes the stack.
+// Not read (said, not guessed): the transforms of the nodes, textures, skins, animations, sparse accessors, and any file that is not a .glb (a .gltf with the data in another file).
+struct Gltf {
+    static i64 le(String b, i64 at, i64 n) { i64 v = 0; for i = 0 < n; i++ { v = v | ((b[at + i] & 255) << (8 * i)); } return v; }
+    // the bits of a float32 as a fixed point number x 65536 (whole numbers only: sign, exponent, 24 bits of the mantissa)
+    static i64 f32_fixed(i64 bits) {
+        i64 sign = (bits >> 31) & 1;
+        i64 e = (bits >> 23) & 255;
+        i64 m = bits & 8388607;
+        if e == 0 { return 0; }
+        i64 mm = m | 8388608;
+        i64 v = 0;
+        if e >= 134 { v = mm << (e - 134); } else if e >= 110 { v = mm >> (134 - e); }
+        if sign == 1 { return 0 - v; }
+        return v;
+    }
+    // a fixed point number as text with 4 decimals: "-12.3456"
+    static String fixed_text(i64 v) {
+        String o = "";
+        i64 a = v;
+        if a < 0 { o.push('-'); a = 0 - a; }
+        o = o + pix_str(a / 65536) + ".";
+        i64 fr = (a % 65536) * 10000 / 65536;
+        String f = pix_str(fr);
+        for z = 0 < 4 - f.len; z++ { o.push('0'); }
+        return o + f;
+    }
+    // one accessor: the numbers of its elements as fixed point (floats) or whole numbers (indices); `comps` numbers for each element
+    static i64[] read_accessor(JsonDoc^ d, i64 bin_at, String glb, i64 acc, i64 views, i64 accs, i64 comps, bool as_float) {
+        i64[] out = arr(64);
+        i64 a = d^.at(accs, acc);
+        i64 count = d^.integer(d^.get(a, "count"));
+        i64 ctype = d^.integer(d^.get(a, "componentType"));
+        i64 view = d^.at(views, d^.integer(d^.get(a, "bufferView")));
+        i64 off = bin_at + d^.integer(d^.get(view, "byteOffset"));
+        if d^.has(a, "byteOffset") { off += d^.integer(d^.get(a, "byteOffset")); }
+        i64 size = 4;
+        if ctype == 5123 { size = 2; } else if ctype == 5121 { size = 1; }
+        i64 stride = size * comps;
+        if d^.has(view, "byteStride") { stride = d^.integer(d^.get(view, "byteStride")); }
+        for k = 0 < count; k++ {
+            for c = 0 < comps; c++ {
+                i64 raw = Gltf::le(glb, off + k * stride + c * size, size);
+                if as_float { out.push(Gltf::f32_fixed(raw)); } else { out.push(raw); }
+            }
+        }
+        return out;
+    }
+    static Result<Stack, Error> to_stack(String glb, i64 res, bool fill, i64 layer) {
+        if glb.len < 20 || Gltf::le(glb, 0, 4) != 1179937895 { return Result<Stack, Error>::Err(Error::make(ErrorKind::Other, "not a .glb file (the first word must be glTF)")); }
+        i64 jlen = Gltf::le(glb, 12, 4);
+        if Gltf::le(glb, 16, 4) != 1313821514 || 20 + jlen > glb.len { return Result<Stack, Error>::Err(Error::make(ErrorKind::Other, "the first chunk of the .glb is not JSON")); }
+        String jtext = glb.slice(20, 20 + jlen) + "";
+        i64 bin_at = 20 + jlen + 8;
+        if 20 + jlen + 8 > glb.len || Gltf::le(glb, 20 + jlen + 4, 4) != 5130562 { return Result<Stack, Error>::Err(Error::make(ErrorKind::Other, "the .glb has no BIN chunk (the data is in another file)")); }
+        Result<JsonDoc, Error> jr = Json::parse(jtext);
+        if jr.is_err() { return Result<Stack, Error>::Err(Error::make(ErrorKind::Other, "the JSON of the .glb is bad")); }
+        JsonDoc d = jr.take();
+        i64 root = d.root();
+        i64 accs = d.get(root, "accessors");
+        i64 views = d.get(root, "bufferViews");
+        i64 meshes = d.get(root, "meshes");
+        i64 mats = d.get(root, "materials");
+        if accs < 0 || views < 0 || meshes < 0 { return Result<Stack, Error>::Err(Error::make(ErrorKind::Other, "the .glb has no meshes")); }
+        String obj = "";
+        String mtl = "";
+        if mats >= 0 {
+            for q = 0 < d.len(mats); q++ {
+                i64 pbr = d.get(d.at(mats, q), "pbrMetallicRoughness");
+                String r = "0.5"; String g = "0.5"; String b = "0.5";
+                bool has_bc = false;
+                if pbr >= 0 { String kbc = "baseColorFactor"; has_bc = d.has(pbr, kbc); }
+                if has_bc {
+                    i64 bc = d.get(pbr, "baseColorFactor");
+                    r = Gltf::fixed_text((i64)(d.number(d.at(bc, 0)) * 65536.0));
+                    g = Gltf::fixed_text((i64)(d.number(d.at(bc, 1)) * 65536.0));
+                    b = Gltf::fixed_text((i64)(d.number(d.at(bc, 2)) * 65536.0));
+                }
+                mtl = mtl + "newmtl m" + pix_str(q) + "\nKd " + r + " " + g + " " + b + "\n";
+            }
+        }
+        i64 vbase = 0;
+        for mi = 0 < d.len(meshes); mi++ {
+            i64 prims = d.get(d.at(meshes, mi), "primitives");
+            for pi = 0 < d.len(prims); pi++ {
+                i64 pr = d.at(prims, pi);
+                i64 attrs = d.get(pr, "attributes");
+                bool has_pos = false;
+                if attrs >= 0 { String kpos = "POSITION"; has_pos = d.has(attrs, kpos); }
+                if !has_pos { continue; }
+                i64[] pos = Gltf::read_accessor(@d, bin_at, glb, d.integer(d.get(attrs, "POSITION")), views, accs, 3, true);
+                for v = 0 < pos.len / 3; v++ { obj = obj + "v " + Gltf::fixed_text(pos[v * 3]) + " " + Gltf::fixed_text(pos[v * 3 + 1]) + " " + Gltf::fixed_text(pos[v * 3 + 2]) + "\n"; }
+                if d.has(pr, "material") { obj = obj + "usemtl m" + pix_str(d.integer(d.get(pr, "material"))) + "\n"; }
+                i64[] idx = arr(4);
+                if d.has(pr, "indices") { idx = Gltf::read_accessor(@d, bin_at, glb, d.integer(d.get(pr, "indices")), views, accs, 1, false); }
+                else { for v = 0 < pos.len / 3; v++ { idx.push(v); } }
+                for t = 0 < idx.len / 3; t++ { obj = obj + "f " + pix_str(vbase + idx[t * 3] + 1) + " " + pix_str(vbase + idx[t * 3 + 1] + 1) + " " + pix_str(vbase + idx[t * 3 + 2] + 1) + "\n"; }
+                vbase += pos.len / 3;
+            }
+        }
+        if obj.len == 0 { return Result<Stack, Error>::Err(Error::make(ErrorKind::Other, "the .glb has no triangles")); }
+        return Obj::to_stack(obj, mtl, res, fill, layer);
+    }
+}

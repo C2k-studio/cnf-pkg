@@ -1,5 +1,9 @@
 # Changelog of pixscli
 
+## 0.3.5
+* **Added: `.glb` (glTF binary) models** in `info`, `render`, `show`, `spin`, `convert` and `view` (positions, indices and the base colour of the materials; no transforms of nodes, textures, skins or animations); `lib/pix2d.j` is refreshed (220 checks) and `examples/cube.glb` (660 bytes, a cube) is the test model.
+* **Added: 2 checks in `test.sh`** (the cube gives `6 x 6 x 6 (216 dots` with `--resolution 6 --fill`, the same as an .obj cube; `info` says `32 x 32 x 32`).
+
 ## 0.3.4
 * **Added: `pixscli draw -o OUT.png --size WxH [--bg RRGGBB] [--fill X,Y,W,H,RRGGBB] [--rect ...] [--line X0,Y0,X1,Y1,RRGGBB] [--circle CX,CY,R,RRGGBB] [--scale K]`**: a picture drawn dot by dot with the drawing tools of pix2d (the refreshed `lib/pix2d.j`, 212 checks); the shapes are drawn in the order of the flags; it says how many dots differ from the background.
 * **Added: 8 checks in `test.sh`** (3 x 2 fill = 6 dots; diagonal + circle = 17; a rect 4 x 3 = 10 dots, `--scale 3` gives 27 x 27; the same flags give the same file; two usage errors are exit 2).

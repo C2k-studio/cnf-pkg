@@ -59,4 +59,11 @@ $T draw -o _out/dr4.png --size 9x9 --bg 000000 --line 0,0,4,4,ffffff --circle 6,
 $T draw -o _out/dr5.png --fill 0,0,2,2,ff0000 2> _out/err.txt; [ $? -eq 2 ] || fail "draw: --fill before --size is exit 2"
 $T draw -o _out/dr6.png --size 9x9 --circle 1,2,3 2> _out/err.txt; [ $? -eq 2 ] || fail "draw: --circle with 3 values is exit 2"
 $T transform _out/tr_src.png -o _out/tr_x.png --scale 99 2> _out/err.txt; [ $? -eq 2 ] || fail "transform --scale 99 is exit 2"
+# a .glb model (tests/cube.glb of pix2d: a cube from -1 to 1): the same stack as the cube of the .obj above
+CUBEGLB="examples/cube.glb"
+if [ -f "$CUBEGLB" ]; then
+  $T convert "$CUBEGLB" -o _out/convglb --resolution 6 --fill > _out/convglb.txt || fail "convert of a .glb"
+  grep -q "6 x 6 x 6 (216 dots" _out/convglb.txt || fail "convert of a .glb: a filled cube of 6 is 216 dots (as the .obj): $(cat _out/convglb.txt)"
+  $T info "$CUBEGLB" 2>/dev/null | grep -q "32 x 32 x 32 (width x height x slices)" || fail "info of a .glb (the default resolution is 32)"
+fi
 echo "pixscli test: ok"
