@@ -1,5 +1,9 @@
 # Changelog (the tool was called jurl until 0.3.x)
 
+## 0.6.14
+* **Changed: `cgate -jsh URL` (the old form of `cgate run --shell cmsh URL`) runs the script with `cmsh` when there is no `jsh` in PATH and there is a `cmsh`** (`cmd_run_script`, the new helper `on_path`): a machine with the new shell only no longer fails with "cannot run jsh". With a `jsh` in PATH nothing changes (the old test stays).
+* **Added: 1 check in `test.sh`** (`-jsh` with a PATH that holds only a `cmsh`: the script is run by cmsh, the arguments pass): 1 -> 2 checks for `-jsh`, `cgate: 0 failures`.
+
 ## 0.6.13
 * Built again with the libraries that were fixed (see the CHANGELOG of the library).
 

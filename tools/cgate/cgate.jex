@@ -39,7 +39,7 @@ using stdlib;
 #import "core"
 #import "request"
 
-String cgate_version() { return "0.6.13"; }
+String cgate_version() { return "0.6.14"; }
 
 // the folder for songs: $MUJIC_DIR, else ~/music
 String music_folder() {
@@ -407,13 +407,35 @@ bool run_net_allowed(String tmp, String url) {
 }
 
 // cgate -sh URL [args]: download a script, run it with sh (-jsh: with jsh, the shell of Jaric), delete it
-i64 cmd_run_script(String[] av, i64 at, String shell) {
+// is a program of this name in one of the folders of PATH?
+bool on_path(String name) {
+    String p = Env::get("PATH").or("");
+    String dir = "";
+    for i = 0 < p.len + 1; i++ {
+        if i == p.len || p[i] == ':' {
+            if dir.len > 0 {
+                String full = dir + "/" + name;
+                if Fs::exists(full) { return true; }
+            }
+            dir = "";
+        } else { dir.push(p[i]); }
+    }
+    return false;
+}
+
+i64 cmd_run_script(String[] av, i64 at, String shell0) {
+    String shell = shell0 + "";
     if av.len <= at { return usage(); }
     String url = av[at];
     String tmp = "/data/local/tmp/.cgate_script";
     switch Env::get("TMPDIR") {
         Option::Some(t): { tmp = t + "/.cgate_script." + stg(Sys::getpid()); }
         Option::None: { tmp = "/tmp/.cgate_script." + stg(Sys::getpid()); }
+    }
+    if shell == "jsh" {                                                              // jsh is the old shell: when only cmsh is there, cmsh runs the script
+        bool has_jsh = on_path("jsh");
+        bool has_cmsh = on_path("cmsh");
+        if !has_jsh && has_cmsh { shell = "cmsh"; }
     }
     if !download(url, tmp, true) { return 1; }
     if !run_net_allowed(tmp, url) { Fs::remove(tmp); err("cgate: not run\n"); return 1; }

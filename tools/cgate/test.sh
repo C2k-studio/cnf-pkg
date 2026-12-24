@@ -132,6 +132,8 @@ PY
 t "run_net = ask at a terminal: the first lines are shown and n does not run" 'python3 "$W/ask.py" n "$J" http://127.0.0.1:$PORT/hello.sh | tr "\n" " " | grep -q "ASKED NOT-RAN"'
 t "run_net = ask at a terminal: y runs it" 'python3 "$W/ask.py" y "$J" http://127.0.0.1:$PORT/hello.sh | tr "\n" " " | grep -q "ASKED RAN"'
 t "-jsh: the script is run by the program jsh, with the arguments" '[ "$(PATH="$W/bin:$PATH" $J -jsh http://127.0.0.1:$PORT/hello.sh two 2>/dev/null | tr "\n" "|")" = "via jsh|ran with two|" ]'
+mkdir -p "$W/bin2"; printf '#!/bin/sh\necho "via cmsh"\nexec sh "$@"\n' > "$W/bin2/cmsh"; chmod +x "$W/bin2/cmsh"
+t "-jsh with no jsh but a cmsh: the script is run by cmsh" '[ "$(PATH="$W/bin2:$(dirname "$(command -v sh)")" $J -jsh http://127.0.0.1:$PORT/hello.sh two 2>/dev/null | tr "\n" "|")" = "via cmsh|ran with two|" ]'
 t "-sh: downloads a script, runs it with the arguments, leaves nothing" '[ "$($J -sh http://127.0.0.1:$PORT/hello.sh one 2>/dev/null)" = "ran with one" ]'
 t "pipe: with no -o the data goes to the output (cgate URL | sh)" '[ "$($J -q http://127.0.0.1:$PORT/page.txt)" = "hello cgate" ] && [ ! -e page.txt ]'
 t "pipe: a script goes to sh and runs" '[ "$($J -q http://127.0.0.1:$PORT/hello.sh | sh -s one)" = "ran with one" ]'
