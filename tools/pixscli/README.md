@@ -2,7 +2,7 @@
 
 # pixscli
 
-**The command line tool of the `pix2d` (a copy of its source is in `lib/`) engine: look at a stack of pixel slices in the terminal.**
+**The command line tool of the [pix2d](../pix2d/) engine: look at a stack of pixel slices in the terminal.**
 
 [About](#about) · [Getting started](#getting-started) · [Usage](#usage) · [Project structure](#project-structure) · [Roadmap](#roadmap) · [License](#license)
 
@@ -25,7 +25,7 @@ It reads `.ascii` files, **MagicaVoxel `.vox` files** and PNG strips (`--slices 
 ### Built with
 
 * [Jex](https://github.com/C2k-studio/Jexcmp) (`jexcmp`)
-* the engine `pix2d` (a copy of its source is in `lib/`) (found by the compiler path)
+* the engine [pix2d](../pix2d/) (found by the compiler path)
 
 ## Getting started
 
@@ -33,17 +33,12 @@ It reads `.ascii` files, **MagicaVoxel `.vox` files** and PNG strips (`--slices 
 
 * `jexcmp` 1.2.49 or newer, the library `png`, and the engine `pix2d` in the folder next to this one (or `PIX2D=/path/to/pix2d`)
 
-### Install and build
+### Build and test
 
 ```sh
-cnf install pixscli                       # the program, ready to run
-```
-
-To build it from the source in this folder (`pixscli.jex` and the engine in `lib/`):
-
-```sh
-sh build.sh                          # needs jexcmp 1.2.49 or newer; the program is _out/pixscli
-sh test.sh                           # prints: pixscli test: ok
+export J2K_PATH=../pix2d/src:$HOME/Jcmp-libs/libs
+jexcmp tools/pixscli.jex -o pixscli
+sh test.sh jexcmp                                   # prints: pixscli test: ok
 ```
 
 ## Usage
@@ -86,7 +81,7 @@ house.png: 880 x 155 pixels, 8 angle(s)
 
 </div>
 
-Any model you make in [MagicaVoxel](https://ephtracy.github.io/) and save as `.vox`, or any stack you write as `.ascii`, works the same. `--angle DEG` draws one angle, `--scale N` makes every dot N x N pixels, `--smooth N` looks at every dot N x N times (smoother turns), `--bg RRGGBB` sets the background.
+Any model you make in [MagicaVoxel](https://ephtracy.github.io/) and save as `.vox`, or any stack you write as `.ascii`, works the same. `--angle DEG` draws one angle, `--scale N` makes every dot N x N pixels, `--smooth N` looks at every dot N x N times (smoother turns), `--bg RRGGBB` sets the background. **`pixscli pixelate PHOTO -o OUT.png --size 96 --colors 24`** turns a photograph (JPEG or PNG) into pixel art (`--dither`, `--saturate`, `--look hd2d`). **`--light DEG`** lights the model from one side (0 right, 90 front, 180 left, 270 behind); **`--look hd2d`** gives the HD-2D look: a shadow under every model, a glow around the bright parts, a blurred distance and dark corners.
 
 A wrong word says what is wrong, marks it and names the word that was meant (exit code 2):
 
@@ -130,4 +125,4 @@ pixscli/
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [../LICENSE](../LICENSE).
