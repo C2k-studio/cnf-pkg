@@ -1,11 +1,11 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// speed 0.1.0: how fast is the link between two devices. One runs `speed serve`, the other `speed test HOST`: a TCP stream for some seconds, up (to the server) or down (-r), in Mbit/s.
+// speed 0.1.2: how fast is the link between two devices. One runs `speed serve`, the other `speed test HOST`: a TCP stream for some seconds, up (to the server) or down (-r), in Mbit/s.
 // The protocol: the client writes "SPEED1 up|down SECONDS\n"; "up": the client sends bytes and the server counts them; "down": the server sends bytes for SECONDS and the client counts them.
 #import <stdlib>
 using stdlib;
 
-String version() { return "0.1.0"; }
+String version() { return "0.1.2"; }
 
 void help() {
     jout << "speed: how fast is the link\n\n";
@@ -25,13 +25,13 @@ void help() {
 i64 whole(String s) {
     if s.len == 0 || s.len > 9 { return 0 - 1; }
     i64 n = 0;
-    for i in 0..s.len { i64 c = s[i] & 255; if c < 48 || c > 57 { return 0 - 1; } n = n * 10 + (c - 48); }
+    for i = 0 < s.len; i++ { i64 c = s[i] & 255; if c < 48 || c > 57 { return 0 - 1; } n = n * 10 + (c - 48); }
     return n;
 }
 
 String block() {
     String b = "";
-    for i in 0..64 { b = b + "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"; }
+    for i = 0 < 64; i++ { b = b + "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"; }
     return b;                                                                   // 64 x 256 = 16 KB
 }
 
@@ -167,7 +167,7 @@ i64 main() {
         return 0;
     }
     if a.len == 2 && a[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
-        jout << "# speed 0.1.0\n";
+        jout << "# speed 0.1.2\n";
         jout << "cmd   serve    wait for tests\n";
         jout << "cmd   test     measure the link to a server\n";
         jout << "arg   test     HOST[:PORT]\n";
