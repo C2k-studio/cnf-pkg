@@ -78,7 +78,7 @@ void wrong_command(String tool, String word, String words) {
     jerr << "\ncommands: " << words << "\nsee: " << tool << " help\n";
 }
 
-String version() { return "0.6.6"; }
+String version() { return "0.6.7"; }
 
 String commands_text() { return "list watch info kill mem cpu power thermal uptime disk service help"; }
 String flags_text() { return "-s -r -f -u -n -i -b -t -l -w -q -y --sort --reverse --filter --user --count --interval --busy --tree --bfs --links --wide --json --quiet --yes --signal --words --help --version"; }
@@ -162,7 +162,7 @@ void words_export() {
 i64 num(String s) {
     if s.len == 0 || s.len > 18 { return 0; }
     i64 v = 0;
-    for k in 0..s.len { if s[k] < '0' || s[k] > '9' { return v; } v = v * 10 + (s[k] - '0'); }
+    for k = 0 < s.len; k++ { if s[k] < '0' || s[k] > '9' { return v; } v = v * 10 + (s[k] - '0'); }
     return v;
 }
 
@@ -176,7 +176,7 @@ String read_small(String path) {
     char b[4096];
     i64 n = Sys::read(fd, @b, 4096);
     Sys::close(fd);
-    for k in 0..n { out.push(b[k]); }
+    for k = 0 < n; k++ { out.push(b[k]); }
     return out;
 }
 
@@ -198,7 +198,7 @@ i64 uptime_cs() {
 i64 mem_kb(String key) {
     String m = read_small("/proc/meminfo");
     String[] lines = m.split("\n");
-    for i in 0..lines.len {
+    for i = 0 < lines.len; i++ {
         String l = lines[i] + "";
         if l.starts_with(key) {
             String[] w = l.slice(key.len, l.len).trim().split(" ");
@@ -257,15 +257,15 @@ Procs scan() {
     Result<String[], Error> r = Dir::list("/proc");
     if r.is_err() { return p; }
     String[] names = r.take();
-    for i in 0..names.len {
+    for i = 0 < names.len; i++ {
         String pid = names[i] + "";
         bool digits = pid.len > 0;
-        for k in 0..pid.len { if pid[k] < '0' || pid[k] > '9' { digits = false; } }
+        for k = 0 < pid.len; k++ { if pid[k] < '0' || pid[k] > '9' { digits = false; } }
         if !digits { continue; }
         String st = read_small("/proc/" + pid + "/stat");
         i64 op = st.find("(");
         i64 cl = 0 - 1;
-        for k in 0..st.len { if st[k] == ')' { cl = k; } }
+        for k = 0 < st.len; k++ { if st[k] == ')' { cl = k; } }
         if op < 0 || cl < op { continue; }
         String[] f = st.slice(cl + 2, st.len).trim().split(" ");
         if f.len < 22 { continue; }
@@ -287,11 +287,11 @@ Procs scan() {
         i64 uid = 0;
         String stt = read_small("/proc/" + pid + "/status");
         String[] sl = stt.split("\n");
-        for q in 0..sl.len { String ln = sl[q] + ""; if ln.starts_with("Uid:") { String[] uw = ln.slice(4, ln.len).trim().split("\t"); if uw.len > 0 { uid = num(uw[0] + ""); } } }
+        for q = 0 < sl.len; q++ { String ln = sl[q] + ""; if ln.starts_with("Uid:") { String[] uw = ln.slice(4, ln.len).trim().split("\t"); if uw.len > 0 { uid = num(uw[0] + ""); } } }
         p.user.push(user_of(uid));
         String cl2 = read_small("/proc/" + pid + "/cmdline");
         String ar = "";
-        for k in 0..cl2.len { if cl2[k] < 32 { ar.push(' '); } else { ar.push(cl2[k]); } }                // a letter below a space (a new line in a long argument) would break the row
+        for k = 0 < cl2.len; k++ { if cl2[k] < 32 { ar.push(' '); } else { ar.push(cl2[k]); } }                // a letter below a space (a new line in a long argument) would break the row
         ar = ar.trim();
         if ar.len == 0 { ar = "[" + st.slice(op + 1, cl) + "]"; }
         p.args.push(ar);
@@ -300,13 +300,13 @@ Procs scan() {
 }
 
 i64 old_ticks(Procs o, String pid) {
-    for i in 0..o.pid.len { if o.pid[i] == pid { return o.ticks[i]; } }
+    for i = 0 < o.pid.len; i++ { if o.pid[i] == pid { return o.ticks[i]; } }
     return 0 - 1;
 }
 
 // the screen: how many rows and columns
-i64 rows_of() { char w[8]; for i in 0..8 { w[i] = 0; } Sys::window_size(1, @w); i64 r = (w[0] & 255) | ((w[1] & 255) << 8); if r < 5 { r = 24; } return r; }
-i64 cols_of() { char w[8]; for i in 0..8 { w[i] = 0; } Sys::window_size(1, @w); i64 c = (w[2] & 255) | ((w[3] & 255) << 8); if c < 20 { c = 80; } return c; }
+i64 rows_of() { char w[8]; for i = 0 < 8; i++ { w[i] = 0; } Sys::window_size(1, @w); i64 r = (w[0] & 255) | ((w[1] & 255) << 8); if r < 5 { r = 24; } return r; }
+i64 cols_of() { char w[8]; for i = 0 < 8; i++ { w[i] = 0; } Sys::window_size(1, @w); i64 c = (w[2] & 255) | ((w[3] & 255) << 8); if c < 20 { c = 80; } return c; }
 
 // wait for a key at most ms; -1 when none
 i64 key_wait(i64 ms) {
@@ -329,7 +329,7 @@ i64 key_wait(i64 ms) {
 // ---- the name of a program as a person reads it (owner 2026-12-14: the names were cut and hard to read)
 String base_of(String path) {
     i64 last = 0 - 1;
-    for i in 0..path.len { if path[i] == '/' { last = i; } }
+    for i = 0 < path.len; i++ { if path[i] == '/' { last = i; } }
     return path.slice(last + 1, path.len);
 }
 
@@ -359,7 +359,7 @@ String shown_command(String args, bool wide) {
         }
         if j < w.len { out = b + " " + base_of(w[j] + ""); from = j + 1; }
     }
-    for k in from..w.len { out = out + " " + (w[k] + ""); }
+    for k = from < w.len; k++ { out = out + " " + (w[k] + ""); }
     return out;
 }
 
@@ -420,7 +420,7 @@ bool before_of(Procs now, i64[] cpu, i64 a, i64 b, Opt o) {
 // the numbers of the programs that match, sorted (a simple insertion: the lists are short)
 i64[] sorted_of(Procs now, i64[] cpu, Opt o) {
     i64[] out = arr(64);
-    for i in 0..now.pid.len {
+    for i = 0 < now.pid.len; i++ {
         if !matches(now, cpu, i, o) { continue; }
         out.push(i);
         i64 k = out.len - 1;
@@ -438,9 +438,9 @@ void walk(Procs now, i64[] flat, i64[] ppidx, i64 node, String prefix, bool last
     String below = prefix;
     if !top { if last { below = prefix + "   "; } else { below = prefix + "|  "; } }
     i64 count = 0;
-    for k in 0..flat.len { if ppidx[k] == node { count += 1; } }
+    for k = 0 < flat.len; k++ { if ppidx[k] == node { count += 1; } }
     i64 seen = 0;
-    for k in 0..flat.len {
+    for k = 0 < flat.len; k++ {
         if ppidx[k] != node { continue; }
         seen += 1;
         walk(now, flat, ppidx, flat[k], below, seen == count, false, outn, outp);
@@ -450,49 +450,49 @@ void walk(Procs now, i64[] flat, i64[] ppidx, i64 node, String prefix, bool last
 // ord: the rows in order; pre: the tree lines of each row ("" with no tree)
 i64[] arrange(Procs now, i64[] cpu, Opt o, String[] pre) {
     i64[] flat = sorted_of(now, cpu, o);
-    if !o.tree { for i in 0..flat.len { pre.push(""); } return flat; }
+    if !o.tree { for i = 0 < flat.len; i++ { pre.push(""); } return flat; }
     // the parent of each row, as the number of the parent's program in `now` (-1 when the parent is not in the list)
     i64[] par = arr(64);
-    for i in 0..flat.len {
+    for i = 0 < flat.len; i++ {
         i64 pp = 0 - 1;
-        for k in 0..flat.len { if num(now.pid[flat[k]] + "") == now.ppid[flat[i]] { pp = flat[k]; } }
+        for k = 0 < flat.len; k++ { if num(now.pid[flat[k]] + "") == now.ppid[flat[i]] { pp = flat[k]; } }
         par.push(pp);
     }
     i64[] outn = arr(64);
     String[] outp = arr(64);
     if o.bfs {
         i64[] level = arr(64);
-        for i in 0..flat.len { if par[i] < 0 { level.push(flat[i]); } }
+        for i = 0 < flat.len; i++ { if par[i] < 0 { level.push(flat[i]); } }
         i64 depth = 0;
         while level.len > 0 {
             i64[] next = arr(64);
-            for a in 0..level.len {
+            for a = 0 < level.len; a++ {
                 outn.push(level[a]);
                 String sp = "";
-                for d in 0..depth { sp = sp + "  "; }
+                for d = 0 < depth; d++ { sp = sp + "  "; }
                 if depth > 0 { sp = sp + "- "; }
                 outp.push(sp);
-                for i in 0..flat.len { if par[i] == level[a] { next.push(flat[i]); } }
+                for i = 0 < flat.len; i++ { if par[i] == level[a] { next.push(flat[i]); } }
             }
             level = next;
             depth += 1;
         }
     } else {
-        for i in 0..flat.len {
+        for i = 0 < flat.len; i++ {
             if par[i] >= 0 { continue; }
             // the roots; their children are found by walk
             i64[] ppidx = arr(64);
-            for k in 0..flat.len { ppidx.push(par[k]); }
+            for k = 0 < flat.len; k++ { ppidx.push(par[k]); }
             walk(now, flat, ppidx, flat[i], "", true, true, outn, outp);
         }
     }
-    for i in 0..outp.len { pre.push(outp[i] + ""); }
+    for i = 0 < outp.len; i++ { pre.push(outp[i] + ""); }
     return outn;
 }
 
 i64[] cpu_of(Procs now, Procs before, i64 span) {
     i64[] cpu = arr(64);
-    for i in 0..now.pid.len {
+    for i = 0 < now.pid.len; i++ {
         i64 o = old_ticks(before, now.pid[i] + "");
         i64 pc = 0;
         if o >= 0 && span > 0 { pc = (now.ticks[i] - o) * 1000 / span; }      // tenths of a percent of one core
@@ -517,7 +517,7 @@ String keep_last(String series, i64 v, i64 most) {
     String[] w = t.split(" ");
     if w.len <= most { return t; }
     String out = "";
-    for i in w.len - most..w.len { if out.len > 0 { out = out + " "; } out = out + w[i]; }
+    for i = w.len - most < w.len; i++ { if out.len > 0 { out = out + " "; } out = out + w[i]; }
     return out;
 }
 
@@ -536,7 +536,7 @@ i64 draw_head(Procs now, i64[] cpu, i64 cols, bool colour) {
     i64 avail = mem_kb("MemAvailable:");
     i64 up = uptime_cs() / 100;
     i64 running = 0; i64 sleeping = 0; i64 zombie = 0; i64 cpu_sum = 0;
-    for i in 0..now.pid.len {
+    for i = 0 < now.pid.len; i++ {
         String stt = now.state[i] + "";
         if stt == "R" { running += 1; } else if stt == "Z" { zombie += 1; } else { sleeping += 1; }
         cpu_sum += cpu[i];
@@ -570,7 +570,7 @@ String g_sel_hist;                   // its cpu (tenths of a percent) over the l
 // the panel of the chosen program (design 51: "the chosen program has a line graph of cpu over time"): its name, the cpu now and a chart of three lines; returns the rows it used
 i64 draw_panel(Procs now, i64[] cpu, String sel, i64 cols) {
     i64 b = 0 - 1;
-    for i in 0..now.pid.len { String p = now.pid[i] + ""; if p == sel { b = i; } }
+    for i = 0 < now.pid.len; i++ { String p = now.pid[i] + ""; if p == sel { b = i; } }
     if b < 0 { return 0; }
     if !g_sel_ready { g_sel_pid = ""; g_sel_hist = ""; g_sel_ready = true; }
     if g_sel_pid != sel { g_sel_pid = sel; g_sel_hist = ""; }
@@ -580,7 +580,7 @@ i64 draw_panel(Procs now, i64[] cpu, String sel, i64 cols) {
     jout << fit(t, cols) << "\n";
     String chart = Viz::columns_to(g_sel_hist, 3, 200);          // at least 20 %: a quiet program stays low
     String[] cl = chart.split("\n");
-    for i in 0..cl.len { jout << fit(cl[i] + "", cols) << "\n"; }
+    for i = 0 < cl.len; i++ { jout << fit(cl[i] + "", cols) << "\n"; }
     return 1 + cl.len;
 }
 
@@ -613,7 +613,7 @@ void draw_list(Procs now, i64[] cpu, Opt o, bool whole, String sel, i64 off, Str
     i64 limit = ord.len - off;
     if o.count > 0 && o.count < limit { limit = o.count; }
     if whole && rows - used - 2 < limit { limit = rows - used - 2; }
-    for r in 0..limit {
+    for r = 0 < limit; r++ {
         i64 b = ord[off + r];
         String nm = pre[off + r] + shown_command(now.args[b] + "", o.wide);
         i64 room = cols - fixed;
@@ -646,7 +646,7 @@ void draw_list(Procs now, i64[] cpu, Opt o, bool whole, String sel, i64 off, Str
 
 // the row (in ord) of the chosen pid, or 0 when it is not there
 i64 row_of(Procs now, i64[] ord, String sel) {
-    for r in 0..ord.len {
+    for r = 0 < ord.len; r++ {
         String p = now.pid[ord[r]] + "";
         if p == sel { return r; }
     }
@@ -656,7 +656,7 @@ i64 row_of(Procs now, i64[] ord, String sel) {
 // ---- JSON
 String json_str(String s) {
     String o = "\"";
-    for k in 0..s.len {
+    for k = 0 < s.len; k++ {
         char c = s[k];
         if c == '"' { o = o + "\\\""; }
         else if c == '\\' { o = o + "\\\\"; }
@@ -671,7 +671,7 @@ void print_json(Procs now, i64[] cpu, Opt o, i64[] ord) {
     if o.count > 0 && o.count < limit { limit = o.count; }
     i64 total = mem_kb("MemTotal:");
     jout << "[";
-    for r in 0..limit {
+    for r = 0 < limit; r++ {
         i64 b = ord[r];
         i64 pm = 0;
         if total > 0 { pm = now.kb[b] * 1000 / total; }
@@ -689,7 +689,7 @@ String link_of(String path) {
     i64 n = Sys::readlink(path.c(), @b, 290);
     if n <= 0 { return "(not allowed or none)"; }
     String r = "";
-    for i in 0..n { r.push(b[i]); }
+    for i = 0 < n; i++ { r.push(b[i]); }
     return r;
 }
 
@@ -702,7 +702,7 @@ i64 open_files(String pid) {
 
 String info_text(Procs now, i64[] cpu, String pid) {
     i64 b = 0 - 1;
-    for i in 0..now.pid.len { if now.pid[i] == pid { b = i; } }
+    for i = 0 < now.pid.len; i++ { if now.pid[i] == pid { b = i; } }
     if b < 0 { return ""; }
     i64 total = mem_kb("MemTotal:");
     i64 pm = 0;
@@ -713,11 +713,11 @@ String info_text(Procs now, i64[] cpu, String pid) {
     s = s + "  cpu       " + tenths(cpu[b]) + "%      time " + time_of(now.ticks[b]) + "\n";
     s = s + "  memory    " + human(now.kb[b]) + " in use (" + tenths(pm) + "%)      virtual " + human(now.virt[b]) + "      shared " + human(now.shr[b]) + "\n";
     String pname = "";
-    for i in 0..now.pid.len { if num(now.pid[i] + "") == now.ppid[b] { pname = shown_command(now.args[i] + "", false); } }
+    for i = 0 < now.pid.len; i++ { if num(now.pid[i] + "") == now.ppid[b] { pname = shown_command(now.args[i] + "", false); } }
     s = s + "  parent    " + stg(now.ppid[b]) + "  " + pname + "\n";
     String kids = "";
     i64 nk = 0;
-    for i in 0..now.pid.len { if now.ppid[i] == num(pid) { nk += 1; if nk <= 8 { kids = kids + "            " + now.pid[i] + "  " + shown_command(now.args[i] + "", false) + "\n"; } } }
+    for i = 0 < now.pid.len; i++ { if now.ppid[i] == num(pid) { nk += 1; if nk <= 8 { kids = kids + "            " + now.pid[i] + "  " + shown_command(now.args[i] + "", false) + "\n"; } } }
     s = s + "  children  " + stg(nk) + "\n" + kids;
     s = s + "  folder    " + link_of("/proc/" + pid + "/cwd") + "\n";
     s = s + "  file      " + link_of("/proc/" + pid + "/exe") + "\n";
@@ -770,7 +770,7 @@ String plain_bar(i64 part, i64 whole, i64 width) {
     i64 on = 0;
     if whole > 0 { on = part * width / whole; }
     if on > width { on = width; }
-    for k in 0..width { if k < on { b = b + "#"; } else { b = b + "."; } }
+    for k = 0 < width; k++ { if k < on { b = b + "#"; } else { b = b + "."; } }
     return b + "]";
 }
 
@@ -803,7 +803,7 @@ i64 cmd_cpu(Opt o) {
     i64 n = 0;
     String[] cur = arr(16);
     String[] mx = arr(16);
-    for k in 0..16 {
+    for k = 0 < 16; k++ {
         String f = read_small("/sys/devices/system/cpu/cpu" + stg(k) + "/cpufreq/scaling_cur_freq").trim();
         String m = read_small("/sys/devices/system/cpu/cpu" + stg(k) + "/cpufreq/cpuinfo_max_freq").trim();
         if f.len > 0 { cur.push(f); mx.push(m); n = n + 1; } else { cur.push(""); mx.push(""); }
@@ -812,12 +812,12 @@ i64 cmd_cpu(Opt o) {
     if o.json {
         jout << "{\"cores\":[";
         bool first = true;
-        for k in 0..16 { String f = cur[k] + ""; if f.len > 0 { if !first { jout << ","; } first = false; jout << "{\"core\":" << k << ",\"khz\":" << num(f) << ",\"max_khz\":" << num(mx[k] + "") << "}"; } }
+        for k = 0 < 16; k++ { String f = cur[k] + ""; if f.len > 0 { if !first { jout << ","; } first = false; jout << "{\"core\":" << k << ",\"khz\":" << num(f) << ",\"max_khz\":" << num(mx[k] + "") << "}"; } }
         jout << "]}\n";
         return 0;
     }
     jout << "cores   " << n << " online (the others sleep)\n";
-    for k in 0..16 {
+    for k = 0 < 16; k++ {
         String f = cur[k] + "";
         if f.len > 0 {
             i64 khz = num(f);
@@ -842,7 +842,7 @@ bool si_load() {
 
 String si_value(String key) {
     String[] ls = si_text.split("\n");
-    for i in 0..ls.len {
+    for i = 0 < ls.len; i++ {
         String l = ls[i] + "";
         if l.starts_with(key + " ") { return l.slice(key.len + 1, l.len).trim(); }
     }
@@ -935,7 +935,7 @@ i64 cmd_disk(Opt o) {
     String[] ls = si_text.split("\n");
     bool first = true;
     if o.json { jout << "["; }
-    for i in 0..ls.len {
+    for i = 0 < ls.len; i++ {
         String l = ls[i] + "";
         if l.starts_with("disk ") {
             String[] w = l.split(" ");
@@ -960,7 +960,7 @@ void ports_load() {
     g_net_ports = "";
     String[] files = arr(4);
     files.push("/proc/net/tcp"); files.push("/proc/net/tcp6"); files.push("/proc/net/udp"); files.push("/proc/net/udp6");
-    for fi in 0..files.len {
+    for fi = 0 < files.len; fi++ {
         String txt = "";
         i64 fd = Sys::open_read((files[fi] + "").c());
         if fd < 0 { continue; }
@@ -968,25 +968,25 @@ void ports_load() {
         while true {
             i64 n = Sys::read(fd, @b, 8191);
             if n <= 0 { break; }
-            for k in 0..n { txt.push(b[k]); }
+            for k = 0 < n; k++ { txt.push(b[k]); }
         }
         Sys::close(fd);
         String[] lines = txt.split("\n");
-        for li in 1..lines.len {
+        for li = 1 < lines.len; li++ {
             String[] w = (lines[li] + "").trim().split(" ");
             String[] cols = arr(16);
-            for q in 0..w.len { if w[q].len > 0 { cols.push(w[q] + ""); } }
+            for q = 0 < w.len; q++ { if w[q].len > 0 { cols.push(w[q] + ""); } }
             if cols.len < 10 { continue; }
             String local = cols[1] + "";
             i64 colon = 0 - 1;
-            for q in 0..local.len { if local[q] == ':' { colon = q; } }
+            for q = 0 < local.len; q++ { if local[q] == ':' { colon = q; } }
             if colon < 0 { continue; }
             String st = cols[3] + "";
             bool tcp = (files[fi] + "").contains("tcp");
             if tcp && st != "0A" { continue; }                                   // only the ones that listen
             i64 port = 0;
             String hx = local.slice(colon + 1, local.len) + "";
-            for q in 0..hx.len {
+            for q = 0 < hx.len; q++ {
                 i64 c = hx[q];
                 i64 dgt = 0;
                 if c >= '0' && c <= '9' { dgt = c - '0'; } else if c >= 'A' && c <= 'F' { dgt = c - 'A' + 10; } else if c >= 'a' && c <= 'f' { dgt = c - 'a' + 10; }
@@ -1008,13 +1008,13 @@ i64 sockets_of(String pid) {
     Result<String[], Error> r = Dir::list("/proc/" + pid + "/fd");
     if r.is_err() { return 0; }
     String[] fds = r.take();
-    for i in 0..fds.len {
+    for i = 0 < fds.len; i++ {
         char b[128];
         String path = "/proc/" + pid + "/fd/" + fds[i];
         i64 len = Sys::readlink(path.c(), @b, 120);
         if len < 9 { continue; }
         String l = "";
-        for k in 0..len { l.push(b[k]); }
+        for k = 0 < len; k++ { l.push(b[k]); }
         if !l.starts_with("socket:[") { continue; }
         n += 1;
         String inode = l.slice(8, l.len - 1) + "";
@@ -1040,7 +1040,7 @@ i64 g_up_cs;
 i64 run_seconds(String pid) {
     String st = read_small("/proc/" + pid + "/stat");
     i64 cl = 0 - 1;
-    for k in 0..st.len { if st[k] == ')' { cl = k; } }
+    for k = 0 < st.len; k++ { if st[k] == ')' { cl = k; } }
     if cl < 0 { return 0; }
     String[] f = st.slice(cl + 2, st.len).trim().split(" ");
     if f.len < 20 { return 0; }
@@ -1075,7 +1075,7 @@ i64 cmd_service(String[] names, Opt o) {
     String rows = "";
     String jrows = "";
     i64 shown = 0;
-    for i in 0..ps.pid.len {
+    for i = 0 < ps.pid.len; i++ {
         String pid = ps.pid[i] + "";
         if pid == stg(Sys::getpid()) { continue; }                           // task itself
         String nm = ps.name[i] + "";
@@ -1123,9 +1123,9 @@ i64 cmd_kill(String[] pids, Opt o) {
     if pids.len == 0 { jerr << "task: kill needs one or more PIDs   (task help kill)\n"; return 2; }
     Procs now = scan();
     String list = "";
-    for i in 0..pids.len {
+    for i = 0 < pids.len; i++ {
         String nm = "";
-        for k in 0..now.pid.len { if now.pid[k] == pids[i] { nm = shown_command(now.args[k] + "", false); } }
+        for k = 0 < now.pid.len; k++ { if now.pid[k] == pids[i] { nm = shown_command(now.args[k] + "", false); } }
         if i > 0 { list = list + ", "; }
         list = list + pids[i] + " (" + nm + ")";
     }
@@ -1135,7 +1135,7 @@ i64 cmd_kill(String[] pids, Opt o) {
         if ans != "y" && ans != "Y" && ans != "yes" { jout << "nothing ended\n"; return 0; }
     }
     i64 bad = 0;
-    for i in 0..pids.len {
+    for i = 0 < pids.len; i++ {
         i64 r = Sys::kill(num(pids[i] + ""), sig);
         if r < 0 { jerr << "task: cannot end " << pids[i] << " (Android lets you end only your own programs)\n"; bad += 1; }
         else { jout << "ended " << pids[i] << "\n"; }
