@@ -446,11 +446,11 @@ i64 main() {
         return 0;
     }
     if a.len == 2 && a[1] == "--words" {
-        jout << "# fcode 0.9.15\n";
+        jout << "# fcode 0.9.17\n";
         jout << "arg   fcode    (see fcode --help)\n";
         return 0;
     }
-    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "fcode 0.9.15\n"; return 0; }
+    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "fcode 0.9.17\n"; return 0; }
     if a.len > 1 && (a[1] == "--help" || a[1] == "-h") {
         jout << "fcode: a text editor for the terminal.\n\nUSAGE\n   fcode FILE   open (or make) a file;   fcode -ex [NAME]   list / install extensions\n";
         jout << "  keys: Ctrl-S save, Ctrl-Q leave, Ctrl-F find, Ctrl-Z undo, Ctrl-C/X/V copy cut paste (the full list: jurl docs GUIDE.md, section fcode)\n";

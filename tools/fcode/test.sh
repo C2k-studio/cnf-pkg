@@ -368,5 +368,5 @@ python3 "$HERE/scroll_test.py" "$HERE/_out/fcode" >/dev/null || { echo "fcode te
 rc=0; got=$("$HERE/_out/fcode" --hlep </dev/null 2>&1) || rc=$?
 [ "$rc" = 2 ] || { echo "fcode test: a wrong flag must exit 2 (got $rc)"; exit 1; }
 case "$got" in *'unknown flag "--hlep"'*'^^^^^^'*'did you mean:  fcode --help'*) ;; *) echo "fcode test: the message of a wrong flag: $got"; exit 1 ;; esac
-python3 pair_click_test.py "$ED" || exit 1
+python3 "$HERE/pair_click_test.py" "$ED" || exit 1
 echo "fcode test: ok"

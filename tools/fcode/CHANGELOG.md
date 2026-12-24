@@ -1,5 +1,11 @@
 # fcode changelog
 
+## 0.9.17
+* Built again with the libraries that were fixed (see the CHANGELOG of the library).
+
+## 0.9.16
+* Built again with the libraries that were fixed (see the CHANGELOG of the library).
+
 ## 0.9.15
 * **Changed: the dark scheme is brighter** (owner, 2026-12-24: "it is faint"): comments `#7D8590` -> `#A0AAB6`, the line numbers `#7D8590` -> `#8E99A6`, text `#F2F2F2` -> `#F5F5F5`, the selection `#3C4666` -> `#44508A` (`fc_conf.j`).
 * **Changed: the line of keys is bold and can be tapped**: the key is reversed and bold, the word is bold; a click (a tap in the app) on a hint runs its action: Save, Quit, Find, Goto, Undo, Copy, Cut, Paste, Commands (and Compile / Run / Build+Run when the menu bar is on). The places of the hints are kept by the drawing (`hb_act`, `hb_x0`, `hb_x1`) and read in `on_mouse` (`fc_mouse.j`).
