@@ -1,5 +1,10 @@
 # Changelog of sfxscli
 
+## 0.1.2
+* **Added: `sfxscli fx IN.wav -o OUT.wav [--gain PCT] [--lowpass A] [--highpass A] [--tremolo PERIOD,DEPTH] [--echo DELAY,FEEDBACK,MIX] [--softclip T] [--bitcrush BITS] [--downsample K] [--reverse] [--fade FROM,TO] [--normalize PEAK]`**: effects on a mono 16-bit WAV file with the engine's `Fxa` (`lib/sfxfx.j`, new in `lib/`), applied in the order of the line, whole numbers only; a stereo file is refused with a message (mono only for now). `sfxscli help fx` / `fx --help` show the page; `--words` lists `fx`.
+* **Fixed: the first line of `--words` said `# sfxscli 0.1.0` while the tool is 0.1.1** (the release script only changes `sfxscli X` strings written the same way).
+* **Added: 12 lines of checks in `test.sh`** on a WAV made by hand (16 samples of 1000 at 8000 Hz): `--gain 50` gives 500 everywhere, `--echo 4,50,100` gives 1000 at sample 3 and 1500 at sample 4, `--bitcrush 8 --reverse` gives 768, a missing `-o`, a wrong flag exit 2, the help page: `sfxscli test: ok`. Measured on the pitch demo (28,000 samples): `fx --echo 2400,45,60 --fade 100,0 --normalize 20000` writes a file with the same length and rate.
+
 ## 0.1.1
 * **Changed: the engine sfxss 0.4.0 in `lib/`**: the `.trk` format has a `sine` wave (`inst sn: sine vol=80 env=...`); master gain, limiter and stereo pan exist in the engine (the tool renders mono); a song `examples/sine_scale.trk`.
 

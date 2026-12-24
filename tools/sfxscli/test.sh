@@ -18,4 +18,31 @@ check fast_saw bb4086aac821128d1ac0d38817528c97
 check one_note 9d18c80aa4c496569edf36fef681cb8a
 check two_voices cda99ef100c596491897bfa520201d7a
 "$A" info examples/fast_saw.trk | grep -q "22050 Hz" || fail "info of a song"
+# fx: effects on a mono WAV (made here by hand: 16 samples of 1000, little-endian 16-bit, rate 8000)
+python3 - <<'PY'
+import struct
+n=16; d=b''.join(struct.pack('<h',1000) for _ in range(n))
+open('_out/fx_in.wav','wb').write(b'RIFF'+struct.pack('<I',36+len(d))+b'WAVEfmt '+struct.pack('<IHHIIHH',16,1,1,8000,16000,2,16)+b'data'+struct.pack('<I',len(d))+d)
+PY
+"$A" fx _out/fx_in.wav -o _out/fx_out.wav --gain 50 > /dev/null || fail "fx --gain"
+python3 - <<'PY' || fail "fx --gain 50: every sample must be 500 and the file a valid WAV of 16 samples at 8000 Hz"
+import struct,wave
+w=wave.open('_out/fx_out.wav'); d=struct.unpack('<%dh'%w.getnframes(),w.readframes(w.getnframes()))
+assert w.getframerate()==8000 and w.getnframes()==16 and set(d)=={500},d
+PY
+"$A" fx _out/fx_in.wav -o _out/fx_out2.wav --echo 4,50,100 > /dev/null || fail "fx --echo"
+python3 - <<'PY' || fail "fx --echo 4,50,100 on a flat 1000: sample 3 is 1000, sample 4 is 1500 (1000 + 1000 * 50 / 100)"
+import struct,wave
+w=wave.open('_out/fx_out2.wav'); d=struct.unpack('<%dh'%w.getnframes(),w.readframes(w.getnframes()))
+assert d[3]==1000 and d[4]==1500,d
+PY
+"$A" fx _out/fx_in.wav -o _out/fx_out3.wav --bitcrush 8 --reverse > /dev/null || fail "fx --bitcrush --reverse"
+python3 - <<'PY' || fail "fx --bitcrush 8: 1000 becomes 768 (1000 >> 8 << 8)"
+import struct,wave
+w=wave.open('_out/fx_out3.wav'); d=struct.unpack('<%dh'%w.getnframes(),w.readframes(w.getnframes()))
+assert set(d)=={768},d
+PY
+"$A" fx _out/fx_in.wav 2> _out/err.txt; [ $? -eq 2 ] || fail "fx without -o is exit 2"
+"$A" fx _out/fx_in.wav -o _out/x.wav --nope 3 2> _out/err.txt; [ $? -eq 2 ] || fail "fx with a wrong flag is exit 2"
+"$A" fx --help | grep -q "^USAGE" || fail "fx --help has a USAGE part"
 echo "sfxscli test: ok"
