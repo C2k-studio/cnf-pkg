@@ -1,5 +1,13 @@
 # mailcli changelog
 
+## 0.4.0
+* **Added: real mail.** `sync` reads INBOX over IMAP (library `imap`: TLS at once on 993, STARTTLS on 143; the newest 200 messages the first time, then only the new ones; the flag \Seen decides which are marked new; ids are `u<uidvalidity>_<uid>`), `send` goes through SMTP (library `smtp`: 465 implicit TLS, 587 STARTTLS), `delete --purge` removes the message on the server too (`\Deleted` + `EXPUNGE`). The certificates are checked.
+* **Added: passwords.** `--pass-cmd COMMAND` is run with `sh -c` and its first line is the password; else the variable `MAILCLI_PASSWORD`; else a question with the answer hidden. A password is never written to a file.
+* **Added: OAuth2** (`mailcli auth login ADDRESS --oauth [--client-id ID] [--client-secret S] [--paste]`): the code flow with PKCE (S256) and a state check, a listener on `127.0.0.1` for the browser (or `--paste`), `termux-open-url` tried, the tokens in `~/.mailcli/oauth/NAME` (0600), the access token refreshed a minute before it ends, login by XOAUTH2 to IMAP and SMTP; Google and Microsoft endpoints; `account add --auth password|oauth`; the account has a 10th field `auth`. `docs/OAUTH.md` is the lesson (client ID, app password).
+* **Added: `MAILCLI_OAUTH_AUTH_URL`, `MAILCLI_OAUTH_TOKEN_URL`, `MAILCLI_TLS`** for a server of your own and for the tests.
+* **Fixed: `auth login` took no options** (`--name`, `--imap-host` ... were refused as unknown: the options of `auth` are read by the command like those of `account`).
+* **Tests:** `test_e2e.py`, 14 checks: sync by password, inbox, send (the envelope and the message), a second sync finds nothing, a wrong password gives exit 1, the OAuth2 login (address with `client_id`, PKCE S256, `scope`, `state`; the page for the browser; the token file mode; a wrong `state` is refused), sync by XOAUTH2 with a refreshed token; against the fake servers of the library tests with real TLS 1.3. Not tested against Gmail itself (needs an account and a client ID of the owner).
+
 ## 0.3.3
 * **Added: `mailcli auth login [ADDRESS] [--email ADDRESS]`** (the owner's idea, 2026-12-23): asks `Email address:` when no address is given, then adds the account like `account add` (providers known, flags of `account add` accepted); `auth status` = `account list`; `auth logout NAME` = `account remove NAME` (asks first). `mailcli help auth`; `auth` is in the command list, `--words` and completion.
 * **Fixed: `confirm()` refused at a terminal** (`Sys::isatty` gives 0 for a terminal; it was tested with `!= 1`, so every question said "needs --yes in a script" even at the keyboard): `delete --purge`, `account remove` and `auth logout` now ask `[y/n]`.

@@ -10,3 +10,4 @@ A="$PWD/_out/mailcli"
 "$A" --words | head -1 | grep -q "^# mailcli $(cat VERSION)$" || { echo "mailcli test: --words: the first line"; exit 1; }
 PY=$(command -v python3)
 "$PY" test_mailcli.py "$A"
+"$PY" test_e2e.py

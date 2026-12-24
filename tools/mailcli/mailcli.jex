@@ -3,6 +3,9 @@
 // mailcli 0.3.0: an e-mail client for the terminal (stage 1: the commands, a plain-file cache that works offline, a fake backend for the tests; the real IMAP and SMTP come with the libraries imap, smtp and mime).
 #import <stdlib>
 #import <mime>
+#import <imap>
+#import <smtp>
+#import <oauth>
 using stdlib;
 
 
@@ -63,7 +66,7 @@ void wrong_option(String tool, String word, String words) {
     jerr << "\noptions: " << words << "\nsee: " << tool << " --help\n";
 }
 
-String version() { return "0.3.3"; }
+String version() { return "0.4.0"; }
 
 // ================================================================ small helpers
 String env_or(String name, String fallback) {
@@ -345,6 +348,191 @@ String backend_of(String acct) {
     return field(accts[at] + "", 2);
 }
 
+
+// ================================================================ the real servers (IMAP and SMTP), passwords and OAuth2
+String acct_field(String acct, i64 k) {
+    String[] accts = load_accounts();
+    i64 at = find_account(accts, acct);
+    if at < 0 { return ""; }
+    return field(accts[at] + "", k);
+}
+
+String oauth_dir() { return home() + "/oauth"; }
+String oauth_file(String acct) { return oauth_dir() + "/" + acct; }
+
+// the settings of the provider for OAuth2 (the address decides): the endpoints and the scope
+String oauth_auth_url(String email) {
+    if env_or("MAILCLI_OAUTH_AUTH_URL", "").len > 0 { return env_or("MAILCLI_OAUTH_AUTH_URL", ""); }         // a server of your own (and the tests)
+    String d = email.slice(email.find("@") + 1, email.len).lower() + "";
+    if d == "outlook.com" || d == "hotmail.com" || d == "live.com" { return "https://login.microsoftonline.com/common/oauth2/v2.0/authorize"; }
+    return "https://accounts.google.com/o/oauth2/v2/auth";
+}
+String oauth_token_url(String email) {
+    if env_or("MAILCLI_OAUTH_TOKEN_URL", "").len > 0 { return env_or("MAILCLI_OAUTH_TOKEN_URL", ""); }
+    String d = email.slice(email.find("@") + 1, email.len).lower() + "";
+    if d == "outlook.com" || d == "hotmail.com" || d == "live.com" { return "https://login.microsoftonline.com/common/oauth2/v2.0/token"; }
+    return "https://oauth2.googleapis.com/token";
+}
+String oauth_scope(String email) {
+    String d = email.slice(email.find("@") + 1, email.len).lower() + "";
+    if d == "outlook.com" || d == "hotmail.com" || d == "live.com" { return "https://outlook.office.com/IMAP.AccessAsUser.All https://outlook.office.com/SMTP.Send offline_access"; }
+    return "https://mail.google.com/";
+}
+
+// the file of an account: lines  key=value  (client_id, client_secret, refresh, access, expires = seconds since 1970); mode 0600
+String kv_get(String text, String key) {
+    String[] ls = text.split("\n");
+    for i in 0..ls.len {
+        String l = ls[i] + "";
+        if l.starts_with(key + "=") { return l.slice(key.len + 1, l.len) + ""; }
+    }
+    return "";
+}
+bool oauth_save(String acct, String cid, String csec, String refresh, String access, i64 expires) {
+    ensure_dir(home());
+    ensure_dir(oauth_dir());
+    String t = "client_id=" + cid + "\nclient_secret=" + csec + "\nrefresh=" + refresh + "\naccess=" + access + "\nexpires=" + stg(expires) + "\n";
+    if Fs::write_bytes(oauth_file(acct), t).is_err() { return false; }
+    Sys::chmod(oauth_file(acct).c(), 384);                           // 0600: the refresh token is a key to the mailbox
+    return true;
+}
+
+// an access token that is good for at least a minute: the one that is kept, or a new one made from the refresh token
+String oauth_access_token(String acct, String email) {
+    Result<String, Error> r = Fs::read_text(oauth_file(acct));
+    if r.is_err() { jerr << "mailcli: no OAuth2 login for " << acct << ":  mailcli auth login " << email << " --oauth\n"; return ""; }
+    String t = r.take();
+    i64 now = Time::now_ms() / 1000;
+    i64 exp = whole(kv_get(t, "expires"));
+    String have = kv_get(t, "access");
+    if exp > now + 60 && have.len > 0 { return have; }
+    OauthTokens n = Oauth::refresh(oauth_token_url(email), kv_get(t, "client_id"), kv_get(t, "client_secret"), kv_get(t, "refresh"));
+    if !n.ok {
+        jerr << "mailcli: the OAuth2 login of " << acct << " does not work any more (" << n.error << "):  mailcli auth login " << email << " --oauth\n";
+        return "";
+    }
+    String refresh = kv_get(t, "refresh");
+    if n.refresh_token.len > 0 { refresh = n.refresh_token + ""; }
+    oauth_save(acct, kv_get(t, "client_id"), kv_get(t, "client_secret"), refresh, n.access_token + "", now + n.expires_in);
+    return n.access_token + "";
+}
+
+// the password of an account: the command of --pass-cmd, then the variable MAILCLI_PASSWORD, then a question (the answer is not shown and not kept)
+String get_password(String acct, String email) {
+    String pc = acct_field(acct, 8);
+    if pc.len > 0 {
+        String[] sa = arr(2);
+        sa.push("-c");
+        sa.push(pc);
+        Result<String, Error> r = Proc::output("sh", sa);
+        if r.is_err() { jerr << "mailcli: the command of --pass-cmd did not run\n"; return ""; }
+        String o = r.take();
+        i64 nl = o.find("\n");
+        if nl >= 0 { o = o.slice(0, nl) + ""; }
+        return o;
+    }
+    String e = env_or("MAILCLI_PASSWORD", "");
+    if e.len > 0 { return e; }
+    jerr << "Password for " << email << " (an app password for Gmail): ";
+    String p = Input::password();
+    return p;
+}
+
+// log in to a server: OAuth2 (XOAUTH2) or a password. ok: false with the reason said on the screen
+bool imap_login(ImapClient^ c, String acct) {
+    String email = acct_field(acct, 1);
+    String user = acct_field(acct, 7);
+    if user.len == 0 { user = email; }
+    if acct_field(acct, 9) == "oauth" {
+        String tok = oauth_access_token(acct, email);
+        if tok.len == 0 { return false; }
+        if !c^.login_xoauth2(user, tok) { jerr << "mailcli: " << c^.error << "\n"; return false; }
+        return true;
+    }
+    String pw = get_password(acct, email);
+    if pw.len == 0 { jerr << "mailcli: no password\n"; return false; }
+    if !c^.login(user, pw) { jerr << "mailcli: " << c^.error << "\n"; return false; }
+    return true;
+}
+
+String imap_security(i64 port) { if env_or("MAILCLI_TLS", "").len > 0 { return env_or("MAILCLI_TLS", ""); } if port == 143 { return "starttls"; } return "tls"; }
+String smtp_security(i64 port) { if env_or("MAILCLI_TLS", "").len > 0 { return env_or("MAILCLI_TLS", ""); } if port == 465 { return "tls"; } if port == 25 { return "none"; } return "starttls"; }
+
+// the newest messages of INBOX that are not in the cache yet (at most 200 at the first time)
+i64 imap_sync(String acct) {
+    String host = acct_field(acct, 3);
+    i64 port = whole(acct_field(acct, 4));
+    ImapClient c = Imap::connect(host, port, imap_security(port));
+    if !c.ok { jerr << "mailcli: " << c.error << "\n"; return -1; }
+    if !imap_login(@c, acct) { c.logout(); c.free(); return -1; }
+    if !c.select("INBOX", true) { jerr << "mailcli: " << c.error << "\n"; c.logout(); c.free(); return -1; }
+    if !c.fetch_headers("1:*") { jerr << "mailcli: " << c.error << "\n"; c.logout(); c.free(); return -1; }
+    String[] idx = load_index(acct);
+    ensure_path(cache_dir(acct) + "/messages");
+    i64 added = 0;
+    i64 total = c.m_uid.len;
+    i64 first = 0;
+    if total > 200 { first = total - 200; }
+    for k in first..total {
+        i64 uid = c.m_uid[k];
+        String id = "u" + stg(c.uidvalidity) + "_" + stg(uid);
+        if has_id(idx, id) { continue; }
+        String eml = c.fetch_message(uid);
+        if eml.len == 0 { continue; }
+        Fs::write_bytes(eml_file(acct, id), eml);
+        String flags = "N";
+        if (c.m_flags[k] + "").contains("Seen") { flags = ""; }
+        idx.push(apply_rules(index_line(id, "INBOX", flags, eml), eml));
+        added += 1;
+    }
+    save_index(acct, idx);
+    c.logout();
+    c.free();
+    return added;
+}
+
+void imap_delete(String acct, String id) {
+    if !id.starts_with("u") || id.find("_") < 0 { return; }
+    String uid = id.slice(id.find("_") + 1, id.len) + "";
+    String host = acct_field(acct, 3);
+    i64 port = whole(acct_field(acct, 4));
+    ImapClient c = Imap::connect(host, port, imap_security(port));
+    if !c.ok { jerr << "mailcli: " << c.error << "\n"; return; }
+    bool good = imap_login(@c, acct);
+    if good { good = c.select("INBOX", false); }
+    if good {
+        c.store(uid, "+FLAGS", "\\Deleted");
+        c.expunge();
+    }
+    c.logout();
+    c.free();
+}
+
+bool smtp_send(String acct, String eml) {
+    String email = acct_field(acct, 1);
+    String user = acct_field(acct, 7);
+    if user.len == 0 { user = email; }
+    String host = acct_field(acct, 5);
+    i64 port = whole(acct_field(acct, 6));
+    SmtpClient s = Smtp::connect(host, port, smtp_security(port), "mailcli");
+    if !s.ok { jerr << "mailcli: " << s.error << "\n"; return false; }
+    bool in = false;
+    if acct_field(acct, 9) == "oauth" {
+        String tok = oauth_access_token(acct, email);
+        if tok.len > 0 { in = s.auth_xoauth2(user, tok); }
+    } else {
+        String pw = get_password(acct, email);
+        if pw.len > 0 { in = s.auth_plain(user, pw); }
+    }
+    if !in { jerr << "mailcli: the server did not accept the login " << s.error << "\n"; s.quit(); s.free(); return false; }
+    String to = header_of(eml, "To");
+    bool ok = s.send(email, to, eml);
+    if !ok { jerr << "mailcli: " << s.error << "\n"; }
+    s.quit();
+    s.free();
+    return ok;
+}
+
 // new messages of the server into the cache; the number of new messages, or -1 on an error
 i64 backend_sync(String acct) {
     String be = backend_of(acct);
@@ -372,13 +560,15 @@ i64 backend_sync(String acct) {
         save_index(acct, idx);
         return added;
     }
-    jerr << "mailcli: the backend '" << be << "' needs the libraries imap and mime, which are not here yet\n";
+    if be == "imap" { return imap_sync(acct); }
+    jerr << "mailcli: the backend '" << be << "' is not known\n";
     return -1;
 }
 
 // a message removed for good is removed on the server too (the fake one: its file)
 void backend_delete(String acct, String id) {
     if backend_of(acct) == "fake" { Fs::remove(fake_root() + "/" + acct + "/INBOX/" + id + ".eml"); }
+    if backend_of(acct) == "imap" { imap_delete(acct, id); }
 }
 
 bool backend_send(String acct, String eml) {
@@ -390,7 +580,8 @@ bool backend_send(String acct, String eml) {
         while Fs::exists(dir + "/" + stg(n) + ".eml") { n += 1; }
         return Fs::write_bytes(dir + "/" + stg(n) + ".eml", eml).is_ok();
     }
-    jerr << "mailcli: the backend '" << be << "' needs the library smtp, which is not here yet\n";
+    if be == "imap" { return smtp_send(acct, eml); }
+    jerr << "mailcli: the backend '" << be << "' is not known\n";
     return false;
 }
 
@@ -433,8 +624,8 @@ i64 cmd_account(String[] a, i64 from) {
         // mailcli account add you@gmail.com            (the name is made from the address; Gmail, Outlook, Yahoo and iCloud know their servers)
         // mailcli account add work --email me@example.org --imap-host imap.example.org --smtp-host smtp.example.org
         // an option is  --email ADDRESS  or  --email=ADDRESS ; a word without -- is the address (it has an @) or the name
-        String addr_opts = "--name --email --backend --imap-host --imap-port --smtp-host --smtp-port --user --pass-cmd";
-        String name = ""; String email = ""; String be = ""; String ih = ""; String ip = "993"; String sh = ""; String sp = "587"; String user = ""; String pc = "";
+        String addr_opts = "--name --email --backend --imap-host --imap-port --smtp-host --smtp-port --user --pass-cmd --auth";
+        String name = ""; String email = ""; String be = ""; String ih = ""; String ip = "993"; String sh = ""; String sp = "587"; String user = ""; String pc = ""; String auth = "password";
         i64 i = from + 1;
         if implied { i = from; }
         while i < a.len {
@@ -454,7 +645,7 @@ i64 cmd_account(String[] a, i64 from) {
                 v = a[i + 1] + ""; i += 2;
             }
             if o == "--name" { name = v; } else if o == "--email" { email = v; } else if o == "--backend" { be = v; } else if o == "--imap-host" { ih = v; } else if o == "--imap-port" { ip = v; }
-            else if o == "--smtp-host" { sh = v; } else if o == "--smtp-port" { sp = v; } else if o == "--user" { user = v; } else if o == "--pass-cmd" { pc = v; }
+            else if o == "--smtp-host" { sh = v; } else if o == "--smtp-port" { sp = v; } else if o == "--user" { user = v; } else if o == "--pass-cmd" { pc = v; } else if o == "--auth" { auth = v; }
             else if o == "--password" { jerr << "mailcli: a password is never kept in a file: use --pass-cmd (a command that prints it, like `pass show mail`)\n"; return 2; }
             else { wrong_option("mailcli", o, addr_opts); return 2; }
         }
@@ -478,10 +669,11 @@ i64 cmd_account(String[] a, i64 from) {
         }
         if !name_ok(name) { return fail("the name of an account is letters, digits, - and _ (up to 40): use --name"); }
         if be != "fake" && be != "imap" { return fail("--backend is fake or imap"); }
+        if auth != "password" && auth != "oauth" { return fail("--auth is password or oauth"); }
         if be == "imap" && (ih.len == 0 || sh.len == 0) { return fail("this provider is not known: give the servers:  --imap-host imap." + domain + " --smtp-host smtp." + domain); }
         if whole(ip) < 1 || whole(ip) > 65535 || whole(sp) < 1 || whole(sp) > 65535 { return fail("a port is 1 to 65535"); }
         if find_account(accts, name) >= 0 { return fail("an account named " + name + " is already there (give another with --name)"); }
-        accts.push(name + "\t" + clean(email) + "\t" + be + "\t" + clean(ih) + "\t" + ip + "\t" + clean(sh) + "\t" + sp + "\t" + clean(user) + "\t" + clean(pc));
+        accts.push(name + "\t" + clean(email) + "\t" + be + "\t" + clean(ih) + "\t" + ip + "\t" + clean(sh) + "\t" + sp + "\t" + clean(user) + "\t" + clean(pc) + "\t" + auth);
         save_accounts(accts);
         say("added " + name + " (" + email + ")");
         if note.len > 0 { say(note); }
@@ -489,6 +681,108 @@ i64 cmd_account(String[] a, i64 from) {
     }
     wrong_option("mailcli", sub, "add list remove");
     return 2;
+}
+
+
+// the answer of a web server to the browser of the person (a page that says that it is over)
+String http_page(String text) {
+    String body = "<html><body style=\"font-family:sans-serif\"><h3>" + text + "</h3></body></html>";
+    return "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nConnection: close\r\nContent-Length: " + stg(body.len) + "\r\n\r\n" + body;
+}
+
+// %XX of a part of an address
+String pct_decode(String s) {
+    String o = "";
+    i64 i = 0;
+    while i < s.len {
+        char c = s[i];
+        if c == '%' && i + 2 < s.len + 0 && i + 2 <= s.len - 1 + 0 {
+            i64 h = hexval(s[i + 1]);
+            i64 l = hexval(s[i + 2]);
+            if h >= 0 && l >= 0 { o.push((char)(h * 16 + l)); i += 3; continue; }
+        }
+        if c == '+' { o.push(' '); } else { o.push(c); }
+        i += 1;
+    }
+    return o;
+}
+i64 hexval(char c) {
+    if c >= '0' && c <= '9' { return c - '0'; }
+    if c >= 'a' && c <= 'f' { return c - 'a' + 10; }
+    if c >= 'A' && c <= 'F' { return c - 'A' + 10; }
+    return -1;
+}
+
+// the value of  name=  in the query of an address (or of the first line of a request)
+String query_value(String text, String name) {
+    i64 q = text.find("?");
+    String t = text;
+    if q >= 0 { t = text.slice(q + 1, text.len) + ""; }
+    i64 sp = t.find(" ");
+    if sp >= 0 { t = t.slice(0, sp) + ""; }
+    String[] parts = t.split("&");
+    for i in 0..parts.len {
+        String p = parts[i] + "";
+        if p.starts_with(name + "=") { return pct_decode(p.slice(name.len + 1, p.len) + ""); }
+    }
+    return "";
+}
+
+// mailcli auth login you@gmail.com --oauth [--client-id ID] [--client-secret SECRET] [--paste]
+// The code flow with PKCE (RFC 7636) for a program on the machine of the person (Google: a client of the type "Desktop app"; the device flow of Google does not allow
+// the mail scope): the person opens the address, says yes, and the browser comes back to http://127.0.0.1:PORT/cb where mailcli waits; with --paste (a browser on
+// another machine) the person pastes the address of the page that did not load.
+i64 oauth_login(String acct, String email, String cid0, String csec0, bool paste) {
+    String cid = cid0 + "";
+    String csec = csec0 + "";
+    if cid.len == 0 { cid = env_or("MAILCLI_CLIENT_ID", ""); }
+    if csec.len == 0 { csec = env_or("MAILCLI_CLIENT_SECRET", ""); }
+    if cid.len == 0 { cid = ask_line("OAuth client ID (from the Google Cloud console, see docs): "); }
+    if cid.len == 0 { return fail("the OAuth client ID is needed: --client-id ID (see docs/OAUTH.md of mailcli)"); }
+    if csec.len == 0 { csec = ask_line("OAuth client secret (Enter for none): "); }
+    String verifier = Oauth::pkce_verifier();
+    String challenge = Oauth::pkce_challenge(verifier);
+    String state = Oauth::pkce_verifier().slice(0, 16) + "";
+    i64 lfd = -1;
+    String redirect = "http://127.0.0.1:8765/cb";
+    if !paste {
+        Result<i64, Error> lr = Net::tcp_listen(0);
+        if lr.is_err() { return fail("cannot wait for the browser here: use --paste"); }
+        lfd = lr.take();
+        redirect = "http://127.0.0.1:" + stg(Net::port_of(lfd)) + "/cb";
+    }
+    String url = Oauth::auth_url(oauth_auth_url(email), cid, redirect, oauth_scope(email), state, challenge);
+    if email.ends_with("gmail.com") || email.ends_with("googlemail.com") { url = url + "&access_type=offline&prompt=consent&login_hint=" + email; }
+    jout << "Open this address in a browser and say yes:\n\n" << url << "\n\n";
+    __flush();                                                          // the person (or a script) reads it now, not when the program ends
+    String[] oa = arr(1);
+    oa.push(url);
+    Proc::run("termux-open-url", oa);                                   // on a phone with Termux the browser opens by itself (an error here is fine)
+    String got = "";
+    if paste {
+        got = ask_line("After yes the browser shows a page that does not load. Paste its address here: ");
+    } else {
+        jout << "Waiting for the browser (Ctrl-C to stop) ...\n";
+        __flush();
+        i64 cfd = Net::accept(lfd).or(-1);
+        String req = Net::recv(cfd, 4096).or("");
+        Net::send(cfd, http_page("mailcli: done, you can close this page"));
+        Sys::close(cfd);
+        Sys::close(lfd);
+        got = req;
+    }
+    String back_state = query_value(got, "state");
+    String code = query_value(got, "code");
+    String err = query_value(got, "error");
+    if err.len > 0 { return fail("the provider said: " + err); }
+    if back_state != state { return fail("the answer is not for this login (the state differs): try again"); }
+    if code.len == 0 { return fail("no code in the answer"); }
+    OauthTokens t = Oauth::exchange_code(oauth_token_url(email), cid, csec, code, redirect, verifier);
+    if !t.ok { return fail("the provider did not give a token: " + t.error); }
+    if t.refresh_token.len == 0 { return fail("the provider gave no refresh token (remove the access of mailcli in the account settings and try again)"); }
+    if !oauth_save(acct, cid, csec, t.refresh_token + "", t.access_token + "", Time::now_ms() / 1000 + t.expires_in) { return fail("cannot write " + oauth_file(acct)); }
+    say("logged in: " + email + " (the token is kept in " + oauth_file(acct) + ", readable by you only)");
+    return 0;
 }
 
 // one line from the keyboard after a question (empty at the end of the input)
@@ -517,16 +811,39 @@ i64 cmd_auth(String[] a, i64 from) {
     }
     if sub != "login" { wrong_option("mailcli", sub, "login status logout"); return 2; }
     bool has_addr = false;
-    for i in from + 1..a.len { String w = a[i] + ""; if w.contains("@") { has_addr = true; } }
-    String[] l = arr(a.len + 3);
+    bool oauth = false; bool paste = false; String cid = ""; String csec = "";
+    String[] l = arr(a.len + 5);
     l.push("account"); l.push("add");
-    for i in from + 1..a.len { l.push(a[i] + ""); }
+    i64 k = from + 1;
+    while k < a.len {
+        String w = a[k] + "";
+        if w == "--oauth" { oauth = true; k += 1; continue; }
+        if w == "--paste" { paste = true; k += 1; continue; }
+        if (w == "--client-id" || w == "--client-secret") && k + 1 < a.len {
+            if w == "--client-id" { cid = a[k + 1] + ""; } else { csec = a[k + 1] + ""; }
+            k += 2;
+            continue;
+        }
+        if w.contains("@") { has_addr = true; }
+        l.push(w);
+        k += 1;
+    }
+    if oauth { l.push("--auth"); l.push("oauth"); }
     if !has_addr {
         String e = ask_line("Email address: ");
         if e.len == 0 { jerr << "\nmailcli: auth login needs the address:  mailcli auth login you@example.org\n"; return 2; }
         l.push(e);
     }
-    return cmd_account(l, 1);
+    i64 rc = cmd_account(l, 1);
+    if rc != 0 || !oauth { return rc; }
+    // the account is there: its name is the one that was given or made from the address, find it by the address
+    String em = "";
+    for i in 0..l.len { String w2 = l[i] + ""; if w2.contains("@") { em = w2; } }
+    String[] accts = load_accounts();
+    String name = "";
+    for i in 0..accts.len { if field(accts[i] + "", 1) == em { name = field(accts[i] + "", 0); } }
+    if name.len == 0 { return fail("the account is not found"); }
+    return oauth_login(name, em, cid, csec, paste);
 }
 
 i64 cmd_sync(String want) {
@@ -1328,7 +1645,7 @@ i64 main() {
                 else if x == "--interval" { interval = whole(v); if interval < 1 { jerr << "mailcli: --interval needs a number of seconds\n"; return 2; } }
                 else if x == "--count" { count = whole(v); if count < 1 { jerr << "mailcli: --count needs a number\n"; return 2; } }
             }
-            else if rest.len > 0 && (rest[0] == "account" || rest[0] == "rule") { rest.push(x); }          // their own flags are read by the command
+            else if rest.len > 0 && (rest[0] == "account" || rest[0] == "rule" || rest[0] == "auth") { rest.push(x); }          // their own flags are read by the command
             else { wrong_option("mailcli", x + "", "--help --version --json --quiet --verbose --yes --output --account -n --unread --folder --format --purge --read --to --subject --body --file --interval --count"); return 2; }
         } else if !no_more && x == "-" && rest.len > 0 && rest[0] == "send" { stdin_flag = true; }
         else { rest.push(x); }
