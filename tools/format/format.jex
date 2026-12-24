@@ -3,7 +3,7 @@
 // format: format Jex code (the formatter of the compiler) (a separate small tool, owner 2026-12-19: not mixed into jex or makej; plain name, no j: owner 2026-12-19)
 #import <stdlib>
 
-String tool_version() { return "0.1.0"; }
+String tool_version() { return "0.1.3"; }
 
 i64 typo_cost(String a, String b) {
     i64 d[1681];
