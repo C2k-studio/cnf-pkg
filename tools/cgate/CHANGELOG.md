@@ -1,6 +1,9 @@
 # Changelog (the tool was called jurl until 0.3.x)
 
-## Unreleased
+## 0.6.13
+* Built again with the libraries that were fixed (see the CHANGELOG of the library).
+
+## 0.6.12
 * **Added: `cgate -j N URL URL ...` downloads side by side** (owner, 2026-12-24: "cgate should work in parallel"): up to N files at the same time on threads (`spawn`; default 4, `-j 1` one after the other); the progress bars are off in that mode, each file is told when it is done, in the order of the list; the retries (`-r`) and the mirrors work as before; a missing file is told and the others still arrive (exit 1). Tests: 5 files from a local server arrive byte for byte, `-j 1` and `-j 5` give the same files, 2 of 3 with a missing one.
 
 ## 0.6.11 (2026-12-22)

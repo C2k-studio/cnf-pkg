@@ -208,6 +208,21 @@ rc=0; got=$("$J" -zz http://localhost:1/ 2>&1) || rc=$?
 case "$got" in *'unknown flag "-zz"'*'^^^'*'flags: '*) ;; *) echo "cgate: FAIL: the message of a wrong flag: $got"; FAILS=$((FAILS+1)) ;; esac
 rc=0; "$J" help nosuch >/dev/null 2>&1 || rc=$?
 [ "$rc" = 2 ] || { echo "cgate: FAIL: help of a page that does not exist must exit 2"; FAILS=$((FAILS+1)); }
+# side by side (-j): 5 files from a local server arrive byte for byte, the counts are told, -j 1 gives the same files, a missing file is told and the others still arrive
+PW=$(mktemp -d); mkdir "$PW/srv"; for n in 1 2 3 4 5; do head -c 300000 /dev/urandom > "$PW/srv/p$n.bin"; done
+( cd "$PW/srv" && python3 -m http.server 18771 --bind 127.0.0.1 >/dev/null 2>&1 ) & PSV=$!
+sleep 1.5
+PU=""; for n in 1 2 3 4 5; do PU="$PU http://127.0.0.1:18771/p$n.bin"; done
+got=$("$J" -P "$PW/par" -j 5 $PU 2>&1) || true
+case "$got" in *"5 of 5 downloaded"*) ;; *) echo "cgate: FAIL: -j 5 did not download 5 of 5: $got"; FAILS=$((FAILS+1)) ;; esac
+for n in 1 2 3 4 5; do cmp -s "$PW/srv/p$n.bin" "$PW/par/p$n.bin" || { echo "cgate: FAIL: -j 5: p$n.bin differs"; FAILS=$((FAILS+1)); }; done
+"$J" -P "$PW/seq" -j 1 $PU >/dev/null 2>&1 || true
+for n in 1 2 3 4 5; do cmp -s "$PW/par/p$n.bin" "$PW/seq/p$n.bin" || { echo "cgate: FAIL: -j 1 and -j 5 give different p$n.bin"; FAILS=$((FAILS+1)); }; done
+rc=0; got=$("$J" -P "$PW/miss" -j 3 http://127.0.0.1:18771/p1.bin http://127.0.0.1:18771/nosuch.bin http://127.0.0.1:18771/p2.bin 2>&1) || rc=$?
+[ "$rc" = 1 ] || { echo "cgate: FAIL: a missing file in a parallel download must exit 1 (got $rc)"; FAILS=$((FAILS+1)); }
+case "$got" in *"2 of 3 downloaded"*) ;; *) echo "cgate: FAIL: 2 of 3 expected: $got"; FAILS=$((FAILS+1)) ;; esac
+cmp -s "$PW/srv/p2.bin" "$PW/miss/p2.bin" || { echo "cgate: FAIL: the file after the missing one did not arrive"; FAILS=$((FAILS+1)); }
+kill $PSV 2>/dev/null; rm -rf "$PW"
 cd / ; rm -rf "$W"
 echo "cgate: $FAILS failures"
 exit $FAILS
