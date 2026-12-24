@@ -44,12 +44,12 @@ String next_message(i64 wait_ms) {
 void send(String cmd) { jout << "\e]7777;camera;" << cmd << "\a"; }
 
 String opt(String[] a, String name, String dflt) {
-    for i in 0..a.len { if a[i] == name && i + 1 < a.len { return a[i + 1]; } }
+    for i = 0 < a.len; i++ { if a[i] == name && i + 1 < a.len { return a[i + 1]; } }
     return dflt;
 }
 
 bool flag(String[] a, String name) {
-    for i in 0..a.len { if a[i] == name { return true; } }
+    for i = 0 < a.len; i++ { if a[i] == name { return true; } }
     return false;
 }
 
@@ -70,7 +70,7 @@ void history_add(String text) {
 
 i64 do_history(String[] a) {
     i64 n = 20;
-    for i in 2..a.len { if a[i] == "-n" && i + 1 < a.len { n = a[i + 1].to_int(); } }
+    for i = 2 < a.len; i++ { if a[i] == "-n" && i + 1 < a.len { n = a[i + 1].to_int(); } }
     Result<String, Error> r = Fs::read_text(history_file());
     if r.is_err() { jout << "no codes were read yet (cam scan)\n"; return 0; }
     String[] ls = r.take().split("\n");
@@ -306,7 +306,7 @@ i64 main() {
         return 0;
     }
     if a.len == 2 && a[1] == "--words" {
-        jout << "# cam 0.4.6\n";
+        jout << "# cam 0.4.8\n";
         jout << "cmd   photo      touch the round button (or wait --after seconds): the picture is saved\n";
         jout << "arg   photo      [OUT.jpg] [--front] [--after SECONDS]\n";
         jout << "cmd   scan       reads a QR code with the camera and prints its text\n";
@@ -318,7 +318,7 @@ i64 main() {
         jout << "arg   history    [-n N]\n";
         return 0;
     }
-    if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "cam 0.4.6\n"; return 0; }
+    if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "cam 0.4.8\n"; return 0; }
     if a.len >= 2 && (a[1] == "help" || a[1] == "--help" || a[1] == "-h") { usage(); return 0; }
     String cmd = "ui";
     if a.len >= 2 { cmd = a[1]; }
