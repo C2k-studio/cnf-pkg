@@ -46,7 +46,7 @@ install 0.1.2
 jash 0.1.5
 jbox 0.17.9
 jene 0.2.4
-jex 0.2.11
+jex 0.2.12
 jexcmp 1.2.49.15
 jpty 0.1.7
 jsh 0.16.13

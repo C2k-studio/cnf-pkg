@@ -21,7 +21,7 @@ String env_or(String name, String fallback) {
     return fallback;
 }
 
-String jex_version() { return "0.2.11"; }
+String jex_version() { return "0.2.12"; }
 
 i64 usage() {
     jout << "jex: the command of the language\n\n";
@@ -50,7 +50,7 @@ i64 lib_update() {
     String[] lines = index.split("\n");
     i64 rc = 0;
     i64 n = 0;
-    for i in 0..lines.len {
+    for i = 0 < lines.len; i++ {
         String line = lines[i].trim();
         if line.len == 0 || line.starts_with("#") { continue; }
         String[] w = line.split(" ");
