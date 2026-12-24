@@ -1,10 +1,10 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// tar 0.1.2: the common tar words (-xf, -czf, -tf and the like), forwarded to tarj (our own tar reader/writer).
+// tar 0.1.5: the common tar words (-xf, -czf, -tf and the like), forwarded to tarj (our own tar reader/writer).
 #import <stdlib>
 using stdlib;
 
-String version() { return "0.1.2"; }
+String version() { return "0.1.5"; }
 
 void help() {
     jout << "tar: pack and open .tar files (forwards to tarj)\n\n";
@@ -21,7 +21,7 @@ void help() {
 
 // true when every letter of the bundle is one of the ones we know (c x t f z v)
 bool known_bundle(String s) {
-    for i in 0..s.len { char c = s[i]; if c != 'c' && c != 'x' && c != 't' && c != 'f' && c != 'z' && c != 'v' { return false; } }
+    for i = 0 < s.len; i++ { char c = s[i]; if c != 'c' && c != 'x' && c != 't' && c != 'f' && c != 'z' && c != 'v' { return false; } }
     return s.len > 0;
 }
 
@@ -41,7 +41,7 @@ i64 main() {
         return 0;
     }
     if a.len == 2 && a[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
-        jout << "# tar 0.1.2\n";
+        jout << "# tar 0.1.5\n";
         jout << "cmd   tar      pack and open .tar files (forwards to tarj)\n";
         jout << "flag  tar -xf FILE   extract (-C DIR: into DIR)\n";
         jout << "flag  tar -tf FILE   list the names\n";
@@ -62,7 +62,7 @@ i64 main() {
         String bundle = "";
         if x.starts_with("-") && x.len > 1 { bundle = x.slice(1, x.len); }
         if bundle.len > 0 && known_bundle(bundle) {
-            for k in 1..x.len {
+            for k = 1 < x.len; k++ {
                 char c = x[k];
                 if c == 'c' || c == 'x' || c == 't' { mode = ""; mode.push(c); }
                 if c == 'z' { gz = true; }
@@ -78,7 +78,7 @@ i64 main() {
         String name = file;
         if gz && !name.ends_with(".gz") && !name.ends_with(".tgz") { name = name + ".gz"; }
         out.push(name);
-        for k in 0..files.len { out.push(files[k] + ""); }
+        for k = 0 < files.len; k++ { out.push(files[k] + ""); }
     } else if mode == "x" {
         out.push("x"); out.push(file);
         if dir.len > 0 { out.push("-o"); out.push(dir); }
