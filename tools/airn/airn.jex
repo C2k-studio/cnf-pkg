@@ -81,7 +81,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.9"; }
+String version() { return "0.1.10"; }
 
 void help() {
     jout << "airn: the work of the web (the browser is airn, the checks are airc)\n\nUSAGE\n";
@@ -131,7 +131,7 @@ bool g_verbose;          // -v: the requests are said on the screen too
 
 String json_str(String s) {
     String r = "\"";
-    for i in 0..s.len {
+    for i = 0 < s.len; i++ {
         char c = s[i];
         i64 b = c & 255;
         if c == '"' { r.append("\\\""); }
@@ -158,7 +158,7 @@ String utc_text() {
 void log_line(String line) {
     if g_log.len == 0 { return; }
     i64 slash = 0 - 1;
-    for i in 0..g_log.len { if g_log[i] == '/' { slash = i; } }
+    for i = 0 < g_log.len; i++ { if g_log[i] == '/' { slash = i; } }
     if slash > 0 { String dir = g_log.slice(0, slash) + ""; if !Dir::exists(dir) { Dir::make_all(dir); } }
     Fs::append_text(g_log, line + "\n");
 }
@@ -212,7 +212,7 @@ Resp fetch_raw(String method, String url, String headers, String body) {
         host = hostport.slice(0, colon) + "";
         String ps = hostport.slice(colon + 1, hostport.len) + "";
         port = 0;
-        for i in 0..ps.len {
+        for i = 0 < ps.len; i++ {
             if ps[i] < '0' || ps[i] > '9' { return fail_resp("bad port in " + url); }
             port = port * 10 + (ps[i] - '0');
         }
@@ -243,7 +243,7 @@ Resp fetch_raw(String method, String url, String headers, String body) {
     String rbody = all.slice(he + 4, all.len) + "";
     if head.len < 12 || !head.starts_with("HTTP/") { return fail_resp("the answer of " + host + " is not HTTP"); }
     i64 code = 0;
-    for i in 9..12 {
+    for i = 9 < 12; i++ {
         if head[i] < '0' || head[i] > '9' { return fail_resp("bad status line from " + host); }
         code = code * 10 + (head[i] - '0');
     }
@@ -272,7 +272,7 @@ String[] header_values(String head, String name) {
     String[] out = arr(4);
     String want = Net::http_lower_ascii(name + ":");
     String[] ls = head.split("\r\n");
-    for i in 0..ls.len {
+    for i = 0 < ls.len; i++ {
         String l = ls[i] + "";
         if l.len <= want.len { continue; }
         String low = Net::http_lower_ascii(l.slice(0, want.len));
@@ -309,7 +309,7 @@ String resolve(String base, String loc) {
     i64 q = dir.find("?");
     if q >= 0 { dir = dir.slice(0, q) + ""; }
     i64 last = 0 - 1;
-    for i in 0..dir.len { if dir[i] == '/' { last = i; } }
+    for i = 0 < dir.len; i++ { if dir[i] == '/' { last = i; } }
     i64 so = origin.len;
     if last < so { return origin + "/" + loc; }
     return dir.slice(0, last + 1) + loc;
@@ -349,7 +349,7 @@ i64 read_words(String[] a, i64 from, bool wants_data) {
             i += 1;
             String h = a[i] + "";
             if !h.contains(":") { jerr << "airn: a header is  Name: value\n"; return 2; }
-            for k in 0..h.len { if h[k] == '\r' || h[k] == '\n' { jerr << "airn: a header is one line\n"; return 2; } }
+            for k = 0 < h.len; k++ { if h[k] == '\r' || h[k] == '\n' { jerr << "airn: a header is one line\n"; return 2; } }
             if g_headers.len > 0 { g_headers = g_headers + "\r\n"; }
             g_headers = g_headers + h;
         }
@@ -394,7 +394,7 @@ Resp follow_inner(String method, String url, String headers, String body, bool d
     String cur = url + "";
     String m = method + "";
     String b = body + "";
-    for step in 0..6 {
+    for step = 0 < 6; step++ {
         Resp r = fetch1(m, cur, headers, b);
         if r.err.len > 0 { g_chain = g_chain + cur + " -> " + r.err + "\n"; g_final = cur + ""; return r; }
         g_chain = g_chain + cur + " -> " + stg(r.status) + "\n";
@@ -453,7 +453,7 @@ String sv_g_root;                // the whole name of the folder that is served
 i64 sv_whole_of(String s) {
     if s.len == 0 || s.len > 5 { return 0 - 1; }
     i64 v = 0;
-    for k in 0..s.len { if s[k] < '0' || s[k] > '9' { return 0 - 1; } v = v * 10 + (s[k] - '0'); }
+    for k = 0 < s.len; k++ { if s[k] < '0' || s[k] > '9' { return 0 - 1; } v = v * 10 + (s[k] - '0'); }
     return v;
 }
 
@@ -508,7 +508,7 @@ String sv_url_decode(String s, bool^ ok) {
 String sv_url_encode(String s) {
     String hex = "0123456789ABCDEF";
     String r = "";
-    for i in 0..s.len {
+    for i = 0 < s.len; i++ {
         i64 b = s[i] & 255;
         bool plain = (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == '-' || b == '_' || b == '.' || b == '~';
         if plain { r.push((char)b); }
@@ -519,7 +519,7 @@ String sv_url_encode(String s) {
 
 String sv_html(String s) {
     String r = "";
-    for i in 0..s.len {
+    for i = 0 < s.len; i++ {
         char c = s[i];
         if c == '&' { r.append("&amp;"); }
         else if c == '<' { r.append("&lt;"); }
@@ -605,7 +605,7 @@ i64 sv_send_list(i64 fd, String path, String shown, bool head_only) {
     if !(shown == "/") { page.append("<a href=\"../\">../</a>"); }
     switch Dir::list(path) {
         Result::Ok(names): {
-            for i in 0..names.len {
+            for i = 0 < names.len; i++ {
                 String name = names[i] + "";
                 String full = path + "/" + name;
                 i64 size = 0;
@@ -632,7 +632,7 @@ bool sv_inside_root(String real) {
 // the sv_answer to the target of a request ("/a%20b?x=1"); returns the number of the status
 i64 sv_answer(i64 fd, String target, bool head_only) {
     i64 cut = target.len;
-    for i in 0..target.len { if target[i] == '?' || target[i] == '#' { cut = i; break; } }
+    for i = 0 < target.len; i++ { if target[i] == '?' || target[i] == '#' { cut = i; break; } }
     String raw = target.slice(0, cut) + "";
     if raw.len == 0 || raw[0] != '/' { return sv_send_words(fd, 400, "400 Bad Request", head_only, ""); }
     bool ok = false;
@@ -640,7 +640,7 @@ i64 sv_answer(i64 fd, String target, bool head_only) {
     if !ok { return sv_send_words(fd, 400, "400 Bad Request", head_only, ""); }
     String[] parts = path.split("/");
     String full = sv_g_root + "";
-    for i in 0..parts.len {
+    for i = 0 < parts.len; i++ {
         String part = parts[i] + "";
         if part.len == 0 || part == "." { continue; }
         if part == ".." { return sv_send_words(fd, 403, "403 Forbidden", head_only, ""); }
@@ -680,7 +680,7 @@ void sv_talk(i64 fd) {
         i64 n = Sys::read(fd, @buf, 4096);
         if n == 0 - 4 { continue; }
         if n <= 0 { return; }
-        for i in 0..n { got.push(buf[i]); }
+        for i = 0 < n; i++ { got.push(buf[i]); }
         if got.contains("\r\n\r\n") || got.contains("\n\n") { break; }
     }
     String[] lines = got.split("\n");
@@ -697,7 +697,7 @@ void sv_talk(i64 fd) {
     }
     // the line of the log: no control letters of the other side reach the terminal
     String said = "";
-    for i in 0..first.len { if i > 200 { break; } char c = first[i]; if (c & 255) >= 32 && (c & 255) != 127 { said.push(c); } }
+    for i = 0 < first.len; i++ { if i > 200 { break; } char c = first[i]; if (c & 255) >= 32 && (c & 255) != 127 { said.push(c); } }
     i64 tail = said.find(" HTTP/");
     if tail > 0 { said = said.slice(0, tail) + ""; }
     if !sv_quiet { jout << said << " " << code << "\n"; __flush(); }
@@ -746,7 +746,7 @@ bool sv_host_of(String w, i64[] ip) {
     if w == "localhost" { ip[0] = 127; ip[1] = 0; ip[2] = 0; ip[3] = 1; return true; }
     String[] p = w.split(".");
     if p.len != 4 { return false; }
-    for k in 0..4 {
+    for k = 0 < 4; k++ {
         String t = p[k] + "";
         if t.len == 0 || t.len > 3 { return false; }
         i64 v = sv_whole_of(t);
@@ -788,7 +788,7 @@ i64 cmd_serve(String[] a, i64 from) {
     String folder = target + "";
     if Fs::exists(target) && !Dir::exists(target) {
         i64 slash = 0 - 1;
-        for k in 0..target.len { if target[k] == '/' { slash = k; } }
+        for k = 0 < target.len; k++ { if target[k] == '/' { slash = k; } }
         folder = ".";
         show_file = target + "";
         if slash >= 0 {
@@ -863,7 +863,7 @@ i64 cmd_log(String[] a) {
     i64 from = ls.len - 1 - n;
     if from < 0 { from = 0; }
     i64 shown = 0;
-    for k in from..ls.len {
+    for k = from < ls.len; k++ {
         String l = ls[k] + "";
         if l.len < 3 { continue; }
         String t = jfield(l, "t");
@@ -941,7 +941,7 @@ i64 main() {
     if cmd == "download" {
         if a.len < 3 { jerr << "airn: airn download URL   (the words of jurl)\n"; return 2; }
         String[] rest = arr(a.len);
-        for i in 2..a.len { rest.push(a[i] + ""); }
+        for i = 2 < a.len; i++ { rest.push(a[i] + ""); }
         return hand_over("jurl", rest, "cnf install jurl");
     }
     // a file or a folder (or a port): show it, as  airn learn.html 127.0.0.1 8080  does
