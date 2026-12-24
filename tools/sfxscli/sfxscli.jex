@@ -194,7 +194,7 @@ i64 cmd_info(String[] a) {
     return failed("info: the name of the file must end in .trk or .wav", "see: sfxscli help info");
 }
 
-// fx: effects on a mono 16-bit WAV file, in this order: --gain, --lowpass, --highpass, --tremolo, --echo, --softclip, --bitcrush, --downsample, --reverse, --fade, --normalize
+// fx: effects on a mono or stereo 16-bit WAV file, in this order: --gain, --lowpass, --highpass, --tremolo, --echo, --softclip, --bitcrush, --downsample, --reverse, --fade, --normalize
 i64 cmd_fx(String[] a) {
     String file = "";
     String out = "";
@@ -202,7 +202,7 @@ i64 cmd_fx(String[] a) {
     i64 i = 2;
     while i < a.len {
         String w = a[i] + "";
-        if w == "-h" || w == "--help" { jout << "USAGE\n  sfxscli fx IN.wav -o OUT.wav [--gain PCT] [--speed PCT] [--lowpass A] [--highpass A] [--tremolo PERIOD,DEPTH] [--echo DELAY,FEEDBACK,MIX]\n            [--softclip T] [--bitcrush BITS] [--downsample K] [--reverse] [--fade FROM,TO] [--normalize PEAK]\n\nEffects on a mono 16-bit WAV file, applied in the order of this line (whole numbers only; the same result on every machine).\n  --gain PCT       volume in percent (100 = as it is)    --speed PCT   play faster (200 = twice, an octave up) or slower (50): the length and the pitch change together    --lowpass A / --highpass A   one-pole filters, A = 1..256 (256 = all through)\n  --tremolo P,D    the volume swings along a triangle of P samples by D percent    --echo D,F,M   delay in samples, feedback and mix in percent\n  --softclip T     bend what is over T (0..32767)    --bitcrush B   keep B bits (1..16)    --downsample K   hold every K samples\n  --reverse        backwards    --fade F,T   volume from F to T percent    --normalize P   make the peak P (1..32767)\n"; return 0; }
+        if w == "-h" || w == "--help" { jout << "USAGE\n  sfxscli fx IN.wav -o OUT.wav [--gain PCT] [--speed PCT] [--lowpass A] [--highpass A] [--tremolo PERIOD,DEPTH] [--echo DELAY,FEEDBACK,MIX]\n            [--softclip T] [--bitcrush BITS] [--downsample K] [--reverse] [--fade FROM,TO] [--normalize PEAK]\n\nEffects on a mono or stereo 16-bit WAV file (each channel on its own), applied in the order of this line (whole numbers only; the same result on every machine).\n  --gain PCT       volume in percent (100 = as it is)    --speed PCT   play faster (200 = twice, an octave up) or slower (50): the length and the pitch change together    --lowpass A / --highpass A   one-pole filters, A = 1..256 (256 = all through)\n  --tremolo P,D    the volume swings along a triangle of P samples by D percent    --echo D,F,M   delay in samples, feedback and mix in percent\n  --softclip T     bend what is over T (0..32767)    --bitcrush B   keep B bits (1..16)    --downsample K   hold every K samples\n  --reverse        backwards    --fade F,T   volume from F to T percent    --normalize P   make the peak P (1..32767)\n"; return 0; }
         if w == "--reverse" { rev = true; i += 1; continue; }
         if !w.starts_with("-") { if file.len > 0 { return wrong("fx: one input file only", a, i, "-o --gain --speed --lowpass --highpass --tremolo --echo --softclip --bitcrush --downsample --reverse --fade --normalize -h --help"); } file = w; i += 1; continue; }
         if i + 1 >= a.len { return usage("fx: " + w + " needs a value", "see: sfxscli fx --help"); }
@@ -227,40 +227,48 @@ i64 cmd_fx(String[] a) {
     if data.len == 0 { return failed("cannot read " + file, "check the name and that the file is not empty"); }
     i64 info[4];
     if !Sfx::wav_info(data.c(), data.len, (i64^)@info) { return failed(file + ": not a 16-bit PCM WAV file", "only 16-bit PCM is read"); }
-    if info[3] != 1 { return failed(file + ": " + stg(info[3]) + " channels", "fx works on a mono file for now (one channel)"); }
+    i64 chans = info[3];
+    if chans < 1 || chans > 2 { return failed(file + ": " + stg(chans) + " channels", "fx works on a mono or a stereo file"); }
     i64 n = info[1];
     if n < 2 { return failed(file + ": too short", "at least 2 samples"); }
-    i16^ sam = (i16^)Mem::alloc(n * 2);
-    char^ raw = data.c();
-    for k = 0 < n; k++ {
-        i64 lo = raw[info[0] + 2 * k] & 255;
-        i64 hi = raw[info[0] + 2 * k + 1] & 255;
-        i64 v = lo | (hi << 8);
-        if v >= 32768 { v = v - 65536; }
-        sam[k] = (i16)v;
-    }
+    i64 nout = n;
     if speed != 100 {
         if speed < 25 || speed > 400 { return usage("fx: --speed is 25 to 400 percent", "e.g. --speed 200"); }
-        i64 n2 = n * 100 / speed;
-        if n2 < 2 { return failed("fx: --speed " + stg(speed) + " leaves less than 2 samples", "use a smaller speed"); }
-        i16^ sam2 = (i16^)Mem::alloc(n2 * 2);
-        Fxa::resample(sam, n, sam2, n2);
-        sam = sam2;
-        n = n2;
+        nout = n * 100 / speed;
+        if nout < 2 { return failed("fx: --speed " + stg(speed) + " leaves less than 2 samples", "use a smaller speed"); }
     }
-    if gain != 100 { Fxa::gain(sam, n, gain); }
-    if lp > 0 { Fxa::lowpass(sam, n, lp); }
-    if hp > 0 { Fxa::highpass(sam, n, hp); }
-    if trem.len > 0 { String[] t = trem.split(","); if t.len != 2 { return usage("fx: --tremolo PERIOD,DEPTH", "e.g. --tremolo 2000,60"); } Fxa::tremolo(sam, n, t[0].to_int(), t[1].to_int()); }
-    if echo.len > 0 { String[] e = echo.split(","); if e.len != 3 { return usage("fx: --echo DELAY,FEEDBACK,MIX", "e.g. --echo 2400,45,60"); } Fxa::echo(sam, n, e[0].to_int(), e[1].to_int(), e[2].to_int()); }
-    if soft > 0 { Fxa::softclip(sam, n, soft); }
-    if crush > 0 { Fxa::bitcrush(sam, n, crush); }
-    if down > 1 { Fxa::downsample(sam, n, down); }
-    if rev { Fxa::reverse(sam, n); }
-    if fade.len > 0 { String[] f = fade.split(","); if f.len != 2 { return usage("fx: --fade FROM,TO", "e.g. --fade 100,0"); } Fxa::fade(sam, n, f[0].to_int(), f[1].to_int()); }
-    if norm > 0 { Fxa::normalize(sam, n, norm); }
-    if !Wavio::write(out, sam, n, info[2]) { return failed("cannot write " + out, "check the folder"); }
-    jout << out << ": " << n << " samples, " << info[2] << " Hz, peak " << Fxa::peak(sam, n) << "\n";
+    i16^ outbuf = (i16^)Mem::alloc(nout * chans * 2);
+    char^ raw = data.c();
+    for ch = 0 < chans; ch++ {                                                      // each channel on its own, with the same effects
+        i16^ sam = (i16^)Mem::alloc(n * 2);
+        for k = 0 < n; k++ {
+            i64 at = info[0] + 2 * (k * chans + ch);
+            i64 v = (raw[at] & 255) | ((raw[at + 1] & 255) << 8);
+            if v >= 32768 { v = v - 65536; }
+            sam[k] = (i16)v;
+        }
+        i64 nn = n;
+        if speed != 100 {
+            i16^ sam2 = (i16^)Mem::alloc(nout * 2);
+            Fxa::resample(sam, n, sam2, nout);
+            sam = sam2;
+            nn = nout;
+        }
+        if gain != 100 { Fxa::gain(sam, nn, gain); }
+        if lp > 0 { Fxa::lowpass(sam, nn, lp); }
+        if hp > 0 { Fxa::highpass(sam, nn, hp); }
+        if trem.len > 0 { String[] t = trem.split(","); if t.len != 2 { return usage("fx: --tremolo PERIOD,DEPTH", "e.g. --tremolo 2000,60"); } Fxa::tremolo(sam, nn, t[0].to_int(), t[1].to_int()); }
+        if echo.len > 0 { String[] e = echo.split(","); if e.len != 3 { return usage("fx: --echo DELAY,FEEDBACK,MIX", "e.g. --echo 2400,45,60"); } Fxa::echo(sam, nn, e[0].to_int(), e[1].to_int(), e[2].to_int()); }
+        if soft > 0 { Fxa::softclip(sam, nn, soft); }
+        if crush > 0 { Fxa::bitcrush(sam, nn, crush); }
+        if down > 1 { Fxa::downsample(sam, nn, down); }
+        if rev { Fxa::reverse(sam, n); }
+        if fade.len > 0 { String[] f = fade.split(","); if f.len != 2 { return usage("fx: --fade FROM,TO", "e.g. --fade 100,0"); } Fxa::fade(sam, nn, f[0].to_int(), f[1].to_int()); }
+        if norm > 0 { Fxa::normalize(sam, nn, norm); }
+        for k = 0 < nn; k++ { outbuf[k * chans + ch] = sam[k]; }
+    }
+    if !Wavio::write_ch(out, outbuf, nout, info[2], chans) { return failed("cannot write " + out, "check the folder"); }
+    jout << out << ": " << nout << " samples, " << info[2] << " Hz, " << chans << " channel(s), peak " << Fxa::peak(outbuf, nout * chans) << "\n";
     return 0;
 }
 
@@ -269,8 +277,8 @@ fn main() {
     if a.len < 2 { jout << short_help(); return 0; }
     String w = a[1] + "";
     if w == "--help" || w == "-h" { jout << short_help(); return 0; }
-    if w == "--version" || w == "-V" { jout << "sfxscli 0.1.3\n"; return 0; }
-    if w == "--words" { jout << "# sfxscli 0.1.3\nrender\ninfo\nfx\nhelp\n--help\n-h\n--version\n-V\n--words\n--output\n-o\n"; return 0; }
+    if w == "--version" || w == "-V" { jout << "sfxscli 0.1.4\n"; return 0; }
+    if w == "--words" { jout << "# sfxscli 0.1.4\nrender\ninfo\nfx\nhelp\n--help\n-h\n--version\n-V\n--words\n--output\n-o\n"; return 0; }
     if w == "render" { return cmd_render(a); }
     if w == "info" { return cmd_info(a); }
     if w == "fx" { return cmd_fx(a); }

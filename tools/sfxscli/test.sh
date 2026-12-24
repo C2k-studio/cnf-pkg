@@ -54,6 +54,24 @@ import wave
 assert wave.open('_out/fx_sp2.wav').getnframes()==32
 PY
 "$A" fx _out/fx_in.wav -o _out/x.wav --speed 900 2> _out/err.txt; [ $? -eq 2 ] || fail "fx --speed 900 is exit 2"
+# fx on a stereo file: each channel on its own (left 1000, right 2000, 8 frames)
+python3 - <<'PY'
+import struct
+fr=8; d=b''.join(struct.pack('<hh',1000,2000) for _ in range(fr))
+open('_out/fx_st.wav','wb').write(b'RIFF'+struct.pack('<I',36+len(d))+b'WAVEfmt '+struct.pack('<IHHIIHH',16,1,2,8000,32000,4,16)+b'data'+struct.pack('<I',len(d))+d)
+PY
+"$A" fx _out/fx_st.wav -o _out/fx_st2.wav --gain 50 > /dev/null || fail "fx on a stereo file"
+python3 - <<'PY' || fail "fx --gain 50 on a stereo file: left 500, right 1000, 2 channels, 8 frames"
+import struct,wave
+w=wave.open('_out/fx_st2.wav'); d=struct.unpack('<%dh'%(w.getnframes()*w.getnchannels()),w.readframes(w.getnframes()))
+assert w.getnchannels()==2 and w.getnframes()==8 and set(d[0::2])=={500} and set(d[1::2])=={1000},(w.getnchannels(),d)
+PY
+"$A" fx _out/fx_st.wav -o _out/fx_st3.wav --speed 200 > /dev/null || fail "fx --speed on a stereo file"
+python3 - <<'PY' || fail "fx --speed 200 on a stereo file: 4 frames, the channels stay apart (1000 and 2000)"
+import struct,wave
+w=wave.open('_out/fx_st3.wav'); d=struct.unpack('<%dh'%(w.getnframes()*w.getnchannels()),w.readframes(w.getnframes()))
+assert w.getnchannels()==2 and w.getnframes()==4 and set(d[0::2])=={1000} and set(d[1::2])=={2000},(w.getnframes(),d)
+PY
 "$A" fx _out/fx_in.wav 2> _out/err.txt; [ $? -eq 2 ] || fail "fx without -o is exit 2"
 "$A" fx _out/fx_in.wav -o _out/x.wav --nope 3 2> _out/err.txt; [ $? -eq 2 ] || fail "fx with a wrong flag is exit 2"
 "$A" fx --help | grep -q "^USAGE" || fail "fx --help has a USAGE part"

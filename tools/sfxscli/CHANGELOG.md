@@ -1,5 +1,9 @@
 # Changelog of sfxscli
 
+## 0.1.4
+* **Added: `sfxscli fx` works on a STEREO file** (each channel gets the effects on its own, the channels stay apart; the file is written with 2 channels): before, a stereo file was refused. Needs the new `Wavio::write_ch(path, samples, frames, rate, channels)` of `lib/wavio.j` (sfxss; its mono `write` is the same as before).
+* **Added: 6 lines of checks in `test.sh`** on a stereo file made by hand (8 frames of left 1000 / right 2000): `--gain 50` gives left 500 and right 1000 with 2 channels and 8 frames; `--speed 200` gives 4 frames with the channels apart (1000 and 2000).
+
 ## 0.1.3
 * **Added: `sfxscli fx ... --speed PCT`** (25 to 400: play faster or slower; the length and the pitch change together, made with `Fxa::resample`): `--speed 200` halves the length and goes an octave up.
 * **Added: 3 checks in `test.sh`** (`--speed 200` on 16 samples gives 8 samples at 8000 Hz and a flat signal stays flat; `--speed 50` gives 32; `--speed 900` is exit 2). Measured on the pitch demo (28,000 samples, 440 Hz in the first second): `--speed 200` writes 14,000 samples and the first 0.5 s measure 878 Hz.
