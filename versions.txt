@@ -17,7 +17,7 @@ cal 0.1.2
 calc 0.3.4
 cam 0.4.8
 cgate 0.6.11
-cmsh 0.4.13
+cmsh 0.5.2
 cmsize 0.1.4
 cnf 0.35.35
 cnflink 0.4.5
