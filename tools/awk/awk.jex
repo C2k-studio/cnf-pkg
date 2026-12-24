@@ -57,7 +57,7 @@ void wrong_option(String tool, String word, String words) {
     jerr << "\noptions: " << words << "\nsee: " << tool << " --help\n";
 }
 
-String version() { return "0.1.0"; }
+String version() { return "0.1.1"; }
 
 void help() {
     jout << "awk: patterns and actions\n\n";
@@ -81,8 +81,8 @@ double abs_d(double x) { if x < 0.0 { return 0.0 - x; } return x; }
 
 double pow10(i64 n) {
     double r = 1.0;
-    if n >= 0 { for i in 0..n { r = r * 10.0; } }
-    else { for i in 0..0 - n { r = r / 10.0; } }
+    if n >= 0 { for i = 0 < n; i++ { r = r * 10.0; } }
+    else { for i = 0 < 0 - n; i++ { r = r / 10.0; } }
     return r;
 }
 
@@ -146,13 +146,13 @@ bool looks_numeric(String s) {
     return i == e;
 }
 
-String zeros(i64 n) { String z = ""; for i in 0..n { z.push('0'); } return z; }
-String spaces(i64 n) { String z = ""; for i in 0..n { z.push(' '); } return z; }
+String zeros(i64 n) { String z = ""; for i = 0 < n; i++ { z.push('0'); } return z; }
+String spaces(i64 n) { String z = ""; for i = 0 < n; i++ { z.push(' '); } return z; }
 
 // ---- exact rounding: the value of a double is m * 2^e2 exactly; round(value * 10^p) is found with whole-number arithmetic on digits (little end first), ties to even
 void big_mul(i64[] d, i64 k) {
     i64 carry = 0;
-    for i in 0..d.len {
+    for i = 0 < d.len; i++ {
         i64 v = d[i] * k + carry;
         d[i] = v % 10;
         carry = v / 10;
@@ -170,11 +170,11 @@ String exact_round(double ax, i64 p) {
     i64[] d = arr(400);
     i64 t = m;
     while t > 0 { d.push(t % 10); t = t / 10; }
-    if p > 0 { for i in 0..p { big_mul(d, 10); } }
+    if p > 0 { for i = 0 < p; i++ { big_mul(d, 10); } }
     i64 shift = 0;
     if p < 0 { shift = 0 - p; }
-    if e2 > 0 { for i in 0..e2 { big_mul(d, 2); } }
-    if e2 < 0 { for i in 0..0 - e2 { big_mul(d, 5); } shift = shift + (0 - e2); }
+    if e2 > 0 { for i = 0 < e2; i++ { big_mul(d, 2); } }
+    if e2 < 0 { for i = 0 < 0 - e2; i++ { big_mul(d, 5); } shift = shift + (0 - e2); }
     // drop `shift` digits with the rounding
     bool up = false;
     if shift > 0 {
@@ -182,7 +182,7 @@ String exact_round(double ax, i64 p) {
         i64 first = 0;
         if shift - 1 < d.len { first = d[shift - 1]; }
         bool rest_nonzero = false;
-        for i in 0..shift - 1 { if i < d.len && d[i] != 0 { rest_nonzero = true; } }
+        for i = 0 < shift - 1; i++ { if i < d.len && d[i] != 0 { rest_nonzero = true; } }
         if first > 5 || (first == 5 && rest_nonzero) { up = true; }
         else if first == 5 && !rest_nonzero { i64 last = 0; if shift < d.len { last = d[shift]; } up = last % 2 == 1; }
     }
@@ -191,14 +191,14 @@ String exact_round(double ax, i64 p) {
     while top >= shift && d[top] == 0 { top -= 1; }
     // the kept digits are d[shift..top]; add one when up
     i64[] kept = arr(d.len + 2);
-    for i in shift..top + 1 { kept.push(d[i]); }
+    for i = shift < top + 1; i++ { kept.push(d[i]); }
     if up {
         i64 c = 1;
-        for i in 0..kept.len { if c == 0 { break; } i64 v = kept[i] + c; kept[i] = v % 10; c = v / 10; }
+        for i = 0 < kept.len; i++ { if c == 0 { break; } i64 v = kept[i] + c; kept[i] = v % 10; c = v / 10; }
         if c > 0 { kept.push(c); }
     }
     if kept.len == 0 { return "0"; }
-    for i in 0..kept.len { String one = ""; one.push((char)('0' + kept[kept.len - 1 - i])); o = o + one; }
+    for i = 0 < kept.len; i++ { String one = ""; one.push((char)('0' + kept[kept.len - 1 - i])); o = o + one; }
     return o;
 }
 
@@ -1138,10 +1138,10 @@ void split_text(String text, String fs, String[] out) {
         return;
     }
     if text.len == 0 { return; }
-    if fs.len == 0 { for i in 0..text.len { String one = ""; one.push(text[i]); out.push(one); } return; }
+    if fs.len == 0 { for i = 0 < text.len; i++ { String one = ""; one.push(text[i]); out.push(one); } return; }
     if fs.len == 1 && fs != "\\" {
         i64 st = 0;
-        for i in 0..text.len { if text[i] == fs[0] { out.push(text.slice(st, i) + ""); st = i + 1; } }
+        for i = 0 < text.len; i++ { if text[i] == fs[0] { out.push(text.slice(st, i) + ""); st = i + 1; } }
         out.push(text.slice(st, text.len) + "");
         return;
     }
@@ -1162,7 +1162,7 @@ void ensure_split() {
     split_text(rec, vget_s(V_FS), parts);
     fld = arr(parts.len + 2);
     fld.push("");
-    for i in 0..parts.len { fld.push(parts[i] + ""); }
+    for i = 0 < parts.len; i++ { fld.push(parts[i] + ""); }
     nf = parts.len;
     split_done = true;
     vset_num(V_NF, (double)nf);
@@ -1172,7 +1172,7 @@ String get_rec() {
     if !rec_ok {
         String o = "";
         String ofs = vget_s(V_OFS);
-        for i in 1..nf + 1 { if i > 1 { o = o + ofs; } o = o + fld[i]; }
+        for i = 1 < nf + 1; i++ { if i > 1 { o = o + ofs; } o = o + fld[i]; }
         rec = o;
         rec_ok = true;
     }
@@ -1191,9 +1191,9 @@ void set_nf(i64 n) {
     if n < 0 { n = 0; }
     if n < nf {
         String[] keep = arr(n + 2);
-        for i in 0..n + 1 { keep.push(fld[i] + ""); }
+        for i = 0 < n + 1; i++ { keep.push(fld[i] + ""); }
         fld = keep;
-    } else { for i in nf + 1..n + 1 { fld.push(""); } }
+    } else { for i = nf + 1 < n + 1; i++ { fld.push(""); } }
     nf = n;
     vset_num(V_NF, (double)nf);
     rec_ok = false;
@@ -1221,7 +1221,7 @@ String read_all_fd(i64 fd) {
     char buf[4096];
     i64 n = Sys::read(fd, @buf, 4096);
     while n > 0 {
-        for i in 0..n { out.push(buf[i]); }
+        for i = 0 < n; i++ { out.push(buf[i]); }
         n = Sys::read(fd, @buf, 4096);
     }
     return out;
@@ -1245,7 +1245,7 @@ bool is_assign_arg(String a) {
     i64 eq = a.find("=");
     if eq <= 0 { return false; }
     if !is_alpha(a[0]) { return false; }
-    for i in 0..eq { if !(is_alpha(a[i]) || is_digit(a[i])) { return false; } }
+    for i = 0 < eq; i++ { if !(is_alpha(a[i]) || is_digit(a[i])) { return false; } }
     return true;
 }
 
@@ -1329,7 +1329,7 @@ void write_fd(i64 fd, String s) {
         i64 n = s.len - i;
         if n > 4096 { n = 4096; }
         char buf[4096];
-        for k in 0..n { buf[k] = s[i + k]; }
+        for k = 0 < n; k++ { buf[k] = s[i + k]; }
         Sys::write(fd, @buf, n);
         i += n;
     }
@@ -1340,7 +1340,7 @@ void run_pipes() {
     if pipe_text.len == 0 { return; }
     __flush();
     String[] cmds = pipe_text.keys_list();
-    for i in 0..cmds.len {
+    for i = 0 < cmds.len; i++ {
         String cmd = cmds[i] + "";
         String tmp = "/data/data/com.termux/files/usr/tmp/.awk_pipe_" + stg(Sys::getpid()) + "_" + stg(i);
         String dir = "";
@@ -1353,7 +1353,7 @@ void run_pipes() {
         Proc::run("sh", sa);
         Fs::remove(tmp);
     }
-    for i in 0..cmds.len { pipe_text.remove(cmds[i] + ""); }
+    for i = 0 < cmds.len; i++ { pipe_text.remove(cmds[i] + ""); }
 }
 
 void close_outputs() {
@@ -1361,7 +1361,7 @@ void close_outputs() {
     __flush();
     if out_fd.len == 0 { return; }                               // keys_list of a map that was never used is null
     String[] ks = out_fd.keys_list();
-    for i in 0..ks.len { Sys::close(out_fd.get(ks[i] + "")); }
+    for i = 0 < ks.len; i++ { Sys::close(out_fd.get(ks[i] + "")); }
 }
 
 // ---- printf
@@ -1568,7 +1568,7 @@ i64 cmp_values(String a_s, double a_d, i64 a_k, String b_s, double b_d, i64 b_k)
     if b_k == 1 { y = num_text(b_d, false); }
     i64 m = x.len;
     if y.len < m { m = y.len; }
-    for i in 0..m {
+    for i = 0 < m; i++ {
         i64 cx = x[i] & 255;
         i64 cy = y[i] & 255;
         if cx < cy { return 0 - 1; }
@@ -1588,7 +1588,7 @@ String regex_of(i64 n) {
 
 i64 arg_node(i64 args, i64 k) {
     i64 q = args;
-    for i in 0..k { if q >= 0 { q = n_nx[q]; } }
+    for i = 0 < k; i++ { if q >= 0 { q = n_nx[q]; } }
     return q;
 }
 
@@ -1596,7 +1596,7 @@ void clear_array(i64 aslot) {
     String prefix = stg(aslot) + "\x1c";
     if ar_k.len == 0 { return; }
     String[] ks = ar_k.keys_list();
-    for i in 0..ks.len {
+    for i = 0 < ks.len; i++ {
         String k = ks[i] + "";
         if k.starts_with(prefix) { ar_k.remove(k); ar_s.remove(k); ar_d.remove(k); }
     }
@@ -1654,7 +1654,7 @@ void call_builtin(i64 n) {
         if n_op[args] == N_VAR && arr_slot.has(argname) {             // length(array): how many elements
             String pre = stg(arr_slot.get(argname)) + "\x1c";
             i64 cnt = 0;
-            if ar_k.len > 0 { String[] ks = ar_k.keys_list(); for i in 0..ks.len { String k = ks[i] + ""; if k.starts_with(pre) { cnt += 1; } } }
+            if ar_k.len > 0 { String[] ks = ar_k.keys_list(); for i = 0 < ks.len; i++ { String k = ks[i] + ""; if k.starts_with(pre) { cnt += 1; } } }
             set_num((double)cnt);
             return;
         }
@@ -1695,7 +1695,7 @@ void call_builtin(i64 n) {
         clear_array(aslot);
         String[] parts = arr(16);
         split_text(s3, fs, parts);
-        for i in 0..parts.len { String v = parts[i] + ""; double dv = str_to_num(v); i64 kk = 2; if looks_numeric(v) { kk = 3; } store_elem(key_of(aslot, stg(i + 1)), v, dv, kk); }
+        for i = 0 < parts.len; i++ { String v = parts[i] + ""; double dv = str_to_num(v); i64 kk = 2; if looks_numeric(v) { kk = 3; } store_elem(key_of(aslot, stg(i + 1)), v, dv, kk); }
         set_num((double)parts.len);
         return;
     }
@@ -2043,8 +2043,8 @@ void exec(i64 n) {
         if ar_k.len == 0 { return; }
         String[] ks = ar_k.keys_list();
         String[] mine = arr(ks.len + 1);
-        for i in 0..ks.len { String k = ks[i] + ""; if k.starts_with(prefix) { mine.push(k.slice(prefix.len, k.len) + ""); } }
-        for i in 0..mine.len {
+        for i = 0 < ks.len; i++ { String k = ks[i] + ""; if k.starts_with(prefix) { mine.push(k.slice(prefix.len, k.len) + ""); } }
+        for i = 0 < mine.len; i++ {
             if ctl != 0 { break; }
             String kk = mine[i] + "";
             if !ar_k.has(prefix + kk) { continue; }
@@ -2078,7 +2078,7 @@ bool match_pattern(i64 k) {
 }
 
 void run_items(i64 kind) {
-    for k in 0..it_kind.len {
+    for k = 0 < it_kind.len; k++ {
         if ctl != 0 { return; }
         if it_kind[k] != kind { continue; }
         if kind == 1 || kind == 2 { exec(it_act[k]); continue; }
@@ -2086,7 +2086,7 @@ void run_items(i64 kind) {
 }
 
 void run_record_items() {
-    for k in 0..it_kind.len {
+    for k = 0 < it_kind.len; k++ {
         if ctl != 0 { return; }
         i64 kd = it_kind[k];
         if kd == 1 || kd == 2 { continue; }
@@ -2182,16 +2182,16 @@ i64 main() {
     if !lex(prog) { jerr << "awk: syntax error: " << lex_err << "\n"; return 1; }
     if !parse_program() { jerr << "awk: syntax error: " << parse_err << "\n"; return 1; }
     var_s = arr(var_count + 8); var_d = arr(var_count + 8); var_k = arr(var_count + 8);
-    for q in 0..var_count + 8 { var_s.push(""); var_d.push(0.0); var_k.push(0); }
+    for q = 0 < var_count + 8; q++ { var_s.push(""); var_d.push(0.0); var_k.push(0); }
     g_convfmt = "%.6g"; g_ofmt = "%.6g";
     vset_str(V_FS, " "); vset_str(V_OFS, " "); vset_str(V_ORS, "\n"); vset_str(V_RS, "\n"); vset_str(V_SUBSEP, "\x1c");
     vset_str(V_CONVFMT, "%.6g"); vset_str(V_OFMT, "%.6g"); vset_num(V_NR, 0.0); vset_num(V_FNR, 0.0); vset_num(V_NF, 0.0);
     vset_num(V_RSTART, 0.0); vset_num(V_RLENGTH, 0.0 - 1.0); vset_str(V_FILENAME, "");
     vset_num(V_ARGC, (double)(argv_list.len + 1));
     store_elem(key_of(1, "0"), "awk", 0.0, 2);
-    for q in 0..argv_list.len { String av = argv_list[q] + ""; store_elem(key_of(1, stg(q + 1)), av, str_to_num(av), 3); }
+    for q = 0 < argv_list.len; q++ { String av = argv_list[q] + ""; store_elem(key_of(1, stg(q + 1)), av, str_to_num(av), 3); }
     if have_fs { vset_str(V_FS, fsx); }
-    for q in 0..assigns.len {
+    for q = 0 < assigns.len; q++ {
         String as_ = assigns[q] + "";
         if !is_assign_arg(as_) { jerr << "awk: the -v argument must be VAR=VALUE: " << as_ << "\n"; return 2; }
         i64 eq = as_.find("=");
@@ -2203,7 +2203,7 @@ i64 main() {
     ctl = 0; exit_code = 0;
     run_items(1);
     bool need_input = false;
-    for k in 0..it_kind.len { if it_kind[k] != 1 { need_input = true; } }
+    for k = 0 < it_kind.len; k++ { if it_kind[k] != 1 { need_input = true; } }
     if ctl == 0 && need_input {
         while ctl == 0 && next_record() {
             vset_num(V_NR, var_d[V_NR] + 1.0);
