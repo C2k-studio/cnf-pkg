@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.3
 * **Added: `data completion bash|zsh`**: the script that completes the commands and flags of `data` from `data --words` (the CLI standard, section 1; made by `tools/_gh/apply_completion.py`).
 * **Changed: the 54 loops of the source are written in the counting form of the language** (`for i = a < b; i++`; `tools/loop_migrate.py`): the tests of the tool pass as before.
 
