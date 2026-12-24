@@ -1,18 +1,18 @@
-// pixscli 0.2.0: the command line tool of the engine pix2d: look at a stack (.ascii) in the terminal.   pixscli help
+// pixscli 0.2.3: the command line tool of the engine pix2d: look at a stack (.ascii) in the terminal.   pixscli help
 #import <stdlib>
 #import <deflate>
 #import <png>
 #import <pix2d>
 
-String version() { return "0.2.0"; }
+String version() { return "0.2.3"; }
 
 i64 lev(String a, String b) {
     i64[] prev = arr(b.len + 2);
     i64[] cur = arr(b.len + 2);
-    for j in 0..(b.len + 1) { prev.push(j); cur.push(0); }
-    for i in 1..(a.len + 1) {
+    for j = 0 < (b.len + 1); j++ { prev.push(j); cur.push(0); }
+    for i = 1 < (a.len + 1); i++ {
         cur[0] = i;
-        for j in 1..(b.len + 1) {
+        for j = 1 < (b.len + 1); j++ {
             i64 c = 1;
             if a[i - 1] == b[j - 1] { c = 0; }
             i64 m = prev[j] + 1;
@@ -20,7 +20,7 @@ i64 lev(String a, String b) {
             if prev[j - 1] + c < m { m = prev[j - 1] + c; }
             cur[j] = m;
         }
-        for j in 0..(b.len + 1) { prev[j] = cur[j]; }
+        for j = 0 < (b.len + 1); j++ { prev[j] = cur[j]; }
     }
     return prev[b.len];
 }
@@ -28,12 +28,12 @@ i64 lev(String a, String b) {
 // says what is wrong, marks the word, names the word that was meant, lists the valid words (the caller returns 2)
 void wrong_word(String word, String words) {
     jerr << "pixscli: unknown word \"" << word << "\"\n\n  pixscli " << word << "\n          ";
-    for i in 0..word.len { jerr << "^"; }
+    for i = 0 < word.len; i++ { jerr << "^"; }
     jerr << "\n";
     String[] ws = words.split(" ");
     String best = "";
     i64 bd = 99;
-    for i in 0..ws.len { i64 d = lev(word, ws[i] + ""); if d < bd { bd = d; best = ws[i] + ""; } }
+    for i = 0 < ws.len; i++ { i64 d = lev(word, ws[i] + ""); if d < bd { bd = d; best = ws[i] + ""; } }
     if bd <= 2 { jerr << "\ndid you mean:  pixscli " << best << "\n"; }
     jerr << "\nwords: " << words << "\nsee: pixscli help\n";
 }
@@ -132,7 +132,7 @@ i64 main() {
         else if o == "--sheet" { sheet = v.to_int(); }
         else if o == "--smooth" { smooth = v.to_int(); }
         else if o == "--look" { look = v; }
-        else if o == "--bg" { bg = 0; for q in 0..v.len { i64 ch = v[q]; i64 hv = 0; if ch >= '0' && ch <= '9' { hv = ch - '0'; } else if ch >= 'a' && ch <= 'f' { hv = ch - 'a' + 10; } else if ch >= 'A' && ch <= 'F' { hv = ch - 'A' + 10; } bg = bg * 16 + hv; } }
+        else if o == "--bg" { bg = 0; for q = 0 < v.len; q++ { i64 ch = v[q]; i64 hv = 0; if ch >= '0' && ch <= '9' { hv = ch - '0'; } else if ch >= 'a' && ch <= 'f' { hv = ch - 'a' + 10; } else if ch >= 'A' && ch <= 'F' { hv = ch - 'A' + 10; } bg = bg * 16 + hv; } }
         else { wrong_word(o, "-o --angle --sheet --scale --dark --outline --smooth --look --bg --mode --slices"); return 2; }
         i += 2;
     }
@@ -156,7 +156,7 @@ i64 main() {
         Frame pic = Frame::make(cell * sheet, hgt);
         pic.clear(0);
         if look == "hd2d" { Fx::background(@pic, bg); }
-        for k in 0..sheet {
+        for k = 0 < sheet; k++ {
             i64 ang = angle;
             if sheet > 1 { ang = k * 360 / sheet; }
             Sprite sp = Render::smooth(@s, ang, scale, dark, smooth);
@@ -173,7 +173,7 @@ i64 main() {
     }
     if cmd == "info" {
         i64 lit = 0;
-        for z in 0..s.n { for y in 0..s.h { for x in 0..s.w { if s.alpha(z, x, y) != 0 { lit += 1; } } } }
+        for z = 0 < s.n; z++ { for y = 0 < s.h; y++ { for x = 0 < s.w; x++ { if s.alpha(z, x, y) != 0 { lit += 1; } } } }
         jout << file << ": " << s.w << " x " << s.h << " x " << s.n << " (width x height x slices), " << lit << " lit dots of " << (s.w * s.h * s.n) << ", a slice goes up " << s.layer << " dot(s)\n";
         return 0;
     }

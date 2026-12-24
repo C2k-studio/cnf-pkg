@@ -35,15 +35,15 @@ struct Frame {
         f.w = w;
         f.h = h;
         f.px = arr(w * h + 1);
-        for i in 0..(w * h) { f.px.push(0); }
+        for i = 0 < (w * h); i++ { f.px.push(0); }
         return f;
     }
     void free(self) { self.px.free(); }
     // the picture as text for a terminal: one character per dot by its brightness; `ramp` goes from dark to bright (for example " .:-=+*#%@"); an empty dot is a blank
     String to_ascii(self, String ramp) {
         String o = "";
-        for y in 0..self.h {
-            for x in 0..self.w {
+        for y = 0 < self.h; y++ {
+            for x = 0 < self.w; x++ {
                 i64 c = self.px[y * self.w + x];
                 if (c & 255) == 0 { o.push(' '); continue; }
                 i64 lum = (((c >> 24) & 255) * 30 + ((c >> 16) & 255) * 59 + ((c >> 8) & 255) * 11) / 100;
@@ -57,8 +57,8 @@ struct Frame {
     // the picture for a colour terminal: every dot two blanks with the colour of the dot as the background (ESC [ 48 ; 2 ; r ; g ; b m)
     String to_ansi(self) {
         String o = "";
-        for y in 0..self.h {
-            for x in 0..self.w {
+        for y = 0 < self.h; y++ {
+            for x = 0 < self.w; x++ {
                 i64 c = self.px[y * self.w + x];
                 if (c & 255) == 0 { o.append("  "); continue; }
                 o.append("\x1b[48;2;" + stg((c >> 24) & 255) + ";" + stg((c >> 16) & 255) + ";" + stg((c >> 8) & 255) + "m  \x1b[0m");
@@ -73,9 +73,9 @@ struct Frame {
         i64 w = self.w * scale;
         i64 h = self.h * scale;
         String raw = "";
-        for y in 0..h {
+        for y = 0 < h; y++ {
             raw.push((char)0);                                         // the filter of the row: none
-            for x in 0..w {
+            for x = 0 < w; x++ {
                 i64 c = self.px[(y / scale) * self.w + (x / scale)];
                 i64 r = (c >> 24) & 255;
                 i64 g = (c >> 16) & 255;
@@ -94,7 +94,7 @@ struct Frame {
         i64 at = 0;
         i64 a1 = 1;
         i64 a2 = 0;
-        for i in 0..raw.len { a1 = (a1 + (raw[i] & 255)) % 65521; a2 = (a2 + a1) % 65521; }
+        for i = 0 < raw.len; i++ { a1 = (a1 + (raw[i] & 255)) % 65521; a2 = (a2 + a1) % 65521; }
         while at < raw.len || raw.len == 0 {
             i64 n = raw.len - at;
             if n > 65535 { n = 65535; }
@@ -105,7 +105,7 @@ struct Frame {
             z.push((char)((n >> 8) & 255));
             z.push((char)((65535 - n) & 255));
             z.push((char)(((65535 - n) >> 8) & 255));
-            for i in 0..n { z.push(raw[at + i]); }
+            for i = 0 < n; i++ { z.push(raw[at + i]); }
             at += n;
             if last == 1 { break; }
         }
@@ -121,7 +121,7 @@ struct Frame {
         pix_chunk(o, "IEND", "");
         return o;
     }
-    void clear(self, i64 c) { for i in 0..self.px.len { self.px[i] = c; } }
+    void clear(self, i64 c) { for i = 0 < self.px.len; i++ { self.px[i] = c; } }
     void set(self, i64 x, i64 y, i64 c) {
         if x < 0 || y < 0 || x >= self.w || y >= self.h { return; }
         self.px[y * self.w + x] = c;
@@ -134,12 +134,12 @@ struct Frame {
     String to_text(self) {
         String o = "";
         i64[] seen = arr(16);
-        for y in 0..self.h {
-            for x in 0..self.w {
+        for y = 0 < self.h; y++ {
+            for x = 0 < self.w; x++ {
                 i64 c = self.px[y * self.w + x];
                 if (c & 255) == 0 { o.push('.'); continue; }
                 i64 k = 0 - 1;
-                for q in 0..seen.len { if seen[q] == c { k = q; } }
+                for q = 0 < seen.len; q++ { if seen[q] == c { k = q; } }
                 if k < 0 { seen.push(c); k = seen.len - 1; }
                 o.push((char)('a' + k));
             }
@@ -168,9 +168,9 @@ struct Stack {
 
     // draw with the corner of slice 0 (its top left dot) at (x0, y0): slice z goes z * layer dots up; a later slice covers an earlier one
     void draw(self, Frame^ f, i64 x0, i64 y0) {
-        for z in 0..self.n {
-            for y in 0..self.h {
-                for x in 0..self.w {
+        for z = 0 < self.n; z++ {
+            for y = 0 < self.h; y++ {
+                for x = 0 < self.w; x++ {
                     if self.alpha(z, x, y) != 0 { f^.set(x0 + x, y0 + y - z * self.layer, self.rgba(z, x, y)); }
                 }
             }
@@ -188,7 +188,7 @@ i64 pix_sin(i64 a) {
     if !pix_sin_ready {
         String[] p = pix_sintab().split(",");
         pix_sin_cache = arr(100);
-        for i in 0..p.len { pix_sin_cache.push(p[i].to_int()); }
+        for i = 0 < p.len; i++ { pix_sin_cache.push(p[i].to_int()); }
         pix_sin_ready = true;
     }
     i64 m = a % 360;
@@ -218,15 +218,15 @@ void pix_put32(String o, i64 v) { o.push((char)((v >> 24) & 255)); o.push((char)
 i64 pix_crc(String data) {
     if !pix_crc_ready {
         pix_crc_table = arr(300);
-        for n in 0..256 {
+        for n = 0 < 256; n++ {
             i64 c = n;
-            for k in 0..8 { if (c & 1) != 0 { c = 3988292384 xor (c >> 1); } else { c = c >> 1; } }
+            for k = 0 < 8; k++ { if (c & 1) != 0 { c = 3988292384 xor (c >> 1); } else { c = c >> 1; } }
             pix_crc_table.push(c);
         }
         pix_crc_ready = true;
     }
     i64 c = 4294967295;
-    for i in 0..data.len { c = pix_crc_table[(c xor (data[i] & 255)) & 255] xor (c >> 8); }
+    for i = 0 < data.len; i++ { c = pix_crc_table[(c xor (data[i] & 255)) & 255] xor (c >> 8); }
     return c xor 4294967295;
 }
 void pix_chunk(String o, String tag, String body) {
@@ -247,8 +247,8 @@ struct Sprite {
     void free(self) { self.f.free(); }
     // copy the dots that are not empty onto `to`, the standing dot at (x, y)
     void draw(self, Frame^ to, i64 x, i64 y) {
-        for sy in 0..self.f.h {
-            for sx in 0..self.f.w {
+        for sy = 0 < self.f.h; sy++ {
+            for sx = 0 < self.f.w; sx++ {
                 i64 c = self.f.px[sy * self.f.w + sx];
                 if (c & 255) != 0 { to^.set(x - self.ox + sx, y - self.oy + sy, c); }
             }
@@ -257,15 +257,15 @@ struct Sprite {
     // a dot that is empty and touches (up, down, left, right) a dot that is not empty becomes `color` (inside the picture; the picture has a margin of one scale)
     void outline(self, i64 color) {
         i64[] add = arr(64);
-        for sy in 0..self.f.h {
-            for sx in 0..self.f.w {
+        for sy = 0 < self.f.h; sy++ {
+            for sx = 0 < self.f.w; sx++ {
                 if (self.f.get(sx, sy) & 255) != 0 { continue; }
                 if (self.f.get(sx - 1, sy) & 255) != 0 || (self.f.get(sx + 1, sy) & 255) != 0 || (self.f.get(sx, sy - 1) & 255) != 0 || (self.f.get(sx, sy + 1) & 255) != 0 {
                     add.push(sy * self.f.w + sx);
                 }
             }
         }
-        for i in 0..add.len { self.f.px[add[i]] = color; }
+        for i = 0 < add.len; i++ { self.f.px[add[i]] = color; }
         add.free();
     }
 }
@@ -290,8 +290,8 @@ struct Render {
         i64 ex = s^.w - 1 - px0;
         i64 ey = s^.h - 1 - py0;
         i64 r2 = 0;
-        for cy in 0..2 {
-            for cx in 0..2 {
+        for cy = 0 < 2; cy++ {
+            for cx = 0 < 2; cx++ {
                 i64 ddx = px0;
                 if cx == 1 { ddx = ex; }
                 i64 ddy = py0;
@@ -304,16 +304,16 @@ struct Render {
         i64 total = sub * sub;
         i64[] seen = arr(16);
         i64[] cnt = arr(16);
-        for q in 0..16 { seen.push(0); cnt.push(0); }
-        for z in 0..s^.n {
+        for q = 0 < 16; q++ { seen.push(0); cnt.push(0); }
+        for z = 0 < s^.n; z++ {
             i64 pct = 100;
             if dark < 100 && s^.n > 1 { pct = dark + (100 - dark) * z / (s^.n - 1); }
-            for ry in (0 - rad)..(rad + 1) {
-                for rx in (0 - rad)..(rad + 1) {
+            for ry = (0 - rad) < (rad + 1); ry++ {
+                for rx = (0 - rad) < (rad + 1); rx++ {
                     i64 kinds = 0;
                     i64 lit = 0;
-                    for iy in 0..sub {
-                        for ix in 0..sub {
+                    for iy = 0 < sub; iy++ {
+                        for ix = 0 < sub; ix++ {
                             i64 fx = rx * 1024 + ((2 * ix + 1) * 512) / sub - 512;
                             i64 fy = ry * 1024 + ((2 * iy + 1) * 512) / sub - 512;
                             i64 x = ((((fx * cs + fy * sn) >> 10) + 512) >> 10) + px0;
@@ -323,17 +323,17 @@ struct Render {
                             lit += 1;
                             i64 c0 = s^.rgba(z, x, y);
                             i64 found = 0 - 1;
-                            for q in 0..kinds { if seen[q] == c0 { found = q; } }
+                            for q = 0 < kinds; q++ { if seen[q] == c0 { found = q; } }
                             if found < 0 { seen[kinds] = c0; cnt[kinds] = 1; kinds += 1; } else { cnt[found] += 1; }
                         }
                     }
                     if lit * 2 < total || kinds == 0 { continue; }
                     i64 best = 0;
-                    for q in 1..kinds { if cnt[q] > cnt[best] { best = q; } }
+                    for q = 1 < kinds; q++ { if cnt[q] > cnt[best] { best = q; } }
                     i64 c = pix_shade(seen[best], pct);
                     i64 bx = sp.ox + rx * scale;
                     i64 by = sp.oy + ry * scale - z * s^.layer * scale;
-                    for qy in 0..scale { for qx in 0..scale { sp.f.set(bx + qx, by + qy, c); } }
+                    for qy = 0 < scale; qy++ { for qx = 0 < scale; qx++ { sp.f.set(bx + qx, by + qy, c); } }
                 }
             }
         }
@@ -358,8 +358,8 @@ struct Render {
         i64 ex = s^.w - 1 - px0;
         i64 ey = s^.h - 1 - py0;
         i64 r2 = 0;
-        for cy in 0..2 {
-            for cx in 0..2 {
+        for cy = 0 < 2; cy++ {
+            for cx = 0 < 2; cx++ {
                 i64 ddx = px0;
                 if cx == 1 { ddx = ex; }
                 i64 ddy = py0;
@@ -369,11 +369,11 @@ struct Render {
         }
         i64 rad = 0;
         while rad * rad < r2 { rad += 1; }
-        for z in 0..s^.n {
+        for z = 0 < s^.n; z++ {
             i64 pct = 100;
             if dark < 100 && s^.n > 1 { pct = dark + (100 - dark) * z / (s^.n - 1); }
-            for ry in (0 - rad)..(rad + 1) {
-                for rx in (0 - rad)..(rad + 1) {
+            for ry = (0 - rad) < (rad + 1); ry++ {
+                for rx = (0 - rad) < (rad + 1); rx++ {
                     i64 x = ((rx * cs + ry * sn + 512) >> 10) + px0;
                     i64 y = ((ry * cs - rx * sn + 512) >> 10) + py0;
                     if x < 0 || y < 0 || x >= s^.w || y >= s^.h { continue; }
@@ -381,7 +381,7 @@ struct Render {
                     i64 c = pix_shade(s^.rgba(z, x, y), pct);
                     i64 bx = sp.ox + rx * scale;
                     i64 by = sp.oy + ry * scale - z * s^.layer * scale;
-                    for qy in 0..scale { for qx in 0..scale { sp.f.set(bx + qx, by + qy, c); } }
+                    for qy = 0 < scale; qy++ { for qx = 0 < scale; qx++ { sp.f.set(bx + qx, by + qy, c); } }
                 }
             }
         }
@@ -394,11 +394,11 @@ struct Render {
 struct Fx {
     // every dot that is empty becomes `rgb` (0xRRGGBB) and opaque
     static void background(Frame^ f, i64 rgb) {
-        for i in 0..f^.px.len { if (f^.px[i] & 255) == 0 { f^.px[i] = (rgb << 8) | 255; } }
+        for i = 0 < f^.px.len; i++ { if (f^.px[i] & 255) == 0 { f^.px[i] = (rgb << 8) | 255; } }
     }
     // the colour of every dot multiplied by pct / 100 (more than 100 brightens, clamped)
     static void scale(Frame^ f, i64 pct) {
-        for i in 0..f^.px.len { f^.px[i] = pix_shade(f^.px[i], pct); }
+        for i = 0 < f^.px.len; i++ { f^.px[i] = pix_shade(f^.px[i], pct); }
     }
     // a box blur: every dot becomes the average of the (2r+1) x (2r+1) dots around it (the border repeats its own dots); alpha is kept
     static void blur(Frame^ f, i64 r) {
@@ -406,12 +406,12 @@ struct Fx {
         i64 w = f^.w;
         i64 h = f^.h;
         i64[] tmp = arr(w * h + 1);
-        for i in 0..(w * h) { tmp.push(0); }
+        for i = 0 < (w * h); i++ { tmp.push(0); }
         i64 n = 2 * r + 1;
-        for y in 0..h {                                                   // horizontal
-            for x in 0..w {
+        for y = 0 < h; y++ {                                                   // horizontal
+            for x = 0 < w; x++ {
                 i64 sr = 0; i64 sg = 0; i64 sb = 0;
-                for k in (0 - r)..(r + 1) {
+                for k = (0 - r) < (r + 1); k++ {
                     i64 xx = x + k;
                     if xx < 0 { xx = 0; }
                     if xx >= w { xx = w - 1; }
@@ -421,10 +421,10 @@ struct Fx {
                 tmp[y * w + x] = ((sr / n) << 24) | ((sg / n) << 16) | ((sb / n) << 8) | (f^.px[y * w + x] & 255);
             }
         }
-        for y in 0..h {                                                   // vertical
-            for x in 0..w {
+        for y = 0 < h; y++ {                                                   // vertical
+            for x = 0 < w; x++ {
                 i64 sr = 0; i64 sg = 0; i64 sb = 0;
-                for k in (0 - r)..(r + 1) {
+                for k = (0 - r) < (r + 1); k++ {
                     i64 yy = y + k;
                     if yy < 0 { yy = 0; }
                     if yy >= h { yy = h - 1; }
@@ -439,13 +439,13 @@ struct Fx {
     // glow: the dots that are brighter than `threshold` (0..255, by 30% red + 59% green + 11% blue) are blurred with radius r and added, pct percent, to the picture
     static void bloom(Frame^ f, i64 threshold, i64 r, i64 pct) {
         Frame g = Frame::make(f^.w, f^.h);
-        for i in 0..f^.px.len {
+        for i = 0 < f^.px.len; i++ {
             i64 c = f^.px[i];
             i64 lum = (((c >> 24) & 255) * 30 + ((c >> 16) & 255) * 59 + ((c >> 8) & 255) * 11) / 100;
             if lum >= threshold { g.px[i] = c | 255; } else { g.px[i] = 255; }
         }
         Fx::blur(@g, r);
-        for i in 0..f^.px.len {
+        for i = 0 < f^.px.len; i++ {
             i64 c = f^.px[i];
             i64 b = g.px[i];
             i64 rr = ((c >> 24) & 255) + (((b >> 24) & 255) * pct) / 100;
@@ -461,8 +461,8 @@ struct Fx {
     // a point of light: the colour `rgb` (0xRRGGBB) added to the dots within `radius` of (x, y), strength pct percent in the middle and nothing at the radius (a straight fall)
     static void light(Frame^ f, i64 x, i64 y, i64 radius, i64 rgb, i64 pct) {
         if radius < 1 { return; }
-        for yy in (y - radius)..(y + radius + 1) {
-            for xx in (x - radius)..(x + radius + 1) {
+        for yy = (y - radius) < (y + radius + 1); yy++ {
+            for xx = (x - radius) < (x + radius + 1); xx++ {
                 if xx < 0 || yy < 0 || xx >= f^.w || yy >= f^.h { continue; }
                 i64 dx = xx - x;
                 i64 dy = yy - y;
@@ -488,8 +488,8 @@ struct Fx {
         i64 cy2 = f^.h - 1;
         i64 dmax = cx2 * cx2 + cy2 * cy2;
         if dmax < 1 { return; }
-        for y in 0..f^.h {
-            for x in 0..f^.w {
+        for y = 0 < f^.h; y++ {
+            for x = 0 < f^.w; x++ {
                 i64 dx = 2 * x - cx2;
                 i64 dy = 2 * y - cy2;
                 i64 k = 100 - pct * (dx * dx + dy * dy) / dmax;
@@ -501,16 +501,16 @@ struct Fx {
     static void tilt_shift(Frame^ f, i64 focus_y, i64 band, i64 ramp, i64 r) {
         if ramp < 1 { ramp = 1; }
         Frame b = Frame::make(f^.w, f^.h);
-        for i in 0..f^.px.len { b.px[i] = f^.px[i]; }
+        for i = 0 < f^.px.len; i++ { b.px[i] = f^.px[i]; }
         Fx::blur(@b, r);
-        for y in 0..f^.h {
+        for y = 0 < f^.h; y++ {
             i64 d = y - focus_y;
             if d < 0 { d = 0 - d; }
             i64 wgt = 0;
             if d > band { wgt = (d - band) * 100 / ramp; }
             if wgt > 100 { wgt = 100; }
             if wgt == 0 { continue; }
-            for x in 0..f^.w {
+            for x = 0 < f^.w; x++ {
                 i64 c = f^.px[y * f^.w + x];
                 i64 o = b.px[y * f^.w + x];
                 i64 rr = (((c >> 24) & 255) * (100 - wgt) + ((o >> 24) & 255) * wgt) / 100;
@@ -524,8 +524,8 @@ struct Fx {
     // a soft shadow under an object: an ellipse (rx, ry) centred at (x, y) that darkens the dots by pct percent in the middle and nothing at the edge
     static void shadow(Frame^ f, i64 x, i64 y, i64 rx, i64 ry, i64 pct) {
         if rx < 1 || ry < 1 { return; }
-        for yy in (y - ry)..(y + ry + 1) {
-            for xx in (x - rx)..(x + rx + 1) {
+        for yy = (y - ry) < (y + ry + 1); yy++ {
+            for xx = (x - rx) < (x + rx + 1); xx++ {
                 if xx < 0 || yy < 0 || xx >= f^.w || yy >= f^.h { continue; }
                 i64 dx = xx - x;
                 i64 dy = yy - y;
@@ -558,9 +558,9 @@ struct Pix2d {
         s.n = n;
         s.layer = layer;
         s.px = "";
-        for z in 0..n {
-            for y in 0..s.h {
-                for x in 0..s.w {
+        for z = 0 < n; z++ {
+            for y = 0 < s.h; y++ {
+                for x = 0 < s.w; x++ {
                     s.px.push((char)im.red(z * s.w + x, y));
                     s.px.push((char)im.green(z * s.w + x, y));
                     s.px.push((char)im.blue(z * s.w + x, y));
@@ -593,7 +593,7 @@ struct Pix2d {
             if tag == "SIZE" && !have_size { sx = pix_le32(d, body); sy = pix_le32(d, body + 4); sz = pix_le32(d, body + 8); have_size = true; }
             if tag == "XYZI" && have_size && !have_xyzi { nvox = pix_le32(d, body); vat = body + 4; have_xyzi = true; if vat + nvox * 4 > d.len { return Result<Stack, Error>::Err(Error::make(ErrorKind::Invalid, "pix2d: the voxels are cut short")); } }
             if tag == "RGBA" && n >= 1024 {
-                for q in 0..256 { pal.push(((d[body + q * 4] & 255) << 24) | ((d[body + q * 4 + 1] & 255) << 16) | ((d[body + q * 4 + 2] & 255) << 8) | 255); }
+                for q = 0 < 256; q++ { pal.push(((d[body + q * 4] & 255) << 24) | ((d[body + q * 4 + 1] & 255) << 16) | ((d[body + q * 4 + 2] & 255) << 8) | 255); }
                 have_pal = true;
             }
             at = body + n + kids;
@@ -601,13 +601,13 @@ struct Pix2d {
         if !have_size || !have_xyzi { return Result<Stack, Error>::Err(Error::make(ErrorKind::Invalid, "pix2d: the .vox file has no SIZE and XYZI chunk")); }
         if sx < 1 || sy < 1 || sz < 1 || sx * sy * sz > 4000000 { return Result<Stack, Error>::Err(Error::make(ErrorKind::Invalid, "pix2d: the size of the model is not usable")); }
         i64[] col = arr(256);                                           // colour index 1..255 of the voxel -> 0xRRGGBBAA
-        for q in 0..256 {
+        for q = 0 < 256; q++ {
             if have_pal { col.push(pal[q]); } else { i64 g = (q * 255) / 255; col.push((g << 24) | (g << 16) | (g << 8) | 255); }
         }
         String px = "";
         i64 total = sx * sy * sz;
-        for q in 0..total * 4 { px.push((char)0); }
-        for v in 0..nvox {
+        for q = 0 < total * 4; q++ { px.push((char)0); }
+        for v = 0 < nvox; v++ {
             i64 x = d[vat + v * 4] & 255;
             i64 y = d[vat + v * 4 + 1] & 255;
             i64 z = d[vat + v * 4 + 2] & 255;
@@ -662,9 +662,9 @@ struct Pix2d {
                 // a line of the picture: exactly w characters (blanks count)
                 if l.len == 0 && raw.len == 0 { continue; }
                 if l.len != w { return Result<Stack, Error>::Err(Error::make(ErrorKind::Invalid, "pix2d: line " + stg(ln) + ": a line of a slice has " + stg(l.len) + " characters, " + stg(w) + " were expected")); }
-                for x in 0..w {
+                for x = 0 < w; x++ {
                     i64 k = 0 - 1;
-                    for q in 0..pal_ch.len { if pal_ch[q] == l[x] { k = q; } }
+                    for q = 0 < pal_ch.len; q++ { if pal_ch[q] == l[x] { k = q; } }
                     if k < 0 { return Result<Stack, Error>::Err(Error::make(ErrorKind::Invalid, "pix2d: line " + stg(ln) + " column " + stg(x + 1) + ": the character '" + l.slice(x, x + 1) + "' is not in the palette")); }
                     i64 c = pal_col[k];
                     s.px.push((char)((c >> 24) & 255));
@@ -692,7 +692,7 @@ struct Pix2d {
                 i64 col = 0;
                 if val != "transparent" {
                     if val.len != 7 || val[0] != '#' { return Result<Stack, Error>::Err(Error::make(ErrorKind::Invalid, "pix2d: line " + stg(ln) + ": a colour is #rrggbb")); }
-                    for q in 1..7 {
+                    for q = 1 < 7; q++ {
                         i64 d = val[q];
                         i64 v = 0 - 1;
                         if d >= '0' && d <= '9' { v = d - '0'; }

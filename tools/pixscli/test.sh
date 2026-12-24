@@ -7,7 +7,7 @@ mkdir -p _out
 "$JC" pixscli.jex -o _out/pixscli 2>/dev/null || { echo "pixscli test: the tool does not compile (the engine is in lib/)"; exit 1; }
 T=./_out/pixscli
 fail() { echo "pixscli test: $1"; exit 1; }
-[ "$($T --version)" = "pixscli 0.2.0" ] || fail "--version"
+[ "$($T --version)" = "pixscli $(cat VERSION)" ] || fail "--version"
 $T info examples/disc.ascii | grep -q "6 x 6 x 3 (width x height x slices), 60 lit dots of 108" || fail "info line"
 $T help show | grep -q "^USAGE" || fail "help show has a USAGE part"
 $T help show | grep -q "^EXAMPLES" || fail "help show has an EXAMPLES part"
