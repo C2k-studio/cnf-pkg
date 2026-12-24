@@ -496,7 +496,7 @@ echo "shell test (step 25): ok"
 # step 26: cnf restart runs the shell file again (a new one after an update), in the same folder with the exported names
 T26=$(mktemp -d); mkdir -p "$T26/work" "$T26/bin"; cp "$ROOT/_out/jsh" "$T26/jsh"
 # the `ex` of the PATH may be another program (the editor of Vim is called ex): this step uses the tool of this repository
-cp "$ROOT/../cnf/_out/cnf" "$T26/bin/ex" 2>/dev/null || { echo "shell test (step 26): build the tool ex first (sh ../cnf/build.sh)"; exit 1; }
+cp "$ROOT/../cnf/_out/cnf" "$T26/bin/cnf" 2>/dev/null || { echo "shell test (step 26): build the tool cnf first (sh ../cnf/build.sh)"; exit 1; }
 HOME="$T26" python3 - <<'PY' || { echo "shell test (step 26): cnf restart"; exit 1; }
 import os, pty, select, time
 home = os.environ['HOME']

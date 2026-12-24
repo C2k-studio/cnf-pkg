@@ -5,7 +5,7 @@
 #import <stdlib>
 using Input;
 
-String jsh_version() { return "0.16.15"; }
+String jsh_version() { return "0.16.17"; }
 String[] history;
 String g_kill_text;                                             // what Ctrl-K / Ctrl-U / Ctrl-W cut last (Ctrl-Y puts it back)
 i64 last_status;
@@ -488,7 +488,7 @@ String ex_word_list() {
 
 String[] subs_for(String w) {
     String[] r = arr(64);
-    if w == "ex" {
+    if w == "ex" || w == "cnf" {
         String[] l = ex_word_list().split(" ");
         for i in 0..l.len { r.push(l[i] + ""); }
     } else if w == "jaric" {
@@ -2562,7 +2562,7 @@ bool builtin(String[] a) {
             return true;
         }
     }
-    if name == "ex" && a.len == 2 && a[1] == "restart" { restart_shell(); bcode = 1; return true; }
+    if (name == "ex" || name == "cnf") && a.len == 2 && a[1] == "restart" { restart_shell(); bcode = 1; return true; }
     if name == "exit" {
         running = 0;
         bcode = last_status;

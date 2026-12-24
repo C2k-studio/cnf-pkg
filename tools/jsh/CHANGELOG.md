@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.17
+* **Fixed: `cnf restart` was not known to the shell** (only the old name `ex restart` was): the shell now takes both (`jsh.jex`: the built-in `restart`); the words of `cnf` are completed like the ones of `ex` (`subs_for`).
+* **Fixed: test step 26** copied the tool to `bin/ex` and ran `cnf restart` (the test failed before this change, noted in 0.16.14): it copies it to `bin/cnf`; the step passes now.
+
+## 0.16.16
+* Built again with the libraries that were fixed (see the CHANGELOG of the library).
+
 ## 0.16.15
 - jsh.jex: the name list uses afengine (was jvp4).
 
