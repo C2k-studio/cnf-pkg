@@ -79,7 +79,7 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String xtorch_version() { return "0.6.7"; }
+String xtorch_version() { return "0.6.8"; }
 
 i64 fail(String msg) {
     jerr << "xtorch: " << msg << "\n";
@@ -118,51 +118,51 @@ CharLm lm_alloc(i64 k, i64 d, i64 h, i64 v) {
     m.k = k; m.d = d; m.h = h; m.v = v;
     m.bytes = arr(v + 1);
     m.index = arr(257);
-    for i in 0..256 { m.index.push(0 - 1); }
+    for i = 0 < 256; i++ { m.index.push(0 - 1); }
     m.emb = arr(v * d + 1); m.w1 = arr(k * d * h + 1); m.b1 = arr(h + 1);
     m.w2 = arr(h * v + 1); m.b2 = arr(v + 1);
     m.x = arr(k * d + 1); m.hid = arr(h + 1); m.p = arr(v + 1);
     m.pq = arr(16); m.pa = arr(16);
-    for i in 0..v * d { m.emb.push(0.0); }
-    for i in 0..k * d * h { m.w1.push(0.0); }
-    for i in 0..h { m.b1.push(0.0); m.hid.push(0.0); }
-    for i in 0..h * v { m.w2.push(0.0); }
-    for i in 0..v { m.b2.push(0.0); m.p.push(0.0); }
-    for i in 0..k * d { m.x.push(0.0); }
+    for i = 0 < v * d; i++ { m.emb.push(0.0); }
+    for i = 0 < k * d * h; i++ { m.w1.push(0.0); }
+    for i = 0 < h; i++ { m.b1.push(0.0); m.hid.push(0.0); }
+    for i = 0 < h * v; i++ { m.w2.push(0.0); }
+    for i = 0 < v; i++ { m.b2.push(0.0); m.p.push(0.0); }
+    for i = 0 < k * d; i++ { m.x.push(0.0); }
     return m;
 }
 
 void lm_init_weights(CharLm m) {
     double s1 = 1.0 / Math::sqrt((double)(m.k * m.d));
     double s2 = 1.0 / Math::sqrt((double)m.h);
-    for i in 0..m.v * m.d { m.emb[i] = (rnd() - 0.5) * 0.5; }
-    for i in 0..m.k * m.d * m.h { m.w1[i] = (rnd() - 0.5) * 2.0 * s1; }
-    for i in 0..m.h * m.v { m.w2[i] = (rnd() - 0.5) * 2.0 * s2; }
+    for i = 0 < m.v * m.d; i++ { m.emb[i] = (rnd() - 0.5) * 0.5; }
+    for i = 0 < m.k * m.d * m.h; i++ { m.w1[i] = (rnd() - 0.5) * 2.0 * s1; }
+    for i = 0 < m.h * m.v; i++ { m.w2[i] = (rnd() - 0.5) * 2.0 * s2; }
 }
 
 // the probabilities of the next byte after the context ctx[0..k-1] (words of the vocabulary), in m.p
 void lm_forward(CharLm m, i64[] ctx) {
     i64 kd = m.k * m.d;
-    for j in 0..m.k {
+    for j = 0 < m.k; j++ {
         i64 base = ctx[j] * m.d;
-        for t in 0..m.d { m.x[j * m.d + t] = m.emb[base + t]; }
+        for t = 0 < m.d; t++ { m.x[j * m.d + t] = m.emb[base + t]; }
     }
-    for i in 0..m.h {
+    for i = 0 < m.h; i++ {
         double a = m.b1[i];
-        for t in 0..kd { a += m.x[t] * m.w1[t * m.h + i]; }
+        for t = 0 < kd; t++ { a += m.x[t] * m.w1[t * m.h + i]; }
         if a < 0.0 { a = 0.0; }
         m.hid[i] = a;
     }
     double top = 0.0 - 1.0e30;
-    for o in 0..m.v {
+    for o = 0 < m.v; o++ {
         double a = m.b2[o];
-        for i in 0..m.h { a += m.hid[i] * m.w2[i * m.v + o]; }
+        for i = 0 < m.h; i++ { a += m.hid[i] * m.w2[i * m.v + o]; }
         m.p[o] = a;
         if a > top { top = a; }
     }
     double sum = 0.0;
-    for o in 0..m.v { double e = Math::exp(m.p[o] - top); m.p[o] = e; sum += e; }
-    for o in 0..m.v { m.p[o] = m.p[o] / sum; }
+    for o = 0 < m.v; o++ { double e = Math::exp(m.p[o] - top); m.p[o] = e; sum += e; }
+    for o = 0 < m.v; o++ { m.p[o] = m.p[o] / sum; }
 }
 
 // one step of learning for one place of the text: returns -ln(p of the right byte)
@@ -171,31 +171,31 @@ double lm_learn(CharLm m, i64[] ctx, i64 target, double rate) {
     double loss = 0.0 - Math::log(m.p[target] + 1.0e-12);
     i64 kd = m.k * m.d;
     double[] dh = arr(m.h + 1);
-    for i in 0..m.h { dh.push(0.0); }
-    for o in 0..m.v {
+    for i = 0 < m.h; i++ { dh.push(0.0); }
+    for o = 0 < m.v; o++ {
         double g = m.p[o];
         if o == target { g -= 1.0; }
-        for i in 0..m.h {
+        for i = 0 < m.h; i++ {
             dh[i] += g * m.w2[i * m.v + o];
             m.w2[i * m.v + o] -= rate * g * m.hid[i];
         }
         m.b2[o] -= rate * g;
     }
-    for i in 0..m.h { if m.hid[i] <= 0.0 { dh[i] = 0.0; } }
+    for i = 0 < m.h; i++ { if m.hid[i] <= 0.0 { dh[i] = 0.0; } }
     double[] dx = arr(kd + 1);
-    for t in 0..kd { dx.push(0.0); }
-    for i in 0..m.h {
+    for t = 0 < kd; t++ { dx.push(0.0); }
+    for i = 0 < m.h; i++ {
         double g = dh[i];
         if g == 0.0 { continue; }
-        for t in 0..kd {
+        for t = 0 < kd; t++ {
             dx[t] += g * m.w1[t * m.h + i];
             m.w1[t * m.h + i] -= rate * g * m.x[t];
         }
         m.b1[i] -= rate * g;
     }
-    for j in 0..m.k {
+    for j = 0 < m.k; j++ {
         i64 base = ctx[j] * m.d;
-        for t in 0..m.d { m.emb[base + t] -= rate * dx[j * m.d + t]; }
+        for t = 0 < m.d; t++ { m.emb[base + t] -= rate * dx[j * m.d + t]; }
     }
     return loss;
 }
@@ -203,17 +203,17 @@ double lm_learn(CharLm m, i64[] ctx, i64 target, double rate) {
 // ---- the file .jw (xtorch-jw 2): lines of text; the numbers are written with spaces between
 String numbers(double[] a, i64 n) {
     String t = "";
-    for i in 0..n { t = t + stg(a[i]) + " "; }
+    for i = 0 < n; i++ { t = t + stg(a[i]) + " "; }
     return t + "\n";
 }
 
 bool lm_save(CharLm m, String path) {
     String t = "xtorch-jw 2\nkind charlm\ncontext " + stg(m.k) + "\ndim " + stg(m.d) + "\nhidden " + stg(m.h) + "\nvocab " + stg(m.v) + "\n";
-    for i in 0..m.v { t = t + stg(m.bytes[i]) + " "; }
+    for i = 0 < m.v; i++ { t = t + stg(m.bytes[i]) + " "; }
     t = t + "\n" + numbers(m.emb, m.v * m.d) + numbers(m.w1, m.k * m.d * m.h) + numbers(m.b1, m.h) + numbers(m.w2, m.h * m.v) + numbers(m.b2, m.v);
     // the questions and answers of the talk: one line each,  question <tab> answer  (the search before the model uses them)
     t = t + "pairs " + stg(m.pq.len) + "\n";
-    for i in 0..m.pq.len { t = t + m.pq[i].replace("\t", " ").replace("\n", " ") + "\t" + m.pa[i].replace("\t", " ").replace("\n", " ") + "\n"; }
+    for i = 0 < m.pq.len; i++ { t = t + m.pq[i].replace("\t", " ").replace("\n", " ") + "\t" + m.pa[i].replace("\t", " ").replace("\n", " ") + "\n"; }
     return Fs::write_text(path, t).is_ok();
 }
 
@@ -223,7 +223,7 @@ i64 header_value(String line, String key) {
 
 void fill(double[] dst, String line, i64 n) {
     String[] w = line.trim().split(" ");
-    for i in 0..n { if i < w.len { dst[i] = w[i].to_double(); } }
+    for i = 0 < n; i++ { if i < w.len { dst[i] = w[i].to_double(); } }
 }
 
 // loads a model; ok = false when the file is not a model of this kind
@@ -241,7 +241,7 @@ CharLm lm_load(String path, bool^ ok) {
     if k < 1 || d < 1 || h < 1 || v < 2 { return none; }
     CharLm m = lm_alloc(k, d, h, v);
     String[] vb = ls[6].trim().split(" ");
-    for i in 0..v { m.bytes.push(vb[i].to_int()); m.index[m.bytes[i]] = i; }
+    for i = 0 < v; i++ { m.bytes.push(vb[i].to_int()); m.index[m.bytes[i]] = i; }
     fill(m.emb, ls[7], v * d);
     fill(m.w1, ls[8], k * d * h);
     fill(m.b1, ls[9], h);
@@ -249,7 +249,7 @@ CharLm lm_load(String path, bool^ ok) {
     fill(m.b2, ls[11], v);
     if ls.len > 12 && ls[12].starts_with("pairs ") {
         i64 np = ls[12].slice(6, ls[12].len).to_int();
-        for i in 0..np {
+        for i = 0 < np; i++ {
             if 13 + i >= ls.len { break; }
             i64 tab = ls[13 + i].find("\t");
             if tab <= 0 { continue; }
@@ -264,15 +264,15 @@ CharLm lm_load(String path, bool^ ok) {
 // ---- the vocabulary of a text: the bytes that are in it
 CharLm lm_for_text(String text, i64 k, i64 d, i64 h) {
     i64[] seen = arr(257);
-    for i in 0..256 { seen.push(0); }
-    for i in 0..text.len { seen[text[i] & 255] = 1; }
-    for i in 32..127 { seen[i] = 1; }                          // every printable letter of ASCII is always in, so the model can learn commands later
+    for i = 0 < 256; i++ { seen.push(0); }
+    for i = 0 < text.len; i++ { seen[text[i] & 255] = 1; }
+    for i = 32 < 127; i++ { seen[i] = 1; }                          // every printable letter of ASCII is always in, so the model can learn commands later
     seen[10] = 1; seen[9] = 1;
     i64 v = 0;
-    for i in 0..256 { if seen[i] == 1 { v += 1; } }
+    for i = 0 < 256; i++ { if seen[i] == 1 { v += 1; } }
     CharLm m = lm_alloc(k, d, h, v);
     i64 at = 0;
-    for b in 0..256 { if seen[b] == 1 { m.bytes.push(b); m.index[b] = at; at += 1; } }
+    for b = 0 < 256; b++ { if seen[b] == 1 { m.bytes.push(b); m.index[b] = at; at += 1; } }
     lm_init_weights(m);
     return m;
 }
@@ -280,13 +280,13 @@ CharLm lm_for_text(String text, i64 k, i64 d, i64 h) {
 // the lines  You: question  and  Bot: answer  that follow each other become pairs (the same question again is kept once)
 void lm_collect_pairs(CharLm m, String text) {
     String[] ls = text.split("\n");
-    for i in 0..ls.len - 1 {
+    for i = 0 < ls.len - 1; i++ {
         if ls[i].starts_with("You: ") && ls[i + 1].starts_with("Bot: ") {
             String q = ls[i].slice(5, ls[i].len).trim();
             String a = ls[i + 1].slice(5, ls[i + 1].len).trim();
             if q.len == 0 || a.len == 0 { continue; }
             bool seen = false;
-            for k in 0..m.pq.len { if m.pq[k] == q { seen = true; m.pa[k] = a + ""; } }
+            for k = 0 < m.pq.len; k++ { if m.pq[k] == q { seen = true; m.pa[k] = a + ""; } }
             if !seen { m.pq.push(q + ""); m.pa.push(a + ""); }
         }
     }
@@ -296,7 +296,7 @@ void lm_collect_pairs(CharLm m, String text) {
 String simple_form(String t) {
     String r = " ";
     bool space = true;
-    for i in 0..t.len {
+    for i = 0 < t.len; i++ {
         i64 c = t[i] & 255;
         if c >= 65 && c <= 90 { c += 32; }
         bool word = (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c >= 128;
@@ -313,10 +313,10 @@ double likeness(String x, String y) {
     i64 ny = y.len - 2;
     if nx < 1 || ny < 1 { return 0.0; }
     i64[] used = arr(ny + 1);
-    for j in 0..ny { used.push(0); }
+    for j = 0 < ny; j++ { used.push(0); }
     i64 common = 0;
-    for i in 0..nx {
-        for j in 0..ny {
+    for i = 0 < nx; i++ {
+        for j = 0 < ny; j++ {
             if used[j] == 0 && x[i] == y[j] && x[i + 1] == y[j + 1] && x[i + 2] == y[j + 2] { used[j] = 1; common += 1; break; }
         }
     }
@@ -328,7 +328,7 @@ String search_answer(CharLm m, String q, double limit) {
     String fq = simple_form(q);
     double best = 0.0;
     i64 at = 0 - 1;
-    for i in 0..m.pq.len {
+    for i = 0 < m.pq.len; i++ {
         double s = likeness(fq, simple_form(m.pq[i]));
         if s > best { best = s; at = i; }
     }
@@ -346,19 +346,19 @@ i64 word_of(CharLm m, i64 byte) {
 i64 lm_next(CharLm m, String text, double t) {
     i64[] ctx = arr(m.k + 1);
     i64 space = word_of(m, 32);
-    for j in 0..m.k {
+    for j = 0 < m.k; j++ {
         i64 at = text.len - m.k + j;
         if at >= 0 { ctx.push(word_of(m, text[at])); } else { ctx.push(space); }
     }
     lm_forward(m, ctx);
     i64 best = 0;
-    for o in 1..m.v { if m.p[o] > m.p[best] { best = o; } }
+    for o = 1 < m.v; o++ { if m.p[o] > m.p[best] { best = o; } }
     if t <= 0.0 { return m.bytes[best]; }
     double sum = 0.0;
     double[] q = arr(m.v + 1);
-    for o in 0..m.v { double e = Math::exp(Math::log(m.p[o] + 1.0e-12) / t); q.push(e); sum += e; }
+    for o = 0 < m.v; o++ { double e = Math::exp(Math::log(m.p[o] + 1.0e-12) / t); q.push(e); sum += e; }
     double r = rnd() * sum;
-    for o in 0..m.v { r -= q[o]; if r <= 0.0 { return m.bytes[o]; } }
+    for o = 0 < m.v; o++ { r -= q[o]; if r <= 0.0 { return m.bytes[o]; } }
     return m.bytes[best];
 }
 
@@ -366,7 +366,7 @@ i64 lm_next(CharLm m, String text, double t) {
 String lm_write(CharLm m, String start, i64 n, double t, bool stop_line) {
     String text = start + "";
     String made = "";
-    for i in 0..n {
+    for i = 0 < n; i++ {
         i64 b = lm_next(m, text, t);
         if stop_line && b == 10 { break; }
         text.push((char)b);
@@ -376,7 +376,7 @@ String lm_write(CharLm m, String start, i64 n, double t, bool stop_line) {
 }
 
 String option(String[] a, String name, String fallback) {
-    for i in 2..a.len - 1 { if a[i] == name { return a[i + 1] + ""; } }
+    for i = 2 < a.len - 1; i++ { if a[i] == name { return a[i + 1] + ""; } }
     return fallback;
 }
 
@@ -404,16 +404,16 @@ i64 do_train(String[] a) {
     lm_collect_pairs(m, text);
     jout << "text " << text.len << " bytes, " << m.pq.len << " questions with answers, vocabulary " << m.v << ", model: context " << k << ", dim " << d << ", hidden " << h << ", " << epochs << " rounds\n";
     i64[] ctx = arr(k + 1);
-    for j in 0..k { ctx.push(0); }
+    for j = 0 < k; j++ { ctx.push(0); }
     i64 space = word_of(m, 32);
     i64 started = Time::now_ms();
     bool live = Sys::isatty(1) == 0;                                        // the animation only on a terminal
     String hist = "";
-    for e in 0..epochs {
+    for e = 0 < epochs; e++ {
         double total = 0.0;
         i64 n = 0;
-        for at in 0..text.len {
-            for j in 0..k {
+        for at = 0 < text.len; at++ {
+            for j = 0 < k; j++ {
                 i64 src = at - k + j;
                 if src >= 0 { ctx[j] = word_of(m, text[src]); } else { ctx[j] = space; }
             }
@@ -424,7 +424,7 @@ i64 do_train(String[] a) {
                     i64 lv = (i64)(total / (double)n * 1000.0);
                     hist = hist + " " + stg(lv);
                     String[] hw = hist.trim().split(" ");
-                    if hw.len > 30 { String cut = ""; for hi in hw.len - 30..hw.len { cut = cut + " " + hw[hi]; } hist = cut.trim() + ""; }
+                    if hw.len > 30 { String cut = ""; for hi = hw.len - 30 < hw.len; hi++ { cut = cut + " " + hw[hi]; } hist = cut.trim() + ""; }
                     i64 el = Time::now_ms() - started;
                     jout << "\r  " << Anim::spinner("braille", el) << " round " << e + 1 << "/" << epochs << "  " << Anim::bar(at, text.len, 16) << " " << at * 100 / text.len << "%   loss " << total / (double)n << "  " << Viz::spark(hist, 24) << "  " << el / 1000 << " s\x1b[K";
                 } else {
@@ -581,10 +581,10 @@ i64 do_ask(String[] a) {
     if net.count == 0 { return fail(a[2] + " is not a numeric model (xtorch-jw 1)"); }
     i64 n = a.len - 3;
     Tensor q = Tensor::zeros(1, n);
-    for i in 0..n { q.set(0, i, a[3 + i].to_double()); }
+    for i = 0 < n; i++ { q.set(0, i, a[3 + i].to_double()); }
     Tensor out = net.predict(q);
     String line = "";
-    for i in 0..out.cols { line = line + stg(out.get(0, i)) + " "; }
+    for i = 0 < out.cols; i++ { line = line + stg(out.get(0, i)) + " "; }
     jout << line.trim() << "\n";
     return 0;
 }
@@ -601,7 +601,7 @@ String jash_get(String section, String key, String fallback) {
     if !r.is_ok() { return fallback; }
     String[] ls = r.take().split("\n");
     String cur = "";
-    for i in 0..ls.len {
+    for i = 0 < ls.len; i++ {
         String ln = ls[i].trim();
         if ln.len == 0 || ln[0] == '#' { continue; }
         if ln[0] == '[' { if ln != "[#jash]" { cur = ln.slice(1, ln.len - 1).trim(); } continue; }
@@ -781,7 +781,7 @@ i64 xr_main(String[] a) {
     i64 n = jash_get("xr", "max", "200").to_int();
     if cmd.len > 0 {                                                     // xr "question words"
         String q = cmd;
-        for i in 2..a.len { q = q + " " + a[i]; }
+        for i = 2 < a.len; i++ { q = q + " " + a[i]; }
         if server { bool ok = false; jout << xr_call("ask " + q, @ok) << "\n"; }
         else { jout << reply_to(own, "You: " + q + "\nBot: ", q, n, t) << "\n"; }
         return 0;
@@ -817,10 +817,10 @@ i64 edits(String x, String y) {
     if n > 30 || m > 30 { return 99; }
     i64[] prev = arr(m + 2);
     i64[] cur = arr(m + 2);
-    for j in 0..m + 1 { prev.push(j); cur.push(0); }
-    for i in 1..n + 1 {
+    for j = 0 < m + 1; j++ { prev.push(j); cur.push(0); }
+    for i = 1 < n + 1; i++ {
         cur[0] = i;
-        for j in 1..m + 1 {
+        for j = 1 < m + 1; j++ {
             i64 cost = 1;
             if x[i - 1] == y[j - 1] { cost = 0; }
             i64 best = prev[j - 1] + cost;
@@ -828,7 +828,7 @@ i64 edits(String x, String y) {
             if cur[j - 1] + 1 < best { best = cur[j - 1] + 1; }
             cur[j] = best;
         }
-        for j in 0..m + 1 { prev[j] = cur[j]; }
+        for j = 0 < m + 1; j++ { prev[j] = cur[j]; }
     }
     return prev[m];
 }
@@ -851,7 +851,7 @@ i64 do_learn(String[] a) {
     String[] cmd = arr(ls.len + 1);
     i64[] st = arr(ls.len + 1);
     String[] msg = arr(ls.len + 1);
-    for i in from..ls.len {
+    for i = from < ls.len; i++ {
         String[] f = ls[i].split("\t");
         if f.len < 2 { continue; }
         String c0 = f[0].trim();
@@ -863,10 +863,10 @@ i64 do_learn(String[] a) {
     String text = "";
     i64 fixes = 0;
     i64 habits = 0;
-    for i in 0..cmd.len {
+    for i = 0 < cmd.len; i++ {
         if st[i] != 0 {
             // the next right command within 3 that is almost the same word
-            for k in i + 1..i + 4 {
+            for k = i + 1 < i + 4; k++ {
                 if k >= cmd.len { break; }
                 String wi = first_word(cmd[i]);
                 String wk = first_word(cmd[k]);
@@ -913,7 +913,7 @@ i64 do_where() {
     names.push(dir + "/learned.txt"); what.push("the talk made from the events (xr learn)");
     names.push(home + "/.jash"); what.push("the settings, section [xr]");
     jout << "folder of the assistant: " << dir << "\n";
-    for i in 0..names.len {
+    for i = 0 < names.len; i++ {
         String size = "-";
         if Fs::exists(names[i]) {
             Result<i64, Error> r = Fs::size(names[i]);
@@ -932,7 +932,7 @@ i64 do_forget() {
     i64 n = 0;
     String[] names = arr(3);
     names.push(dir + "/events.txt"); names.push(dir + "/learned.txt");
-    for i in 0..names.len { if Fs::exists(names[i]) { Fs::remove(names[i]); n += 1; } }
+    for i = 0 < names.len; i++ { if Fs::exists(names[i]) { Fs::remove(names[i]); n += 1; } }
     jout << "forgot " << n << " files of what was seen in the shell (the model stays; a model that learned from it keeps what it learned: train a new one to lose it)\n";
     return 0;
 }
@@ -942,9 +942,9 @@ String program_name() {
     char buf[600];
     i64 n = Sys::readlink("/proc/self/exe", @buf, 590);
     String path = "";
-    for i in 0..n { path.push(buf[i]); }
+    for i = 0 < n; i++ { path.push(buf[i]); }
     i64 cut = -1;
-    for i in 0..path.len { if path[i] == '/' { cut = i; } }
+    for i = 0 < path.len; i++ { if path[i] == '/' { cut = i; } }
     return path.slice(cut + 1, path.len);
 }
 
@@ -960,7 +960,7 @@ i64 gpt_rand() {
 
 String gopt(String[] a, i64 from, String name, String fallback) {
     String key = name + "=";
-    for i in from..a.len { if a[i].starts_with(key) { return a[i].slice(key.len, a[i].len) + ""; } }
+    for i = from < a.len; i++ { if a[i].starts_with(key) { return a[i].slice(key.len, a[i].len) + ""; } }
     return fallback;
 }
 
@@ -969,7 +969,7 @@ bool text_name(String n) {
     String[] ext = arr(16);
     ext.push(".md"); ext.push(".txt"); ext.push(".j"); ext.push(".jex"); ext.push(".jk"); ext.push(".sh"); ext.push(".toml"); ext.push(".json"); ext.push(".c"); ext.push(".h");
     ext.push(".py"); ext.push(".html"); ext.push(".css"); ext.push(".js"); ext.push(".rs"); ext.push(".java");
-    for i in 0..ext.len { if n.ends_with(ext[i]) { return true; } }
+    for i = 0 < ext.len; i++ { if n.ends_with(ext[i]) { return true; } }
     return false;
 }
 
@@ -981,10 +981,10 @@ void gather(String path, i64 depth) {
         if depth > 6 { return; }
         String[] names = arr(64);
         switch Dir::list(path) {
-            Result::Ok(ls): { for i in 0..ls.len { names.push(ls[i] + ""); } }
+            Result::Ok(ls): { for i = 0 < ls.len; i++ { names.push(ls[i] + ""); } }
             Result::Err(e): { }
         }
-        for i in 0..names.len {
+        for i = 0 < names.len; i++ {
             if names[i].starts_with(".") { continue; }
             gather(path + "/" + names[i], depth + 1);
         }
@@ -1042,7 +1042,7 @@ i64 gpt_train(String[] a) {
         if old.vocab == 256 { m = old; jout << "resumed from " << out << "\n"; }
     }
     i64 params = 0;
-    for n in 0..m.g.keep { params += m.g.value(n).d.len; }
+    for n = 0 < m.g.keep; n++ { params += m.g.value(n).d.len; }
     jout << gathered_files << " file(s), " << data.len << " bytes (" << cut << " to learn from, the rest to check), model: " << params << " numbers, ctx " << m.ctx << ", width " << m.d << ", " << m.heads << " heads, " << m.layers << " layers\n";
     i64 t0 = Time::now_ms();
     double window = 0.0;
@@ -1061,7 +1061,7 @@ i64 gpt_train(String[] a) {
         }
         if !timed && step == 0 { warm = steps / 20 + 1; }
         i64[] starts = arr(batch + 1);
-        for q in 0..batch { starts.push(gpt_rand() % (cut - m.ctx - 1)); }
+        for q = 0 < batch; q++ { starts.push(gpt_rand() % (cut - m.ctx - 1)); }
         double rate = lr;
         if !timed || step >= 8 { rate = Sched::cosine(step, steps, warm, lr, lr / 10.0); }
         window += m.step(data, starts, rate, 0.01, 1.0);
@@ -1069,7 +1069,7 @@ i64 gpt_train(String[] a) {
         step += 1;
         if step % every == 0 || step == steps {
             i64[] vs = arr(9);
-            for q in 0..8 { vs.push(cut + (q * (data.len - cut - m.ctx - 1)) / 8); }
+            for q = 0 < 8; q++ { vs.push(cut + (q * (data.len - cut - m.ctx - 1)) / 8); }
             double val = m.loss_on(data, vs);
             double ms = (double)(Time::now_ms() - t0) / (double)step;
             jout << "step " << step << "/" << steps << "  loss " << window / (double)count << "  check " << val << "  " << ms << " ms/step\n";
@@ -1077,7 +1077,7 @@ i64 gpt_train(String[] a) {
             count = 0;
             m.save(out);
             i64[] pr = Gpt::bytes(prompt);
-            if pr.len == 0 { for i in 0..8 { pr.push(data[i]); } }
+            if pr.len == 0 { for i = 0 < 8; i++ { pr.push(data[i]); } }
             jout << "  [" << Gpt::text_of(pr) << m.write(pr, 120, 0.8, 20, step) << "]\n";
         }
     }
@@ -1107,7 +1107,7 @@ i64 gpt_info(String[] a) {
     Gpt m = Gpt::load(a[2]);
     if m.vocab != 256 { jerr << "xtorch: cannot read the model " << a[2] << "\n"; return 1; }
     i64 params = 0;
-    for n in 0..m.g.keep { params += m.g.value(n).d.len; }
+    for n = 0 < m.g.keep; n++ { params += m.g.value(n).d.len; }
     jout << a[2] << ": a byte-level GPT, " << params << " numbers (" << params * 4 / 1024 << " KB as float32), context " << m.ctx << ", width " << m.d << ", " << m.heads << " heads, " << m.layers << " layers\n";
     return 0;
 }
@@ -1144,10 +1144,10 @@ i64 llama_bench(String[] a) {
             m.reset();
             Tensor32 lg = Tensor32::zeros(1, 1);
             i64 p0 = Time::now_ms();
-            for i in 0..ids.len { lg = m.step(ids[i]); }
+            for i = 0 < ids.len; i++ { lg = m.step(ids[i]); }
             i64 p1 = Time::now_ms();
             i64 made = 0;
-            for k in 0..n {
+            for k = 0 < n; k++ {
                 if m.pos >= m.ctx { break; }
                 lg = m.step(m.sample(lg, 0.0, 0, 1.0));
                 made += 1;
@@ -1240,7 +1240,7 @@ i64 main() {
     }
     if a[1] == "gpt" {                                                    // the GPT of the library gpt: xtorch gpt train | write | info
         String[] b = arr(a.len);
-        for i in 1..a.len { b.push(a[i] + ""); }
+        for i = 1 < a.len; i++ { b.push(a[i] + ""); }
         if b.len >= 2 && b[1] == "train" { return gpt_train(b); }
         if b.len >= 2 && b[1] == "write" { return gpt_write(b); }
         if b.len >= 2 && b[1] == "info" { return gpt_info(b); }
@@ -1258,7 +1258,7 @@ i64 main() {
     if a[1] == "learn" { return do_learn(a); }
     if a[1] == "forget" { return do_forget(); }
     if a[1] == "where" { return do_where(); }
-    if a[1] == "xr" { String[] b = arr(a.len); for i in 1..a.len { b.push(a[i]); } return xr_main(b); }
+    if a[1] == "xr" { String[] b = arr(a.len); for i = 1 < a.len; i++ { b.push(a[i]); } return xr_main(b); }
     if a[1] == "ask" { return do_ask(a); }
     wrong_command("xtorch", a[1] + "", "ask bench chat eval forget gpt info install learn llama reset run serve start status stop train where xr help");
     return 2;
