@@ -73,7 +73,7 @@ i64 deepest;                    // -d
 bool colour;
 String out;
 
-String version() { return "0.1.3"; }
+String version() { return "0.1.4"; }
 
 i64 wrong(String why) {
     jerr << "fd: " << why << "\n(fd --help)\n";
@@ -124,7 +124,7 @@ bool name_fits(String name) {
 bool ending_fits(String name) {
     if endings.len == 0 { return true; }
     String n = name.lower();
-    for i in 0..endings.len {
+    for i = 0 < endings.len; i++ {
         String tail = "." + endings[i];
         if n.len > tail.len && n.ends_with(tail) { return true; }
     }
@@ -150,7 +150,7 @@ void walk(String dir, String prefix, i64 depth) {
     if !r.is_ok() { return; }                                   // a folder that may not be read is passed over
     String[] names = r.take();
     names.sort();
-    for i in 0..names.len {
+    for i = 0 < names.len; i++ {
         String name = names[i];
         if name == "." || name == ".." { continue; }
         if !hidden && name.starts_with(".") { continue; }
@@ -171,7 +171,7 @@ void walk(String dir, String prefix, i64 depth) {
 i64 number(String s) {
     if s.len == 0 || s.len > 6 { return -1; }
     i64 n = 0;
-    for i in 0..s.len { if s[i] < '0' || s[i] > '9' { return -1; } n = n * 10 + (s[i] - '0'); }
+    for i = 0 < s.len; i++ { if s[i] < '0' || s[i] > '9' { return -1; } n = n * 10 + (s[i] - '0'); }
     return n;
 }
 
@@ -245,8 +245,8 @@ i64 main() {
     colour = Sys::isatty(1) == 0 && !no_colour;
     if plain.len <= first_folder { walk(".", "", 1); }
     else {
-        for k in first_folder..plain.len { if !Dir::exists(plain[k]) { String why = plain[k] + ": no such folder"; return wrong(why); } }
-        for k in first_folder..plain.len {
+        for k = first_folder < plain.len; k++ { if !Dir::exists(plain[k]) { String why = plain[k] + ": no such folder"; return wrong(why); } }
+        for k = first_folder < plain.len; k++ {
             String d = plain[k] + "";
             while d.len > 1 && d.ends_with("/") { d = d.slice(0, d.len - 1) + ""; }
             String prefix = d + "/";
