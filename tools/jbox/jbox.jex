@@ -51,7 +51,7 @@ String load(String app, String path, i64^ rc) {
 String[] lines_of(String text) {
     String[] parts = text.split("\n");
     String[] r = arr(parts.len + 1);
-    for i in 0..parts.len {
+    for i = 0 < parts.len; i++ {
         if i == parts.len - 1 && parts[i].len == 0 { continue; }
         r.push(parts[i]);
     }
@@ -60,9 +60,9 @@ String[] lines_of(String text) {
 
 bool is_flag(String a) { return a.len > 1 && a[0] == 45; }
 bool has_flag(String[] a, char f) {
-    for i in 1..a.len {
+    for i = 1 < a.len; i++ {
         if is_flag(a[i]) {
-            for k in 1..a[i].len { if a[i][k] == f { return true; } }
+            for k = 1 < a[i].len; k++ { if a[i][k] == f { return true; } }
         }
     }
     return false;
@@ -87,7 +87,7 @@ String[] operands(String[] a, bool valued) {
 }
 // the value after -n, or the default
 i64 count_of(String[] a, i64 dflt) {
-    for i in 1..a.len - 1 {
+    for i = 1 < a.len - 1; i++ {
         if a[i] == "-n" { return num_of(a[i + 1]); }
     }
     return dflt;
@@ -122,7 +122,7 @@ String rights_of(i64 mode) {
     if kind == 16384 { t = "d"; } else if kind == 40960 { t = "l"; }
     String r = t;
     String bits = "rwxrwxrwx";
-    for k in 0..9 { if (mode & (256 >> k)) != 0 { r.push(bits[k]); } else { r.push('-'); } }
+    for k = 0 < 9; k++ { if (mode & (256 >> k)) != 0 { r.push(bits[k]); } else { r.push('-'); } }
     return r;
 }
 
@@ -146,7 +146,7 @@ i64 do_ls(String[] a) {
     String[] ops = operands(a, false);
     if ops.len == 0 { ops.push("."); }
     i64 rc = 0;
-    for p in 0..ops.len {
+    for p = 0 < ops.len; p++ {
         String[] raw = arr(4);
         String base = ops[p];
         if Dir::exists(base) {
@@ -160,17 +160,17 @@ i64 do_ls(String[] a) {
         } else { rc = fail("dir", base + ": no such file or folder"); }
         // the names to show, sorted without regard to small or capital letters
         String[] names = arr(raw.len + 1);
-        for i in 0..raw.len {
+        for i = 0 < raw.len; i++ {
             String n = raw[i];
             if !all && n.len > 0 && n[0] == 46 { continue; }
             names.push(n + "");
         }
         i64 cnt = names.len;
         i64[] order = arr(cnt + 1);
-        for i in 0..cnt { order.push(i); }
+        for i = 0 < cnt; i++ { order.push(i); }
         // the folders first (in order of the letters), then the files (in order of the letters)
         i64[] rank = arr(cnt + 1);
-        for i in 0..cnt {
+        for i = 0 < cnt; i++ {
             String fullr = names[i];
             if base.len > 0 { fullr = Path::join(base, names[i]); }
             char str0[128];
@@ -181,7 +181,7 @@ i64 do_ls(String[] a) {
             }
             rank.push(rk);
         }
-        for i in 1..cnt {
+        for i = 1 < cnt; i++ {
             i64 cur = order[i];
             String key = names[cur].lower();
             i64 k = i - 1;
@@ -197,7 +197,7 @@ i64 do_ls(String[] a) {
         // -t: the newest first; -S: the largest first (equal ones stay in the order of the names); -r: the other way round
         if newest || largest {
             i64[] key = arr(cnt + 1);
-            for i in 0..cnt {
+            for i = 0 < cnt; i++ {
                 String fullk = names[i];
                 if base.len > 0 { fullk = Path::join(base, names[i]); }
                 char sk[128];
@@ -206,20 +206,20 @@ i64 do_ls(String[] a) {
                     if newest {
                         i64 sec = 0;
                         i64 nano = 0;
-                        for z in 0..8 { sec = sec | ((sk[88 + z] & 255) << (8 * z)); nano = nano | ((sk[96 + z] & 255) << (8 * z)); }
+                        for z = 0 < 8; z++ { sec = sec | ((sk[88 + z] & 255) << (8 * z)); nano = nano | ((sk[96 + z] & 255) << (8 * z)); }
                         v = sec * 1000000000 + nano;
-                    } else { for z in 0..8 { v = v | ((sk[48 + z] & 255) << (8 * z)); } }
+                    } else { for z = 0 < 8; z++ { v = v | ((sk[48 + z] & 255) << (8 * z)); } }
                 }
                 key.push(v);
             }
-            for i in 1..cnt {
+            for i = 1 < cnt; i++ {
                 i64 cur = order[i];
                 i64 k = i - 1;
                 while k >= 0 && key[order[k]] < key[cur] { order[k + 1] = order[k]; k -= 1; }
                 order[k + 1] = cur;
             }
         }
-        if backwards { for i in 0..cnt / 2 { i64 swap = order[i]; order[i] = order[cnt - 1 - i]; order[cnt - 1 - i] = swap; } }
+        if backwards { for i = 0 < cnt / 2; i++ { i64 swap = order[i]; order[i] = order[cnt - 1 - i]; order[cnt - 1 - i] = swap; } }
         // what each one is: folder?, program?, size, rights
         bool[] isdir = arr(cnt + 1);
         bool[] isexe = arr(cnt + 1);
@@ -227,7 +227,7 @@ i64 do_ls(String[] a) {
         i64[] modes = arr(cnt + 1);
         String[] shown = arr(cnt + 1);
         i64[] cells = arr(cnt + 1);
-        for q in 0..cnt {
+        for q = 0 < cnt; q++ {
             String n = names[order[q]];
             String full = n;
             if base.len > 0 { full = Path::join(base, n); }
@@ -236,7 +236,7 @@ i64 do_ls(String[] a) {
             i64 sz = 0;
             if Sys::stat(full.c(), @st) == 0 {
                 mode = (st[16] & 255) | ((st[17] & 255) << 8) | ((st[18] & 255) << 16);
-                for z in 0..8 { sz = sz | ((st[48 + z] & 255) << (8 * z)); }
+                for z = 0 < 8; z++ { sz = sz | ((st[48 + z] & 255) << (8 * z)); }
             }
             bool d = (mode & 61440) == 16384;
             isdir.push(d);
@@ -255,8 +255,8 @@ i64 do_ls(String[] a) {
         if tty { blue = "\e[1;34m"; green = "\e[1;32m"; off = "\e[0m"; }
         if lng {
             i64 sw = 0;
-            for q in 0..cnt { i64 l = ls_size(sizes[q], human).len; if l > sw { sw = l; } }
-            for q in 0..cnt {
+            for q = 0 < cnt; q++ { i64 l = ls_size(sizes[q], human).len; if l > sw { sw = l; } }
+            for q = 0 < cnt; q++ {
                 String sz = ls_size(sizes[q], human);
                 String col = "";
                 if isdir[q] { col = blue; } else if isexe[q] { col = green; }
@@ -265,7 +265,7 @@ i64 do_ls(String[] a) {
                 jout << rights_of(modes[q]) << " " << " ".repeat(sw - sz.len) << sz << " " << col << shown[q] << endc << "\n";
             }
         } else if !tty || one || cnt < 2 {
-            for q in 0..cnt {
+            for q = 0 < cnt; q++ {
                 String col = "";
                 if isdir[q] { col = blue; } else if isexe[q] { col = green; }
                 String endc = "";
@@ -283,18 +283,18 @@ i64 do_ls(String[] a) {
                 rows = (cnt + ncols - 1) / ncols;
                 i64 total = 0;
                 colw = arr(ncols + 1);
-                for c in 0..ncols {
+                for c = 0 < ncols; c++ {
                     i64 m = 0;
-                    for r in 0..rows { i64 idx = c * rows + r; if idx < cnt && cells[idx] > m { m = cells[idx]; } }
+                    for r = 0 < rows; r++ { i64 idx = c * rows + r; if idx < cnt && cells[idx] > m { m = cells[idx]; } }
                     colw.push(m + 2);
                     total += m + 2;
                 }
                 if total - 2 <= width || ncols == 1 { break; }
                 ncols -= 1;
             }
-            for r in 0..rows {
+            for r = 0 < rows; r++ {
                 String line = "";
-                for c in 0..ncols {
+                for c = 0 < ncols; c++ {
                     i64 idx = c * rows + r;
                     if idx >= cnt { continue; }
                     String col = "";
@@ -316,7 +316,7 @@ i64 do_cat(String[] a) {
     String[] ops = operands(a, false);
     if ops.len == 0 { ops.push("-"); }
     i64 rc = 0;
-    for i in 0..ops.len { jout << load("cat", ops[i], @rc); }
+    for i = 0 < ops.len; i++ { jout << load("cat", ops[i], @rc); }
     return rc;
 }
 
@@ -326,14 +326,14 @@ i64 do_head_tail(String[] a, bool head) {
     if needs_file(Path::name(a[0]), ops) { return 2; }
     if ops.len == 0 { ops.push("-"); }
     i64 rc = 0;
-    for p in 0..ops.len {
+    for p = 0 < ops.len; p++ {
         String who = "tail";
         if head { who = "head"; }
         String[] ls = lines_of(load(who, ops[p], @rc));
         i64 first = 0;
         i64 last = ls.len;
         if head { if n < last { last = n; } } else { if ls.len > n { first = ls.len - n; } }
-        for i in first..last { jout << ls[i] << "\n"; }
+        for i = first < last; i++ { jout << ls[i] << "\n"; }
     }
     return rc;
 }
@@ -347,12 +347,12 @@ i64 do_wc(String[] a) {
     if needs_file("wc", ops) { return 2; }
     if ops.len == 0 { ops.push("-"); }
     i64 rc = 0;
-    for p in 0..ops.len {
+    for p = 0 < ops.len; p++ {
         String t = load("wc", ops[p], @rc);
         i64 nl = 0;
         i64 nw = 0;
         bool inw = false;
-        for i in 0..t.len {
+        for i = 0 < t.len; i++ {
             char ch = t[i];
             if ch == 10 { nl += 1; }
             bool sp = ch == 32 || ch == 10 || ch == 9 || ch == 13;
@@ -373,16 +373,16 @@ i64 do_nl(String[] a) {
     if ops.len == 0 { ops.push("-"); }
     i64 rc = 0;
     i64 n = 0;
-    for p in 0..ops.len {
+    for p = 0 < ops.len; p++ {
         String t = load("nl", ops[p], @rc);
         String[] lines = t.split("\n");
         i64 last = lines.len;
         if last > 0 && lines[last - 1].len == 0 { last -= 1; }
-        for i in 0..last {
+        for i = 0 < last; i++ {
             if lines[i].len == 0 { jout << "       \n"; continue; }
             n += 1;
             String num = stg(n);
-            for k in num.len..6 { jout << " "; }
+            for k = num.len < 6; k++ { jout << " "; }
             jout << num << "  " << lines[i] << "\n";
         }
     }
@@ -393,7 +393,7 @@ i64 do_tac(String[] a) {
     String[] ops = operands(a, false);
     if ops.len == 0 { ops.push("-"); }
     i64 rc = 0;
-    for p in 0..ops.len {
+    for p = 0 < ops.len; p++ {
         String t = load("tac", ops[p], @rc);
         String[] lines = t.split("\n");
         i64 last = lines.len;
@@ -407,14 +407,14 @@ i64 do_tac(String[] a) {
 // ---------------------------------------------------------------- 0.6.0: more of the small commands
 String read_all_bin(String path, bool^ ok) {
     ok[0] = false;
-    if path == "-" { String r0 = ""; char b0[8192]; i64 n0 = Sys::read(0, @b0, 8192); while n0 > 0 { for i in 0..n0 { r0.push(b0[i]); } n0 = Sys::read(0, @b0, 8192); } ok[0] = true; return r0; }
+    if path == "-" { String r0 = ""; char b0[8192]; i64 n0 = Sys::read(0, @b0, 8192); while n0 > 0 { for i = 0 < n0; i++ { r0.push(b0[i]); } n0 = Sys::read(0, @b0, 8192); } ok[0] = true; return r0; }
     i64 fd = Sys::open_read(path.c());
     if fd < 0 { return ""; }
     String r = "";
     char buf[8192];
     i64 n = Sys::read(fd, @buf, 8192);
     while n > 0 {
-        for i in 0..n { r.push(buf[i]); }
+        for i = 0 < n; i++ { r.push(buf[i]); }
         n = Sys::read(fd, @buf, 8192);
     }
     Sys::close(fd);
@@ -436,15 +436,15 @@ i64 do_rev(String[] a) {
     String[] ops = operands(a, false);
     if ops.len == 0 { ops.push("-"); }
     i64 rc = 0;
-    for p in 0..ops.len {
+    for p = 0 < ops.len; p++ {
         String t = load("rev", ops[p], @rc);
         String[] lines = t.split("\n");
         i64 last = lines.len;
         if last > 0 && lines[last - 1].len == 0 { last -= 1; }
-        for i in 0..last {
+        for i = 0 < last; i++ {
             String[] ch = lines[i].chars();
             String[] units = arr(ch.len + 1);                          // a letter with the marks above and below it is one unit
-            for q in 0..ch.len {
+            for q = 0 < ch.len; q++ {
                 String c = ch[q];
                 bool mark = c.len == 3 && (c[0] & 255) == 224 && (((c[1] & 255) == 184 && ((c[2] & 255) == 177 || ((c[2] & 255) >= 180 && (c[2] & 255) <= 186))) || ((c[1] & 255) == 185 && (c[2] & 255) >= 135 && (c[2] & 255) <= 142));
                 if mark && units.len > 0 { units[units.len - 1] = units[units.len - 1] + c; } else { units.push(c + ""); }
@@ -460,7 +460,7 @@ i64 do_rev(String[] a) {
 
 i64 do_yes(String[] a) {
     String w = "y";
-    if a.len > 1 { w = a[1]; for i in 2..a.len { w = w + " " + a[i]; } }
+    if a.len > 1 { w = a[1]; for i = 2 < a.len; i++ { w = w + " " + a[i]; } }
     String line = w + "\n";
     while true {
         if Sys::write(1, line.c(), line.len) <= 0 { break; }          // a closed pipe ends it
@@ -498,7 +498,7 @@ i64 do_whoami(String[] a) {
 i64 do_realpath(String[] a) {
     String[] ops = operands(a, false);
     if ops.len == 0 { return fail("realpath", "a path is needed"); }
-    for k in 0..ops.len {
+    for k = 0 < ops.len; k++ {
         String p = ops[k];
         if !p.starts_with("/") {
             String cwd = "/";
@@ -508,13 +508,13 @@ i64 do_realpath(String[] a) {
         }
         String[] parts = p.split("/");
         String[] out = arr(parts.len + 1);
-        for i in 0..parts.len {
+        for i = 0 < parts.len; i++ {
             if parts[i].len == 0 || parts[i] == "." { continue; }
             if parts[i] == ".." { if out.len > 0 { out.pop(); } continue; }
             out.push(parts[i] + "");
         }
         String r = "";
-        for i in 0..out.len { r = r + "/" + out[i]; }
+        for i = 0 < out.len; i++ { r = r + "/" + out[i]; }
         if r.len == 0 { r = "/"; }
         jout << r << "\n";
     }
@@ -533,7 +533,7 @@ i64 do_base64(String[] a) {
         Result<String, Error> r = Base64::decode(t.replace("\n", "").trim());
         if !r.is_ok() { return fail("base64", "not valid base64"); }
         String d = r.take();
-        for i in 0..d.len { char one[2]; one[0] = d[i]; Sys::write(1, @one, 1); }
+        for i = 0 < d.len; i++ { char one[2]; one[0] = d[i]; Sys::write(1, @one, 1); }
         return 0;
     }
     String e = Base64::encode(t);
@@ -551,7 +551,7 @@ i64 do_sha256sum(String[] a) {
     String[] ops = operands(a, false);
     if ops.len == 0 { ops.push("-"); }
     i64 rc = 0;
-    for p in 0..ops.len {
+    for p = 0 < ops.len; p++ {
         bool ok = false;
         String t = read_all_bin(ops[p], @ok);
         if !ok { rc = fail("sha256sum", "cannot read " + ops[p]); continue; }
@@ -580,7 +580,7 @@ String jb_sniff(String s) {
     }
     i64 first = s.len; if first > 512 { first = 512; }
     bool text = true;
-    for i in 0..first { i64 c = s[i] & 255; if c == 0 || (c < 9 && c != 9) { text = false; } }
+    for i = 0 < first; i++ { i64 c = s[i] & 255; if c == 0 || (c < 9 && c != 9) { text = false; } }
     if text { return "ASCII/UTF-8 text"; }
     return "data (binary)";
 }
@@ -588,7 +588,7 @@ i64 do_file(String[] a) {
     String[] ops = operands(a, false);
     if ops.len == 0 { return fail("file", "a file is needed"); }
     i64 rc = 0;
-    for p in 0..ops.len {
+    for p = 0 < ops.len; p++ {
         if Dir::exists(ops[p]) { jout << ops[p] << ": directory\n"; continue; }
         bool ok = false;
         String t = read_all_bin(ops[p], @ok);
@@ -741,14 +741,14 @@ String jb_md5(String msg) {
     String m = msg + "";
     m.push((char)0x80);
     while (m.len % 64) != 56 { m.push((char)0); }
-    for i in 0..8 { m.push((char)((bitlen >> (8 * i)) & 255)); }
+    for i = 0 < 8; i++ { m.push((char)((bitlen >> (8 * i)) & 255)); }
     i64 chunks = m.len / 64;
-    for ch in 0..chunks {
+    for ch = 0 < chunks; ch++ {
         i64 base = ch * 64;
         i64[] w = arr(16);
-        for i in 0..16 { i64 at = base + i * 4; i64 v = (m[at] & 255) | ((m[at + 1] & 255) << 8) | ((m[at + 2] & 255) << 16) | ((m[at + 3] & 255) << 24); w.push(v); }
+        for i = 0 < 16; i++ { i64 at = base + i * 4; i64 v = (m[at] & 255) | ((m[at + 1] & 255) << 8) | ((m[at + 2] & 255) << 16) | ((m[at + 3] & 255) << 24); w.push(v); }
         i64 a = a0; i64 b = b0; i64 c = c0; i64 d = d0;
-        for i in 0..64 {
+        for i = 0 < 64; i++ {
             i64 f = 0; i64 g = 0;
             if i < 16 { f = (b & c) | ((jb_u32(0 - b - 1)) & d); g = i; }
             else if i < 32 { f = (d & b) | ((jb_u32(0 - d - 1)) & c); g = (5 * i + 1) % 16; }
@@ -764,9 +764,9 @@ String jb_md5(String msg) {
     String out = "";
     i64[] parts = arr(4);
     parts.push(a0); parts.push(b0); parts.push(c0); parts.push(d0);
-    for p in 0..4 {
+    for p = 0 < 4; p++ {
         i64 v = parts[p];
-        for i in 0..4 { i64 byte = (v >> (8 * i)) & 255; out.push(h[byte >> 4]); out.push(h[byte & 15]); }
+        for i = 0 < 4; i++ { i64 byte = (v >> (8 * i)) & 255; out.push(h[byte >> 4]); out.push(h[byte & 15]); }
     }
     return out;
 }
@@ -774,7 +774,7 @@ i64 do_md5sum(String[] a) {
     String[] ops = operands(a, false);
     if ops.len == 0 { ops.push("-"); }
     i64 rc = 0;
-    for p in 0..ops.len {
+    for p = 0 < ops.len; p++ {
         bool ok = false;
         String t = read_all_bin(ops[p], @ok);
         if !ok { rc = fail("md5sum", "cannot read " + ops[p]); continue; }
@@ -795,7 +795,7 @@ i64 do_cmp(String[] a) {
     if !ok2 { return fail("cmp", "cannot read " + ops[1]); }
     i64 n = x.len;
     if y.len < n { n = y.len; }
-    for i in 0..n {
+    for i = 0 < n; i++ {
         if x[i] != y[i] { jout << ops[0] << " " << ops[1] << " differ: byte " << i + 1 << "\n"; return 1; }
     }
     if x.len != y.len {
@@ -816,19 +816,19 @@ i64 do_paste(String[] a) {
     i64[] starts = arr(ops.len + 1);
     i64[] lens = arr(ops.len + 1);
     i64 most = 0;
-    for k in 0..ops.len {
+    for k = 0 < ops.len; k++ {
         String t = load("paste", ops[k], @rc);
         String[] l = t.split("\n");
         i64 n = l.len;
         if n > 0 && l[n - 1].len == 0 { n -= 1; }
         starts.push(all.len);
         lens.push(n);
-        for q in 0..n { all.push(l[q] + ""); }
+        for q = 0 < n; q++ { all.push(l[q] + ""); }
         if n > most { most = n; }
     }
-    for i in 0..most {
+    for i = 0 < most; i++ {
         String line = "";
-        for k in 0..ops.len {
+        for k = 0 < ops.len; k++ {
             if k > 0 { line = line + "\t"; }
             if i < lens[k] { line = line + all[starts[k] + i]; }
         }
@@ -849,16 +849,16 @@ i64 do_fold(String[] a) {
     if w < 1 { w = 80; }
     if ops.len == 0 { ops.push("-"); }
     i64 rc = 0;
-    for p in 0..ops.len {
+    for p = 0 < ops.len; p++ {
         String t = load("fold", ops[p], @rc);
         String[] lines = t.split("\n");
         i64 last = lines.len;
         if last > 0 && lines[last - 1].len == 0 { last -= 1; }
-        for k in 0..last {
+        for k = 0 < last; k++ {
             String[] ch = lines[k].chars();
             i64 n = 0;
             String cur = "";
-            for q in 0..ch.len {
+            for q = 0 < ch.len; q++ {
                 if n == w { jout << cur << "\n"; cur = ""; n = 0; }
                 cur = cur + ch[q];
                 n += 1;
@@ -929,7 +929,7 @@ String two_digits(i64 n) {
 String[] words_of(String line) {
     String[] r = arr(8);
     String cur = "";
-    for i in 0..line.len {
+    for i = 0 < line.len; i++ {
         if line[i] == ' ' || line[i] == 9 { if cur.len > 0 { r.push(cur + ""); cur = ""; } }
         else { cur.push(line[i]); }
     }
@@ -946,7 +946,7 @@ i64 do_free(String[] a) {
     i64 total = 0;
     i64 avail = 0;
     i64 swap = 0;
-    for i in 0..lines.len {
+    for i = 0 < lines.len; i++ {
         String l = lines[i];
         String[] p = words_of(l);
         if p.len < 2 { continue; }
@@ -964,7 +964,7 @@ i64 do_nproc(String[] a) {
     i64 n = 0;
     if cok {
         String[] lines = ct.split("\n");
-        for i in 0..lines.len { if lines[i].starts_with("processor") { n += 1; } }
+        for i = 0 < lines.len; i++ { if lines[i].starts_with("processor") { n += 1; } }
     }
     if n == 0 { n = 1; }
     jout << n << "\n";
@@ -988,7 +988,7 @@ bool needs_root(String path) {
         switch Env::get("HOME") { Option::Some(h): { prefix = Path::parent(h) + "/usr"; } Option::None: { return false; } }
     }
     String[] parts = "bin lib etc".split(" ");
-    for i in 0..parts.len {
+    for i = 0 < parts.len; i++ {
         String dir = prefix + "/" + parts[i];
         String under = dir + "/";
         if abs == dir || abs.starts_with(under) { return true; }
@@ -1003,7 +1003,7 @@ i64 do_mkdir(String[] a) {
     String[] ops = operands(a, false);
     if ops.len == 0 { return fail("mkdir", "a folder name is needed"); }
     i64 rc = 0;
-    for i in 0..ops.len {
+    for i = 0 < ops.len; i++ {
         Result<i64, Error> r = Dir::make(ops[i]);
         if deep { r = Dir::make_all(ops[i]); }
         switch r {
@@ -1024,7 +1024,7 @@ i64 remove_tree(String dir) {
     i64 rc = 0;
     switch Dir::list(dir) {
         Result::Ok(names): {
-            for i in 0..names.len {
+            for i = 0 < names.len; i++ {
                 String p = Path::join(dir, names[i]);
                 bool sub = Dir::exists(p) && !is_link(p);
                 if sub { if remove_tree(p) != 0 { rc = 1; } }
@@ -1043,7 +1043,7 @@ i64 do_rm(String[] a) {
     String[] ops = operands(a, false);
     if ops.len == 0 && !force { return fail("rm", "a file name is needed"); }
     i64 rc = 0;
-    for i in 0..ops.len {
+    for i = 0 < ops.len; i++ {
         String target = ops[i];
         if needs_root(target) { rc = need_root_fail("rm", target); continue; }
         if target == "/" || target == "." || target == ".." || target.ends_with("/..") || target.ends_with("/.") {
@@ -1072,7 +1072,7 @@ i64 do_rmdir(String[] a) {
     String[] ops = operands(a, false);
     if ops.len == 0 { return fail("rmdir", "a folder name is needed"); }
     i64 rc = 0;
-    for i in 0..ops.len {
+    for i = 0 < ops.len; i++ {
         Result<i64, Error> r = Dir::remove(ops[i]);
         switch r {
             Result::Ok(v): rc = rc;
@@ -1086,7 +1086,7 @@ i64 do_touch(String[] a) {
     String[] ops = operands(a, false);
     if ops.len == 0 { return fail("touch", "a file name is needed"); }
     i64 rc = 0;
-    for i in 0..ops.len {
+    for i = 0 < ops.len; i++ {
         if !Fs::exists(ops[i]) {
             Result<i64, Error> r = Fs::write_text(ops[i], "");
             switch r {
@@ -1134,7 +1134,7 @@ i64 copy_tree(String app, String from, String to, i64 depth) {
     }
     switch Dir::list(from) {
         Result::Ok(names): {
-            for i in 0..names.len {
+            for i = 0 < names.len; i++ {
                 String src = Path::join(from, names[i]);
                 String dst = Path::join(to, names[i]);
                 if Dir::exists(src) {
@@ -1177,7 +1177,7 @@ i64 do_cp(String[] a) {
     String to = ops[ops.len - 1];
     if ops.len > 2 && !Dir::exists(to) { return fail("cp", to + ": is not a folder (several files go into a folder)"); }
     i64 rc = 0;
-    for i in 0..ops.len - 1 {
+    for i = 0 < ops.len - 1; i++ {
         if cp_one(ops[i], to, deep, verbose, noclobber) != 0 { rc = 1; }
     }
     return rc;
@@ -1226,7 +1226,7 @@ i64 do_mv(String[] a) {
     String to = ops[ops.len - 1];
     if ops.len > 2 && !Dir::exists(to) { return fail("mv", to + ": is not a folder (several files go into a folder)"); }
     i64 rc = 0;
-    for i in 0..ops.len - 1 {
+    for i = 0 < ops.len - 1; i++ {
         if mv_one(ops[i], to, verbose, noclobber) != 0 { rc = 1; }
     }
     return rc;
@@ -1253,16 +1253,16 @@ String jq_pretty(String t, i64 indent_step) {
             bool empty = i + 1 < t.len && (t[i + 1] == 125 || t[i + 1] == 93);
             out.push(c);
             if empty { i += 1; out.push(t[i]); }
-            else { depth += 1; out.push(10); for k in 0..depth * indent_step { out.push(32); } }
+            else { depth += 1; out.push(10); for k = 0 < depth * indent_step; k++ { out.push(32); } }
         } else if c == 125 || c == 93 {
             depth -= 1;
             out.push(10);
-            for k in 0..depth * indent_step { out.push(32); }
+            for k = 0 < depth * indent_step; k++ { out.push(32); }
             out.push(c);
         } else if c == 44 {
             out.push(c);
             out.push(10);
-            for k in 0..depth * indent_step { out.push(32); }
+            for k = 0 < depth * indent_step; k++ { out.push(32); }
         } else if c == 58 {
             out.push(c);
             out.push(32);
@@ -1292,7 +1292,7 @@ void jq_step(String text, String kind, String arg, String[] out) {
                     if ix >= 0 && ix < len { out.push(d.dump(d.at(n, ix))); } else { out.push("null"); }
                 }
             } else if kind == "all" {
-                if k == 5 { for i in 0..d.len(n) { out.push(d.dump(d.at(n, i))); } }
+                if k == 5 { for i = 0 < d.len(n); i++ { out.push(d.dump(d.at(n, i))); } }
                 else if k == 6 {
                     i64 c = d.first[n];
                     while c >= 0 { out.push(d.dump(c)); c = d.next[c]; }
@@ -1339,7 +1339,7 @@ String[] jq_path(String path, String input) {
         } else if c == 63 { i += 1; continue; }
         else { cerr << "jq: cannot read the filter at: " << path.slice(i, path.len) << "\n"; String[] none = arr(1); return none; }
         String[] next = arr(cur.len + 1);
-        for v in 0..cur.len { jq_step(cur[v], kind, arg, next); }
+        for v = 0 < cur.len; v++ { jq_step(cur[v], kind, arg, next); }
         cur = next;
     }
     return cur;
@@ -1360,7 +1360,7 @@ bool jq_truthy(String t) { return t != "null" && t != "false"; }
 // a condition: PATH, or PATH OP VALUE  (== != < > <= >=)
 bool jq_cond(String cond, String input) {
     String[] ops = "== != <= >= < >".split(" ");
-    for o in 0..6 {
+    for o = 0 < 6; o++ {
         String op = ops[o] + "";
         i64 at = cond.find(op);
         if at > 0 {
@@ -1388,10 +1388,10 @@ bool jq_cond(String cond, String input) {
 String[] jq_stage(String st, String[] inputs) {
     String[] out = arr(inputs.len + 1);
     String s = st.trim();
-    for v in 0..inputs.len {
+    for v = 0 < inputs.len; v++ {
         String in0 = inputs[v];
         if s == "." || s.len == 0 { out.push(in0 + ""); }
-        else if s.starts_with(".") { String[] r = jq_path(s, in0); for q in 0..r.len { out.push(r[q] + ""); } }
+        else if s.starts_with(".") { String[] r = jq_path(s, in0); for q = 0 < r.len; q++ { out.push(r[q] + ""); } }
         else if s == "length" || s == "keys" || s == "type" || s == "not" {
             Result<JsonDoc, Error> pr = Json::parse(in0);
             switch pr {
@@ -1442,7 +1442,7 @@ String[] jq_stages(String f) {
     String cur = "";
     i64 depth = 0;
     bool q = false;
-    for i in 0..f.len {
+    for i = 0 < f.len; i++ {
         i64 c = f[i];
         if c == 34 { q = !q; }
         if !q && (c == 40 || c == 91) { depth += 1; }
@@ -1467,8 +1467,8 @@ i64 do_jq(String[] a) {
     String[] cur = arr(2);
     cur.push(text.trim() + "");
     String[] st = jq_stages(filter);
-    for i in 0..st.len { cur = jq_stage(st[i], cur); }
-    for v in 0..cur.len {
+    for i = 0 < st.len; i++ { cur = jq_stage(st[i], cur); }
+    for v = 0 < cur.len; v++ {
         String o = cur[v];
         if raw && o.len >= 2 && o[0] == 34 {
             Result<JsonDoc, Error> pr = Json::parse(o);
@@ -1495,9 +1495,9 @@ i64 do_grep(String[] a) {
     i64 nfiles = ops.len - 1;
     if ops.len == 1 && Sys::isatty(0) == 0 { jerr << "grep: a file name is needed (or text piped in)\n"; return 2; }
     if nfiles == 0 { ops.push("-"); nfiles = 1; }
-    for p in 1..ops.len {
+    for p = 1 < ops.len; p++ {
         String[] ls = lines_of(load("grep", ops[p], @errs));
-        for i in 0..ls.len {
+        for i = 0 < ls.len; i++ {
             String line = ls[i];
             if icase { line = line.lower(); }
             bool hit = Regex::find(pat, line) >= 0;
@@ -1519,14 +1519,14 @@ i64 do_sort(String[] a) {
     if ops.len == 0 { ops.push("-"); }
     i64 rc = 0;
     String[] all = arr(16);
-    for p in 0..ops.len {
+    for p = 0 < ops.len; p++ {
         String[] ls = lines_of(load("sort", ops[p], @rc));
-        for i in 0..ls.len { all.push(ls[i]); }
+        for i = 0 < ls.len; i++ { all.push(ls[i]); }
     }
     all.sort();
     bool rev = has_flag(a, 'r');
-    if rev { for i in 0..all.len { jout << all[all.len - 1 - i] << "\n"; } }
-    else { for i in 0..all.len { jout << all[i] << "\n"; } }
+    if rev { for i = 0 < all.len; i++ { jout << all[all.len - 1 - i] << "\n"; } }
+    else { for i = 0 < all.len; i++ { jout << all[i] << "\n"; } }
     return rc;
 }
 
@@ -1536,7 +1536,7 @@ i64 do_uniq(String[] a) {
     if ops.len == 0 { ops.push("-"); }
     i64 rc = 0;
     String[] ls = lines_of(load("uniq", ops[0], @rc));
-    for i in 0..ls.len {
+    for i = 0 < ls.len; i++ {
         if i == 0 || ls[i] != ls[i - 1] { jout << ls[i] << "\n"; }
     }
     return rc;
@@ -1548,7 +1548,7 @@ i64 do_tee(String[] a) {
     String t = stdin_all();
     jout << t;
     i64 rc = 0;
-    for i in 0..ops.len {
+    for i = 0 < ops.len; i++ {
         Result<i64, Error> r = Fs::write_text(ops[i], t);
         if append { r = Fs::append_text(ops[i], t); }
         switch r {
@@ -1566,7 +1566,7 @@ i64 do_seq(String[] a) {
     if ops.len == 1 { hi = num_of(ops[0]); }
     else if ops.len >= 2 { lo = num_of(ops[0]); hi = num_of(ops[1]); }
     else { return fail("seq", "usage: seq [FIRST] LAST"); }
-    for i in lo..hi + 1 { jout << i << "\n"; }
+    for i = lo < hi + 1; i++ { jout << i << "\n"; }
     return 0;
 }
 
@@ -1590,7 +1590,7 @@ i64 do_sleep(String[] a) {
     else if t.ends_with("m") { unit = 60000; t = t.slice(0, t.len - 1); }
     else if t.ends_with("h") { unit = 3600000; t = t.slice(0, t.len - 1); }
     i64 whole = 0; i64 part = 0; i64 scale = 1; i64 digits = 0; bool dot = false;
-    for i in 0..t.len {
+    for i = 0 < t.len; i++ {
         char c = t[i];
         if c == '.' && !dot { dot = true; continue; }
         if c < '0' || c > '9' || whole > 100000000 { return fail("sleep", "not a time: " + a[1]); }
@@ -1629,7 +1629,7 @@ i64 do_uuidgen(String[] a) {
     i64 last_ms = 0;
     i64 seq = 0;
     String out = "";
-    for k in 0..count {
+    for k = 0 < count; k++ {
         char b[16];
         if Sys::read(fd, @b, 16) != 16 { Sys::close(fd); return fail("uuidgen", "cannot read random bytes"); }
         if timed {
@@ -1640,14 +1640,14 @@ i64 do_uuidgen(String[] a) {
                 if seq > 4095 { while Time::now_ms() <= last_ms { } ms = Time::now_ms(); seq = 0; }
             } else { seq = (b[6] & 255) * 4; }                  // a random start below 1024
             last_ms = ms;
-            for j in 0..6 { b[j] = (ms >> (40 - 8 * j)) & 255; }
+            for j = 0 < 6; j++ { b[j] = (ms >> (40 - 8 * j)) & 255; }
             b[6] = 0x70 | ((seq >> 8) & 15);
             b[7] = seq & 255;
         } else {
             b[6] = (b[6] & 15) | 0x40;
         }
         b[8] = (b[8] & 63) | 0x80;
-        for j in 0..16 {
+        for j = 0 < 16; j++ {
             if j == 4 || j == 6 || j == 8 || j == 10 { out.push('-'); }
             i64 v = b[j] & 255;
             out.push(digits[v >> 4]);
@@ -1665,7 +1665,7 @@ i64 do_uuidgen(String[] a) {
 i64 do_time(String[] a) {
     if a.len < 2 { return fail("time", "usage: time COMMAND [args]"); }
     String[] rest = arr(a.len);
-    for i in 2..a.len { rest.push(a[i] + ""); }
+    for i = 2 < a.len; i++ { rest.push(a[i] + ""); }
     i64 t0 = Time::now_ms();
     i64 code = 1;
     switch Proc::run(a[1], rest) {
@@ -1684,7 +1684,7 @@ i64 do_watch(String[] a) {
     if a.len > 2 && a[1] == "-n" { every = num_of(a[2]); at = 3; }
     if a.len <= at { return fail("watch", "usage: watch [-n SECONDS] COMMAND [args]"); }
     String[] rest = arr(a.len);
-    for i in at + 1..a.len { rest.push(a[i] + ""); }
+    for i = at + 1 < a.len; i++ { rest.push(a[i] + ""); }
     while true {
         jout << (char)27 << "[2J" << (char)27 << "[H";
         jout << "every " << every << "s: " << a[at] << nl << nl;
@@ -1714,7 +1714,7 @@ i64 do_kill(String[] a) {
     i64 sig = 15;
     i64 rc = 0;
     i64 count = 0;
-    for i in 1..a.len {
+    for i = 1 < a.len; i++ {
         String w = a[i];
         if w.len > 1 && w[0] == '-' {
             String n = w.slice(1, w.len);
@@ -1737,7 +1737,7 @@ i64 do_kill(String[] a) {
 
 bool is_digits(String s) {
     if s.len == 0 { return false; }
-    for i in 0..s.len { if s[i] < '0' || s[i] > '9' { return false; } }
+    for i = 0 < s.len; i++ { if s[i] < '0' || s[i] > '9' { return false; } }
     return true;
 }
 
@@ -1769,7 +1769,7 @@ i64 tree_walk(String dir, String prefix, bool all, i64 depth, i64 maxd, i64^ nd,
     String[] names = r.take();
     names.sort();
     String[] shown = arr(names.len + 1);
-    for i in 0..names.len {
+    for i = 0 < names.len; i++ {
         if !all && names[i].len > 0 && names[i][0] == '.' { continue; }
         if tree_dirs_only {
             String pth = Path::join(dir, names[i]);
@@ -1777,7 +1777,7 @@ i64 tree_walk(String dir, String prefix, bool all, i64 depth, i64 maxd, i64^ nd,
         }
         shown.push(names[i] + "");
     }
-    for i in 0..shown.len {
+    for i = 0 < shown.len; i++ {
         bool last = i == shown.len - 1;
         String full = Path::join(dir, shown[i]);
         bool isdir = Dir::exists(full);
@@ -1831,7 +1831,7 @@ i64 do_tree(String[] a) {
 bool glob_match(String p, i64 pi, String s, i64 si) {
     while pi < p.len {
         if p[pi] == '*' {
-            for k in si..s.len + 1 { if glob_match(p, pi + 1, s, k) { return true; } }
+            for k = si < s.len + 1; k++ { if glob_match(p, pi + 1, s, k) { return true; } }
             return false;
         }
         if si >= s.len { return false; }
@@ -1848,7 +1848,7 @@ void find_walk(String dir, String pat, char kind, i64 depth, i64 maxd) {
     if !r.is_ok() { return; }
     String[] names = r.take();
     names.sort();
-    for i in 0..names.len {
+    for i = 0 < names.len; i++ {
         String full = Path::join(dir, names[i]);
         bool isdir = Dir::exists(full);
         bool ok = true;
@@ -1890,12 +1890,12 @@ i64 do_chmod(String[] a) {
     String[] ops = operands(a, false);
     if ops.len < 2 { return fail("chmod", "usage: chmod 755 FILE   or   chmod +x FILE"); }
     i64 rc = 0;
-    for i in 1..ops.len {
+    for i = 1 < ops.len; i++ {
         i64 mode = 0;
         if ops[0] == "+x" || ops[0] == "a+x" || ops[0] == "u+x" { mode = 493; }
         else if ops[0] == "-x" { mode = 420; }
         else {
-            for k in 0..ops[0].len { mode = mode * 8 + (ops[0][k] - '0'); }
+            for k = 0 < ops[0].len; k++ { mode = mode * 8 + (ops[0][k] - '0'); }
         }
         if Sys::chmod(ops[i].c(), mode) < 0 { rc = fail("chmod", "cannot change " + ops[i]); }
     }
@@ -1917,7 +1917,7 @@ i64 do_cut(String[] a) {
     }
     i64 rc = 0;
     String[] ls = lines_of(load("cut", file, @rc));
-    for k in 0..ls.len {
+    for k = 0 < ls.len; k++ {
         String[] parts = ls[k].split(delim);
         if field >= 1 && field <= parts.len { jout << parts[field - 1] << "\n"; } else { jout << "\n"; }
     }
@@ -1931,10 +1931,10 @@ i64 do_tr(String[] a) {
     if (del && ops.len < 1) || (!del && ops.len < 2) { return fail("tr", "usage: tr FROM TO   or   tr -d SET"); }
     String text = stdin_all();
     String out = "";
-    for i in 0..text.len {
+    for i = 0 < text.len; i++ {
         char c = text[i];
         i64 at = 0 - 1;
-        for k in 0..ops[0].len { if ops[0][k] == c && at < 0 { at = k; } }
+        for k = 0 < ops[0].len; k++ { if ops[0][k] == c && at < 0 { at = k; } }
         if at < 0 { out.push(c); }
         else if !del { char t = ops[1][ops[1].len - 1]; if at < ops[1].len { t = ops[1][at]; } out.push(t); }
     }
@@ -1948,7 +1948,7 @@ void diff_script(String[] x, String[] y, i64[] ot, String[] ol) {
     i64 n = x.len;
     i64 m = y.len;
     i64[] lcs = arr((n + 1) * (m + 1) + 1);
-    for i in 0..(n + 1) * (m + 1) { lcs.push(0); }
+    for i = 0 < (n + 1) * (m + 1); i++ { lcs.push(0); }
     i64 i = n - 1;
     while i >= 0 {
         i64 j = m - 1;
@@ -1979,7 +1979,7 @@ i64 diff_unified(String name1, String name2, String[] x, String[] y, i64 ctx) {
     diff_script(x, y, ot, ol);
     i64 total = ot.len;
     i64 first = 0 - 1;
-    for k in 0..total { if ot[k] != 32 && first < 0 { first = k; } }
+    for k = 0 < total; k++ { if ot[k] != 32 && first < 0 { first = k; } }
     if first < 0 { return 0; }
     jout << "--- " << name1 << "\n+++ " << name2 << "\n";
     i64 k = first;
@@ -1999,13 +1999,13 @@ i64 diff_unified(String name1, String name2, String[] x, String[] y, i64 ctx) {
         if e > total { e = total; }
         i64 xb = 0;
         i64 yb = 0;
-        for t in 0..s {
+        for t = 0 < s; t++ {
             if ot[t] != 43 { xb += 1; }
             if ot[t] != 45 { yb += 1; }
         }
         i64 xl = 0;
         i64 yl = 0;
-        for t in s..e {
+        for t = s < e; t++ {
             if ot[t] != 43 { xl += 1; }
             if ot[t] != 45 { yl += 1; }
         }
@@ -2014,7 +2014,7 @@ i64 diff_unified(String name1, String name2, String[] x, String[] y, i64 ctx) {
         if xl == 0 { xs = xb; }
         if yl == 0 { ys = yb; }
         jout << "@@ -" << xs << "," << xl << " +" << ys << "," << yl << " @@\n";
-        for t in s..e {
+        for t = s < e; t++ {
             String sign = " ";
             if ot[t] == 45 { sign = "-"; }
             if ot[t] == 43 { sign = "+"; }
@@ -2038,7 +2038,7 @@ i64 do_diff(String[] a) {
     String[] ol = arr(x.len + y.len + 2);
     diff_script(x, y, ot, ol);
     i64 diffs = 0;
-    for k in 0..ot.len {
+    for k = 0 < ot.len; k++ {
         if ot[k] == 45 { jout << "< " << ol[k] << "\n"; diffs += 1; }
         else if ot[k] == 43 { jout << "> " << ol[k] << "\n"; diffs += 1; }
     }
@@ -2073,7 +2073,7 @@ String patch_name(String line, i64 strip) {
 // does the old text of a hunk stand in the lines at pos?
 bool patch_fits(String[] lines, String[] old, i64 pos) {
     if pos < 0 || pos + old.len > lines.len { return false; }
-    for i in 0..old.len { if lines[pos + i] != old[i] { return false; } }
+    for i = 0 < old.len; i++ { if lines[pos + i] != old[i] { return false; } }
     return true;
 }
 
@@ -2155,15 +2155,15 @@ i64 do_patch(String[] a) {
             }
             if found < 0 { cerr << "patch: " << path << ": hunk " << hunk << " does not fit\n"; failed = true; bad += 1; continue; }
             String[] merged = arr(lines.len + fresh.len + 2);
-            for i in 0..found { merged.push(lines[i] + ""); }
-            for i in 0..fresh.len { merged.push(fresh[i] + ""); }
-            for i in found + old.len..lines.len { merged.push(lines[i] + ""); }
+            for i = 0 < found; i++ { merged.push(lines[i] + ""); }
+            for i = 0 < fresh.len; i++ { merged.push(fresh[i] + ""); }
+            for i = found + old.len < lines.len; i++ { merged.push(lines[i] + ""); }
             lines = merged;
             shift += fresh.len - old.len;
         }
         if failed { cerr << "patch: " << path << ": not changed\n"; rc = 1; continue; }
         String out = "";
-        for i in 0..lines.len { out.append(lines[i]); out.push(10); }
+        for i = 0 < lines.len; i++ { out.append(lines[i]); out.push(10); }
         Result<i64, Error> wr = Fs::write_text(path, out);
         switch wr {
             Result::Ok(v): { files += 1; jout << "patching file " << path << "\n"; }
@@ -2194,7 +2194,7 @@ i64 du_size(String path) {
     Result<String[], Error> l = Dir::list(path);
     if l.is_ok() {
         String[] names = l.take();
-        for i in 0..names.len { total += du_size(Path::join(path, names[i])); }
+        for i = 0 < names.len; i++ { total += du_size(Path::join(path, names[i])); }
     }
     return total;
 }
@@ -2202,7 +2202,7 @@ i64 do_du(String[] a) {                                         // du [-h] [FOLD
     bool human = has_flag(a, 'h');
     String[] ops = operands(a, false);
     if ops.len == 0 { ops.push("."); }
-    for i in 0..ops.len {
+    for i = 0 < ops.len; i++ {
         i64 n = du_size(ops[i]);
         if human {
             if n >= 1048576 { jout << n / 1048576 << "M\t" << ops[i] << "\n"; }
@@ -2216,7 +2216,7 @@ i64 do_du(String[] a) {                                         // du [-h] [FOLD
 i64 do_stat(String[] a) {
     String[] ops = operands(a, false);
     i64 rc = 0;
-    for i in 0..ops.len {
+    for i = 0 < ops.len; i++ {
         if Dir::exists(ops[i]) { jout << ops[i] << ": folder\n"; }
         else if Fs::exists(ops[i]) {
             Result<i64, Error> r = Fs::size(ops[i]);
@@ -2232,10 +2232,10 @@ i64 do_xargs(String[] a) {
     String text = stdin_all();
     String[] words = text.replace("\n", " ").split(" ");
     String[] argv = arr(a.len + words.len + 1);
-    for i in 1..a.len { argv.push(a[i] + ""); }
-    for i in 0..words.len { if words[i].len > 0 { argv.push(words[i] + ""); } }
+    for i = 1 < a.len; i++ { argv.push(a[i] + ""); }
+    for i = 0 < words.len; i++ { if words[i].len > 0 { argv.push(words[i] + ""); } }
     String[] rest = arr(argv.len);
-    for i in 1..argv.len { rest.push(argv[i]); }
+    for i = 1 < argv.len; i++ { rest.push(argv[i]); }
     switch Proc::run(argv[0], rest) {
         Result::Ok(code): return code;
         Result::Err(e): return fail("xargs", "cannot run " + argv[0]);
@@ -2257,7 +2257,7 @@ i64 do_sed(String[] a) {
     if ops.len > 1 { file = ops[1] + ""; }
     i64 rc = 0;
     String[] ls = lines_of(load("sed", file, @rc));
-    for i in 0..ls.len {
+    for i = 0 < ls.len; i++ {
         String l = ls[i];
         if from.len > 0 {
             if all { l = l.replace(from, to); }
@@ -2280,7 +2280,7 @@ i64 last_shown(i64 top, i64 page, i64 total) { if top + page < total { return to
 // the keys come from /dev/tty (the text may come from a pipe); the lines are cut to the width of the screen at a letter, not in the middle of one
 String[] wrap_lines(String[] ls, i64[] style, i64 width, i64[] out_style) {
     String[] out = arr(ls.len + 8);
-    for i in 0..ls.len {
+    for i = 0 < ls.len; i++ {
         String l = ls[i].replace("\t", "    ").replace("\r", "");
         i64 st = 0;
         if i < style.len { st = style[i]; }
@@ -2317,13 +2317,13 @@ String hilite(String line, String pat) {
 i64 pager(String title, String[] raw, i64[] raw_style) {
     i64 fdin = Sys::open_read("/dev/tty".c());
     if fdin < 0 || Sys::isatty(1) != 0 {
-        for i in 0..raw.len { jout << raw[i] << "\n"; }
+        for i = 0 < raw.len; i++ { jout << raw[i] << "\n"; }
         return 0;
     }
     char t[64];
     Sys::tty_get(fdin, @t);
     char rw[64];
-    for i in 0..64 { rw[i] = t[i]; }
+    for i = 0 < 64; i++ { rw[i] = t[i]; }
     rw[12] = rw[12] & 245;
     rw[23] = 1;
     rw[22] = 0;
@@ -2345,7 +2345,7 @@ i64 pager(String title, String[] raw, i64[] raw_style) {
     bool done = false;
     while !done {
         String o = e + "[H";
-        for i in 0..page {
+        for i = 0 < page; i++ {
             i64 k = top + i;
             String ln = "";
             if k < ls.len {
@@ -2395,7 +2395,7 @@ i64 pager(String title, String[] raw, i64[] raw_style) {
             hl.push("d / u       half a page         g / G   top / end"); hl.push("/ TEXT      find (not caring about capitals)     n   next match    N   back");
             hl.push("q           leave"); hl.push("");
             i64[] hs = arr(12);
-            for i in 0..hl.len { hs.push(0); }
+            for i = 0 < hl.len; i++ { hs.push(0); }
             hs[0] = 1;
             pager("help", hl, hs);
             jout << e << "[?1049h";
@@ -2422,8 +2422,8 @@ i64 pager(String title, String[] raw, i64[] raw_style) {
                 bool found = false;
                 String lp = pat.lower();
                 if c == 'n' {
-                    for k2 in (top + 1)..ls.len { if !found { String ll = ls[k2].lower(); if ll.contains(lp) { top = k2; found = true; } } }
-                    if !found { for k2 in 0..(top + 1) { if !found { String ll = ls[k2].lower(); if ll.contains(lp) { top = k2; found = true; note = "(from the top)"; } } } }
+                    for k2 = (top + 1) < ls.len; k2++ { if !found { String ll = ls[k2].lower(); if ll.contains(lp) { top = k2; found = true; } } }
+                    if !found { for k2 = 0 < (top + 1); k2++ { if !found { String ll = ls[k2].lower(); if ll.contains(lp) { top = k2; found = true; note = "(from the top)"; } } } }
                 } else {
                     i64 k2 = top - 1;
                     while k2 >= 0 && !found { String ll = ls[k2].lower(); if ll.contains(lp) { top = k2; found = true; } k2 -= 1; }
@@ -2445,7 +2445,7 @@ i64 do_less(String[] a) {
     if ops.len > 0 { file = ops[0] + ""; }
     String[] ls = lines_of(load("less", file, @rc));
     if Sys::isatty(1) != 0 || Sys::isatty(0) == 0 && file == "-" {          // not a screen: just show it
-        for i in 0..ls.len { jout << ls[i] << "\n"; }
+        for i = 0 < ls.len; i++ { jout << ls[i] << "\n"; }
         return rc;
     }
     i64[] none = arr(2);
@@ -2492,7 +2492,7 @@ String man_find(String name, bool^ from_net) {
     switch Env::get("HOME") { Option::Some(h): { places.push(h + "/.jaric/man/" + name + ".md"); } Option::None: { } }
     switch Env::get("PREFIX") { Option::Some(p): { places.push(p + "/share/man/" + name + ".md"); } Option::None: { } }
     places.push(man_cache_dir() + "/" + name + ".md");
-    for i in 0..places.len {
+    for i = 0 < places.len; i++ {
         if Fs::exists(places[i]) { Result<String, Error> r = Fs::read_text(places[i]); if r.is_ok() { return r.take(); } }
     }
     String[] urls = arr(6);
@@ -2501,7 +2501,7 @@ String man_find(String name, bool^ from_net) {
     if name == "language" { urls.push("https://raw.githubusercontent.com/C2k-studio/Jcmp/main/docs/LANGUAGE.md"); }
     if name == "usage" { urls.push("https://raw.githubusercontent.com/C2k-studio/Jcmp/main/docs/USAGE.md"); }
     if name == "jcmp" { urls.push("https://raw.githubusercontent.com/C2k-studio/Jcmp/main/docs/USAGE.md"); }
-    for i in 0..urls.len {
+    for i = 0 < urls.len; i++ {
         Result<String, Error> r = Net::http_try_get(urls[i]);
         if r.is_ok() {
             String t = r.take();
@@ -2520,7 +2520,7 @@ String man_find(String name, bool^ from_net) {
 void man_render(String md, String[] out, i64[] st) {
     String[] ls = md.split("\n");
     bool code = false;
-    for i in 0..ls.len {
+    for i = 0 < ls.len; i++ {
         String l = ls[i].replace("\r", "");
         if l.starts_with("```") { code = !code; if code { out.push(""); st.push(0); } continue; }
         if code { out.push("    " + l); st.push(2); continue; }
@@ -2560,7 +2560,7 @@ i64 do_man(String[] a) {
         Result<String, Error> tt = Net::http_try_get("https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/tools.txt");
         if tt.is_ok() {
             String[] tl = tt.take().split("\n");
-            for i in 0..tl.len { if tl[i].len > 0 && !tl[i].starts_with("#") { i64 bar = tl[i].find("|"); if bar > 0 { out.push("  " + tl[i].slice(0, bar) + "   " + tl[i].slice(bar + 1, tl[i].len)); st.push(0); } } }
+            for i = 0 < tl.len; i++ { if tl[i].len > 0 && !tl[i].starts_with("#") { i64 bar = tl[i].find("|"); if bar > 0 { out.push("  " + tl[i].slice(0, bar) + "   " + tl[i].slice(bar + 1, tl[i].len)); st.push(0); } } }
         } else { out.push("  (the list needs the network)"); st.push(0); }
         pager("man", out, st);
         return 0;
@@ -2571,7 +2571,7 @@ i64 do_man(String[] a) {
     if md.len == 0 { return fail("man", "no manual for " + ops[0] + " (man shows the list; " + ops[0] + " --help may tell something)"); }
     String[] out = arr(100); i64[] st = arr(100);
     man_render(md, out, st);
-    if Sys::isatty(1) != 0 { for i in 0..out.len { jout << out[i] << "\n"; } return 0; }
+    if Sys::isatty(1) != 0 { for i = 0 < out.len; i++ { jout << out[i] << "\n"; } return 0; }
     pager("man " + name, out, st);
     return 0;
 }
@@ -2601,11 +2601,11 @@ i64 do_df(String[] a) {
     bool types = false;
     bool every = false;
     String[] ops = arr(4);
-    for i in 1..a.len {
+    for i = 1 < a.len; i++ {
         String x = a[i] + "";
-        if x == "--" { for j in i + 1..a.len { ops.push(a[j] + ""); } break; }
+        if x == "--" { for j = i + 1 < a.len; j++ { ops.push(a[j] + ""); } break; }
         if x.starts_with("-") && x.len > 1 {
-            for k in 1..x.len {
+            for k = 1 < x.len; k++ {
                 char c = x[k];
                 if c == 'h' { human = true; } else if c == 'k' { human = false; } else if c == 'P' { posix = true; } else if c == 'T' { types = true; } else if c == 'a' { every = true; }
                 else { String bad = "-"; bad.push(c); jerr << "df: unknown option " << bad << "\nTry 'jbox df --help' for more information.\n"; return 2; }
@@ -2616,7 +2616,7 @@ i64 do_df(String[] a) {
     switch Fs::read_text("/proc/mounts") { Result::Ok(m): { text = m; } Result::Err(e): { return fail("df", "cannot read /proc/mounts"); } }
     String[] ls = text.split("\n");
     String[] src = arr(32); String[] tgt = arr(32); String[] typ = arr(32);
-    for k in 0..ls.len {
+    for k = 0 < ls.len; k++ {
         String l = (ls[k] + "").trim() + "";
         String[] w = l.split(" ");
         if w.len < 3 { continue; }
@@ -2626,15 +2626,15 @@ i64 do_df(String[] a) {
     i64[] pick = arr(16);
     i64 rc = 0;
     if ops.len == 0 {
-        for k in 0..tgt.len { pick.push(k); }
+        for k = 0 < tgt.len; k++ { pick.push(k); }
     } else {
-        for o in 0..ops.len {
+        for o = 0 < ops.len; o++ {
             String p = ops[o] + "";
             if !Fs::exists(p) && !Dir::exists(p) { jerr << "df: " << p << ": No such file or directory\n"; rc = 1; continue; }
             String full = p;
             if !p.starts_with("/") { String cwd = ""; switch Env::get("PWD") { Option::Some(c): { cwd = c; } Option::None: { cwd = "/"; } } full = cwd + "/" + p; }
             i64 best = 0 - 1; i64 bestLen = 0 - 1;
-            for k in 0..tgt.len {
+            for k = 0 < tgt.len; k++ {
                 String t = tgt[k] + "";
                 String tsl = t + "/";
                 bool holds = t == "/" || full == t || full.starts_with(tsl);
@@ -2644,13 +2644,13 @@ i64 do_df(String[] a) {
         }
     }
     String[] c0 = arr(16); String[] c1 = arr(16); String[] c2 = arr(16); String[] c3 = arr(16); String[] c4 = arr(16); String[] c5 = arr(16); String[] c6 = arr(16);
-    for q in 0..pick.len {
+    for q = 0 < pick.len; q++ {
         i64 k = pick[q];
         char buf[128];
         String tp = tgt[k] + "";
         if Sys::disk_info(tp.c(), @buf) != 0 { if ops.len > 0 { jerr << "df: " << tp << ": cannot read\n"; rc = 1; } continue; }
         i64 bsize = 0; i64 blocks = 0; i64 freeb = 0; i64 avail = 0;
-        for z in 0..8 { bsize = bsize | ((buf[8 + z] & 255) << (8 * z)); blocks = blocks | ((buf[16 + z] & 255) << (8 * z)); freeb = freeb | ((buf[24 + z] & 255) << (8 * z)); avail = avail | ((buf[32 + z] & 255) << (8 * z)); }
+        for z = 0 < 8; z++ { bsize = bsize | ((buf[8 + z] & 255) << (8 * z)); blocks = blocks | ((buf[16 + z] & 255) << (8 * z)); freeb = freeb | ((buf[24 + z] & 255) << (8 * z)); avail = avail | ((buf[32 + z] & 255) << (8 * z)); }
         if blocks == 0 && !every && ops.len == 0 { continue; }
         i64 unit = 1024;
         i64 sizeK = blocks * bsize / unit;
@@ -2669,7 +2669,7 @@ i64 do_df(String[] a) {
     if posix { h2 = "1024-blocks"; h5 = "Capacity"; }
     if human && !posix { h2 = "Size"; h4 = "Avail"; }
     i64 w0 = 10; i64 w1 = 4; i64 w2 = h2.len; i64 w3 = 4; i64 w4 = h4.len; i64 w5 = h5.len;
-    for r in 0..c0.len {
+    for r = 0 < c0.len; r++ {
         String s0 = c0[r] + ""; String s1 = c1[r] + ""; String s2 = c2[r] + ""; String s3 = c3[r] + ""; String s4 = c4[r] + ""; String s5 = c5[r] + "";
         if s0.len > w0 { w0 = s0.len; } if s1.len > w1 { w1 = s1.len; } if s2.len > w2 { w2 = s2.len; } if s3.len > w3 { w3 = s3.len; } if s4.len > w4 { w4 = s4.len; } if s5.len > w5 { w5 = s5.len; }
     }
@@ -2677,7 +2677,7 @@ i64 do_df(String[] a) {
     String head = rpad("Filesystem", w0);
     if types { head = head + " " + rpad("Type", w1); }
     jout << head << " " << lpad(h2, w2) << " " << lpad("Used", w3) << " " << lpad(h4, w4) << " " << lpad(h5, w5) << " Mounted on\n";
-    for r in 0..c0.len {
+    for r = 0 < c0.len; r++ {
         String line = rpad(c0[r] + "", w0);
         if types { line = line + " " + rpad(c1[r] + "", w1); }
         jout << line << " " << lpad(c2[r] + "", w2) << " " << lpad(c3[r] + "", w3) << " " << lpad(c4[r] + "", w4) << " " << lpad(c5[r] + "", w5) << " " << c6[r] << "\n";
@@ -2695,10 +2695,10 @@ i64 do_ps(String[] a) {
     names.sort();
     jout << lpad("PID", 7) << " S " << lpad("MEM MB", 7) << lpad("CPU s", 7) << "  NAME\n";
     i64 shown = 0;
-    for i in 0..names.len {
+    for i = 0 < names.len; i++ {
         String pid = names[i];
         bool digits = pid.len > 0;
-        for k in 0..pid.len { if pid[k] < '0' || pid[k] > '9' { digits = false; } }
+        for k = 0 < pid.len; k++ { if pid[k] < '0' || pid[k] > '9' { digits = false; } }
         if !digits { continue; }
         i64 fd = Sys::open_read(("/proc/" + pid + "/stat").c());
         if fd < 0 { continue; }
@@ -2706,10 +2706,10 @@ i64 do_ps(String[] a) {
         char b[1024];
         i64 n = Sys::read(fd, @b, 1024);
         Sys::close(fd);
-        for k in 0..n { st.push(b[k]); }
+        for k = 0 < n; k++ { st.push(b[k]); }
         i64 op = st.find("(");
         i64 cl = 0 - 1;
-        for k in 0..st.len { if st[k] == ')' { cl = k; } }
+        for k = 0 < st.len; k++ { if st[k] == ')' { cl = k; } }
         if op < 0 || cl < op { continue; }
         String[] f = st.slice(cl + 2, st.len).trim().split(" ");
         if f.len < 22 { continue; }
@@ -2734,12 +2734,12 @@ i64 do_hex(String[] a) {
         String line = "";
         String off = "";
         i64 v = at;
-        for k in 0..8 { off = stg(0) + off; }
+        for k = 0 < 8; k++ { off = stg(0) + off; }
         off = "";
-        for k in 0..8 { off = hx.slice(v % 16, v % 16 + 1) + off; v = v / 16; }
+        for k = 0 < 8; k++ { off = hx.slice(v % 16, v % 16 + 1) + off; v = v / 16; }
         String hexs = "";
         String asc = "";
-        for k in 0..16 {
+        for k = 0 < 16; k++ {
             if at + k < data.len {
                 i64 c = data[at + k] & 255;
                 hexs = hexs + hx.slice(c >> 4, (c >> 4) + 1) + hx.slice(c & 15, (c & 15) + 1);
@@ -2763,14 +2763,14 @@ i64 do_hex(String[] a) {
 String random_bytes(i64 n) {
     String out = "";
     i64 fd = Sys::open_read("/dev/urandom".c());
-    if fd < 0 { for i in 0..n { out.push((char)((Time::now_ms() * 31 + i * 7919) & 255)); } return out; }
+    if fd < 0 { for i = 0 < n; i++ { out.push((char)((Time::now_ms() * 31 + i * 7919) & 255)); } return out; }
     char b[64];
     i64 left = n;
     while left > 0 {
         i64 k = left; if k > 64 { k = 64; }
         i64 got = Sys::read(fd, @b, k);
         if got <= 0 { break; }
-        for i in 0..got { out.push(b[i]); }
+        for i = 0 < got; i++ { out.push(b[i]); }
         left -= got;
     }
     Sys::close(fd);
@@ -2781,7 +2781,7 @@ i64 random_below(i64 n) {
     if n <= 1 { return 0; }
     String r = random_bytes(8);
     i64 v = 0;
-    for i in 0..8 { v = (v << 8) | (r[i] & 255); }
+    for i = 0 < 8; i++ { v = (v << 8) | (r[i] & 255); }
     v = v & 0x7fffffffffffffff;
     return v % n;
 }
@@ -2802,7 +2802,7 @@ i64 do_id(String[] a) {
 i64 do_mktemp(String[] a) {
     bool dir = false;
     String tmpl = "";
-    for i in 1..a.len {
+    for i = 1 < a.len; i++ {
         if a[i] == "-d" { dir = true; }
         else if a[i].starts_with("-") { return fail("mktemp", "unknown option " + a[i] + " (mktemp [-d] [TEMPLATE])"); }
         else { tmpl = a[i] + ""; }
@@ -2816,10 +2816,10 @@ i64 do_mktemp(String[] a) {
     while xs < tmpl.len && tmpl[tmpl.len - 1 - xs] == 'X' { xs += 1; }
     if xs < 3 { return fail("mktemp", "the template needs at least three X at the end"); }
     String chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-    for attempt in 0..100 {
+    for attempt = 0 < 100; attempt++ {
         String name = tmpl.slice(0, tmpl.len - xs);
         String rnd = random_bytes(xs);
-        for k in 0..xs { i64 c = rnd[k] & 255; name = name + chars.slice(c % 62, c % 62 + 1); }
+        for k = 0 < xs; k++ { i64 c = rnd[k] & 255; name = name + chars.slice(c % 62, c % 62 + 1); }
         if Fs::exists(name) { continue; }
         if dir {
             if Sys::mkdir(name.c(), 448) < 0 { return fail("mktemp", "cannot make the folder " + name); }
@@ -2839,16 +2839,16 @@ i64 do_mktemp(String[] a) {
 i64 do_readlink(String[] a) {
     bool full = false;
     String[] ops = arr(a.len);
-    for i in 1..a.len { if a[i] == "-f" { full = true; } else { ops.push(a[i] + ""); } }
+    for i = 1 < a.len; i++ { if a[i] == "-f" { full = true; } else { ops.push(a[i] + ""); } }
     if ops.len == 0 { return fail("readlink", "a path is needed"); }
-    if full { String[] b = arr(ops.len + 1); b.push("realpath"); for i in 0..ops.len { b.push(ops[i] + ""); } return do_realpath(b); }
+    if full { String[] b = arr(ops.len + 1); b.push("realpath"); for i = 0 < ops.len; i++ { b.push(ops[i] + ""); } return do_realpath(b); }
     i64 rc = 0;
-    for k in 0..ops.len {
+    for k = 0 < ops.len; k++ {
         char buf[4096];
         i64 n = Sys::readlink(ops[k].c(), @buf, 4095);       // readlinkat
         if n < 0 { rc = 1; continue; }                                                // not a link: nothing is said, like readlink
         String t = "";
-        for i in 0..n { t.push(buf[i]); }
+        for i = 0 < n; i++ { t.push(buf[i]); }
         jout << t << "\n";
     }
     return rc;
@@ -2875,14 +2875,14 @@ i64 do_shuf(String[] a) {
         if !is_digits(lo_s) || !is_digits(hi_s) { return fail("shuf", "-i wants LO-HI"); }
         i64 lo = num_of(lo_s); i64 hi = num_of(hi_s);
         if hi < lo || hi - lo > 10000000 { return fail("shuf", "that range is empty or too long"); }
-        for v in lo..hi + 1 { lines.push(stg(v)); }
+        for v = lo < hi + 1; v++ { lines.push(stg(v)); }
     } else {
         i64 rc = 0;
         String text = load("shuf", file, @rc);
         if rc != 0 { return rc; }
         lines = lines_of(text);
     }
-    for k in 0..lines.len {                                         // Fisher-Yates, from the end
+    for k = 0 < lines.len; k++ {                                         // Fisher-Yates, from the end
         i64 at = lines.len - 1 - k;
         i64 j = random_below(at + 1);
         String keep = lines[at] + "";
@@ -2891,7 +2891,7 @@ i64 do_shuf(String[] a) {
     }
     i64 out = lines.len;
     if count >= 0 && count < out { out = count; }
-    for k in 0..out { jout << lines[k] << "\n"; }
+    for k = 0 < out; k++ { jout << lines[k] << "\n"; }
     return 0;
 }
 
@@ -2899,7 +2899,7 @@ i64 do_shuf(String[] a) {
 i64 do_comm(String[] a) {
     bool hide1 = false; bool hide2 = false; bool hide3 = false;
     String[] ops = arr(4);
-    for i in 1..a.len {
+    for i = 1 < a.len; i++ {
         if a[i] == "-1" { hide1 = true; } else if a[i] == "-2" { hide2 = true; } else if a[i] == "-3" { hide3 = true; }
         else if a[i] == "-12" || a[i] == "-21" { hide1 = true; hide2 = true; } else if a[i] == "-13" || a[i] == "-31" { hide1 = true; hide3 = true; } else if a[i] == "-23" || a[i] == "-32" { hide2 = true; hide3 = true; }
         else { ops.push(a[i] + ""); }
@@ -2953,7 +2953,7 @@ i64 do_timeout(String[] a) {
     if !is_digits(secs_s) { return fail("timeout", "usage: timeout SECONDS COMMAND [args]"); }
     i64 secs = num_of(secs_s);
     String[] rest = arr(a.len);
-    for i in 3..a.len { rest.push(a[i] + ""); }
+    for i = 3 < a.len; i++ { rest.push(a[i] + ""); }
     i64 pid = Sys::fork();
     if pid < 0 { return fail("timeout", "cannot start the command"); }
     if pid == 0 {
@@ -2994,7 +2994,7 @@ String[] proc_match(String text, bool whole) {
     String[] names = r.take();
     names.sort();
     i64 me = Sys::getpid();
-    for i in 0..names.len {
+    for i = 0 < names.len; i++ {
         String pid = names[i] + "";
         if !is_digits(pid) || num_of(pid) == me { continue; }
         bool ok = false;
@@ -3002,13 +3002,13 @@ String[] proc_match(String text, bool whole) {
         if whole {
             String c = read_all_bin("/proc/" + pid + "/cmdline", @ok);
             if !ok { continue; }
-            for k in 0..c.len { if c[k] == 0 { line.push(' '); } else { line.push(c[k]); } }
+            for k = 0 < c.len; k++ { if c[k] == 0 { line.push(' '); } else { line.push(c[k]); } }
         } else {
             String st = read_all_bin("/proc/" + pid + "/stat", @ok);
             if !ok { continue; }
             i64 op = st.find("(");
             i64 cl = 0 - 1;
-            for k in 0..st.len { if st[k] == ')' { cl = k; } }
+            for k = 0 < st.len; k++ { if st[k] == ')' { cl = k; } }
             if op < 0 || cl < op { continue; }
             line = st.slice(op + 1, cl);
         }
@@ -3021,10 +3021,10 @@ String[] proc_match(String text, bool whole) {
 i64 do_pgrep(String[] a) {
     bool whole = false;
     String pat = "";
-    for i in 1..a.len { if a[i] == "-f" { whole = true; } else if a[i].starts_with("-") { return fail("pgrep", "unknown option " + a[i]); } else { pat = a[i] + ""; } }
+    for i = 1 < a.len; i++ { if a[i] == "-f" { whole = true; } else if a[i].starts_with("-") { return fail("pgrep", "unknown option " + a[i]); } else { pat = a[i] + ""; } }
     if pat.len == 0 { return fail("pgrep", "usage: pgrep [-f] PATTERN"); }
     String[] f = proc_match(pat, whole);
-    for i in 0..f.len { jout << f[i] << "\n"; }
+    for i = 0 < f.len; i++ { jout << f[i] << "\n"; }
     if f.len == 0 { return 1; }
     return 0;
 }
@@ -3034,7 +3034,7 @@ i64 do_pkill(String[] a) {
     bool whole = false;
     String pat = "";
     i64 sig = 15;
-    for i in 1..a.len {
+    for i = 1 < a.len; i++ {
         String w = a[i] + "";
         if w == "-f" { whole = true; }
         else if w.len > 1 && w[0] == '-' {
@@ -3045,7 +3045,7 @@ i64 do_pkill(String[] a) {
     }
     if pat.len == 0 { return fail("pkill", "usage: pkill [-9] [-f] PATTERN"); }
     String[] f = proc_match(pat, whole);
-    for i in 0..f.len { Sys::kill(num_of(f[i] + ""), sig); }
+    for i = 0 < f.len; i++ { Sys::kill(num_of(f[i] + ""), sig); }
     if f.len == 0 { return 1; }
     return 0;
 }
@@ -3062,7 +3062,7 @@ i64 do_install(String[] args) {
         if dir.len == 0 { dir = "."; }
     }
     i64 rc = 0;
-    for i in 0..names.len {
+    for i = 0 < names.len; i++ {
         String link = Path::join(dir, names[i]);
         // a link that points somewhere else than jbox (left by an older install, or a wrong one) is made again; a real file or a link to jbox stays
         char tgt[256];
@@ -3097,7 +3097,7 @@ String ip_hex2(i64 v) {
 
 i64 ip_prefix(char^ b, i64 off) {
     i64 n = 0;
-    for i in 0..4 {
+    for i = 0 < 4; i++ {
         i64 v = ((i64)b[off + i]) & 255;
         while v > 0 { n += v & 1; v = v >> 1; }
     }
@@ -3119,16 +3119,16 @@ i64 do_ip(String[] a) {
     if s < 0 { return fail("ip", "cannot open a socket"); }
     char r[64];
     i64 shown = 0;
-    for idx in 1..128 {
+    for idx = 1 < 128; idx++ {
         Mem::set(@r, 0, 64);
         r[16] = (char)(idx & 255);
         r[17] = (char)((idx >> 8) & 255);
         if Sys::ioctl(s, NET_IF_NAME, @r) < 0 { continue; }      // SIOCGIFNAME: the name of interface number idx
         String name = "";
-        for i in 0..16 { if r[i] == 0 { break; } name.push(r[i]); }
+        for i = 0 < 16; i++ { if r[i] == 0 { break; } name.push(r[i]); }
         char q[64];
         Mem::set(@q, 0, 64);
-        for i in 0..16 { q[i] = r[i]; }
+        for i = 0 < 16; i++ { q[i] = r[i]; }
         String flags = "";
         i64 mtu = 0;
         i64 up = 0;
@@ -3141,25 +3141,25 @@ i64 do_ip(String[] a) {
         if (fl & 0x1000) != 0 { flags = flags + "MULTICAST,"; }
         if flags.len > 0 { flags.pop(); }
         Mem::set(@q, 0, 64);
-        for i in 0..16 { q[i] = r[i]; }
+        for i = 0 < 16; i++ { q[i] = r[i]; }
         if Sys::ioctl(s, NET_IF_MTU, @q) >= 0 { mtu = (((i64)q[16]) & 255) | ((((i64)q[17]) & 255) << 8) | ((((i64)q[18]) & 255) << 16); }     // SIOCGIFMTU
         String mac = "";
         Mem::set(@q, 0, 64);
-        for i in 0..16 { q[i] = r[i]; }
+        for i = 0 < 16; i++ { q[i] = r[i]; }
         if Sys::ioctl(s, NET_IF_MAC, @q) >= 0 {                                                                      // SIOCGIFHWADDR
             i64 any = 0;
-            for i in 0..6 { if q[18 + i] != 0 { any = 1; } }
-            if any == 1 { for i in 0..6 { if i > 0 { mac = mac + ":"; } mac = mac + ip_hex2(((i64)q[18 + i]) & 255); } }
+            for i = 0 < 6; i++ { if q[18 + i] != 0 { any = 1; } }
+            if any == 1 { for i = 0 < 6; i++ { if i > 0 { mac = mac + ":"; } mac = mac + ip_hex2(((i64)q[18 + i]) & 255); } }
         }
         String ip4 = "";
         i64 pre = 0;
         Mem::set(@q, 0, 64);
-        for i in 0..16 { q[i] = r[i]; }
+        for i = 0 < 16; i++ { q[i] = r[i]; }
         if Sys::ioctl(s, NET_IF_ADDR, @q) >= 0 && q[16] == 2 {                                                         // SIOCGIFADDR
             ip4 = ip_ipv4(@q, 20);
             char m[64];
             Mem::set(@m, 0, 64);
-            for i in 0..16 { m[i] = r[i]; }
+            for i = 0 < 16; i++ { m[i] = r[i]; }
             if Sys::ioctl(s, NET_IF_MASK, @m) >= 0 { pre = ip_prefix(@m, 20); }                                       // SIOCGIFNETMASK
         }
         String state = "DOWN";
@@ -3179,7 +3179,7 @@ bool jbox_wrong_long_option(String app, String[] a) {
     String exempt = " printf xargs time watch env grep sed jq tr yes kill patch ";
     if exempt.contains(" " + app + " ") { return false; }
     String known = " --help --version --input --random --time-v7 --upper --install --post-install ";
-    for i in 1..a.len {
+    for i = 1 < a.len; i++ {
         String x = a[i] + "";
         if x == "--" { return false; }
         String padded = " " + x + " ";
@@ -3207,7 +3207,7 @@ i64 main() {
         return 0;
     }
     if args.len == 2 && args[1] == "--words" {                       // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11): every applet, and the flags that `jbox --help` names
-        jout << "# jbox 0.17.9\n";
+        jout << "# jbox 0.17.11\n";
         jout << "cmd   ip\n";
         jout << "cmd   ifconfig\n";
         jout << "cmd   time\n";
@@ -3296,7 +3296,7 @@ i64 main() {
         jout << "flag  tee -a\n";
         return 0;
     }
-    if args.len > 1 && (args[1] == "--version" || args[1] == "-V") { jout << "jbox 0.17.9\n"; return 0; }
+    if args.len > 1 && (args[1] == "--version" || args[1] == "-V") { jout << "jbox 0.17.11\n"; return 0; }
     String self_name = Path::name(args[0]);
     if args.len > 1 && (args[1] == "--help" || args[1] == "-h") && self_name == "jbox" { return do_help(); }
     if args.len > 1 && (args[1] == "--install" || args[1] == "--post-install") { return do_install(args); }
@@ -3312,7 +3312,7 @@ i64 main() {
             return 2;
         }
         a = arr(args.len);
-        for i in 1..args.len { a.push(args[i]); }
+        for i = 1 < args.len; i++ { a.push(args[i]); }
     }
     if app != "help" && jbox_wrong_long_option(app, a) { return 2; }
     if app == "dir" { return do_ls(a); }
