@@ -42,7 +42,7 @@ format 0.1.0
 glibc-run 0.1.1
 hash 0.1.4
 image 0.3.6
-install 0.1.1
+install 0.1.2
 jash 0.1.4
 jbox 0.17.9
 jene 0.2.4

@@ -62,7 +62,7 @@ void wrong_option(String tool, String word, String words) {
     jerr << "\noptions: " << words << "\nsee: " << tool << " --help\n";
 }
 
-String version() { return "0.1.1"; }
+String version() { return "0.1.2"; }
 
 void help() {
     jout << "install: copy files, set a mode\n\n";
@@ -86,19 +86,19 @@ String base_of(String p) {
     String q = p + "";
     while q.len > 1 && q.ends_with("/") { q = q.slice(0, q.len - 1); }
     i64 s = -1;
-    for i in 0..q.len { if q[i] == '/' { s = i; } }
+    for i = 0 < q.len; i++ { if q[i] == '/' { s = i; } }
     String o = "";
-    for i in s + 1..q.len { o.push(q[i]); }
+    for i = s + 1 < q.len; i++ { o.push(q[i]); }
     return o;
 }
 
 String parent_of(String p) {
     i64 s = -1;
-    for i in 0..p.len { if p[i] == '/' { s = i; } }
+    for i = 0 < p.len; i++ { if p[i] == '/' { s = i; } }
     if s < 0 { return "."; }
     if s == 0 { return "/"; }
     String o = "";
-    for i in 0..s { o.push(p[i]); }
+    for i = 0 < s; i++ { o.push(p[i]); }
     return o;
 }
 
@@ -115,7 +115,7 @@ bool make_dirs(String path, i64 mode) {
 i64 mode_of(String s) {
     if s.len == 0 || s.len > 4 { return -1; }
     i64 v = 0;
-    for i in 0..s.len { if s[i] < '0' || s[i] > '7' { return -1; } v = v * 8 + (s[i] - '0'); }
+    for i = 0 < s.len; i++ { if s[i] < '0' || s[i] > '7' { return -1; } v = v * 8 + (s[i] - '0'); }
     return v;
 }
 
@@ -192,7 +192,7 @@ i64 main() {
     i64 rc = 0;
     if dirs {
         if names.len == 0 { jerr << "install: missing file operand\n"; return 1; }
-        for k in 0..names.len { if !make_dirs(names[k] + "", mode) { jerr << "install: cannot create directory '" << names[k] << "'\n"; rc = 1; } else { Sys::chmod((names[k] + "").c(), mode); if verbose { jout << "install: creating directory '" << names[k] << "'\n"; } } }
+        for k = 0 < names.len; k++ { if !make_dirs(names[k] + "", mode) { jerr << "install: cannot create directory '" << names[k] << "'\n"; rc = 1; } else { Sys::chmod((names[k] + "").c(), mode); if verbose { jout << "install: creating directory '" << names[k] << "'\n"; } } }
         return rc;
     }
     String dest = "";
@@ -203,7 +203,7 @@ i64 main() {
     bool into = target.len > 0 || is_dir(dest) || n > 1;
     if into && target.len == 0 && !is_dir(dest) { jerr << "install: target '" << dest << "' is not a directory\n"; return 1; }
     if into && mk { make_dirs(dest, 493); }
-    for k in 0..n {
+    for k = 0 < n; k++ {
         String s = names[k] + "";
         String to = dest + "";
         if into { to = dest + "/" + base_of(s); }
