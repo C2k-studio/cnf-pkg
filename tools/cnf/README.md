@@ -32,15 +32,15 @@ At a terminal `cnf install`, `cnf update` and `cnf unstall` show what they will 
 | Command | What it does |
 |---|---|
 | `cnf update` | what is newer: tools, then packages, then the app; one question for each group |
-| `cnf update jsh` | only `jsh` (several names work; `app` is the app) |
+| `cnf update cmsh` | only `cmsh` (several names work; `app` is the app) |
 | `cnf update -n` | only show |
 | `cnf install git -y` | no question (`--yes` too) |
 | `cnf install mascot` / `cnf unstall mascot` | the mascot of the app on / off (a new app starts without it) |
 
-A script that runs `ex` has nobody to ask, so it goes on as before.
+A script that runs `cnf` has nobody to ask, so it goes on as before.
 
 ## Root: install, update and remove need root
-The root of the shell (`root` in jsh asks the password, `root COMMAND` runs one command as root, `logout` leaves) is what `ex` asks for. Once root has a password, `cnf install`, `cnf update` and `cnf unstall` are refused without root and say how to get it; `ex root` tells whether you are root. Without a password nothing is asked. The shell tells the programs it starts that they run as root (`JC_ROOT=1`). It guards against mistakes and unwanted installs inside the app (an AI agent that is not root cannot install); it is not a protection against someone who holds the unlocked phone.
+The root of the shell (`root` in cmsh asks the password, `root COMMAND` runs one command as root, `logout` leaves) is what `cnf` asks for. Once root has a password, `cnf install`, `cnf update` and `cnf unstall` are refused without root and say how to get it; `ex root` tells whether you are root. Without a password nothing is asked. The shell tells the programs it starts that they run as root (`JC_ROOT=1`). It guards against mistakes and unwanted installs inside the app (an AI agent that is not root cannot install); it is not a protection against someone who holds the unlocked phone.
 
 ## Ask the app
 In cmf (0.1.89 or newer) these talk to the app, also from a script that runs in the background:
@@ -52,7 +52,7 @@ In cmf (0.1.89 or newer) these talk to the app, also from a script that runs in 
 | `cnf copy TEXT`, `cmd \| cnf copy`, `cnf paste` | the clipboard (Android gives it only while cmf is in front) |
 | `cnf open FILE-OR-LINK`, `cnf share FILE`, `cnf send TEXT` | other apps of the phone |
 | `cnf pick image` / `cnf pick file` | choose on the phone; prints the path of a copy |
-| `ex apps`, `cnf launch NAME`, `cnf call NUMBER`, `ex apk FILE` | apps, the dialler, the installer |
+| `cnf apps`, `cnf launch NAME`, `cnf call NUMBER`, `cnf apk FILE` | apps, the dialler, the installer |
 | `cnf battery`, `cnf torch on`, `cnf vibrate 200` | the phone |
 | `cnf tab COMMAND` | a new session that runs it |
 | `afengine play FILE`, `afengine pause`, `resume`, `stop` (the tool afengine) | films and songs |
@@ -82,7 +82,7 @@ cnf update
 | `cnf run FILE.cpk` / `cnf info FILE.cpk` | run or look at a program in a `.jc` file | `cnf run game.jc` |
 | `cnf perm ID NAME on|off` | the permissions of an installed program | `cnf perm game.x audio off` |
 | `cnf pack list` / `cnf pack install NAME` | a list of tools installed together | `cnf pack list` |
-| `ex` | the first help: the basics and the settings | `ex` |
+| `cnf` | the first help: the basics and the settings | `cnf` |
 | `cnf setting` | the screen of the settings of the app | `cnf setting` |
 | `cnf setting list` / `cnf setting KEY` / `cnf setting KEY VALUE` | every key / see one / change one (the same as `cnf set KEY VALUE`; `cnf theme NAME`, `cnf awake on` are shorter ways) | `cnf setting window_theme pixel-royal` |
 | `cnf restart`, `cnf app update` | restart the shell; the newest app | |
