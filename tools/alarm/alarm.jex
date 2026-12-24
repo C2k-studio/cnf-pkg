@@ -5,7 +5,7 @@
 #import <exapi>
 using stdlib;
 
-String version() { return "0.1.6"; }
+String version() { return "0.1.7"; }
 
 void help() {
     jout << "alarm: a timer and an alarm clock\n\n";
@@ -31,7 +31,7 @@ String dir_of() { return Env::get("HOME").or(".") + "/.local/share/alarm"; }
 i64 whole_of(String s, i64 other) {
     if s.len == 0 || s.len > 9 { return other; }
     i64 v = 0;
-    for k in 0..s.len { if s[k] < '0' || s[k] > '9' { return other; } v = v * 10 + (s[k] - '0'); }
+    for k = 0 < s.len; k++ { if s[k] < '0' || s[k] > '9' { return other; } v = v * 10 + (s[k] - '0'); }
     return v;
 }
 
@@ -68,7 +68,7 @@ i64 when_of(String w, i64 now) {
     i64 total = 0;
     i64 num = 0;
     bool have = false;
-    for k in 0..w.len {
+    for k = 0 < w.len; k++ {
         char c = w[k];
         if c >= '0' && c <= '9' { num = num * 10 + (c - '0'); have = true; if num > 100000000 { return 0 - 1; } }
         else {
@@ -86,7 +86,7 @@ i64 when_of(String w, i64 now) {
 i64 big_of(String s, i64 other) {
     if s.len == 0 || s.len > 18 { return other; }
     i64 v = 0;
-    for k in 0..s.len { if s[k] < '0' || s[k] > '9' { return other; } v = v * 10 + (s[k] - '0'); }
+    for k = 0 < s.len; k++ { if s[k] < '0' || s[k] > '9' { return other; } v = v * 10 + (s[k] - '0'); }
     return v;
 }
 
@@ -102,7 +102,7 @@ String[] ids_waiting() {
     if r.is_err() { return out; }
     String[] names = r.take();
     names.sort();
-    for i in 0..names.len {
+    for i = 0 < names.len; i++ {
         String n = names[i] + "";
         if whole_of(n, -1) < 0 { continue; }
         String body = read_file(dir_of() + "/" + n);
@@ -126,7 +126,7 @@ i64 do_ls() {
     String[] ids = ids_waiting();
     if ids.len == 0 { jout << "no alarms (alarm 10m tea)\n"; return 0; }
     i64 now = Time::now_ms();
-    for i in 0..ids.len {
+    for i = 0 < ids.len; i++ {
         String body = read_file(dir_of() + "/" + ids[i]);
         String[] ln = body.split("\n");
         i64 at = big_of((ln[1] + "").trim(), 0);
@@ -139,7 +139,7 @@ i64 do_cancel(String[] a) {
     if a.len < 3 { jerr << "alarm: alarm cancel N|all\n"; return 2; }
     String[] ids = ids_waiting();
     i64 count = 0;
-    for i in 0..ids.len {
+    for i = 0 < ids.len; i++ {
         if a[2] == "all" || a[2] == ids[i] {
             String body = read_file(dir_of() + "/" + ids[i]);
             String[] bl = body.split("\n");
@@ -179,14 +179,14 @@ i64 do_set(String[] a) {
     i64 at = when_of(a[1] + "", now);
     if at < 0 { jerr << "alarm: " << a[1] << " is not a time (10m, 1h30m, 90s, 07:30; alarm help)\n"; return 2; }
     String msg = "";
-    for k in 2..a.len { if k > 2 { msg = msg + " "; } msg = msg + a[k]; }
+    for k = 2 < a.len; k++ { if k > 2 { msg = msg + " "; } msg = msg + a[k]; }
     if msg.len == 0 { msg = "time is up"; }
     Dir::make_all(dir_of());
     String[] ids = ids_waiting();
     i64 n = 1;
     bool free = false;
     String id = "1";
-    while !free { id = stg(n); free = true; for i in 0..ids.len { if ids[i] == id { free = false; } } n += 1; }
+    while !free { id = stg(n); free = true; for i = 0 < ids.len; i++ { if ids[i] == id { free = false; } } n += 1; }
     i64 pid = Sys::fork();
     if pid < 0 { jerr << "alarm: cannot start\n"; return 1; }
     if pid == 0 {
@@ -201,7 +201,7 @@ i64 do_set(String[] a) {
     }
     i64 st = 0;
     Sys::wait(pid, @st);
-    for k in 0..40 { if Fs::exists(dir_of() + "/" + id) { break; } Time::sleep_ms(50); }
+    for k = 0 < 40; k++ { if Fs::exists(dir_of() + "/" + id) { break; } Time::sleep_ms(50); }
     jout << "alarm " << id << ": in " << human_left(at - now) << "  " << msg << "\n";
     return 0;
 }
