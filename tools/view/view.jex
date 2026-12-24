@@ -63,7 +63,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.4"; }
+String version() { return "0.1.5"; }
 
 void help() {
     jout << "view: look at a file, whatever it is\n\n";
@@ -97,7 +97,7 @@ String kind_of(String path) {
     if Dir::exists(path) { return "folder"; }
     String ext = "";
     i64 dot = 0 - 1;
-    for k in 0..path.len { if path[k] == '.' { dot = k; } if path[k] == '/' { dot = 0 - 1; } }
+    for k = 0 < path.len; k++ { if path[k] == '.' { dot = k; } if path[k] == '/' { dot = 0 - 1; } }
     if dot >= 0 { ext = path.slice(dot + 1, path.len).lower() + ""; }
     if ext == "png" || ext == "jpg" || ext == "jpeg" || ext == "gif" || ext == "bmp" || ext == "webp" || ext == "heic" || ext == "heif" { return "picture"; }
     if ext == "pdf" { return "pdf"; }
@@ -116,7 +116,7 @@ String kind_of(String path) {
     if n >= 3 && b0 == 255 && b1 == 216 { return "picture"; }
     if n >= 4 && b[0] == 'G' && b[1] == 'I' && b[2] == 'F' && b[3] == '8' { return "picture"; }
     if n >= 4 && b[0] == '%' && b[1] == 'P' && b[2] == 'D' && b[3] == 'F' { return "pdf"; }
-    for k in 0..n { if b[k] == 0 { return "binary"; } }
+    for k = 0 < n; k++ { if b[k] == 0 { return "binary"; } }
     return "text";
 }
 
@@ -150,7 +150,7 @@ String hex_text(String path, i64 limit) {
             if m > 16 { m = 16; }
             String line = hex8(off + p) + "  ";
             String chars = "";
-            for k in 0..16 {
+            for k = 0 < 16; k++ {
                 if k < m {
                     i64 v = b[p + k] & 255;
                     line = line + hex2(v) + " ";
@@ -174,7 +174,7 @@ String folder_text(String path) {
     String out = "";
     switch Dir::list(path) {
         Result::Ok(names): {
-            for i in 0..names.len {
+            for i = 0 < names.len; i++ {
                 String n = names[i] + "";
                 String full = path + "/" + n;
                 if Dir::exists(full) { out = out + "      folder  " + n + "/\n"; }
@@ -268,7 +268,7 @@ i64 main() {
     if files.len == 0 { jerr << "view: give a file (view --help)\n"; return 2; }
     bool tty = Sys::isatty(1) == 0 && Sys::isatty(0) == 0;
     i64 bad = 0;
-    for f in 0..files.len {
+    for f = 0 < files.len; f++ {
         String path = files[f];
         String kind = kind_of(path);
         if kind == "missing" { jerr << "view: cannot read " << path << "\n"; bad = 1; continue; }
