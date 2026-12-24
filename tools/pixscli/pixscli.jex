@@ -1,4 +1,4 @@
-// pixscli 0.3.1: the command line tool of the engine pix2d: look at a stack (.ascii) in the terminal.   pixscli help
+// pixscli 0.3.2: the command line tool of the engine pix2d: look at a stack (.ascii) in the terminal.   pixscli help
 #import <stdlib>
 #import <deflate>
 #import <png>
@@ -6,7 +6,7 @@
 #import <popupcanvas>
 #import <pix2d>
 
-String version() { return "0.3.1"; }
+String version() { return "0.3.2"; }
 
 i64 lev(String a, String b) {
     i64[] prev = arr(b.len + 2);
@@ -67,6 +67,8 @@ void help_page(String c) {
         jout << "USAGE\n  pixscli convert FILE -o OUTDIR [--resolution N] [--fill] [--sheet N] [--scale N] [--light DEG] [--slices N]\n\nTurns a model (.obj with its .mtl, .vox, .ascii, or a PNG strip with --slices) into files other programs can take: NAME_slices.png (the slices side by side), NAME.stack.json (the manifest pix2d-stack/1) and with --sheet N a turntable NAME_sheet.png of N views. An .obj is drawn into --resolution dots along its longest side (default 32); --fill makes it solid.\n\nEXAMPLES\n  pixscli convert car.obj -o out --resolution 48 --fill --sheet 16\n  pixscli convert house.vox -o out\n";
     } else if c == "sheet" {
         jout << "USAGE\n  pixscli sheet FILE -o OUT.png [--frames N] [--scale N] [--fps N] [--bob AMP]\n\nMakes an animation sheet: the model turning once round (or, with --bob, going up and down by AMP dots) in N frames side by side, and OUT.sheet.json (pix2d-sheet/1: the cell size, the frames, the speed).\n";
+    } else if c == "transform" {
+        jout << "USAGE\n  pixscli transform FILE -o OUT.png [--flip-h] [--flip-v] [--crop X,Y,W,H] [--scale K]\n\nMirrors, cuts and enlarges a PNG or JPEG picture (the dots do not change, no new colours): first the flips, then the crop, then the scale (K = 1..16). FILE can be any picture; the result is a PNG.\n";
     } else if c == "inspect" {
         jout << "USAGE\n  pixscli inspect out/NAME.stack.json\n\nTells what a manifest made by convert holds: the name, the slices, the dots, the colours and the files.\n\nEXAMPLES\n  pixscli inspect out/house.stack.json\n";
     } else if c == "spin" {
@@ -659,6 +661,55 @@ i64 cmd_sheet(String[] a) {
     return 0;
 }
 
+// transform: a PNG or JPEG picture mirrored, cut and made bigger (the dots do not change: no new colours); the order is flip, crop, scale
+i64 cmd_transform(String[] a) {
+    String file = "";
+    String out = "";
+    bool fh = false;
+    bool fv = false;
+    String crop = "";
+    i64 k = 1;
+    i64 i = 2;
+    while i < a.len {
+        String o = a[i] + "";
+        if o == "--flip-h" { fh = true; i += 1; continue; }
+        if o == "--flip-v" { fv = true; i += 1; continue; }
+        if !o.starts_with("-") { file = o; i += 1; continue; }
+        if i + 1 >= a.len { jerr << "pixscli: " << o << " needs a value\n"; return 2; }
+        String v = a[i + 1] + "";
+        if o == "-o" { out = v; }
+        else if o == "--crop" { crop = v; }
+        else if o == "--scale" { k = v.to_int(); }
+        else { wrong_word(o, "-o --flip-h --flip-v --crop --scale"); return 2; }
+        i += 2;
+    }
+    if file.len == 0 || out.len == 0 { jerr << "pixscli: transform FILE -o OUT.png [--flip-h] [--flip-v] [--crop X,Y,W,H] [--scale K]\n"; return 2; }
+    if k < 1 || k > 16 { jerr << "pixscli: --scale 1..16\n"; return 2; }
+    Result<String, Error> rd = Fs::read_bytes(file);
+    if rd.is_err() { jerr << "pixscli: cannot read " << file << "\n"; return 1; }
+    String raw = rd.take();
+    bool ok = false;
+    Image im;
+    if raw.len > 3 && (raw[0] & 255) == 255 && (raw[1] & 255) == 216 { im = Jpeg::decode(raw, @ok); if !ok { jerr << "pixscli: " << Jpeg::error() << "\n"; return 1; } }
+    else { im = Png::decode(raw, @ok); if !ok { jerr << "pixscli: " << file << " is not a JPEG or a PNG picture that can be read\n"; return 1; } }
+    Frame f = Frame::make(im.w, im.h);
+    for y = 0 < im.h; y++ { for x = 0 < im.w; x++ { f.px[y * im.w + x] = (im.red(x, y) << 24) | (im.green(x, y) << 16) | (im.blue(x, y) << 8) | 255; } }
+    if fh { f.flip_h(); }
+    if fv { f.flip_v(); }
+    if crop.len > 0 {
+        String[] c = crop.split(",");
+        if c.len != 4 { jerr << "pixscli: --crop X,Y,W,H\n"; return 2; }
+        i64 cw = c[2].to_int(); i64 ch = c[3].to_int();
+        if cw < 1 || ch < 1 || cw > 8192 || ch > 8192 { jerr << "pixscli: --crop: W and H are 1..8192\n"; return 2; }
+        Frame g = f.crop(c[0].to_int(), c[1].to_int(), cw, ch);
+        f = g;
+    }
+    if k > 1 { Frame g2 = f.scale(k); f = g2; }
+    Fs::write_bytes(out, f.to_png(1, 0));
+    jout << out << ": " << f.w << " x " << f.h << " pixels\n";
+    return 0;
+}
+
 // inspect a manifest (or a strip with --slices N): what is in it
 String json_word(String text, String key) {
     i64 at = text.find("\"" + key + "\"");
@@ -694,7 +745,7 @@ i64 main() {
     String[] a = Env::args();
     if a.len < 2 { help_short(); return 0; }
     String cmd = a[1] + "";
-    String words = "info show spin render pixelate view convert sheet inspect help";
+    String words = "info show spin render pixelate view convert sheet transform inspect help";
     if cmd == "-V" || cmd == "--version" { jout << "pixscli " << version() << "\n"; return 0; }
     if cmd == "-h" || cmd == "--help" { help_short(); return 0; }
     if cmd == "help" { String c = ""; if a.len > 2 { c = a[2] + ""; } help_page(c); return 0; }
@@ -702,6 +753,7 @@ i64 main() {
     if cmd == "view" { return cmd_view(a); }
     if cmd == "convert" { return cmd_convert(a); }
     if cmd == "sheet" { return cmd_sheet(a); }
+    if cmd == "transform" { return cmd_transform(a); }
     if cmd == "inspect" { return cmd_inspect(a); }
     if cmd != "info" && cmd != "show" && cmd != "spin" && cmd != "render" { wrong_word(cmd, words); return 2; }
     String file = "";

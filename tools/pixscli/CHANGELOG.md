@@ -1,5 +1,9 @@
 # Changelog of pixscli
 
+## 0.3.2
+* **Added: `pixscli transform FILE -o OUT.png [--flip-h] [--flip-v] [--crop X,Y,W,H] [--scale K]`**: mirrors, cuts and enlarges a PNG or JPEG picture (no new colours; the order is flip, crop, scale; K = 1..16), made with the new `Frame::flip_h`, `flip_v`, `crop`, `scale` of pix2d (`lib/pix2d.j` is refreshed: 193 checks).
+* **Added: 8 checks in `test.sh`** (the sizes 112 x 136 and 20 x 10, two `--flip-h` give the picture back byte for byte, one changes it, `--scale 99` is exit 2).
+
 ## 0.3.1
 * **Added: `pixscli sheet FILE -o OUT.png [--frames N] [--scale N] [--fps N] [--bob AMP]`**: an animation sheet (the model turning once round, or going up and down by AMP dots with `--bob`) in N frames side by side, and `OUT.sheet.json` (`pix2d-sheet/1`: the cell, the frames, the speed); made with `Anim::turntable` / `Anim::bob` of pix2d 0.6. Measured: the disc, 6 frames of 42 x 51; with `--bob 4` 8 frames of 42 x 59.
 * **Added: 6 checks in `test.sh`** for it (the report, the manifest, the PNG sizes 252 x 51 and 168 x 57, exit 2 for 99 frames).
