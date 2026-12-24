@@ -1,10 +1,10 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// curl 0.1.0: the common curl words, forwarded to cgate (which does the real work: the request, TLS, the redirects).
+// curl 0.1.2: the common curl words, forwarded to cgate (which does the real work: the request, TLS, the redirects).
 #import <stdlib>
 using stdlib;
 
-String version() { return "0.1.0"; }
+String version() { return "0.1.2"; }
 
 void help() {
     jout << "curl: transfer a URL (via cgate)\n\n";
@@ -43,7 +43,7 @@ i64 main() {
         return 0;
     }
     if a.len == 2 && a[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
-        jout << "# curl 0.1.0\n";
+        jout << "# curl 0.1.2\n";
         jout << "cmd   curl     transfer a URL (forwards to cgate)\n";
         jout << "arg   curl     URL   the answer on standard out\n";
         jout << "flag  curl -o FILE   save as FILE\n";
