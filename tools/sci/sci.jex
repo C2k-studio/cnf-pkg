@@ -4,7 +4,7 @@
 #import <stdlib>
 #import <math>
 
-String sci_version() { return "0.1.1"; }
+String sci_version() { return "0.1.2"; }
 
 // ---------------------------------------------------------------- units: a value in SI and the powers of  m kg s K byte angle
 struct Q { double v; i64[] d; }       // the dimensions: 0 m, 1 kg, 2 s, 3 K, 4 byte, 5 angle
@@ -57,27 +57,27 @@ void units_init() {
 }
 
 i64 unit_index(String name) {
-    for i in 0..u_n { if (u_name[i] + "") == name { return i; } }
+    for i = 0 < u_n; i++ { if (u_name[i] + "") == name { return i; } }
     return 0 - 1;
 }
 
-Q q_make(double v) { Q q; q.v = v; q.d = arr(6); for i in 0..6 { q.d.push(0); } return q; }
+Q q_make(double v) { Q q; q.v = v; q.d = arr(6); for i = 0 < 6; i++ { q.d.push(0); } return q; }
 
 Q q_unit(i64 u, double v) {
     Q q = q_make(v * u_f[u]);
-    for i in 0..6 { q.d[i] = u_dims[u * 6 + i]; }
+    for i = 0 < 6; i++ { q.d[i] = u_dims[u * 6 + i]; }
     return q;
 }
 
-bool same_dims(Q a, Q b) { for i in 0..6 { if a.d[i] != b.d[i] { return false; } } return true; }
-bool no_dims(Q a) { for i in 0..6 { if a.d[i] != 0 { return false; } } return true; }
+bool same_dims(Q a, Q b) { for i = 0 < 6; i++ { if a.d[i] != b.d[i] { return false; } } return true; }
+bool no_dims(Q a) { for i = 0 < 6; i++ { if a.d[i] != 0 { return false; } } return true; }
 
 // the dimensions as text: m kg s K byte rad with their powers
 String dims_text(Q q) {
     String[] nm = arr(6);
     nm.push("m"); nm.push("kg"); nm.push("s"); nm.push("K"); nm.push("byte"); nm.push("rad");
     String r = "";
-    for i in 0..6 {
+    for i = 0 < 6; i++ {
         i64 p = q.d[i];
         if p == 0 { continue; }
         if r.len > 0 { r = r + " "; }
@@ -117,7 +117,7 @@ String Json_num(double x) {
     if frac < 1.0e-12 { return r; }
     String f = "";
     double cur = frac;
-    for i in 0..9 { cur = cur * 10.0; i64 dgt = (i64)(cur + 1.0e-7); if dgt > 9 { dgt = 9; } f.push((char)('0' + dgt)); cur = cur - (double)dgt; }
+    for i = 0 < 9; i++ { cur = cur * 10.0; i64 dgt = (i64)(cur + 1.0e-7); if dgt > 9 { dgt = 9; } f.push((char)('0' + dgt)); cur = cur - (double)dgt; }
     while f.len > 0 && f[f.len - 1] == '0' { f = f.slice(0, f.len - 1); }
     if f.len == 0 { return r; }
     return r + "." + f;
@@ -136,8 +136,8 @@ void skip_sp() { while g_p < g_src.len && (g_src[g_p] == ' ' || g_src[g_p] == 9)
 bool is_alpha(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'; }
 bool is_digit(char c) { return c >= '0' && c <= '9'; }
 
-Q q_mul(Q a, Q b) { Q r = q_make(a.v * b.v); for i in 0..6 { r.d[i] = a.d[i] + b.d[i]; } return r; }
-Q q_div(Q a, Q b) { Q r = q_make(a.v / b.v); for i in 0..6 { r.d[i] = a.d[i] - b.d[i]; } return r; }
+Q q_mul(Q a, Q b) { Q r = q_make(a.v * b.v); for i = 0 < 6; i++ { r.d[i] = a.d[i] + b.d[i]; } return r; }
+Q q_div(Q a, Q b) { Q r = q_make(a.v / b.v); for i = 0 < 6; i++ { r.d[i] = a.d[i] - b.d[i]; } return r; }
 
 Q q_pow(Q a, Q b) {
     if !no_dims(b) { g_err = "an exponent has no unit"; return a; }
@@ -145,7 +145,7 @@ Q q_pow(Q a, Q b) {
     Q r = q_make(Math::pow(a.v, p));
     if no_dims(a) { return r; }
     if p != (double)((i64)p) { g_err = "a quantity with a unit needs a whole exponent"; return r; }
-    for i in 0..6 { r.d[i] = a.d[i] * (i64)p; }
+    for i = 0 < 6; i++ { r.d[i] = a.d[i] * (i64)p; }
     return r;
 }
 
@@ -195,7 +195,7 @@ Q parse_primary() {
             double x = a.v;
             double r = 0.0;
             bool ok = true;
-            if w == "sqrt" { if x < 0.0 { g_err = "sqrt of a negative number"; } r = Math::sqrt(x); Q rq = q_make(r); for i in 0..6 { if a.d[i] % 2 != 0 { g_err = "sqrt of an odd power of a unit"; } rq.d[i] = a.d[i] / 2; } return rq; }
+            if w == "sqrt" { if x < 0.0 { g_err = "sqrt of a negative number"; } r = Math::sqrt(x); Q rq = q_make(r); for i = 0 < 6; i++ { if a.d[i] % 2 != 0 { g_err = "sqrt of an odd power of a unit"; } rq.d[i] = a.d[i] / 2; } return rq; }
             if w == "abs" { Q rq = a; rq.v = Math::abs(x); return rq; }
             if w == "round" { Q rq = a; rq.v = Math::round(x); return rq; }
             if w == "floor" { Q rq = a; rq.v = Math::floor(x); return rq; }
@@ -268,8 +268,8 @@ Q parse_expr() {
 
 // ---------------------------------------------------------------- commands
 String[] g_args;
-bool has_flag(String f) { for i in 0..g_args.len { if (g_args[i] + "") == f { return true; } } return false; }
-String opt(String name, String dflt) { for i in 0..g_args.len { if (g_args[i] + "") == name && i + 1 < g_args.len { return g_args[i + 1] + ""; } } return dflt; }
+bool has_flag(String f) { for i = 0 < g_args.len; i++ { if (g_args[i] + "") == f { return true; } } return false; }
+String opt(String name, String dflt) { for i = 0 < g_args.len; i++ { if (g_args[i] + "") == name && i + 1 < g_args.len { return g_args[i + 1] + ""; } } return dflt; }
 
 String show_q(Q q, String in_unit) {
     if no_dims(q) { return num_text(q.v); }
@@ -299,7 +299,7 @@ i64 cmd_calc() {
     Q q = parse_expr();
     skip_sp();
     if g_err.len == 0 && g_p < g_src.len { g_err = "unexpected " + stg_c(g_src[g_p]); }
-    if g_err.len > 0 { jerr << "sci: " << g_err << "\n\n  " << e << "\n"; String m = "  "; for i in 0..g_p - 1 { m = m + " "; } jerr << m << "^\n"; return 1; }
+    if g_err.len > 0 { jerr << "sci: " << g_err << "\n\n  " << e << "\n"; String m = "  "; for i = 0 < g_p - 1; i++ { m = m + " "; } jerr << m << "^\n"; return 1; }
     g_note = "";
     String shown = show_q(q, opt("--in", ""));
     if g_note.len > 0 { jerr << "sci: " << g_note << "\n"; return 1; }
@@ -365,7 +365,7 @@ i64 cmd_convert() {
 
 i64 cmd_units() {
     String last = "";
-    for i in 0..u_n {
+    for i = 0 < u_n; i++ {
         Q q = q_unit(i, 1.0);
         String dt = dims_text(q);
         jout << pad_to(u_name[i] + "", 6) << dt << "\n";
@@ -401,11 +401,11 @@ i64 cmd_const() {
     String want = "";
     for i = 2 < g_args.len; i++ { String x = g_args[i] + ""; if !x.starts_with("--") && want.len == 0 { want = x; } }
     if want.len == 0 {
-        if has_flag("--json") { jout << "["; for i in 0..n.len { if i > 0 { jout << ","; } jout << "{\"name\":\"" << n[i] << "\",\"value\":" << v[i] << ",\"unit\":\"" << u[i] << "\",\"what\":\"" << d[i] << "\"}"; } jout << "]\n"; return 0; }
-        for i in 0..n.len { jout << pad_to(n[i] + "", 7) << pad_to(v[i] + "", 20) << pad_to(u[i] + "", 15) << d[i] << "\n"; }
+        if has_flag("--json") { jout << "["; for i = 0 < n.len; i++ { if i > 0 { jout << ","; } jout << "{\"name\":\"" << n[i] << "\",\"value\":" << v[i] << ",\"unit\":\"" << u[i] << "\",\"what\":\"" << d[i] << "\"}"; } jout << "]\n"; return 0; }
+        for i = 0 < n.len; i++ { jout << pad_to(n[i] + "", 7) << pad_to(v[i] + "", 20) << pad_to(u[i] + "", 15) << d[i] << "\n"; }
         return 0;
     }
-    for i in 0..n.len {
+    for i = 0 < n.len; i++ {
         if (n[i] + "") == want {
             if has_flag("--json") { jout << "{\"name\":\"" << n[i] << "\",\"value\":" << v[i] << ",\"unit\":\"" << u[i] << "\",\"what\":\"" << d[i] << "\"}\n"; return 0; }
             jout << n[i] << " = " << v[i] << " " << u[i] << "   (" << d[i] << ")\n";
@@ -431,7 +431,7 @@ i64 cmd_base() {
     if from == 16 && t.starts_with("0x") { t = t.slice(2, t.len); }
     if from == 2 && t.starts_with("0b") { t = t.slice(2, t.len); }
     i64 v = 0;
-    for i in 0..t.len { i64 dgt = digit_val(t[i]); if dgt >= from { jerr << "sci: base: " << stg_c(t[i]) << " is not a digit of base " << from << "\n"; return 1; } v = v * from + dgt; }
+    for i = 0 < t.len; i++ { i64 dgt = digit_val(t[i]); if dgt >= from { jerr << "sci: base: " << stg_c(t[i]) << " is not a digit of base " << from << "\n"; return 1; } v = v * from + dgt; }
     String out = "";
     if v == 0 { out = "0"; }
     while v > 0 { i64 r = v % to; char ch = (char)('0' + r); if r >= 10 { ch = (char)('a' + r - 10); } out = stg_c(ch) + out; v = v / to; }
@@ -442,7 +442,7 @@ i64 cmd_base() {
 
 double median_of(double[] v) {
     double[] s = arr(16);
-    for i in 0..v.len { s.push(v[i]); }
+    for i = 0 < v.len; i++ { s.push(v[i]); }
     for i = 1 < s.len; i++ { double x = s[i]; i64 j = i - 1; while j >= 0 && s[j] > x { s[j + 1] = s[j]; j -= 1; } s[j + 1] = x; }
     i64 m = s.len / 2;
     if s.len % 2 == 1 { return s[m]; }
@@ -460,10 +460,10 @@ i64 cmd_stats() {
     }
     if v.len == 0 { jerr << "sci: stats: give the numbers, like  sci stats 1 2 3 4\nsee: sci help stats\n"; return 2; }
     double sum = 0.0; double lo = v[0]; double hi = v[0];
-    for i in 0..v.len { sum += v[i]; if v[i] < lo { lo = v[i]; } if v[i] > hi { hi = v[i]; } }
+    for i = 0 < v.len; i++ { sum += v[i]; if v[i] < lo { lo = v[i]; } if v[i] > hi { hi = v[i]; } }
     double mean = sum / (double)v.len;
     double ss = 0.0;
-    for i in 0..v.len { double d = v[i] - mean; ss += d * d; }
+    for i = 0 < v.len; i++ { double d = v[i] - mean; ss += d * d; }
     double sd = Math::sqrt(ss / (double)v.len);
     if has_flag("--json") { jout << "{\"count\":" << v.len << ",\"sum\":" << num_text(sum) << ",\"mean\":" << num_text(mean) << ",\"median\":" << num_text(median_of(v)) << ",\"min\":" << num_text(lo) << ",\"max\":" << num_text(hi) << ",\"stddev\":" << num_text(sd) << "}\n"; return 0; }
     jout << "count   " << v.len << "\nsum     " << num_text(sum) << "\nmean    " << num_text(mean) << "\nmedian  " << num_text(median_of(v)) << "\nmin     " << num_text(lo) << "\nmax     " << num_text(hi) << "\nstddev  " << num_text(sd) << "\n";
