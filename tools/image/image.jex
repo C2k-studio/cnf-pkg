@@ -119,20 +119,20 @@ void put_chunk(String out, String type, String body) {
 
 bool save_png(String path, Image im) {
     String raw = "";
-    for y in 0..im.h {
+    for y = 0 < im.h; y++ {
         raw.push((char)0);
-        for x in 0..(im.w * 4) { raw.push(im.px[y * im.w * 4 + x]); }
+        for x = 0 < (im.w * 4); x++ { raw.push(im.px[y * im.w * 4 + x]); }
     }
     String z = "";
     z.push((char)120); z.push((char)1);
     z.append(Deflate::compress(raw));
     i64 a = 1; i64 b = 0;
-    for i in 0..raw.len { a = (a + (raw[i] & 255)) % 65521; b = (b + a) % 65521; }
+    for i = 0 < raw.len; i++ { a = (a + (raw[i] & 255)) % 65521; b = (b + a) % 65521; }
     put_be32(z, (b << 16) | a);
     String out = "";
     i64 sig[8];
     sig[0] = 137; sig[1] = 80; sig[2] = 78; sig[3] = 71; sig[4] = 13; sig[5] = 10; sig[6] = 26; sig[7] = 10;
-    for i in 0..8 { out.push((char)sig[i]); }
+    for i = 0 < 8; i++ { out.push((char)sig[i]); }
     String ih = "";
     put_be32(ih, im.w); put_be32(ih, im.h);
     ih.push((char)8); ih.push((char)6); ih.push((char)0); ih.push((char)0); ih.push((char)0);
@@ -147,14 +147,14 @@ bool save_png(String path, Image im) {
 // ---------- the arguments
 
 String opt(String[] a, String name, String dflt) {
-    for i in 0..a.len {
+    for i = 0 < a.len; i++ {
         if a[i] == name && i + 1 < a.len { return a[i + 1]; }
     }
     return dflt;
 }
 
 bool flag(String[] a, String name) {
-    for i in 0..a.len { if a[i] == name { return true; } }
+    for i = 0 < a.len; i++ { if a[i] == name { return true; } }
     return false;
 }
 
@@ -183,15 +183,15 @@ Image cut(Image im, i64 tol, i64 br, i64 bg, i64 bb, i64 pad, bool soft) {
     i64 w = im.w; i64 h = im.h;
     i64 n = w * h;
     char^ gone = (char^)alloc(n + 8);
-    for i in 0..n { gone[i] = (char)0; }
+    for i = 0 < n; i++ { gone[i] = (char)0; }
     i64^ stk = (i64^)alloc((n + 8) * 8);
     i64 sp = 0;
-    for x in 0..w {
+    for x = 0 < w; x++ {
         i64 t = x; i64 bt = (h - 1) * w + x;
         if gone[t] == 0 && dist(im, t * 4, br, bg, bb) <= tol { gone[t] = (char)1; stk[sp] = t; sp += 1; }
         if gone[bt] == 0 && dist(im, bt * 4, br, bg, bb) <= tol { gone[bt] = (char)1; stk[sp] = bt; sp += 1; }
     }
-    for y in 0..h {
+    for y = 0 < h; y++ {
         i64 l = y * w; i64 r = y * w + w - 1;
         if gone[l] == 0 && dist(im, l * 4, br, bg, bb) <= tol { gone[l] = (char)1; stk[sp] = l; sp += 1; }
         if gone[r] == 0 && dist(im, r * 4, br, bg, bb) <= tol { gone[r] = (char)1; stk[sp] = r; sp += 1; }
@@ -200,7 +200,7 @@ Image cut(Image im, i64 tol, i64 br, i64 bg, i64 bb, i64 pad, bool soft) {
         sp -= 1;
         i64 p = stk[sp];
         i64 px = p % w; i64 py = p / w;
-        for k in 0..4 {
+        for k = 0 < 4; k++ {
             i64 nx = px; i64 ny = py;
             if k == 0 { nx = px - 1; } else if k == 1 { nx = px + 1; } else if k == 2 { ny = py - 1; } else { ny = py + 1; }
             if nx < 0 || ny < 0 || nx >= w || ny >= h { continue; }
@@ -212,8 +212,8 @@ Image cut(Image im, i64 tol, i64 br, i64 bg, i64 bb, i64 pad, bool soft) {
     // the soft edge: a dot next to the background that is not far from its colour is half see-through
     String px2 = im.px;
     i64 minx = w; i64 miny = h; i64 maxx = 0 - 1; i64 maxy = 0 - 1;
-    for y in 0..h {
-        for x in 0..w {
+    for y = 0 < h; y++ {
+        for x = 0 < w; x++ {
             i64 p = y * w + x;
             i64 o = p * 4;
             if gone[p] != 0 {
@@ -250,8 +250,8 @@ Image cut(Image im, i64 tol, i64 br, i64 bg, i64 bb, i64 pad, bool soft) {
     maxy = maxy + pad; if maxy > h - 1 { maxy = h - 1; }
     out.w = maxx - minx + 1; out.h = maxy - miny + 1;
     String op = "";
-    for y in miny..(maxy + 1) {
-        for x in minx..(maxx + 1) {
+    for y = miny < (maxy + 1); y++ {
+        for x = minx < (maxx + 1); x++ {
             i64 o = (y * w + x) * 4;
             op.push(px2[o]); op.push(px2[o + 1]); op.push(px2[o + 2]); op.push(px2[o + 3]);
         }
@@ -267,8 +267,8 @@ Image scale(Image im, i64 nw, i64 nh) {
     String op = "";
     double sx = (double)im.w / (double)nw;
     double sy = (double)im.h / (double)nh;
-    for y in 0..nh {
-        for x in 0..nw {
+    for y = 0 < nh; y++ {
+        for x = 0 < nw; x++ {
             double r = 0.0; double g = 0.0; double b = 0.0; double a = 0.0; double wsum = 0.0;
             if sx > 1.0 || sy > 1.0 {
                 i64 x0 = (i64)((double)x * sx); i64 x1 = (i64)(((double)x + 1.0) * sx);
@@ -277,8 +277,8 @@ Image scale(Image im, i64 nw, i64 nh) {
                 if y1 <= y0 { y1 = y0 + 1; }
                 if x1 > im.w { x1 = im.w; }
                 if y1 > im.h { y1 = im.h; }
-                for yy in y0..y1 {
-                    for xx in x0..x1 {
+                for yy = y0 < y1; yy++ {
+                    for xx = x0 < x1; xx++ {
                         i64 o = (yy * im.w + xx) * 4;
                         double al = (double)(im.px[o + 3] & 255);
                         r += (double)(im.px[o] & 255) * al; g += (double)(im.px[o + 1] & 255) * al; b += (double)(im.px[o + 2] & 255) * al;
@@ -295,7 +295,7 @@ Image scale(Image im, i64 nw, i64 nh) {
                 if x1 > im.w - 1 { x1 = im.w - 1; }
                 if y1 > im.h - 1 { y1 = im.h - 1; }
                 double tx = fx - (double)x0; double ty = fy - (double)y0;
-                for k in 0..4 {
+                for k = 0 < 4; k++ {
                     i64 xx = x0; i64 yy = y0; double wt = (1.0 - tx) * (1.0 - ty);
                     if k == 1 { xx = x1; wt = tx * (1.0 - ty); }
                     if k == 2 { yy = y1; wt = (1.0 - tx) * ty; }
@@ -323,7 +323,7 @@ Image crop(Image im, i64 y0, i64 y1) {
     Image out;
     out.w = im.w; out.h = y1 - y0; out.px = "";
     String op = "";
-    for y in y0..y1 { for x in 0..(im.w * 4) { op.push(im.px[y * im.w * 4 + x]); } }
+    for y = y0 < y1; y++ { for x = 0 < (im.w * 4); x++ { op.push(im.px[y * im.w * 4 + x]); } }
     out.px = op;
     return out;
 }
@@ -334,13 +334,13 @@ Image normal_map(Image im, double strength) {
     Image out;
     out.w = w; out.h = h; out.px = "";
     double[] lum = arr(w * h);
-    for i in 0..(w * h) {
+    for i = 0 < (w * h); i++ {
         i64 o = i * 4;
         lum.push(((double)(im.px[o] & 255) * 0.299 + (double)(im.px[o + 1] & 255) * 0.587 + (double)(im.px[o + 2] & 255) * 0.114) / 255.0);
     }
     String op = "";
-    for y in 0..h {
-        for x in 0..w {
+    for y = 0 < h; y++ {
+        for x = 0 < w; x++ {
             i64 xl = x - 1; if xl < 0 { xl = 0; }
             i64 xr = x + 1; if xr > w - 1 { xr = w - 1; }
             i64 yu = y - 1; if yu < 0 { yu = 0; }
@@ -411,7 +411,7 @@ i64 v_page;                // the page that is wanted (a number that is too larg
 
 i64 v_num(String t) {
     i64 n = 0;
-    for i in 0..t.len { if t[i] < '0' || t[i] > '9' || n > 100000000 { break; } n = n * 10 + (t[i] - '0'); }
+    for i = 0 < t.len; i++ { if t[i] < '0' || t[i] > '9' || n > 100000000 { break; } n = n * 10 + (t[i] - '0'); }
     return n;
 }
 
@@ -422,7 +422,7 @@ i64 v_g_wide;               // the width of what is on the screen
 void v_add(String path) {
     if v_g_files.len >= v_g_files.cap {
         String[] more = arr(v_g_files.cap * 2);
-        for i in 0..v_g_files.len { more.push(v_g_files[i] + ""); }
+        for i = 0 < v_g_files.len; i++ { more.push(v_g_files[i] + ""); }
         v_g_files = more;
     }
     v_g_files.push(path + "");
@@ -432,7 +432,7 @@ void v_add(String path) {
 void v_add_folder(String dir) {
     switch Dir::list(dir) {
         Result::Ok(names): {
-            for i in 0..names.len {
+            for i = 0 < names.len; i++ {
                 String n = names[i] + "";
                 if v_is_picture(n) { String p = dir + "/" + n; v_add(p); }
             }
@@ -473,7 +473,7 @@ bool v_show_app(i64 at, String path) {
         if p.len < 2 || !(p[0] == "7777") { continue; }
         if p[1] == "img-error" {
             String why = "";
-            if p.len >= 3 { for i in 0..p[2].len { char c2 = p[2][i]; if (c2 & 255) >= 32 && (c2 & 255) != 127 { why.push(c2); } } }
+            if p.len >= 3 { for i = 0 < p[2].len; i++ { char c2 = p[2][i]; if (c2 & 255) >= 32 && (c2 & 255) != 127 { why.push(c2); } } }
             jerr << "image: " << path << ": " << why << "\r\n";
             return false;
         }
@@ -490,7 +490,7 @@ bool v_show_app(i64 at, String path) {
     v_tell("open;" + stg(w) + ";" + stg(h) + ";" + v_g_shared);
     v_tell("present");
     String name = path + "";
-    for i in 0..path.len { if path[i] == '/' { name = path.slice(i + 1, path.len) + ""; } }
+    for i = 0 < path.len; i++ { if path[i] == '/' { name = path.slice(i + 1, path.len) + ""; } }
     String where = "";
     if v_pages > 0 { where = "  page " + stg(v_page + 1) + "/" + stg(v_pages); }
     jout << (at + 1) << "/" << v_g_files.len << "  " << name << "  " << w << " x " << h << where << "\r\n";
@@ -520,16 +520,16 @@ bool v_show(i64 at) {
     if w < 1 { w = 1; }
     if h < 1 { h = 1; }
     char^ out = (char^)Mem::alloc(w * h * 4 + 16);
-    for y in 0..h {
-        for x in 0..w {
+    for y = 0 < h; y++ {
+        for x = 0 < w; x++ {
             i64 red = 0;
             i64 green = 0;
             i64 blue = 0;
             i64 alpha = 0;
             i64 n = 0;
-            for dy in 0..k {
+            for dy = 0 < k; dy++ {
                 if y * k + dy >= im.h { break; }
-                for dx in 0..k {
+                for dx = 0 < k; dx++ {
                     if x * k + dx >= im.w { break; }
                     i64 from = ((y * k + dy) * im.w + x * k + dx) * 4;
                     red += im.px[from] & 255;
@@ -563,7 +563,7 @@ bool v_show(i64 at) {
     v_tell(open);
     v_tell("present");
     String name = path + "";
-    for i in 0..path.len { if path[i] == '/' { name = path.slice(i + 1, path.len) + ""; } }
+    for i = 0 < path.len; i++ { if path[i] == '/' { name = path.slice(i + 1, path.len) + ""; } }
     jout << (at + 1) << "/" << v_g_files.len << "  " << name << "  " << im.w << " x " << im.h << "\r\n";
     __flush();
     return true;
@@ -611,7 +611,7 @@ i64 v_wait_order() {
     if p[1] == "touch" && p.len >= 4 && p[2] == "U" {
         String across = p[3] + "";
         i64 x = 0;
-        for i in 0..across.len { if across[i] < '0' || across[i] > '9' || x > 100000 { break; } x = x * 10 + (across[i] - '0'); }
+        for i = 0 < across.len; i++ { if across[i] < '0' || across[i] > '9' || x > 100000 { break; } x = x * 10 + (across[i] - '0'); }
         if x * 2 < v_g_wide { return 0 - 1; }
         return 1;
     }
@@ -622,7 +622,7 @@ i64 v_run(String[] a, i64 from) {
     if a.len <= from { jerr << "image: image FILE | FOLDER   (image --help)\n"; return 2; }
     v_g_files = arr(64);
     i64 at = 0;
-    for i in from..a.len {
+    for i = from < a.len; i++ {
         String x = a[i] + "";
         if Dir::exists(x) { v_add_folder(x); }
         else if !Fs::exists(x) { jerr << "image: no such file: " << x << "\n"; return 1; }
@@ -630,12 +630,12 @@ i64 v_run(String[] a, i64 from) {
             // one picture: n and p go through its folder
             String dir = ".";
             String name = x + "";
-            for k in 0..x.len { if x[k] == '/' { dir = x.slice(0, k) + ""; name = x.slice(k + 1, x.len) + ""; } }
+            for k = 0 < x.len; k++ { if x[k] == '/' { dir = x.slice(0, k) + ""; name = x.slice(k + 1, x.len) + ""; } }
             if dir.len == 0 { dir = "/"; }
             v_add_folder(dir);
             String full = dir + "/" + name;
             bool found = false;
-            for k in 0..v_g_files.len { if v_g_files[k] == full { at = k; found = true; } }
+            for k = 0 < v_g_files.len; k++ { if v_g_files[k] == full { at = k; found = true; } }
             if !found { v_g_files = arr(4); v_add(x); at = 0; }
         } else { v_add(x); }
     }
@@ -688,7 +688,7 @@ i64 main() {
         return 0;
     }
     if a.len == 2 && a[1] == "--words" {
-        jout << "# image 0.3.6\n";
+        jout << "# image 0.3.8\n";
         jout << "arg   image    FILE | FOLDER   look at pictures in a window (cmf): n p or touch go on, q ends   (also: image view ...)\n";
         jout << "cmd   info       \n";
         jout << "arg   info       FILE\n";
@@ -710,7 +710,7 @@ i64 main() {
         jout << "arg   credit     FILE --source TEXT --license TEXT [--file CREDITS.md]\n";
         return 0;
     }
-    if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "image 0.3.6\n"; return 0; }
+    if a.len >= 2 && (a[1] == "--version" || a[1] == "-V") { jout << "image 0.3.8\n"; return 0; }
     if a.len < 2 || a[1] == "help" || a[1] == "--help" || a[1] == "-h" { usage(); return 0; }
     String cmd = a[1];
     if cmd == "view" { return v_run(a, 2); }
@@ -734,7 +734,7 @@ i64 main() {
     if !ok { return 1; }
     if cmd == "info" {
         i64 t = 0;
-        for i in 0..(im.w * im.h) { if (im.px[i * 4 + 3] & 255) < 255 { t += 1; } }
+        for i = 0 < (im.w * im.h); i++ { if (im.px[i * 4 + 3] & 255) < 255 { t += 1; } }
         jout << a[2] << ": " << im.w << " x " << im.h << ", " << t << " dots see-through\n";
         return 0;
     }
@@ -796,7 +796,7 @@ i64 main() {
         String[] parts = at.split(",");
         i64 prev = 0;
         i64 k = 1;
-        for i in 0..(parts.len + 1) {
+        for i = 0 < (parts.len + 1); i++ {
             i64 y1 = im.h;
             if i < parts.len { y1 = (i64)(parts[i].to_double() * (double)im.h + 0.5); }
             if y1 > im.h { y1 = im.h; }
