@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.1
+* Built again with the libraries that were fixed (see the CHANGELOG of the library).
+
 ## 0.5.0
 * **Added: a command of several lines can be edited in every line** (owner, 2026-12-23: "with New line the cursor cannot be moved into a previous line; Up / Left do not reach it"): **Up** and **Down** move between the lines (a one-line command keeps the history on Up / Down), **Left** at the start of a line goes to the end of the line above, **Right** at the end goes to the start of the next, **Delete** at the end of a line joins the next line, **Enter** runs all the lines (also those below the cursor), **New line** (Ctrl-J) opens a line after the one you are in. The lines after the cursor are drawn below it (`below_text` in `read_command_keys`, drawn by `redraw`; `redraw_cur_end` is the last row of the line itself, `redraw_end` the last row of all); the grey guess is not shown while there are lines below.
 * **Tests:** `multiline_test.py` (a pyte terminal over a real pty, 7 checks: three lines on the screen after two Up, the cursor on the right row and column, Enter runs all three, Down goes back, Left at the start goes to the end above, Delete joins, a one-line command still has the history); in `test.sh` (skipped without `pip install pyte`).

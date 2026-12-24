@@ -54,5 +54,6 @@ if python3 test_exit.py "$S" > "$T/exit.txt" 2>&1; then P=$((P+1)); else F=$((F+
 if python3 test_posix.py "$S" > "$T/posix.txt" 2>&1; then P=$((P+1)); else F=$((F+1)); echo "FAIL  differs from bash: $(tail -12 "$T/posix.txt")"; fi
 if python3 test_glibc.py "$S" > "$T/glibc.txt" 2>&1; then P=$((P+1)); else F=$((F+1)); echo "FAIL  a glibc program: $(tail -6 "$T/glibc.txt")"; fi
 if python3 measure_pty.py "$S" 2>&1 | grep -q "terminal cases: 11 of 11 pass"; then P=$((P+1)); else F=$((F+1)); echo "FAIL  the terminal cases of measure_pty.py (Tab, history, !!, Ctrl-Z, jobs) are not all well"; fi
+if python3 multiline_test.py "$S" 2>&1 | tail -1 | awk '/ok|skipped/ {f=1} END{exit !f}'; then P=$((P+1)); else F=$((F+1)); echo "FAIL  a command of several lines (multiline_test.py)"; fi
 echo "passed $P, failed $F"
 [ "$F" = 0 ]
