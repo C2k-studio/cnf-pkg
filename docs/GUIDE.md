@@ -2,13 +2,13 @@
 
 For the cmf app and any Linux ARM64 terminal. Install: [INSTALL.md](INSTALL.md); problems: [ERRORS.md](ERRORS.md). `NAME --help` or `help` inside `jsh` gives the short form; this is the long one. Every example is run in `jsh` unless it says otherwise.
 
-## 1. jsh: the shell
+## 1. cmsh: the shell
 **Typing.** Arrows move; Home / End (or Ctrl-A / Ctrl-E) go to the ends; Delete and Backspace erase one letter (a Thai vowel alone); Ctrl-U erases the line; Ctrl-C cancels; Ctrl-D on an empty line leaves. Up / Down walk through the history. The **grey text** after the cursor is a guess (the newest history line that continues yours, else a command or file name): **Tab** takes it; with no guess, Tab shows the choices and fills what they share. Ctrl-J starts another line of the same command (Enter runs all).
 
 **Running things.**
 ```
 echo hello world           # a built-in
-ls -l                      # no ls in the PATH: jsh runs the jbox command (dir -l is the same)
+ls -l                      # no ls in the PATH: cmsh runs the jbox command (dir -l is the same)
 a ; b                      # a, then b
 a && b                     # b only if a worked
 a || b                     # b only if a failed
@@ -39,9 +39,9 @@ ls *.txt  ?.log            # globs
 cd ~/notes ; pwd
 alias ll="ls -l"           # aliases;  unalias ll
 ```
-**Scripts** (a file `build.jsh`, run with `jsh build.jsh` or `source build.jsh`):
+**Scripts** (a file `build.cm`, run with `cmsh build.cm` or `source build.cm`):
 ```
-#!/usr/bin/env jsh
+#!/usr/bin/env cmsh
 name=$1
 if [ -f "$name" ]; then
     echo "$name is a file"
@@ -87,7 +87,7 @@ Run as `ls`, or `jbox ls`. A file name `-` (or none) means the input from a pipe
 | `cp` `mv` `rm` | copy, move, remove (`rm -f` no questions) | `cp a.txt b.txt` |
 | `mkdir` `rmdir` `touch` | make a folder (`-p` with parents), remove an empty one, make or touch a file | `mkdir -p a/b/c` |
 | `ln -s` | a symbolic link: `ln -s TARGET LINK` | `ln -s /sdcard sd` |
-| `chmod` | `chmod 755 f`, `chmod +x f` | `chmod +x run.jsh` |
+| `chmod` | `chmod 755 f`, `chmod +x f` | `chmod +x run.cm` |
 | `basename` `dirname` | the last part / the folder of a path | `basename /a/b.txt` |
 | `seq` | numbers: `seq 5`, `seq 2 6` | `for i in $(seq 3); do echo $i; done` |
 | `sleep` `clear` `env` `kill` `true` `false` | wait seconds; clear the screen; show the environment; `kill [-9] PID`; always 0 / 1 | |
@@ -104,7 +104,7 @@ cgate https://example.com/f.tar.gz        # saved as f.tar.gz  (a progress bar s
 cgate URL -o name.ext                      # another name   (-o - : to the screen)
 cgate -sh URL arg1                         # download a script and run it
 cnf tools                            # the tools of cnf-pkg
-cnf install fcode jsh jbox                  # install tools (checked with SHA-256)
+cnf install fcode cmsh jbox                  # install tools (checked with SHA-256)
 jex list                                 # libraries of the Jex language
 jex install NAME / remove NAME
 cgate --update                             # replace cgate by the latest release

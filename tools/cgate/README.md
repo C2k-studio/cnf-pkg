@@ -74,18 +74,18 @@ cgate is written in Jex and needs the compiler `jexcmp` (0.9.187 or newer) with 
 
 ## Tools of cnf-pkg
 
-`cgate tool list` shows them and `cgate tool coderin` (or several: `cgate tool jsh jbox makej`) puts them next to cgate, after a check of their SHA-256. No curl and no `sh` script are needed, so it works inside the Jaric app too.
+`cgate tool list` shows them and `cgate tool fcode` (or several: `cgate tool cmsh jbox makej`) puts them next to cgate, after a check of their SHA-256. No curl and no `sh` script are needed, so it works inside the Jaric app too.
 
 ## Install
 ```
 cgate --install                                                       # a cgate you already have puts itself in your commands folder
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s cgate     # with curl, the first time
 ```
-Update later with `cgate --update`. In jsh: `cnf install cgate`.
+Update later with `cgate --update`. In cmsh: `cnf install cgate`.
 
 ## A short lesson
 1. Fetch a file: `cgate https://example.com/file.zip` (a bar shows the progress; `-q` hides it, `-o name` names the file).
-2. See the tools: `cgate tool list`; get one: `cgate tool mujic` (more than one: `cgate tool jsh jbox jc`).
+2. See the tools: `cgate tool list`; get one: `cgate tool mujic` (more than one: `cgate tool cmsh jbox makej`).
 3. Libraries of the language: `cgate -li list`, `cgate -li install deflate`, then `#import <deflate>`.
 4. Open an archive: `cgate untar FILE.tar.gz`.
 5. A script from the net: `cgate -sh URL` or `cgate -jsh URL` shows the first lines and asks before it runs (`jaric setting`: run scripts from the net).

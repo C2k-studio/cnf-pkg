@@ -14,7 +14,7 @@ font = 11
 jash list [SECTION]          every setting (or the ones of a section)
 jash get jsh.color_mark      one value (nothing and exit 1 when it is not set)
 jash set app.font 12         set one;   jash unset app.font   remove one
-jash edit                    open the file with coderin (or $EDITOR);   jash path   where it is
+jash edit                    open the file with fcode (or $EDITOR);   jash path   where it is
 jash import                  take in the older files: $PREFIX/etc/config.local, theme.toml and the JSH_COLOR_* of ~/.jshrc
 jash reset                   empty the file (the old one is kept as .jash.old)
 ```
@@ -25,12 +25,12 @@ A program reads its settings with `jash get SECTION.KEY`; a script can too: `col
 cnf install jash
 curl -fsSL https://raw.githubusercontent.com/C2k-studio/cnf-pkg/main/install.sh | sh -s jash     # with curl
 ```
-In jsh: `cnf install jash`.
+In cmsh: `cnf install jash`.
 
 ## A short lesson
 1. Set something: `jash set jsh.color_mark sky`, then look: `jash list`.
 2. Read it in a script: `jash get jsh.color_mark` prints `sky`.
-3. Change by hand: `jash edit` (coderin opens the file; keep the `[section]` lines).
+3. Change by hand: `jash edit` (fcode opens the file; keep the `[section]` lines).
 4. You have older settings (`config.local`, `~/.jshrc`)? `jash import` takes them in; the old files are not changed.
 5. Start again: `jash reset`.
 
