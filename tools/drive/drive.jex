@@ -1,7 +1,7 @@
 // drive: the drives of Jaric (f:/ 0:/ r:/ and the ones you make). The list is kept in ~/.jsh_drives, the file that jsh reads.
 #import <stdlib>
 
-String drive_version() { return "0.4.4"; }
+String drive_version() { return "0.4.5"; }
 
 String env_or(String name, String fallback) {
     switch Env::get(name) {
@@ -18,7 +18,7 @@ i64 fail(String msg) { jerr << "drive: " << msg << "\n"; return 1; }
 
 bool name_ok(String n) {
     if n.len == 0 || n.len > 12 { return false; }
-    for i in 0..n.len {
+    for i = 0 < n.len; i++ {
         char c = n[i];
         bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
         if !ok { return false; }
@@ -38,7 +38,7 @@ String read_list() {
 // the path of a drive made by hand, "" when there is none
 String made_path(String name) {
     String[] ls = read_list().split("\n");
-    for i in 0..ls.len {
+    for i = 0 < ls.len; i++ {
         String ln = ls[i].trim();
         if ln.starts_with(name + " ") { return ln.slice(name.len + 1, ln.len).trim() + ""; }
     }
@@ -77,7 +77,7 @@ i64 parse_size(String t) {
     else if last == 'T' { mul = 1099511627776; x = x.slice(0, x.len - 1); }
     if x.len == 0 { return 0 - 1; }
     i64 dot = 0 - 1;
-    for i in 0..x.len {
+    for i = 0 < x.len; i++ {
         char c = x[i];
         if c == '.' { if dot >= 0 { return 0 - 1; } dot = i; }
         else if c < '0' || c > '9' { return 0 - 1; }
@@ -88,7 +88,7 @@ i64 parse_size(String t) {
     if frac.len > 3 { frac = frac.slice(0, 3); }
     i64 fv = 0;
     i64 scale = 1;
-    for i in 0..frac.len { fv = fv * 10 + (frac[i] - '0'); scale = scale * 10; }
+    for i = 0 < frac.len; i++ { fv = fv * 10 + (frac[i] - '0'); scale = scale * 10; }
     return whole * mul + fv * mul / scale;
 }
 
@@ -105,7 +105,7 @@ i64 limit_of(String name) {
         Result::Ok(t): {
             String[] ls = t.split("\n");
             String key = name + " ";
-            for i in 0..ls.len {
+            for i = 0 < ls.len; i++ {
                 String ln = ls[i].trim();
                 if ln.starts_with(key) { return ln.slice(key.len, ln.len).trim().to_int(); }
             }
@@ -122,7 +122,7 @@ void set_limit(String name, i64 bytes) {                  // bytes < 0: no limit
         switch Fs::read_text(sizes_file()) {
             Result::Ok(t): {
                 String[] ls = t.split("\n");
-                for i in 0..ls.len {
+                for i = 0 < ls.len; i++ {
                     String ln = ls[i].trim();
                     if ln.len > 0 && !ln.starts_with(key) { out = out + ln + "\n"; }
                 }
@@ -138,7 +138,7 @@ i64 used_bytes(String dir) {
     i64 total = 0;
     switch Dir::list(dir) {
         Result::Ok(names): {
-            for i in 0..names.len {
+            for i = 0 < names.len; i++ {
                 String p = dir + "/" + names[i];
                 if Dir::exists(p) { total += used_bytes(p); }
                 else { switch Fs::size(p) { Result::Ok(n): { total += n; } Result::Err(e): { } } }
@@ -187,12 +187,12 @@ String drive_of(String real) {
     String[] names = arr(8);
     names.push("f"); names.push("0"); names.push("r");
     String[] ls = read_list().split("\n");
-    for i in 0..ls.len {
+    for i = 0 < ls.len; i++ {
         String ln = ls[i].trim();
         i64 sp = ln.find(" ");
         if sp > 0 { names.push(ln.slice(0, sp) + ""); }
     }
-    for i in 0..names.len {
+    for i = 0 < names.len; i++ {
         String root = path_of(names[i]);
         if root.len == 0 { continue; }
         String under = root + "/";
@@ -213,7 +213,7 @@ void list_level(String dir, String indent, String shown) {
     switch Dir::list(dir) {
         Result::Ok(names): {
             names.sort();
-            for i in 0..names.len {
+            for i = 0 < names.len; i++ {
                 String p = Path::join(dir, names[i]);
                 String mark = "";
                 if Dir::exists(p) { mark = "/"; }
@@ -244,12 +244,12 @@ i64 do_all() {
 i64 do_list() {
     jout << ":/   home (the same as ~/ and f:/)\n";
     String[] sys = "f 0 r".split(" ");
-    for i in 0..sys.len {
+    for i = 0 < sys.len; i++ {
         String p = system_path(sys[i]);
         if p.len > 0 { jout << sys[i] << ":/  " << p << "\n"; }
     }
     String[] ls = read_list().split("\n");
-    for i in 0..ls.len {
+    for i = 0 < ls.len; i++ {
         String ln = ls[i].trim();
         i64 sp = ln.find(" ");
         if sp > 0 {
@@ -283,7 +283,7 @@ void write_without(String name, String add) {
     String out = "";
     String key = name + " ";
     String[] ls = read_list().split("\n");
-    for i in 0..ls.len {
+    for i = 0 < ls.len; i++ {
         String ln = ls[i].trim();
         if ln.len > 0 && !ln.starts_with(key) { out = out + ln + "\n"; }
     }
@@ -299,12 +299,12 @@ i64 do_new(String[] a) {
     String path = "";
     i64 limit = 0 - 1;
     String[] rest = arr(4);
-    for i in 3..a.len { rest.push(a[i] + ""); }
-    for i in 0..rest.len {                                       // a size (2G, 500M) may stand anywhere after the name
+    for i = 3 < a.len; i++ { rest.push(a[i] + ""); }
+    for i = 0 < rest.len; i++ {                                       // a size (2G, 500M) may stand anywhere after the name
         if !rest[i].starts_with("/") && parse_size(rest[i]) >= 0 { limit = parse_size(rest[i]); rest[i] = ""; }
     }
     String given = "";
-    for i in 0..rest.len { if rest[i].len > 0 { given = rest[i] + ""; } }
+    for i = 0 < rest.len; i++ { if rest[i].len > 0 { given = rest[i] + ""; } }
     if given.len > 0 {
         path = given;
         if !path.starts_with("/") { return fail("the folder must be a full path (it starts with /)"); }
@@ -325,7 +325,7 @@ i64 do_new(String[] a) {
 void remove_tree(String dir) {
     switch Dir::list(dir) {
         Result::Ok(names): {
-            for i in 0..names.len {
+            for i = 0 < names.len; i++ {
                 String p = dir + "/" + names[i];
                 if Dir::exists(p) { remove_tree(p); } else { Fs::remove(p); }
             }
@@ -341,7 +341,7 @@ i64 do_remove(String[] a) {
     String p = made_path(name);
     if p.len == 0 { return fail("no drive " + name + " was made"); }
     bool del = false;
-    for i in 3..a.len { if a[i] == "-d" { del = true; } }
+    for i = 3 < a.len; i++ { if a[i] == "-d" { del = true; } }
     String mine = drives_root() + "/";
     if del && !p.starts_with(mine) { return fail("-d deletes only folders that drive new made in " + drives_root()); }
     write_without(name, "");
@@ -355,7 +355,7 @@ i64 do_remove(String[] a) {
 i64 do_check() {
     i64 over = 0;
     String[] ls = read_list().split("\n");
-    for i in 0..ls.len {
+    for i = 0 < ls.len; i++ {
         String ln = ls[i].trim();
         i64 sp = ln.find(" ");
         if sp <= 0 { continue; }
