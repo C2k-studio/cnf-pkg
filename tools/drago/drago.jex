@@ -76,7 +76,7 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String version() { return "0.3.3"; }
+String version() { return "0.3.4"; }
 
 i64 wrong(String why) { jerr << "drago: " << why << "\n(drago --help)\n"; return 2; }
 
@@ -118,7 +118,7 @@ void help() {
 i64 whole_of(String s, i64 other) {
     if s.len == 0 { return other; }
     i64 v = 0;
-    for i in 0..s.len { if s[i] < '0' || s[i] > '9' || v > 1000000000000 { return other; } v = v * 10 + (s[i] - '0'); }
+    for i = 0 < s.len; i++ { if s[i] < '0' || s[i] > '9' || v > 1000000000000 { return other; } v = v * 10 + (s[i] - '0'); }
     return v;
 }
 
@@ -152,7 +152,7 @@ String sniff(String s) {
     if starts(s, 0x7F, 'E', 'L', 'F') { return "ELF"; }
     i64 first = s.len; if first > 512 { first = 512; }
     bool text = true;
-    for i in 0..first { i64 c = s[i] & 255; if c == 0 || (c < 9 && c != 9) { text = false; } }
+    for i = 0 < first; i++ { i64 c = s[i] & 255; if c == 0 || (c < 9 && c != 9) { text = false; } }
     if text { return "plain text (or a text-based format)"; }
     return "unknown (binary data)";
 }
@@ -162,7 +162,7 @@ String printable(i64 c) { if c >= 32 && c < 127 { String t = ""; t.push((char)c)
 i64 pad_hex(String out, i64 v, i64 digits) {
     String hx = "";
     i64 x = v;
-    for i in 0..digits { i64 d = (x >> (4 * (digits - 1 - i))) & 15; String h = "0123456789abcdef"; hx.push(h[d]); }
+    for i = 0 < digits; i++ { i64 d = (x >> (4 * (digits - 1 - i))) & 15; String h = "0123456789abcdef"; hx.push(h[d]); }
     out.append(hx);
     return 0;
 }
@@ -191,13 +191,13 @@ i64 do_hex(String[] a) {
     if n >= 0 && at + n < end { end = at + n; }
     String out = "";
     i64 row = at - (at % 16);
-    for base in row..end + (16 - 1) {
+    for base = row < end + (16 - 1); base++ {
         if (base - row) % 16 != 0 || base >= end { continue; }
         i64 b = base; if b < at { b = at; }
         String line = "";
         pad_hex(line, base, 8);
         line.append(": ");
-        for k in 0..16 {
+        for k = 0 < 16; k++ {
             i64 p = base + k;
             if p >= at && p < end { String h = "0123456789abcdef"; i64 v = data[p] & 255; line.push(h[v >> 4]); line.push(h[v & 15]); }
             else { line.append("  "); }
@@ -205,7 +205,7 @@ i64 do_hex(String[] a) {
             if k == 7 { line.push(' '); }
         }
         line.append(" ");
-        for k in 0..16 {
+        for k = 0 < 16; k++ {
             i64 p = base + k;
             if p >= at && p < end { line.append(printable(data[p] & 255)); } else { line.push(' '); }
         }
@@ -362,7 +362,7 @@ i64 do_sections(String[] a) {
         i64 stroff = 0;
         if shstr < shnum { stroff = le64(s, shoff + shstr * shentsize + 24); }
         jout << padl("N", 3) << " " << padr("name", 20) << padr("type", 10) << padl("address", 12) << padl("offset", 10) << padl("size", 10) << " flags\n";
-        for i in 0..shnum {
+        for i = 0 < shnum; i++ {
             i64 b = shoff + i * shentsize;
             String name = cstr_at(s, stroff + le32(s, b));
             jout << padl(stg(i), 3) << " " << padr(name, 20) << padr(sec_type_name(le32(s, b + 4)), 10) << padl(hexw(le64(s, b + 16), 8), 12) << padl(hexw(le64(s, b + 24), 6), 10) << padl(hexw(le64(s, b + 32), 6), 10) << " " << flag_text(le64(s, b + 8)) << "\n";
@@ -376,11 +376,11 @@ i64 do_sections(String[] a) {
             i64 opt = le16(s, peoff + 20);
             i64 tab = peoff + 24 + opt;
             jout << padr("name", 10) << padl("vsize", 10) << padl("vaddr", 10) << padl("rawsize", 10) << padl("rawptr", 10) << " flags\n";
-            for i in 0..nsec {
+            for i = 0 < nsec; i++ {
                 i64 b = tab + i * 40;
                 if b + 40 > s.len { break; }
                 String name = "";
-                for k in 0..8 { if (s[b + k] & 255) != 0 { name.push(s[b + k]); } }
+                for k = 0 < 8; k++ { if (s[b + k] & 255) != 0 { name.push(s[b + k]); } }
                 i64 ch = le32(s, b + 36);
                 String fl = ""; if (ch & 0x20000000) != 0 { fl.push('X'); } else { fl.push('-'); } if (ch & 0x40000000) != 0 { fl.push('R'); } else { fl.push('-'); } if (ch & 0x80000000) != 0 { fl.push('W'); } else { fl.push('-'); }
                 jout << padr(name, 10) << padl(hexw(le32(s, b + 8), 6), 10) << padl(hexw(le32(s, b + 12), 6), 10) << padl(hexw(le32(s, b + 16), 6), 10) << padl(hexw(le32(s, b + 20), 6), 10) << " " << fl << "\n";
@@ -402,12 +402,12 @@ i64 do_segments(String[] a) {
     i64 phnum = le16(s, 56);
     if phoff <= 0 || phnum == 0 || phentsize < 56 || phoff + phnum * phentsize > s.len { jout << "(no program headers)\n"; return 0; }
     jout << padr("type", 11) << padl("offset", 10) << padl("vaddr", 12) << padl("filesz", 10) << padl("memsz", 10) << " flags\n";
-    for i in 0..phnum {
+    for i = 0 < phnum; i++ {
         i64 b = phoff + i * phentsize;
         jout << padr(seg_type_name(le32(s, b)), 11) << padl(hexw(le64(s, b + 8), 6), 10) << padl(hexw(le64(s, b + 16), 8), 12) << padl(hexw(le64(s, b + 32), 6), 10) << padl(hexw(le64(s, b + 40), 6), 10) << " " << seg_flag_text(le32(s, b + 4)) << "\n";
     }
     String interp = "";
-    for i in 0..phnum { i64 b = phoff + i * phentsize; if le32(s, b) == 3 { interp = cstr_at(s, le64(s, b + 8)); } }
+    for i = 0 < phnum; i++ { i64 b = phoff + i * phentsize; if le32(s, b) == 3 { interp = cstr_at(s, le64(s, b + 8)); } }
     if interp.len > 0 { jout << "interpreter: " << interp << "\n"; }
     return 0;
 }
@@ -423,7 +423,7 @@ i64 do_symbols(String[] a) {
     i64 shnum = le16(s, 60);
     if shoff <= 0 || shnum == 0 || shoff + shnum * shentsize > s.len { jout << "(no section headers, so no symbol table: stripped)\n"; return 0; }
     i64 shown = 0;
-    for i in 0..shnum {
+    for i = 0 < shnum; i++ {
         i64 b = shoff + i * shentsize;
         i64 ty = le32(s, b + 4);
         if ty != 2 && ty != 11 { continue; }
@@ -435,7 +435,7 @@ i64 do_symbols(String[] a) {
         i64 stroff = le64(s, shoff + link * shentsize + 24);
         jout << "-- " << sec_type_name(ty) << "\n";
         jout << padl("value", 10) << padl("size", 8) << " " << padr("type", 8) << padr("bind", 7) << "name\n";
-        for k in 0..(size / ent) {
+        for k = 0 < (size / ent); k++ {
             i64 e = off + k * ent;
             if e + 24 > s.len { break; }
             i64 info = s[e + 4] & 255;
@@ -470,7 +470,7 @@ i64 do_strings(String[] a) {
     if !ok { String why = "cannot read " + file; return wrong(why); }
     String cur = "";
     i64 start = 0;
-    for p in 0..s.len + 1 {
+    for p = 0 < s.len + 1; p++ {
         i64 c = 0; if p < s.len { c = s[p] & 255; }
         if c >= 32 && c < 127 { if cur.len == 0 { start = p; } cur.push((char)c); }
         else {
@@ -486,10 +486,10 @@ i64 find_bytes(String s, String pat, i64 from) {
     i64 n = pat.len;
     i64 first = pat[0] & 255;
     i64 last = s.len - n;
-    for p in from..last + 1 {
+    for p = from < last + 1; p++ {
         if (s[p] & 255) != first { continue; }
         bool same = true;
-        for k in 1..n { if s[p + k] != pat[k] { same = false; break; } }
+        for k = 1 < n; k++ { if s[p + k] != pat[k] { same = false; break; } }
         if same { return p; }
     }
     return -1;
@@ -498,7 +498,7 @@ i64 find_bytes(String s, String pat, i64 from) {
 // the bytes of a hex text (spaces, 0x and newlines are left out); false when it is not hex
 bool bytes_of_hex(String h, String[] out) {
     String clean = "";
-    for i in 0..h.len {
+    for i = 0 < h.len; i++ {
         char c = h[i];
         if c == ' ' || c == '\n' || c == '\r' || c == '\t' { continue; }
         clean.push(c);
@@ -508,7 +508,7 @@ bool bytes_of_hex(String h, String[] out) {
     String digits = "0123456789abcdef";
     String low = clean.lower();
     String r = "";
-    for i in 0..(low.len / 2) {
+    for i = 0 < (low.len / 2); i++ {
         i64 hi = digits.find(low.slice(i * 2, i * 2 + 1));
         i64 lo = digits.find(low.slice(i * 2 + 1, i * 2 + 2));
         if hi < 0 || lo < 0 { return false; }
@@ -554,7 +554,7 @@ i64 do_patch(String[] a) {
     String atx = a[3] + "";
     if at < 0 && atx.starts_with("0x") {
         at = 0;
-        for k in 2..atx.len { i64 d = "0123456789abcdef".find(atx.slice(k, k + 1)); if d < 0 { at = -1; break; } at = at * 16 + d; }
+        for k = 2 < atx.len; k++ { i64 d = "0123456789abcdef".find(atx.slice(k, k + 1)); if d < 0 { at = -1; break; } at = at * 16 + d; }
     }
     if at < 0 { return wrong("the offset is a number (16 or 0x10)"); }
     String[] box = arr(1);
@@ -598,13 +598,13 @@ i64 do_unhex(String[] a) {
     // taken until the 16 bytes of the line are there (the text column after them is left out)
     String all = "";
     String[] lines = text.split("\n");
-    for i in 0..lines.len {
+    for i = 0 < lines.len; i++ {
         String l = lines[i] + "";
         i64 colon = l.find(":");
         if colon >= 0 && colon <= 10 {
             String[] toks = l.slice(colon + 1, l.len).split(" ");
             i64 have = 0;
-            for k in 0..toks.len {
+            for k = 0 < toks.len; k++ {
                 String t = toks[k] + "";
                 if t.len == 0 { continue; }
                 String[] probe = arr(1);
@@ -636,7 +636,7 @@ i64[] find_section(String s, String name, bool^ ok) {
     i64 shstr = le16(s, 62);
     if shoff <= 0 || shnum == 0 || shentsize < 64 || shoff + shnum * shentsize > s.len || shstr >= shnum { return none; }
     i64 stroff = le64(s, shoff + shstr * shentsize + 24);
-    for i in 0..shnum {
+    for i = 0 < shnum; i++ {
         i64 b = shoff + i * shentsize;
         String nm = cstr_at(s, stroff + le32(s, b));
         if nm == name {
@@ -659,7 +659,7 @@ i64[] find_exec_segment(String s, bool^ ok) {
     i64 phentsize = le16(s, 54);
     i64 phnum = le16(s, 56);
     if phoff <= 0 || phnum == 0 || phentsize < 56 || phoff + phnum * phentsize > s.len { return none; }
-    for i in 0..phnum {
+    for i = 0 < phnum; i++ {
         i64 b = phoff + i * phentsize;
         if le32(s, b) == 1 && (le32(s, b + 4) & 1) != 0 {                  // PT_LOAD with PF_X
             i64[] r = arr(3);
@@ -679,7 +679,7 @@ i64 hex_of_text(String t) {
     if x.len > 1 && x[0] == '0' && (x[1] == 'x' || x[1] == 'X') { x = x.slice(2, x.len) + ""; }
     if x.len == 0 { return 0 - 1; }
     i64 v = 0;
-    for i in 0..x.len {
+    for i = 0 < x.len; i++ {
         char c = x[i];
         i64 d = 0 - 1;
         if c >= '0' && c <= '9' { d = c - '0'; }

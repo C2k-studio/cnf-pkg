@@ -1,6 +1,6 @@
 # drago changelog
 
-## Unreleased
+## 0.3.4
 * **Added: `drago completion bash|zsh`**: the script that completes the commands and flags of `drago` from `drago --words` (the CLI standard, section 1; made by `tools/_gh/apply_completion.py`).
 * **Changed: the 24 loops of the source are written in the counting form of the language** (`for i = a < b; i++`; `tools/loop_migrate.py`): the tests of the tool pass as before.
 
