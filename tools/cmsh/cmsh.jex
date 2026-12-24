@@ -5649,6 +5649,19 @@ i64 main() {
     sh_init_done = 1;
     String[] cmdline = Env::args();
     if cmdline.len > 1 && (cmdline[1] == "--version" || cmdline[1] == "-V") { jout << "cmsh " << jsh_version() << "\n"; return 0; }
+    if cmdline.len >= 2 && cmdline[1] == "completion" {
+        String csh = "";
+        if cmdline.len >= 3 { csh = cmdline[2] + ""; }
+        if csh != "bash" && csh != "zsh" { jerr << "cmsh: completion bash|zsh\n"; return 2; }
+        if csh == "zsh" { jout << "autoload -U +X bashcompinit && bashcompinit\n"; }
+        jout << "_cmsh_complete() \x7B\n    local cur=\"$\x7BCOMP_WORDS[COMP_CWORD]\x7D\" w\n";
+        jout << "    w=$(cmsh --words 2>/dev/null | awk -v pos=\"$COMP_CWORD\" -v dash=\"$\x7Bcur:0:1\x7D\" '\n";
+        jout << "        $1 == \"cmd\" && pos == 1 \x7B print $2 \x7D\n";
+        jout << "        $1 == \"flag\" && dash == \"-\" \x7B for (i = 3; i <= NF; i++) if ($i ~ /^-/) print $i \x7D')\n";
+        jout << "    COMPREPLY=($(compgen -W \"$w\" -- \"$cur\"))\n\x7D\n";
+        jout << "complete -o default -F _cmsh_complete cmsh\n";
+        return 0;
+    }
     if cmdline.len > 1 && cmdline[1] == "--words" {                  // design 46: the words of this tool for the guess, the help and the shell
         jout << "# cmsh " << jsh_version() << "\n";
         jout << "cmd   help       the page of help\n";

@@ -322,6 +322,19 @@ String read_fd_all(i64 fd) {
 
 i64 main() {
     String[] av = Env::args();
+    if av.len >= 2 && av[1] == "completion" {
+        String csh = "";
+        if av.len >= 3 { csh = av[2] + ""; }
+        if csh != "bash" && csh != "zsh" { jerr << "less: completion bash|zsh\n"; return 2; }
+        if csh == "zsh" { jout << "autoload -U +X bashcompinit && bashcompinit\n"; }
+        jout << "_less_complete() \x7B\n    local cur=\"$\x7BCOMP_WORDS[COMP_CWORD]\x7D\" w\n";
+        jout << "    w=$(less --words 2>/dev/null | awk -v pos=\"$COMP_CWORD\" -v dash=\"$\x7Bcur:0:1\x7D\" '\n";
+        jout << "        $1 == \"cmd\" && pos == 1 \x7B print $2 \x7D\n";
+        jout << "        $1 == \"flag\" && dash == \"-\" \x7B for (i = 3; i <= NF; i++) if ($i ~ /^-/) print $i \x7D')\n";
+        jout << "    COMPREPLY=($(compgen -W \"$w\" -- \"$cur\"))\n\x7D\n";
+        jout << "complete -o default -F _less_complete less\n";
+        return 0;
+    }
     if av.len == 2 && av[1] == "--words" {
         jout << "# less " << version() << "\n";
         jout << "arg   less     FILE [FILE...]   open files (:n next file, :p the one before)\n";

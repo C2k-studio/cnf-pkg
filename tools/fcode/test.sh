@@ -339,7 +339,7 @@ PY
 [ $? = 0 ] || { echo "fcode test: a prompt wider than the screen"; exit 1; }
 rm -rf "$D32"
 D33=$(mktemp -d); printf '(a)\n' > "$D33/b.txt"; printf 'ab\n' > "$D33/c.txt"
-MATCH='48;2;36;43;62m'
+MATCH='48;2;40;48;80m'
 ( cd "$D33" && ( sleep 0.6; printf '\021'; sleep 0.3; printf '\021' ) | $PTY -w 40 -h 10 "$ED" b.txt > fb )
 ( cd "$D33" && ( sleep 0.6; printf '\021'; sleep 0.3; printf '\021' ) | $PTY -w 40 -h 10 "$ED" c.txt > fc )
 [ "$(grep -ao "$MATCH" "$D33/fb" | wc -l)" -ge 2 ] || { echo "fcode test: the cursor on ( must colour ( and ) softly"; exit 1; }
@@ -368,4 +368,5 @@ python3 "$HERE/scroll_test.py" "$HERE/_out/fcode" >/dev/null || { echo "fcode te
 rc=0; got=$("$HERE/_out/fcode" --hlep </dev/null 2>&1) || rc=$?
 [ "$rc" = 2 ] || { echo "fcode test: a wrong flag must exit 2 (got $rc)"; exit 1; }
 case "$got" in *'unknown flag "--hlep"'*'^^^^^^'*'did you mean:  fcode --help'*) ;; *) echo "fcode test: the message of a wrong flag: $got"; exit 1 ;; esac
-echo "fcode test: 0.9.5 ok"
+python3 pair_click_test.py "$ED" || exit 1
+echo "fcode test: ok"

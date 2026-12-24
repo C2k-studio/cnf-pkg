@@ -83,6 +83,9 @@ void draw() {
         // only the hints that fit the width: a line longer than the screen wraps and scrolls the text away (on a phone nothing typed was seen)
         String hints = "";
         i64 used = 0;
+        hb_act = arr(12);                                         // where each hint is on the row, for a click (a tap in the app)
+        hb_x0 = arr(12);
+        hb_x1 = arr(12);
         String acts = "save:Save quit:Quit find:Find goto:Goto undo:Undo copy:Copy cut:Cut paste:Paste palette:Commands";
         if menubar { acts = "F10:Menu F9:Compile F5:Run F11:Build+Run " + acts; }
         String[] as = acts.split(" ");
@@ -92,7 +95,10 @@ void draw() {
             if !menubar || keyname[0] != 'F' { keyname = binding_key_of(an[0]); }
             i64 wide = keyname.len + 1 + an[1].len + 2;
             if keyname.len > 0 && used + wide <= cols {
-                hints = hints + e + "[7m" + keyname + e + "[0m " + an[1] + "  ";
+                hints = hints + e + "[7;1m" + keyname + e + "[0m " + e + "[1m" + an[1] + e + "[0m  ";
+                String hact = an[0] + "";
+                if hact == "F9" { hact = "compile"; } else if hact == "F5" { hact = "run"; } else if hact == "F11" { hact = "buildrun"; } else if hact == "F10" { hact = ""; }
+                if hact.len > 0 { hb_act.push(hact); hb_x0.push(used); hb_x1.push(used + wide - 2); }
                 used += wide;
             }
         }

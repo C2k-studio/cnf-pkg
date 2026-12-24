@@ -273,6 +273,19 @@ i64 do_zipj(String[] a) {
 
 i64 main() {
     String[] args = Env::args();
+    if args.len >= 2 && args[1] == "completion" {
+        String csh = "";
+        if args.len >= 3 { csh = args[2] + ""; }
+        if csh != "bash" && csh != "zsh" { jerr << "zipj: completion bash|zsh\n"; return 2; }
+        if csh == "zsh" { jout << "autoload -U +X bashcompinit && bashcompinit\n"; }
+        jout << "_zipj_complete() \x7B\n    local cur=\"$\x7BCOMP_WORDS[COMP_CWORD]\x7D\" w\n";
+        jout << "    w=$(zipj --words 2>/dev/null | awk -v pos=\"$COMP_CWORD\" -v dash=\"$\x7Bcur:0:1\x7D\" '\n";
+        jout << "        $1 == \"cmd\" && pos == 1 \x7B print $2 \x7D\n";
+        jout << "        $1 == \"flag\" && dash == \"-\" \x7B for (i = 3; i <= NF; i++) if ($i ~ /^-/) print $i \x7D')\n";
+        jout << "    COMPREPLY=($(compgen -W \"$w\" -- \"$cur\"))\n\x7D\n";
+        jout << "complete -o default -F _zipj_complete zipj\n";
+        return 0;
+    }
     if args.len == 2 && args[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
         jout << "# zipj 0.1.6\n";
         jout << "cmd   zipj     make a zip file (folders go in with everything inside)\n";

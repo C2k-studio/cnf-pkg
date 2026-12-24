@@ -97,7 +97,7 @@ String color_of(i64 kind) {
 // the colours of a scheme: dark (the default), light, mono, amber; a file ~/.config/fcode/colors/NAME with lines  keyword = #RRGGBB  changes or adds one
 void apply_scheme(String name) {
     scheme = name;
-    c_kw = 0xFF7B72; c_fun = 0xD2A8FF; c_str = 0xA5D6FF; c_num = 0xFFA657; c_com = 0x7D8590; c_typ = 0x79C0FF; c_txt = 0xF2F2F2; c_gut = 0x7D8590; c_sel = 0x3C4666; c_bg = 0x0D1117;
+    c_kw = 0xFF7B72; c_fun = 0xD2A8FF; c_str = 0xA5D6FF; c_num = 0xFFA657; c_com = 0xA0AAB6; c_typ = 0x79C0FF; c_txt = 0xF5F5F5; c_gut = 0x8E99A6; c_sel = 0x44508A; c_bg = 0x0D1117;
     if name == "light" { c_fun = 0x8250DF; c_kw = 0xCF222E; c_str = 0x0A3069; c_num = 0x953800; c_com = 0x6E7781; c_typ = 0x0550AE; c_txt = 0x1F2328; c_gut = 0x8C959F; c_sel = 0xB6D6F2; c_bg = 0xFAFAFA; }
     else if name == "mono" { c_fun = 0xFFFFFF; c_kw = 0xFFFFFF; c_str = 0xCCCCCC; c_num = 0xCCCCCC; c_com = 0x808080; c_typ = 0xFFFFFF; c_txt = 0xE0E0E0; c_gut = 0x808080; c_sel = 0x444444; c_bg = 0x000000; }
     else if name == "amber" { c_fun = 0xFFE080; c_kw = 0xFFB000; c_str = 0xFFD060; c_num = 0xFFD060; c_com = 0x9A6B00; c_typ = 0xFFC030; c_txt = 0xFFB000; c_gut = 0x9A6B00; c_sel = 0x553A00; c_bg = 0x120C00; }

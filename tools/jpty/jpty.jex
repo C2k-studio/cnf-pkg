@@ -78,6 +78,19 @@ i64 wr(i64 fd, char^ buf, i64 n) {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len >= 2 && a[1] == "completion" {
+        String csh = "";
+        if a.len >= 3 { csh = a[2] + ""; }
+        if csh != "bash" && csh != "zsh" { jerr << "jpty: completion bash|zsh\n"; return 2; }
+        if csh == "zsh" { jout << "autoload -U +X bashcompinit && bashcompinit\n"; }
+        jout << "_jpty_complete() \x7B\n    local cur=\"$\x7BCOMP_WORDS[COMP_CWORD]\x7D\" w\n";
+        jout << "    w=$(jpty --words 2>/dev/null | awk -v pos=\"$COMP_CWORD\" -v dash=\"$\x7Bcur:0:1\x7D\" '\n";
+        jout << "        $1 == \"cmd\" && pos == 1 \x7B print $2 \x7D\n";
+        jout << "        $1 == \"flag\" && dash == \"-\" \x7B for (i = 3; i <= NF; i++) if ($i ~ /^-/) print $i \x7D')\n";
+        jout << "    COMPREPLY=($(compgen -W \"$w\" -- \"$cur\"))\n\x7D\n";
+        jout << "complete -o default -F _jpty_complete jpty\n";
+        return 0;
+    }
     if a.len == 2 && a[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
         jout << "# jpty 0.1.7\n";
         jout << "cmd   jpty     run a program on a pseudo terminal\n";

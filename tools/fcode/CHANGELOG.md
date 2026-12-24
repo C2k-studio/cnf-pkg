@@ -1,5 +1,11 @@
 # fcode changelog
 
+## 0.9.15
+* **Changed: the dark scheme is brighter** (owner, 2026-12-24: "it is faint"): comments `#7D8590` -> `#A0AAB6`, the line numbers `#7D8590` -> `#8E99A6`, text `#F2F2F2` -> `#F5F5F5`, the selection `#3C4666` -> `#44508A` (`fc_conf.j`).
+* **Changed: the line of keys is bold and can be tapped**: the key is reversed and bold, the word is bold; a click (a tap in the app) on a hint runs its action: Save, Quit, Find, Goto, Undo, Copy, Cut, Paste, Commands (and Compile / Run / Build+Run when the menu bar is on). The places of the hints are kept by the drawing (`hb_act`, `hb_x0`, `hb_x1`) and read in `on_mouse` (`fc_mouse.j`).
+* **Fixed: a few letters sent at once that end with `(`, `[` or `{`** (a keyboard that sends a word, not a key) get their pair too: `call(` gives `call()` with the cursor between (`K_TEXT` in `fcode.jex`); before, only a single typed bracket did.
+* **Tests:** `pair_click_test.py` (pty, 4 checks: pairs and step-over by keys, a burst `call(` -> `call()`, `(` -> `()`, a tap on the first hint saves) in `test.sh`.
+
 ## 0.9.14
 * **Fixed: the first line of `fcode --words` had no version** (it said `# fcode`; the form of the other tools, docs/CLI-STANDARD.md section 11 and the test of each, is `# fcode VERSION`): now `# fcode 0.9.14`. Test in `test.sh`.
 

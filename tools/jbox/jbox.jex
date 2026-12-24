@@ -3193,6 +3193,19 @@ bool jbox_wrong_long_option(String app, String[] a) {
 
 i64 main() {
     String[] args = Env::args();
+    if args.len >= 2 && args[1] == "completion" {
+        String csh = "";
+        if args.len >= 3 { csh = args[2] + ""; }
+        if csh != "bash" && csh != "zsh" { jerr << "jbox: completion bash|zsh\n"; return 2; }
+        if csh == "zsh" { jout << "autoload -U +X bashcompinit && bashcompinit\n"; }
+        jout << "_jbox_complete() \x7B\n    local cur=\"$\x7BCOMP_WORDS[COMP_CWORD]\x7D\" w\n";
+        jout << "    w=$(jbox --words 2>/dev/null | awk -v pos=\"$COMP_CWORD\" -v dash=\"$\x7Bcur:0:1\x7D\" '\n";
+        jout << "        $1 == \"cmd\" && pos == 1 \x7B print $2 \x7D\n";
+        jout << "        $1 == \"flag\" && dash == \"-\" \x7B for (i = 3; i <= NF; i++) if ($i ~ /^-/) print $i \x7D')\n";
+        jout << "    COMPREPLY=($(compgen -W \"$w\" -- \"$cur\"))\n\x7D\n";
+        jout << "complete -o default -F _jbox_complete jbox\n";
+        return 0;
+    }
     if args.len == 2 && args[1] == "--words" {                       // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11): every applet, and the flags that `jbox --help` names
         jout << "# jbox 0.17.9\n";
         jout << "cmd   ip\n";

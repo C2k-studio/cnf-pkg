@@ -61,6 +61,9 @@ i64 K_PASTE = 1021;               // text pasted by the terminal (bracketed past
 i64 K_TABPREV = 1030;             // Ctrl-PageUp
 i64 K_TABNEXT = 1031;             // Ctrl-PageDown
 bool menubar;                 // the menu bar of the old programs on the first row (F10), and the keys F5 F9 F11 (set menubar on; the scheme devcpp has it)
+String[] hb_act;               // the hints of the line of keys: the action, and the first and last column of each (a click runs the action)
+i64[] hb_x0;
+i64[] hb_x1;
 bool helpbar = true;          // a line with the keys under the text, as nano shows it (set helpbar off)
 bool ext_undo = true;         // the extensions that are on (the setting  extensions = undo j2k ): undo and redo; help for writing J2K
 bool ext_j2k = true;
@@ -209,6 +212,17 @@ void handle_key(i64 k) {
         begin_edit(1);
         if autopair && key_text.len == 1 && type_pair(key_text[0] & 255) { msg = ""; return; }
         insert_text(key_text);
+        if autopair && key_text.len > 1 && !sel {                   // a keyboard that sends a few letters at once: a bracket at the end still gets its pair
+            i64 lastc = key_text[key_text.len - 1] & 255;
+            i64 nx = 0;
+            if cx < lines[cy].len { nx = lines[cy][cx] & 255; }
+            if (lastc == '(' || lastc == '[' || lastc == '{') && !is_word(nx) {
+                String cl = ")";
+                if lastc == '[' { cl = "]"; } else if lastc == '{' { cl = "}"; }
+                insert_text(cl);
+                cx -= 1;
+            }
+        }
         msg = "";
         return;
     }
@@ -418,12 +432,25 @@ i64 fc_wrong_flag(String word) {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len >= 2 && a[1] == "completion" {
+        String csh = "";
+        if a.len >= 3 { csh = a[2] + ""; }
+        if csh != "bash" && csh != "zsh" { jerr << "fcode: completion bash|zsh\n"; return 2; }
+        if csh == "zsh" { jout << "autoload -U +X bashcompinit && bashcompinit\n"; }
+        jout << "_fcode_complete() \x7B\n    local cur=\"$\x7BCOMP_WORDS[COMP_CWORD]\x7D\" w\n";
+        jout << "    w=$(fcode --words 2>/dev/null | awk -v pos=\"$COMP_CWORD\" -v dash=\"$\x7Bcur:0:1\x7D\" '\n";
+        jout << "        $1 == \"cmd\" && pos == 1 \x7B print $2 \x7D\n";
+        jout << "        $1 == \"flag\" && dash == \"-\" \x7B for (i = 3; i <= NF; i++) if ($i ~ /^-/) print $i \x7D')\n";
+        jout << "    COMPREPLY=($(compgen -W \"$w\" -- \"$cur\"))\n\x7D\n";
+        jout << "complete -o default -F _fcode_complete fcode\n";
+        return 0;
+    }
     if a.len == 2 && a[1] == "--words" {
-        jout << "# fcode 0.9.14\n";
+        jout << "# fcode 0.9.15\n";
         jout << "arg   fcode    (see fcode --help)\n";
         return 0;
     }
-    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "fcode 0.9.14\n"; return 0; }
+    if a.len > 1 && (a[1] == "--version" || a[1] == "-V") { jout << "fcode 0.9.15\n"; return 0; }
     if a.len > 1 && (a[1] == "--help" || a[1] == "-h") {
         jout << "fcode: a text editor for the terminal.\n\nUSAGE\n   fcode FILE   open (or make) a file;   fcode -ex [NAME]   list / install extensions\n";
         jout << "  keys: Ctrl-S save, Ctrl-Q leave, Ctrl-F find, Ctrl-Z undo, Ctrl-C/X/V copy cut paste (the full list: jurl docs GUIDE.md, section fcode)\n";

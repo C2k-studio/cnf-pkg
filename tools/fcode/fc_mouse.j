@@ -37,6 +37,12 @@ void on_mouse() {
         free_scroll = true;
         return;
     }
+    if helpbar && m_y == rows - 1 {                               // a tap on a hint of the line of keys does what the key does
+        if m_press && m_btn == 0 {
+            for hi in 0..hb_act.len { if m_x > hb_x0[hi] && m_x <= hb_x1[hi] + 1 { do_action(hb_act[hi] + ""); return; } }
+        }
+        return;
+    }
     if tab_rows() > 0 && m_y == row_off() { if m_press { tab_click(m_x); } return; }
     if m_y > text_rows_count() + row_off() || m_y <= row_off() { return; }      // the bar, the log, the lines of keys and of status
     i64 y = 0;

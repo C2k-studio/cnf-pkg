@@ -143,6 +143,19 @@ i64 copy_one(String src, String dest, i64 mode, bool verbose, bool mk) {
 
 i64 main() {
     String[] a = Env::args();
+    if a.len >= 2 && a[1] == "completion" {
+        String csh = "";
+        if a.len >= 3 { csh = a[2] + ""; }
+        if csh != "bash" && csh != "zsh" { jerr << "install: completion bash|zsh\n"; return 2; }
+        if csh == "zsh" { jout << "autoload -U +X bashcompinit && bashcompinit\n"; }
+        jout << "_install_complete() \x7B\n    local cur=\"$\x7BCOMP_WORDS[COMP_CWORD]\x7D\" w\n";
+        jout << "    w=$(install --words 2>/dev/null | awk -v pos=\"$COMP_CWORD\" -v dash=\"$\x7Bcur:0:1\x7D\" '\n";
+        jout << "        $1 == \"cmd\" && pos == 1 \x7B print $2 \x7D\n";
+        jout << "        $1 == \"flag\" && dash == \"-\" \x7B for (i = 3; i <= NF; i++) if ($i ~ /^-/) print $i \x7D')\n";
+        jout << "    COMPREPLY=($(compgen -W \"$w\" -- \"$cur\"))\n\x7D\n";
+        jout << "complete -o default -F _install_complete install\n";
+        return 0;
+    }
     if a.len == 2 && a[1] == "--words" {
         jout << "# install " << version() << "\n";
         jout << "flag  install  -m   mode in octal, default 755\n";
