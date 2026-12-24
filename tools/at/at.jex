@@ -63,7 +63,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.4"; }
+String version() { return "0.1.5"; }
 
 void help() {
     jout << "at: run a command later\n\n";
@@ -104,7 +104,7 @@ String two(i64 v) { if v < 10 { return "0" + stg(v); } return stg(v); }
 i64 number(String s) {
     if s.len == 0 || s.len > 12 { return 0 - 1; }
     i64 v = 0;
-    for k in 0..s.len { if s[k] < '0' || s[k] > '9' { return 0 - 1; } v = v * 10 + (s[k] - '0'); }
+    for k = 0 < s.len; k++ { if s[k] < '0' || s[k] > '9' { return 0 - 1; } v = v * 10 + (s[k] - '0'); }
     return v;
 }
 
@@ -170,7 +170,7 @@ String job_file(i64 id) { return dir_of() + "/" + stg(id) + ".job"; }
 // the value of  key=  in the lines of a job file
 String field(String text, String key) {
     String[] ls = text.split("\n");
-    for i in 0..ls.len {
+    for i = 0 < ls.len; i++ {
         if ls[i].starts_with(key + "=") { return ls[i].slice(key.len + 1, ls[i].len) + ""; }
     }
     return "";
@@ -202,7 +202,7 @@ i64[] all_ids() {
     i64[] ids = arr(8);
     switch Dir::list(dir_of()) {
         Result::Ok(names): {
-            for i in 0..names.len {
+            for i = 0 < names.len; i++ {
                 String n = names[i] + "";
                 if n.ends_with(".job") {
                     i64 v = number(n.slice(0, n.len - 4) + "");
@@ -213,7 +213,7 @@ i64[] all_ids() {
         Result::Err(x): { }
     }
     // in order of the numbers
-    for a in 0..ids.len { for b in a + 1..ids.len { if ids[b] < ids[a] { i64 t = ids[a]; ids[a] = ids[b]; ids[b] = t; } } }
+    for a = 0 < ids.len; a++ { for b = a + 1 < ids.len; b++ { if ids[b] < ids[a] { i64 t = ids[a]; ids[a] = ids[b]; ids[b] = t; } } }
     return ids;
 }
 
@@ -256,7 +256,7 @@ void runner(i64 id, i64 when, String cmd) {
 i64 cmd_list() {
     i64[] ids = all_ids();
     if ids.len == 0 { jout << "no jobs   (at +10m COMMAND)\n"; return 0; }
-    for i in 0..ids.len {
+    for i = 0 < ids.len; i++ {
         String t = read_job(ids[i]);
         i64 when = number(field(t, "when"));
         String state = field(t, "state");
@@ -301,7 +301,7 @@ i64 main() {
     if a == "-l" { return cmd_list(); }
     if a == "--clear" {
         i64[] ids = all_ids();
-        for i in 0..ids.len {
+        for i = 0 < ids.len; i++ {
             String st = field(read_job(ids[i]), "state");
             if st == "done" || st.starts_with("failed") || st == "lost" { Fs::remove(job_file(ids[i])); Fs::remove(dir_of() + "/" + stg(ids[i]) + ".log"); }
         }
@@ -333,7 +333,7 @@ i64 main() {
     i64 when = when_of(a + "");
     if when < 0 { jerr << "at: " << a << " is not a time (+10m, +2h, 18:30)\n"; return 2; }
     String cmd = "";
-    for i in 2..av.len { if i > 2 { cmd = cmd + " "; } cmd = cmd + av[i]; }
+    for i = 2 < av.len; i++ { if i > 2 { cmd = cmd + " "; } cmd = cmd + av[i]; }
     i64 id = next_id();
     i64 pid = Sys::fork();
     if pid == 0 { runner(id, when, cmd); Sys::exit(0); }
