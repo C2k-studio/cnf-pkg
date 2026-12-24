@@ -1,5 +1,8 @@
 # cnf changelog (the tool was called ex until 0.17.x)
 
+## 0.35.36
+* **Fixed: `cnf update` / `cnf install` of many files no longer crawls on a small screen** (owner, 2026-12-24: 21 tools = 42 files, the lines were printed again and again and the download went "bit by bit"): the download picture comes from the library `cgate` 0.7.1 (`Cgate::get_many`): it is never higher than the screen now, only the files that run get a line (`N done, M running, K waiting`). Measured with `jpty -h 12` and 30 files: at most 5 lines up instead of 37, 8 times less output. This build is made with the new library (nothing in the code of cnf changed).
+
 ## 0.35.35
 - recipe.j, cnfdb.j, build.j: the build folder and the rollback folder were never really removed (Dir::remove removes only an empty folder): a second build of a recipe put the stage folder inside the package again (files/stage/...); now remove_tree. test_recipe.py: a second build gives the same members. pkg/glibc/make.sh (new): makes the package glibc-VERSION-linux-arm64.cpk from the glibc runtime of Termux (the loader, libc, libm, libdl, libpthread, librt, libresolv, libgcc_s and the copyright texts: 1.97 MB packed, 4.8 MB installed).
 
