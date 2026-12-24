@@ -6,14 +6,14 @@
 //   ask [-n N] [-d DIR]... words of the question
 // It reads the .md, .txt and .jex files of the folders (two levels down): ASK_DIRS (a list with :), else the docs of Jcmp and Jcmp-libs in your home.
 
-String ask_version() { return "0.1.3"; }
+String ask_version() { return "0.1.4"; }
 
 Retrieve ask_r;
 
 void ask_read_dir(String dir, i64 depth) {
     switch Dir::list(dir) {
         Result::Ok(names): {
-            for i in 0..names.len {
+            for i = 0 < names.len; i++ {
                 String name = names[i] + "";
                 String path = dir + "/" + name;
                 if Dir::exists(path) {
@@ -96,7 +96,7 @@ i64 main() {
         if a[i].len > 1 && a[i][0] == '-' && a[i] != "-n" && a[i] != "-d" && a[i] != "--version" && a[i] != "-V" && (a[i].len < 12 || a[i].starts_with("--")) && !(a[i][1] >= '0' && a[i][1] <= '9') {
             String bad = a[i] + "";
             jerr << "ask: unknown flag \"" << bad << "\"\n\n  ask " << bad << "\n      ";
-            for mk in 0..bad.len { jerr << "^"; }
+            for mk = 0 < bad.len; mk++ { jerr << "^"; }
             jerr << "\n";
             String near = nearest_flag(bad, "-n -d -h -V --help --version");
             if near.len > 0 { jerr << "\ndid you mean:  ask " << near << "\n"; }
@@ -119,7 +119,7 @@ i64 main() {
         switch Env::get("ASK_DIRS") {
             Option::Some(list): {
                 String[] parts = list.split(":");
-                for k in 0..parts.len { if parts[k].len > 0 { dirs.push(parts[k] + ""); } }
+                for k = 0 < parts.len; k++ { if parts[k].len > 0 { dirs.push(parts[k] + ""); } }
             }
             Option::None: {
                 dirs.push(home + "/Jcmp/docs");
@@ -130,11 +130,11 @@ i64 main() {
         }
     }
     ask_r = Retrieve::make();
-    for d in 0..dirs.len { ask_read_dir(dirs[d] + "", 0); }
+    for d = 0 < dirs.len; d++ { ask_read_dir(dirs[d] + "", 0); }
     ask_r.build();
     Hits h = ask_r.search(q, n);
     if h.n == 0 { jout << "ask: nothing found for: " << q << "\n"; return 1; }
-    for k in 0..h.n {
+    for k = 0 < h.n; k++ {
         jout << "== " << h.names[k] << "  (" << h.scores[k] << ")\n" << h.texts[k] << "\n\n";
     }
     return 0;
