@@ -1,5 +1,9 @@
 # Changelog of sfxscli
 
+## 0.1.3
+* **Added: `sfxscli fx ... --speed PCT`** (25 to 400: play faster or slower; the length and the pitch change together, made with `Fxa::resample`): `--speed 200` halves the length and goes an octave up.
+* **Added: 3 checks in `test.sh`** (`--speed 200` on 16 samples gives 8 samples at 8000 Hz and a flat signal stays flat; `--speed 50` gives 32; `--speed 900` is exit 2). Measured on the pitch demo (28,000 samples, 440 Hz in the first second): `--speed 200` writes 14,000 samples and the first 0.5 s measure 878 Hz.
+
 ## 0.1.2
 * **Added: `sfxscli fx IN.wav -o OUT.wav [--gain PCT] [--lowpass A] [--highpass A] [--tremolo PERIOD,DEPTH] [--echo DELAY,FEEDBACK,MIX] [--softclip T] [--bitcrush BITS] [--downsample K] [--reverse] [--fade FROM,TO] [--normalize PEAK]`**: effects on a mono 16-bit WAV file with the engine's `Fxa` (`lib/sfxfx.j`, new in `lib/`), applied in the order of the line, whole numbers only; a stereo file is refused with a message (mono only for now). `sfxscli help fx` / `fx --help` show the page; `--words` lists `fx`.
 * **Fixed: the first line of `--words` said `# sfxscli 0.1.0` while the tool is 0.1.1** (the release script only changes `sfxscli X` strings written the same way).

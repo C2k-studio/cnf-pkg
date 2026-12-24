@@ -42,6 +42,18 @@ import struct,wave
 w=wave.open('_out/fx_out3.wav'); d=struct.unpack('<%dh'%w.getnframes(),w.readframes(w.getnframes()))
 assert set(d)=={768},d
 PY
+"$A" fx _out/fx_in.wav -o _out/fx_sp.wav --speed 200 > /dev/null || fail "fx --speed 200"
+python3 - <<'PY' || fail "fx --speed 200 on 16 samples gives 8 samples at 8000 Hz (all 1000: a flat signal stays flat)"
+import struct,wave
+w=wave.open('_out/fx_sp.wav'); d=struct.unpack('<%dh'%w.getnframes(),w.readframes(w.getnframes()))
+assert w.getframerate()==8000 and w.getnframes()==8 and set(d)=={1000},d
+PY
+"$A" fx _out/fx_in.wav -o _out/fx_sp2.wav --speed 50 > /dev/null || fail "fx --speed 50"
+python3 - <<'PY' || fail "fx --speed 50 on 16 samples gives 32 samples"
+import wave
+assert wave.open('_out/fx_sp2.wav').getnframes()==32
+PY
+"$A" fx _out/fx_in.wav -o _out/x.wav --speed 900 2> _out/err.txt; [ $? -eq 2 ] || fail "fx --speed 900 is exit 2"
 "$A" fx _out/fx_in.wav 2> _out/err.txt; [ $? -eq 2 ] || fail "fx without -o is exit 2"
 "$A" fx _out/fx_in.wav -o _out/x.wav --nope 3 2> _out/err.txt; [ $? -eq 2 ] || fail "fx with a wrong flag is exit 2"
 "$A" fx --help | grep -q "^USAGE" || fail "fx --help has a USAGE part"
