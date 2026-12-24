@@ -1,4 +1,4 @@
-// pixscli 0.3.3: the command line tool of the engine pix2d: look at a stack (.ascii) in the terminal.   pixscli help
+// pixscli 0.3.4: the command line tool of the engine pix2d: look at a stack (.ascii) in the terminal.   pixscli help
 #import <stdlib>
 #import <deflate>
 #import <png>
@@ -6,7 +6,7 @@
 #import <popupcanvas>
 #import <pix2d>
 
-String version() { return "0.3.3"; }
+String version() { return "0.3.4"; }
 
 i64 lev(String a, String b) {
     i64[] prev = arr(b.len + 2);
@@ -69,6 +69,8 @@ void help_page(String c) {
         jout << "USAGE\n  pixscli sheet FILE -o OUT.png [--frames N] [--scale N] [--fps N] [--bob AMP]\n\nMakes an animation sheet: the model turning once round (or, with --bob, going up and down by AMP dots) in N frames side by side, and OUT.sheet.json (pix2d-sheet/1: the cell size, the frames, the speed).\n";
     } else if c == "transform" {
         jout << "USAGE\n  pixscli transform FILE -o OUT.png [--flip-h] [--flip-v] [--crop X,Y,W,H] [--scale K] [--tint RRGGBB,PCT] [--swap RRGGBB,RRGGBB]\n\nRecolours (--swap one colour for another; --tint towards a colour), mirrors, cuts and enlarges a PNG or JPEG picture (the dots do not change, no new colours): first the flips, then the crop, then the scale (K = 1..16). FILE can be any picture; the result is a PNG.\n";
+    } else if c == "draw" {
+        jout << "USAGE\n  pixscli draw -o OUT.png --size WxH [--bg RRGGBB] [--fill X,Y,W,H,RRGGBB] [--rect X,Y,W,H,RRGGBB] [--line X0,Y0,X1,Y1,RRGGBB] [--circle CX,CY,R,RRGGBB] [--scale K]\n\nDraws a picture dot by dot: the shapes are drawn in the order of the flags (a flag can come many times); colours are hex (RRGGBB, no #). Says how many dots differ from the background.\n";
     } else if c == "inspect" {
         jout << "USAGE\n  pixscli inspect out/NAME.stack.json\n\nTells what a manifest made by convert holds: the name, the slices, the dots, the colours and the files.\n\nEXAMPLES\n  pixscli inspect out/house.stack.json\n";
     } else if c == "spin" {
@@ -737,6 +739,57 @@ i64 cmd_transform(String[] a) {
     return 0;
 }
 
+// draw: a picture made with the drawing tools of Frame, in the order of the flags; it says how many dots differ from the background
+i64 cmd_draw(String[] a) {
+    String out = "";
+    i64 w = 0; i64 h = 0;
+    i64 bg = 0xffffff;
+    i64 k = 1;
+    Frame f;
+    bool have = false;
+    i64 i = 2;
+    while i < a.len {
+        String o = a[i] + "";
+        if i + 1 >= a.len { jerr << "pixscli: " << o << " needs a value\n"; return 2; }
+        String v = a[i + 1] + "";
+        if o == "-o" { out = v; }
+        else if o == "--size" {
+            String[] z = v.split("x");
+            if z.len != 2 { jerr << "pixscli: --size WxH\n"; return 2; }
+            w = z[0].to_int(); h = z[1].to_int();
+            if w < 1 || h < 1 || w > 2048 || h > 2048 { jerr << "pixscli: --size: W and H are 1..2048\n"; return 2; }
+        }
+        else if o == "--bg" { bg = hex_num(v); }
+        else if o == "--scale" { k = v.to_int(); if k < 1 || k > 16 { jerr << "pixscli: --scale 1..16\n"; return 2; } }
+        else if o == "--fill" || o == "--rect" || o == "--line" || o == "--circle" {
+            if w == 0 { jerr << "pixscli: --size WxH comes before the shapes\n"; return 2; }
+            if !have { Frame g = Frame::make(w, h); for q = 0 < w * h; q++ { g.px[q] = (bg << 8) | 255; } f = g; have = true; }
+            String[] n = v.split(",");
+            if o == "--circle" {
+                if n.len != 4 { jerr << "pixscli: --circle CX,CY,R,RRGGBB\n"; return 2; }
+                f.circle(n[0].to_int(), n[1].to_int(), n[2].to_int(), (hex_num(n[3]) << 8) | 255);
+            } else if o == "--line" {
+                if n.len != 5 { jerr << "pixscli: --line X0,Y0,X1,Y1,RRGGBB\n"; return 2; }
+                f.line(n[0].to_int(), n[1].to_int(), n[2].to_int(), n[3].to_int(), (hex_num(n[4]) << 8) | 255);
+            } else {
+                if n.len != 5 { jerr << "pixscli: " << o << " X,Y,W,H,RRGGBB\n"; return 2; }
+                if o == "--fill" { f.fill_rect(n[0].to_int(), n[1].to_int(), n[2].to_int(), n[3].to_int(), (hex_num(n[4]) << 8) | 255); }
+                else { f.rect(n[0].to_int(), n[1].to_int(), n[2].to_int(), n[3].to_int(), (hex_num(n[4]) << 8) | 255); }
+            }
+        }
+        else { wrong_word(o, "-o --size --bg --scale --fill --rect --line --circle"); return 2; }
+        i += 2;
+    }
+    if out.len == 0 || w == 0 { jerr << "pixscli: draw -o OUT.png --size WxH [--bg RRGGBB] [--fill X,Y,W,H,RRGGBB] [--rect ...] [--line X0,Y0,X1,Y1,RRGGBB] [--circle CX,CY,R,RRGGBB] [--scale K]\n"; return 2; }
+    if !have { Frame g = Frame::make(w, h); for q = 0 < w * h; q++ { g.px[q] = (bg << 8) | 255; } f = g; }
+    i64 drawn = 0;
+    for q = 0 < f.w * f.h; q++ { if f.px[q] != ((bg << 8) | 255) { drawn += 1; } }
+    if k > 1 { Frame g2 = f.scale(k); f = g2; }
+    Fs::write_bytes(out, f.to_png(1, 0));
+    jout << out << ": " << f.w << " x " << f.h << " pixels, " << drawn << " dots differ from the background\n";
+    return 0;
+}
+
 // inspect a manifest (or a strip with --slices N): what is in it
 String json_word(String text, String key) {
     i64 at = text.find("\"" + key + "\"");
@@ -772,7 +825,7 @@ i64 main() {
     String[] a = Env::args();
     if a.len < 2 { help_short(); return 0; }
     String cmd = a[1] + "";
-    String words = "info show spin render pixelate view convert sheet transform inspect help";
+    String words = "info show spin render pixelate view convert sheet transform draw inspect help";
     if cmd == "-V" || cmd == "--version" { jout << "pixscli " << version() << "\n"; return 0; }
     if cmd == "-h" || cmd == "--help" { help_short(); return 0; }
     if cmd == "help" { String c = ""; if a.len > 2 { c = a[2] + ""; } help_page(c); return 0; }
@@ -781,6 +834,7 @@ i64 main() {
     if cmd == "convert" { return cmd_convert(a); }
     if cmd == "sheet" { return cmd_sheet(a); }
     if cmd == "transform" { return cmd_transform(a); }
+    if cmd == "draw" { return cmd_draw(a); }
     if cmd == "inspect" { return cmd_inspect(a); }
     if cmd != "info" && cmd != "show" && cmd != "spin" && cmd != "render" { wrong_word(cmd, words); return 2; }
     String file = "";

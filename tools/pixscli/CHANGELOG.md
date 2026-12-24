@@ -1,5 +1,9 @@
 # Changelog of pixscli
 
+## 0.3.4
+* **Added: `pixscli draw -o OUT.png --size WxH [--bg RRGGBB] [--fill X,Y,W,H,RRGGBB] [--rect ...] [--line X0,Y0,X1,Y1,RRGGBB] [--circle CX,CY,R,RRGGBB] [--scale K]`**: a picture drawn dot by dot with the drawing tools of pix2d (the refreshed `lib/pix2d.j`, 212 checks); the shapes are drawn in the order of the flags; it says how many dots differ from the background.
+* **Added: 8 checks in `test.sh`** (3 x 2 fill = 6 dots; diagonal + circle = 17; a rect 4 x 3 = 10 dots, `--scale 3` gives 27 x 27; the same flags give the same file; two usage errors are exit 2).
+
 ## 0.3.3
 * **Added: `pixscli transform ... [--tint RRGGBB,PCT] [--swap RRGGBB,RRGGBB]`**: recolour a picture (`Frame::tint`, `Frame::swap_color` of the refreshed `lib/pix2d.j`, 201 checks); `--swap` says how many dots it changed.
 * **Added: 4 checks in `test.sh`** (a red 56 x 68 picture swapped to green reports `swap: 3808 dots changed`; swapping back gives the red file byte for byte; `--tint ...,0` changes nothing; `--tint` without a percent is exit 2).

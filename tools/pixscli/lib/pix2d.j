@@ -57,6 +57,51 @@ struct Frame {
             self.px[i] = (r << 24) | (g << 16) | (b << 8) | (c & 255);
         }
     }
+    // drawing: a filled rectangle (the part outside the picture is cut)
+    void fill_rect(self, i64 x, i64 y, i64 w, i64 h, i64 color) {
+        for yy = y < y + h; yy++ { for xx = x < x + w; xx++ { self.set(xx, yy, color); } }
+    }
+    // the outline of a rectangle, one dot wide
+    void rect(self, i64 x, i64 y, i64 w, i64 h, i64 color) {
+        if w < 1 || h < 1 { return; }
+        for xx = x < x + w; xx++ { self.set(xx, y, color); self.set(xx, y + h - 1, color); }
+        for yy = y < y + h; yy++ { self.set(x, yy, color); self.set(x + w - 1, yy, color); }
+    }
+    // a line of one dot between two dots (Bresenham: whole numbers, both ends included)
+    void line(self, i64 x0, i64 y0, i64 x1, i64 y1, i64 color) {
+        i64 dx = x1 - x0; if dx < 0 { dx = 0 - dx; }
+        i64 dy = y1 - y0; if dy < 0 { dy = 0 - dy; }
+        i64 sx = 1; if x0 > x1 { sx = 0 - 1; }
+        i64 sy = 1; if y0 > y1 { sy = 0 - 1; }
+        i64 err = dx - dy;
+        while true {
+            self.set(x0, y0, color);
+            if x0 == x1 && y0 == y1 { break; }
+            i64 e2 = 2 * err;
+            if e2 > 0 - dy { err -= dy; x0 += sx; }
+            if e2 < dx { err += dx; y0 += sy; }
+        }
+    }
+    // the outline of a circle (the midpoint algorithm: whole numbers)
+    void circle(self, i64 cx, i64 cy, i64 r, i64 color) {
+        if r < 0 { return; }
+        i64 x = r; i64 y = 0; i64 err = 1 - r;
+        while x >= y {
+            self.set(cx + x, cy + y, color); self.set(cx - x, cy + y, color); self.set(cx + x, cy - y, color); self.set(cx - x, cy - y, color);
+            self.set(cx + y, cy + x, color); self.set(cx - y, cy + x, color); self.set(cx + y, cy - x, color); self.set(cx - y, cy - x, color);
+            y += 1;
+            if err < 0 { err += 2 * y + 1; } else { x -= 1; err += 2 * (y - x) + 1; }
+        }
+    }
+    // the dots of `src` that are not empty are put on this picture with the top left at (x, y)
+    void blit(self, Frame^ src, i64 x, i64 y) {
+        for sy = 0 < src^.h; sy++ { for sx = 0 < src^.w; sx++ {
+            i64 c = src^.px[sy * src^.w + sx];
+            if (c & 255) != 0 { self.set(x + sx, y + sy, c); }
+        } }
+    }
+    // how many dots are not empty
+    i64 count(self) { i64 k = 0; for i = 0 < self.w * self.h; i++ { if (self.px[i] & 255) != 0 { k += 1; } } return k; }
     // the picture mirrored left to right, in place
     void flip_h(self) {
         for y = 0 < self.h; y++ {
