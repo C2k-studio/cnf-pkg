@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.2
+* **Added: 10 checks in `test.sh`** for what the README listed as open bugs of jsh and that work in cmsh (measured 2026-12-24): `${x%.txt}`, `${x#file}`, `${x%%X*}` / `${x##*X}`, `${x%.*}` / `${x%%.*}` on `file.tar.gz`, `${#x}`, `${x:1:3}`, `${y:-dflt}`, a `;` inside double and single quotes, `$((3*4+1))`: 31 -> 41 checks, all pass.
+* **Changed: `README.md` says what is really open**: arrays (`a=(1 2 3)` gives `cmsh: 2: command not found`) and `fg` / `bg`; the other items of the old list are done.
+
 ## 0.5.1
 * Built again with the libraries that were fixed (see the CHANGELOG of the library).
 

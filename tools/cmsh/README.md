@@ -11,7 +11,7 @@ The command shell of Chemora OS (`cmsh` = command shell, the shell of the termin
 * the prompt says `h:` for home; `CMSH_HINT_FILE` is set beside `JSH_HINT_FILE` (the same file: `ex` still writes into the old name);
 * the cover shows the logo CMF and the facts of the machine.
 
-**Not done yet:** the page `cmsh help` in the full form of `docs/CLI-STANDARD.md` 2.1 (the first page is `help/cmsh.txt`), the bugs of the list of jsh (`fg` / `bg`, `${x%.y}`, arrays, a quoted `;`), the app `cmf` starting `cmsh` instead of `jsh`.
+**Not done yet:** the page `cmsh help` in the full form of `docs/CLI-STANDARD.md` 2.1 (the first page is `help/cmsh.txt`), of the old list of jsh bugs, `${x%.y}`, `${x#p}`, `${#x}`, `${x:1:3}` and a quoted `;` work (checked and locked by tests on 2026-12-24); **arrays** (`a=(1 2 3)`, `${a[1]}`) and `fg` / `bg` are still open; the app `cmf` starting `cmsh` instead of `jsh`.
 
 Build and test: `sh build.sh`, `sh test.sh` (`JCMP=path` chooses the compiler). Licence: Mozilla Public License 2.0, as jsh.
 

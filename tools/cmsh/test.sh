@@ -55,5 +55,16 @@ if python3 test_posix.py "$S" > "$T/posix.txt" 2>&1; then P=$((P+1)); else F=$((
 if python3 test_glibc.py "$S" > "$T/glibc.txt" 2>&1; then P=$((P+1)); else F=$((F+1)); echo "FAIL  a glibc program: $(tail -6 "$T/glibc.txt")"; fi
 if python3 measure_pty.py "$S" 2>&1 | grep -q "terminal cases: 11 of 11 pass"; then P=$((P+1)); else F=$((F+1)); echo "FAIL  the terminal cases of measure_pty.py (Tab, history, !!, Ctrl-Z, jobs) are not all well"; fi
 if python3 multiline_test.py "$S" 2>&1 | tail -1 | awk '/ok|skipped/ {f=1} END{exit !f}'; then P=$((P+1)); else F=$((F+1)); echo "FAIL  a command of several lines (multiline_test.py)"; fi
+# parameter expansion and quotes (these were on the list of open bugs of jsh: they work, so they are locked here)
+check "\${x%.txt} drops the shortest suffix" "$("$S" -c 'x=file.txt; echo ${x%.txt}')" "file"
+check "\${x#file} drops a prefix" "$("$S" -c 'x=file.txt; echo ${x#file}')" ".txt"
+check "\${x%%X*} and \${x##*X}: the longest suffix and prefix" "$("$S" -c 'x=aXbXc; echo ${x%%X*} ${x##*X}')" "a c"
+check "\${x%.*} and \${x%%.*} on file.tar.gz" "$("$S" -c 'x=file.tar.gz; echo ${x%.*} ${x%%.*}')" "file.tar file"
+check "\${#x} is the length" "$("$S" -c 'x=abc; echo ${#x}')" "3"
+check "\${x:1:3} is a part" "$("$S" -c 'x=hello; echo ${x:1:3}')" "ell"
+check "\${y:-dflt} is the default" "$("$S" -c 'x=${y:-dflt}; echo $x')" "dflt"
+check "a quoted ; is text" "$("$S" -c 'echo "a;b"; echo done' | tr '\n' ' ')" "a;b done "
+check "a single-quoted ; is text" "$("$S" -c "echo 'a;b' ; echo ok" | tr '\n' ' ')" "a;b ok "
+check "arithmetic" "$("$S" -c 'echo $((3*4+1))')" "13"
 echo "passed $P, failed $F"
 [ "$F" = 0 ]
