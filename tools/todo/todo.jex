@@ -63,7 +63,7 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.3"; }
+String version() { return "0.1.4"; }
 
 void help() {
     jout << "todo: a list of things to do\n\n";
@@ -91,7 +91,7 @@ void load() {
     switch Fs::read_text(g_file) {
         Result::Ok(t): {
             String[] ls = t.split("\n");
-            for i in 0..ls.len {
+            for i = 0 < ls.len; i++ {
                 String line = ls[i].trim() + "";
                 if line.len == 0 { continue; }
                 String mark = " ";
@@ -110,7 +110,7 @@ void load() {
 void grow() {
     String[] t = arr(g_text.cap * 2);
     String[] m = arr(g_text.cap * 2);
-    for i in 0..g_text.len { t.push(g_text[i] + ""); m.push(g_mark[i] + ""); }
+    for i = 0 < g_text.len; i++ { t.push(g_text[i] + ""); m.push(g_mark[i] + ""); }
     g_text = t;
     g_mark = m;
 }
@@ -118,7 +118,7 @@ void grow() {
 // the whole file anew: written beside it first, then put in its place
 bool save() {
     String all = "";
-    for i in 0..g_text.len { all.append("[" + g_mark[i] + "] " + g_text[i] + "\n"); }
+    for i = 0 < g_text.len; i++ { all.append("[" + g_mark[i] + "] " + g_text[i] + "\n"); }
     String beside = g_file + ".new";
     switch Fs::write_text(beside, all) {
         Result::Ok(n): { }
@@ -136,7 +136,7 @@ void show_one(i64 i) { jout << (i + 1) << " [" << g_mark[i] << "] " << g_text[i]
 i64 number_of(String s) {
     if s.len == 0 || s.len > 6 { return 0 - 1; }
     i64 v = 0;
-    for k in 0..s.len { if s[k] < '0' || s[k] > '9' { return 0 - 1; } v = v * 10 + (s[k] - '0'); }
+    for k = 0 < s.len; k++ { if s[k] < '0' || s[k] > '9' { return 0 - 1; } v = v * 10 + (s[k] - '0'); }
     return v;
 }
 
@@ -144,8 +144,8 @@ i64 number_of(String s) {
 i64 change(String[] a, String what) {
     if a.len < 3 { jerr << "todo: todo " << what << " N   (the number in the list)\n"; return 2; }
     char^ picked = (char^)Mem::alloc(g_text.len + 1);
-    for i in 0..g_text.len + 1 { picked[i] = 0; }
-    for k in 2..a.len {
+    for i = 0 < g_text.len + 1; i++ { picked[i] = 0; }
+    for k = 2 < a.len; k++ {
         i64 n = number_of(a[k] + "");
         if n < 0 { jerr << "todo: " << a[k] << " is not a number\n"; return 2; }
         if n < 1 || n > g_text.len { jerr << "todo: there is no item " << n << "\n"; return 1; }
@@ -154,7 +154,7 @@ i64 change(String[] a, String what) {
     String said = "";
     String[] keep_t = arr(g_text.len + 1);
     String[] keep_m = arr(g_text.len + 1);
-    for i in 0..g_text.len {
+    for i = 0 < g_text.len; i++ {
         String mark = g_mark[i] + "";
         bool gone = false;
         if picked[i] == 1 {
@@ -175,7 +175,7 @@ i64 change(String[] a, String what) {
 
 i64 list_open() {
     i64 open = 0;
-    for i in 0..g_text.len { if g_mark[i] == " " { show_one(i); open += 1; } }
+    for i = 0 < g_text.len; i++ { if g_mark[i] == " " { show_one(i); open += 1; } }
     if open > 0 { return 0; }
     if g_text.len == 0 { jout << "nothing to do   (todo add WHAT)\n"; }
     else { jout << "all " << g_text.len << " done   (todo all shows them, todo clear removes them)\n"; }
@@ -222,12 +222,12 @@ i64 main() {
     if g_file.len == 0 { g_file = Env::get("HOME").or(".") + "/.todo.txt"; }
     load();
     if cmd == "list" || cmd == "ls" { return list_open(); }
-    if cmd == "all" { for i in 0..g_text.len { show_one(i); } if g_text.len == 0 { return list_open(); } return 0; }
+    if cmd == "all" { for i = 0 < g_text.len; i++ { show_one(i); } if g_text.len == 0 { return list_open(); } return 0; }
     if cmd == "add" {
         String words = "";
-        for i in 2..a.len { if i > 2 { words.push(' '); } words.append(a[i]); }
+        for i = 2 < a.len; i++ { if i > 2 { words.push(' '); } words.append(a[i]); }
         String line = "";
-        for i in 0..words.len { char c = words[i]; if c == '\n' || c == '\r' || c == '\t' { c = ' '; } line.push(c); }
+        for i = 0 < words.len; i++ { char c = words[i]; if c == '\n' || c == '\r' || c == '\t' { c = ' '; } line.push(c); }
         String item = line.trim() + "";
         if item.len == 0 { jerr << "todo: todo add WHAT\n"; return 2; }
         if g_text.len >= g_text.cap { grow(); }
@@ -242,7 +242,7 @@ i64 main() {
         if a.len < 3 { jerr << "todo: todo find WORD\n"; return 2; }
         String want = a[2].lower() + "";
         i64 hits = 0;
-        for i in 0..g_text.len { String low = g_text[i].lower() + ""; if low.contains(want) { show_one(i); hits += 1; } }
+        for i = 0 < g_text.len; i++ { String low = g_text[i].lower() + ""; if low.contains(want) { show_one(i); hits += 1; } }
         if hits == 0 { return 1; }
         return 0;
     }
@@ -250,7 +250,7 @@ i64 main() {
         String[] keep_t = arr(g_text.len + 1);
         String[] keep_m = arr(g_text.len + 1);
         i64 gone = 0;
-        for i in 0..g_text.len { if g_mark[i] == "x" { gone += 1; } else { keep_t.push(g_text[i] + ""); keep_m.push(g_mark[i] + ""); } }
+        for i = 0 < g_text.len; i++ { if g_mark[i] == "x" { gone += 1; } else { keep_t.push(g_text[i] + ""); keep_m.push(g_mark[i] + ""); } }
         g_text = keep_t;
         g_mark = keep_m;
         if !save() { return 1; }
