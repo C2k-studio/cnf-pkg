@@ -13,7 +13,7 @@ authj 0.4.7
 awk 0.1.1
 bc 0.1.4
 beam 0.1.0
-cal 0.1.1
+cal 0.1.2
 calc 0.3.3
 cam 0.4.6
 cgate 0.6.11

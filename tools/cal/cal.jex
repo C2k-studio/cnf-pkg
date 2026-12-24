@@ -4,7 +4,7 @@
 #import <stdlib>
 using stdlib;
 
-String version() { return "0.1.1"; }
+String version() { return "0.1.2"; }
 
 bool leap(i64 y) { return (y % 4 == 0 && y % 100 != 0) || y % 400 == 0; }
 i64 days_in(i64 y, i64 m) {
@@ -36,7 +36,7 @@ i64 whole_of(String s, i64 other) {
     i64 i = 0;
     i64 sign = 1;
     if s[0] == '-' { sign = -1; i = 1; }
-    for k in i..s.len { if s[k] < '0' || s[k] > '9' { return other; } v = v * 10 + (s[k] - '0'); }
+    for k = i < s.len; k++ { if s[k] < '0' || s[k] > '9' { return other; } v = v * 10 + (s[k] - '0'); }
     return v * sign;
 }
 
@@ -51,8 +51,8 @@ void show_month(i64 y, i64 m, i64 today) {
     i64 start = weekday(y, m, 1);
     i64 n = days_in(y, m);
     i64 col = 0;
-    for i in 0..start { jout << "   "; col += 1; }
-    for day in 1..n + 1 {
+    for i = 0 < start; i++ { jout << "   "; col += 1; }
+    for day = 1 < n + 1; day++ {
         String s = stg(day);
         if s.len < 2 { s = " " + s; }
         if day == today { jout << "\x1b[7m" << s << "\x1b[0m "; } else { jout << s << " "; }
@@ -104,7 +104,7 @@ i64 main() {
     if a.len == 2 {
         i64 yr = whole_of(a[1], -1);
         if yr < 1 { jerr << "cal: a year is needed\n"; return 2; }
-        for mo in 1..13 { show_month(yr, mo, 0); jout << "\n"; }
+        for mo = 1 < 13; mo++ { show_month(yr, mo, 0); jout << "\n"; }
         return 0;
     }
     if a.len == 3 {
