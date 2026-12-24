@@ -63,7 +63,7 @@ void wrong_command(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.3"; }
+String version() { return "0.1.4"; }
 
 void help() {
     jout << "note: short notes\n\n";
@@ -89,7 +89,7 @@ String g_dir;
 // a name is a word, not a way to another folder
 bool good_name(String n) {
     if n.len == 0 || n.len > 100 || n[0] == '.' || n[0] == '-' { return false; }
-    for i in 0..n.len { char c = n[i]; if c == '/' || ((c & 255) < 32) { return false; } }
+    for i = 0 < n.len; i++ { char c = n[i]; if c == '/' || ((c & 255) < 32) { return false; } }
     return true;
 }
 
@@ -116,7 +116,7 @@ String[] names() {
     switch Dir::list(g_dir) {
         Result::Ok(all): {
             String[] r = arr(all.len + 1);
-            for i in 0..all.len {
+            for i = 0 < all.len; i++ {
                 String n = all[i] + "";
                 if n.ends_with(".txt") && n[0] != '.' { r.push(n.slice(0, n.len - 4) + ""); }
             }
@@ -129,7 +129,7 @@ String[] names() {
 
 i64 lines_in(String t) {
     i64 n = 0;
-    for i in 0..t.len { if t[i] == '\n' { n += 1; } }
+    for i = 0 < t.len; i++ { if t[i] == '\n' { n += 1; } }
     if t.len > 0 && t[t.len - 1] != '\n' { n += 1; }
     return n;
 }
@@ -137,7 +137,7 @@ i64 lines_in(String t) {
 i64 list() {
     String[] all = names();
     if all.len == 0 { jout << "no notes yet   (note add NAME WORDS)\n"; return 0; }
-    for i in 0..all.len {
+    for i = 0 < all.len; i++ {
         String path = file_of(all[i] + "");
         switch Fs::read_text(path) {
             Result::Ok(t): {
@@ -185,14 +185,14 @@ i64 add(String[] a) {
     String name = a[at] + "";
     if bad(name) { return 2; }
     String words = "";
-    for i in at + 1..a.len { if i > at + 1 { words.push(' '); } words.append(a[i]); }
+    for i = at + 1 < a.len; i++ { if i > at + 1 { words.push(' '); } words.append(a[i]); }
     if a.len == at + 1 {
         if Sys::isatty(0) == 0 { jerr << "note: write the words after the name, then Enter and Ctrl-D\n"; }
         char buf[4096];
         while words.len < 1000000 {
             i64 n = Sys::read(0, @buf, 4096);
             if n <= 0 { break; }
-            for i in 0..n { words.push(buf[i]); }
+            for i = 0 < n; i++ { words.push(buf[i]); }
         }
     }
     String body = words.trim() + "";
@@ -233,12 +233,12 @@ i64 find(String word) {
     String want = word.lower() + "";
     String[] all = names();
     i64 hits = 0;
-    for i in 0..all.len {
+    for i = 0 < all.len; i++ {
         String path = file_of(all[i] + "");
         switch Fs::read_text(path) {
             Result::Ok(t): {
                 String[] ls = t.split("\n");
-                for k in 0..ls.len {
+                for k = 0 < ls.len; k++ {
                     String low = ls[k].lower() + "";
                     if ls[k].len > 0 && low.contains(want) { jout << all[i] << ": " << ls[k] << "\n"; hits += 1; }
                 }
