@@ -3,7 +3,7 @@
 // config: show, get or set a setting of the build file (makej) (a separate small tool, owner 2026-12-19: not mixed into jex or makej; plain name, no j: owner 2026-12-19)
 #import <stdlib>
 
-String tool_version() { return "0.1.0"; }
+String tool_version() { return "0.1.1"; }
 
 i64 typo_cost(String a, String b) {
     i64 d[1681];
@@ -88,7 +88,7 @@ bool split_key(String key, String[] out) {
 
 i64 config_show(String[] ls) {
     String section = "";
-    for i in 0..ls.len {
+    for i = 0 < ls.len; i++ {
         String l = (ls[i] + "").trim();
         if l.len == 0 || l.starts_with("#") { continue; }
         if l.starts_with("[") && l.ends_with("]") { section = l.slice(1, l.len - 1); jout << "\n[" << section << "]\n"; continue; }
@@ -108,7 +108,7 @@ void insert_in_section(String[] kept, String line) {
         blanks += 1;
     }
     kept.push(line);
-    for b in 0..blanks { kept.push(""); }
+    for b = 0 < blanks; b++ { kept.push(""); }
 }
 
 i64 cmd_config(String[] a) {
@@ -137,7 +137,7 @@ i64 cmd_config(String[] a) {
     String want_key = sk[1] + "";
     String section = "";
     if sub == "get" {
-        for i in 0..ls.len {
+        for i = 0 < ls.len; i++ {
             String l = (ls[i] + "").trim();
             if l.starts_with("[") && l.ends_with("]") { section = l.slice(1, l.len - 1); continue; }
             String kk = toml_key(l);
@@ -156,7 +156,7 @@ i64 cmd_config(String[] a) {
     bool seen_section = false;
     i64 last_in = -1;
     String[] kept = arr(16);
-    for i in 0..ls.len {
+    for i = 0 < ls.len; i++ {
         String raw = ls[i] + "";
         String l = raw.trim();
         if l.starts_with("[") && l.ends_with("]") {
@@ -176,7 +176,7 @@ i64 cmd_config(String[] a) {
         while kept.len > 0 { String lastl = (kept[kept.len - 1] + "").trim(); if lastl.len > 0 { break; } kept.pop(); }
         kept.push(""); kept.push("[" + want_section + "]"); kept.push(newline);
     }
-    for i in 0..kept.len { String k = kept[i] + ""; if i + 1 == kept.len && k.len == 0 { continue; } out = out + k + "\n"; }
+    for i = 0 < kept.len; i++ { String k = kept[i] + ""; if i + 1 == kept.len && k.len == 0 { continue; } out = out + k + "\n"; }
     if !Fs::write_text(f, out).is_ok() { jerr << "config: cannot write " << f << "\n"; return 1; }
     jout << a[3] << " = " << val << "\n";
     return 0;

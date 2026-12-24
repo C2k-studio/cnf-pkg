@@ -23,7 +23,7 @@ cnf 0.35.35
 cnflink 0.4.3
 column 0.1.4
 compass 0.1.5
-config 0.1.0
+config 0.1.1
 curl 0.1.0
 data 0.1.2
 dd 0.1.0
