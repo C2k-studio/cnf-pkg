@@ -62,7 +62,7 @@ void wrong_option(String tool, String word, String words) {
     jerr << "\noptions: " << words << "\nsee: " << tool << " --help\n";
 }
 
-String version() { return "0.1.0"; }
+String version() { return "0.1.1"; }
 
 void help() {
     jout << "dd: copy a file in blocks\n\n";
@@ -90,7 +90,7 @@ i64 size_of(String s) {
     while i < s.len && s[i] >= '0' && s[i] <= '9' { v = v * 10 + (s[i] - '0'); i += 1; if v > 1000000000000000 { return -1; } }
     if i == 0 { return -1; }
     String suf = "";
-    for k in i..s.len { suf.push(s[k]); }
+    for k = i < s.len; k++ { suf.push(s[k]); }
     i64 m = 1;
     if suf == "" || suf == "c" { m = 1; }
     else if suf == "w" { m = 2; }
@@ -190,14 +190,14 @@ i64 main() {
     }
     String inf = ""; String outf = ""; String conv = ""; String status = "";
     i64 ibs = 512; i64 obs = 512; i64 bs = -1; i64 count = -1; i64 skip = 0; i64 seek = 0;
-    for i in 1..a.len {
+    for i = 1 < a.len; i++ {
         String x = a[i] + "";
         if x == "-h" || x == "--help" { help(); return 0; }
         if x == "-V" || x == "--version" { jout << "dd " << version() << "\n"; return 0; }
         i64 eq = x.find("=");
         if eq < 1 { wrong_option("dd", x + "", "if= of= bs= ibs= obs= count= skip= seek= conv= status= --help --version"); return 2; }
-        String k = ""; for j in 0..eq { k.push(x[j]); }
-        String v = ""; for j in eq + 1..x.len { v.push(x[j]); }
+        String k = ""; for j = 0 < eq; j++ { k.push(x[j]); }
+        String v = ""; for j = eq + 1 < x.len; j++ { v.push(x[j]); }
         if k == "if" { inf = v + ""; }
         else if k == "of" { outf = v + ""; }
         else if k == "conv" { conv = v + ""; }
@@ -217,7 +217,7 @@ i64 main() {
     bool noerror = conv.find("noerror") >= 0;
     if conv.len > 0 {
         String[] cs = conv.split(",");
-        for i in 0..cs.len { String c = cs[i] + ""; if c != "notrunc" && c != "sync" && c != "noerror" { return bad("invalid conversion: '" + c + "'"); } }
+        for i = 0 < cs.len; i++ { String c = cs[i] + ""; if c != "notrunc" && c != "sync" && c != "noerror" { return bad("invalid conversion: '" + c + "'"); } }
     }
     if status.len > 0 && status != "none" && status != "noxfer" && status != "progress" { return bad("invalid status level: '" + status + "'"); }
     i64 t0 = Net::http_now_ms();
@@ -239,7 +239,7 @@ i64 main() {
     if ib == null || ob == null { return bad("memory"); }
     if skip > 0 {
         if Sys::lseek(ifd, skip * ibs, 0) < 0 {
-            for s in 0..skip { if Sys::read(ifd, ib, ibs) <= 0 { break; } }
+            for s = 0 < skip; s++ { if Sys::read(ifd, ib, ibs) <= 0 { break; } }
         }
     }
     i64 rf = 0; i64 rp = 0; i64 wf = 0; i64 wp = 0; i64 bytes = 0;
@@ -256,13 +256,13 @@ i64 main() {
         }
         if n == 0 && rc == 0 { break; }
         if n == ibs { rf += 1; } else { rp += 1; }
-        if n < ibs && sync { for z in n..ibs { ib[z] = 0; } n = ibs; }
+        if n < ibs && sync { for z = n < ibs; z++ { ib[z] = 0; } n = ibs; }
         i64 off = 0;
         while off < n {                                      // move the input block to the output blocks
             i64 room = obs - fill;
             i64 take = n - off;
             if take > room { take = room; }
-            for z in 0..take { ob[fill + z] = ib[off + z]; }
+            for z = 0 < take; z++ { ob[fill + z] = ib[off + z]; }
             fill += take; off += take;
             if fill == obs {
                 if !write_all(ofd, ob, obs) { jerr << "dd: error writing\n"; return 1; }
