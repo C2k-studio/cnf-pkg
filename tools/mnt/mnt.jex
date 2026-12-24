@@ -1,11 +1,11 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not
 // distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-// mnt 0.1.0: what is mounted where. Reads /proc/mounts (fstab form: source target type options dump pass; a space in a name is written \040, a tab \011, a newline \012, a backslash \134).
+// mnt 0.1.2: what is mounted where. Reads /proc/mounts (fstab form: source target type options dump pass; a space in a name is written \040, a tab \011, a newline \012, a backslash \134).
 // `mnt` lists, `mnt PATH` names the mount that holds the path (the longest target that is a parent of it), `-t TYPE` keeps one type. It only reads: it does not mount.
 #import <stdlib>
 using stdlib;
 
-String version() { return "0.1.0"; }
+String version() { return "0.1.2"; }
 
 void help() {
     jout << "mnt: what is mounted where\n\n";
@@ -62,14 +62,14 @@ String clean(String p) {
     if !p.starts_with("/") { full = env_or("PWD", "/") + "/" + p; }
     String[] parts = full.split("/");
     String[] out = arr(16);
-    for i in 0..parts.len {
+    for i = 0 < parts.len; i++ {
         String x = parts[i] + "";
         if x.len == 0 || x == "." { continue; }
         if x == ".." { if out.len > 0 { out.pop(); } continue; }
         out.push(x);
     }
     String r = "";
-    for i in 0..out.len { r = r + "/" + out[i]; }
+    for i = 0 < out.len; i++ { r = r + "/" + out[i]; }
     if r.len == 0 { return "/"; }
     return r;
 }
@@ -90,7 +90,7 @@ i64 main() {
         return 0;
     }
     if a.len == 2 && a[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
-        jout << "# mnt 0.1.0\n";
+        jout << "# mnt 0.1.2\n";
         jout << "cmd   mnt      what is mounted where\n";
         jout << "arg   mnt      PATH   the mount that holds it\n";
         jout << "flag  mnt -t TYPE    only this type\n";
@@ -122,7 +122,7 @@ i64 main() {
     String[] src = arr(32);
     String[] ty = arr(32);
     String[] op = arr(32);
-    for k in 0..ls.len {
+    for k = 0 < ls.len; k++ {
         String l = (ls[k] + "").trim() + "";
         if l.len == 0 { continue; }
         String[] w = l.split(" ");
@@ -135,7 +135,7 @@ i64 main() {
         String want = clean(path);
         i64 best = 0 - 1;
         i64 bestLen = 0 - 1;
-        for k in 0..tg.len {
+        for k = 0 < tg.len; k++ {
             String t = tg[k] + "";
             if holds(t, want) && t.len >= bestLen { best = k; bestLen = t.len; }                // the last of the longest: a mount over a mount
         }
@@ -148,7 +148,7 @@ i64 main() {
     i64 w0 = 6;
     i64 w1 = 6;
     i64 w2 = 6;
-    for k in 0..tg.len {
+    for k = 0 < tg.len; k++ {
         String c0 = tg[k] + "";
         String c1 = src[k] + "";
         String c2 = ty[k] + "";
@@ -157,7 +157,7 @@ i64 main() {
         if c2.len > w2 { w2 = c2.len; }
     }
     if !raw { jout << pad("TARGET", w0) << "  " << pad("SOURCE", w1) << "  " << pad("FSTYPE", w2) << "  OPTIONS\n"; }
-    for k in 0..tg.len {
+    for k = 0 < tg.len; k++ {
         if raw { jout << tg[k] << "\t" << src[k] << "\t" << ty[k] << "\t" << op[k] << "\n"; }
         else { jout << pad(tg[k] + "", w0) << "  " << pad(src[k] + "", w1) << "  " << pad(ty[k] + "", w2) << "  " << op[k] << "\n"; }
     }
