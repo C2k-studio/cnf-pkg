@@ -1,5 +1,8 @@
 # wget changelog
 
+## Unreleased
+* **Added: `wget completion bash|zsh`**: the script that completes the commands and flags of `wget` from `wget --words` (the CLI standard, section 1; made by `tools/_gh/apply_completion.py`).
+
 ## 0.1.3
 * **Changed: the lines of `wget --help` are at most 38 columns** (docs/CLI-STANDARD.md, Screen): the long lines of the help text were broken at a word, a description after a label goes on the next line. Only the text of the help changed.
 

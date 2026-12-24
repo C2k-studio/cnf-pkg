@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+* **Added: `jex completion bash|zsh`**: the script that completes the commands and flags of `jex` from `jex --words` (the CLI standard, section 1; made by `tools/_gh/apply_completion.py`).
+* **Changed: the 1 loops of the source are written in the counting form of the language** (`for i = a < b; i++`; `tools/loop_migrate.py`): the tests of the tool pass as before.
+
 ## 0.2.11
 * **Added: `jex test [DIR] [--phone]`** (owner's order): every `test_*.jex` of the folder is built and run on the phone, then, when simucli is here, the same program on simucli as ARM64, x86-64 and Windows; each output and exit code must equal the phone's (and `test_NAME.out` when it is there). Exit 1 on a difference.
 

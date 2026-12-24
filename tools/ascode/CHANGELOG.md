@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+* **Added: `ascode completion bash|zsh`**: the script that completes the commands and flags of `ascode` from `ascode --words` (the CLI standard, section 1; made by `tools/_gh/apply_completion.py`).
+* **Changed: the 11 loops of the source are written in the counting form of the language** (`for i = a < b; i++`; `tools/loop_migrate.py`): the tests of the tool pass as before.
+
 ## 0.7.9
 * **Fixed: the first line of `ascode --words` had no version** (it said `# ascode`; the form of the other tools, docs/CLI-STANDARD.md section 11 and the test of each, is `# ascode VERSION`): now `# ascode 0.7.9`. Test in `test.sh`.
 

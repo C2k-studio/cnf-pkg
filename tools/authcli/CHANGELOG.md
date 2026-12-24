@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+* **Added: `authcli completion bash|zsh`**: the script that completes the commands and flags of `authcli` from `authcli --words` (the CLI standard, section 1; made by `tools/_gh/apply_completion.py`).
+
 ## 0.1.4
 * **Changed: the lines of `authcli --help` are at most 38 columns** (docs/CLI-STANDARD.md, Screen): the long lines of the help text were broken at a word, a description after a label goes on the next line. Only the text of the help changed.
 

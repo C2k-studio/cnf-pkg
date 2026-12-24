@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+* **Added: `jpty completion bash|zsh`**: the script that completes the commands and flags of `jpty` from `jpty --words` (the CLI standard, section 1; made by `tools/_gh/apply_completion.py`).
+* **Changed: the 6 loops of the source are written in the counting form of the language** (`for i = a < b; i++`; `tools/loop_migrate.py`): the tests of the tool pass as before.
+
 ## 0.1.7
 * **Added: `jpty --words`** (the words of the tool for the shell and the guess: `# jpty 0.1.7`, then `cmd` / `arg` / `flag` lines; docs/CLI-STANDARD.md section 11): it was the one of the 10 tools of the catalog that did not have it. The version is 0.1.7.
 

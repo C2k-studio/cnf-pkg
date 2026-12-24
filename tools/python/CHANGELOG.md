@@ -1,5 +1,8 @@
 # python changelog
 
+## Unreleased
+* **Changed: the 4 loops of the source are written in the counting form of the language** (`for i = a < b; i++`; `tools/loop_migrate.py`): the tests of the tool pass as before.
+
 ## 3.14.0.3
 * The tool python 3.14.0.3 as it was released: see the notes of the GitHub release python-v3.14.0.3. License: PSF license (Python); MPL-2.0 (the launcher python.jk).
 

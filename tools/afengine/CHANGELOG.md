@@ -1,5 +1,8 @@
 # jvp4 changelog
 
+## Unreleased
+* **Added: `afengine completion bash|zsh`**: the script that completes the commands and flags of `afengine` from `afengine --words` (the CLI standard, section 1; made by `tools/_gh/apply_completion.py`).
+
 ## 0.5.0
 - Renamed from jvp4 (owner, 2026-12-22): the program is `afengine`, its helper `afengine-audio`; files, texts, tests and the catalog line changed; no other change.
 

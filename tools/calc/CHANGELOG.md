@@ -1,5 +1,9 @@
 # calc changelog
 
+## Unreleased
+* **Added: `calc completion bash|zsh`**: the script that completes the commands and flags of `calc` from `calc --words` (the CLI standard, section 1; made by `tools/_gh/apply_completion.py`).
+* **Changed: the 17 loops of the source are written in the counting form of the language** (`for i = a < b; i++`; `tools/loop_migrate.py`): the tests of the tool pass as before.
+
 ## 0.3.3
 * **Fixed: an unknown long option was read as an expression and exited 1** (`calc --no-such-option-xyz`): a word that starts with two dashes now stops with `calc: unknown option "..."`, `see: calc --help` and exit code 2 (CLI-STANDARD section 3); a negative number has one dash and is not affected. Test in `test.sh`.
 

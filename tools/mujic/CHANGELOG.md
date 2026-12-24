@@ -1,5 +1,8 @@
 # mujic changelog
 
+## Unreleased
+* **Added: `mujic completion bash|zsh`**: the script that completes the commands and flags of `mujic` from `mujic --words` (the CLI standard, section 1; made by `tools/_gh/apply_completion.py`).
+
 ## 0.15.8
 - mujic.jex (player list, haveOwn, messages) and own_engine_test.py: the own engine is called `afengine` (was jvp4).
 

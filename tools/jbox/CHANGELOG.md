@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+* **Added: `jbox completion bash|zsh`**: the script that completes the commands and flags of `jbox` from `jbox --words` (the CLI standard, section 1; made by `tools/_gh/apply_completion.py`).
+* **Changed: the 194 loops of the source are written in the counting form of the language** (`for i = a < b; i++`; `tools/loop_migrate.py`): the tests of the tool pass as before.
+
 ## 0.17.9
 * **Changed (the standard says so): `jbox df` is df of POSIX / GNU** (`do_df`): the columns `Filesystem 1K-blocks Used Available Use% Mounted on` (`-P`: `1024-blocks` and `Capacity`; `-h`: `Size`, `Avail` and units; `-T`: the type; `-k`; `-a`), one line for every mount of /proc/mounts that has blocks (it showed three folders in its own columns before), `df FILE` the mount that holds the file, `Use%` rounded up like GNU, an operand that is not there: `df: PATH: No such file or directory` and exit 1, a wrong option exit 2. Same numbers as the system `df -k` on the phone (`test_df.py`). A link in FILE is not followed (give the real path).
 

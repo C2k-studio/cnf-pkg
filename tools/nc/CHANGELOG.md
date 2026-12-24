@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+* **Changed: the 3 loops of the source are written in the counting form of the language** (`for i = a < b; i++`; `tools/loop_migrate.py`): the tests of the tool pass as before.
+
 ## 0.1.7
 * **Changed: the lines of `nc --help` are at most 38 columns** (docs/CLI-STANDARD.md, Screen): the long lines of the help text were broken at a word, a description after a label goes on the next line. Only the text of the help changed.
 

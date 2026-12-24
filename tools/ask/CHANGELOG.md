@@ -1,5 +1,8 @@
 # ask changelog
 
+## Unreleased
+* **Changed: the 5 loops of the source are written in the counting form of the language** (`for i = a < b; i++`; `tools/loop_migrate.py`): the tests of the tool pass as before.
+
 ## 0.1.3
 * **Fixed: a long unknown flag was taken for a word of the question** (`ask --no-such-option-xyz` searched for it and exited 0; the check only looked at words shorter than 12 letters): a word that starts with `--` is a flag whatever its length, so it now stops with `ask: unknown flag "..."`, the word that was meant, the flags that exist, and exit code 2 (as the shorter ones always did). Test in `test.sh`.
 

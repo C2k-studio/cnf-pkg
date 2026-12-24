@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+* **Changed: the 12 loops of the source are written in the counting form of the language** (`for i = a < b; i++`; `tools/loop_migrate.py`): the tests of the tool pass as before.
+
 ## 0.1.1
 * The standard of the command line (docs: CLI-STANDARD): `--words` and a USAGE page.
 

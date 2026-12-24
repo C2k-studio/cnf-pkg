@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+* **Added: `discli completion bash|zsh`**: the script that completes the commands and flags of `discli` from `discli --words` (the CLI standard, section 1; made by `tools/_gh/apply_completion.py`).
+* **Changed: the 9 loops of the source are written in the counting form of the language** (`for i = a < b; i++`; `tools/loop_migrate.py`): the tests of the tool pass as before.
+
 ## 0.3.0 (2026-12-15)
 * **Added: `discli bots FILE`: several bots at once** (owner: "a function to run various bots"). One file, one bot a line (`CHANNEL_ID [--name NAME] [--prefix X] [--reply TEXT]`, `#` is a comment, a text in "quotes" is one word); one login serves all of them and every bot answers only in its own channel with its own prefix. The file is read and checked first: a mistake says its line and nothing runs (exit 2). `discli help bots`, `discli --words`.
 

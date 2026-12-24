@@ -1,5 +1,9 @@
 # drago changelog
 
+## Unreleased
+* **Added: `drago completion bash|zsh`**: the script that completes the commands and flags of `drago` from `drago --words` (the CLI standard, section 1; made by `tools/_gh/apply_completion.py`).
+* **Changed: the 24 loops of the source are written in the counting form of the language** (`for i = a < b; i++`; `tools/loop_migrate.py`): the tests of the tool pass as before.
+
 ## 0.3.3
 * **Changed: the lines of `drago --help` are at most 38 columns** (docs/CLI-STANDARD.md, Screen): the long lines of the help text were broken at a word, a description after a label goes on the next line. Only the text of the help changed.
 
