@@ -72,6 +72,31 @@ import struct,wave
 w=wave.open('_out/fx_st3.wav'); d=struct.unpack('<%dh'%(w.getnframes()*w.getnchannels()),w.readframes(w.getnframes()))
 assert w.getnchannels()==2 and w.getnframes()==4 and set(d[0::2])=={1000} and set(d[1::2])=={2000},(w.getnframes(),d)
 PY
+# --reverb on an impulse (1000 at 0, 32 samples): lines 4, 6, 10, feedback 50, mix 100: samples 4 and 6 are 166, sample 8 is 83
+python3 - <<'PY'
+import struct
+n=32; d=b''.join(struct.pack('<h',1000 if i==0 else 0) for i in range(n))
+open('_out/fx_imp.wav','wb').write(b'RIFF'+struct.pack('<I',36+len(d))+b'WAVEfmt '+struct.pack('<IHHIIHH',16,1,1,8000,16000,2,16)+b'data'+struct.pack('<I',len(d))+d)
+PY
+"$A" fx _out/fx_imp.wav -o _out/fx_rv.wav --reverb 4,6,10,50,100 > /dev/null || fail "fx --reverb"
+python3 - <<'PY' || fail "fx --reverb 4,6,10,50,100 on an impulse: 1000, then 166 at 4 and 6, 83 at 8, 166 at 10, 125 at 12"
+import struct,wave
+w=wave.open('_out/fx_rv.wav'); d=struct.unpack('<%dh'%w.getnframes(),w.readframes(w.getnframes()))
+assert (d[0],d[3],d[4],d[6],d[8],d[10],d[12])==(1000,0,166,166,83,166,125),d[:14]
+PY
+"$A" fx _out/fx_imp.wav -o _out/x.wav --reverb 1,2,3 2> _out/err.txt; [ $? -eq 2 ] || fail "fx --reverb with 3 numbers is exit 2"
+# --speed together with --reverse: a ramp 0 100 200 ... 1500 (16 samples), speed 200 gives 8 samples, reversed: the first is the last of the ramp (1500), the last is 0 (the reverse must use the new length)
+python3 - <<'PY'
+import struct
+n=16; d=b''.join(struct.pack('<h',i*100) for i in range(n))
+open('_out/fx_ramp.wav','wb').write(b'RIFF'+struct.pack('<I',36+len(d))+b'WAVEfmt '+struct.pack('<IHHIIHH',16,1,1,8000,16000,2,16)+b'data'+struct.pack('<I',len(d))+d)
+PY
+"$A" fx _out/fx_ramp.wav -o _out/fx_rr.wav --speed 200 --reverse > /dev/null || fail "fx --speed --reverse"
+python3 - <<'PY' || fail "fx --speed 200 --reverse on a ramp: 8 samples, the first is 1500 and the last is 0"
+import struct,wave
+w=wave.open('_out/fx_rr.wav'); d=struct.unpack('<%dh'%w.getnframes(),w.readframes(w.getnframes()))
+assert w.getnframes()==8 and d[0]==1500 and d[-1]==0,d
+PY
 "$A" fx _out/fx_in.wav 2> _out/err.txt; [ $? -eq 2 ] || fail "fx without -o is exit 2"
 "$A" fx _out/fx_in.wav -o _out/x.wav --nope 3 2> _out/err.txt; [ $? -eq 2 ] || fail "fx with a wrong flag is exit 2"
 "$A" fx --help | grep -q "^USAGE" || fail "fx --help has a USAGE part"

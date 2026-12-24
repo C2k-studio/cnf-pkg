@@ -1,5 +1,10 @@
 # Changelog of sfxscli
 
+## 0.1.5
+* **Added: `sfxscli fx ... --reverb D1,D2,D3,FEEDBACK,MIX`** (a room of three echo lines, `Fxa::reverb` of the refreshed `lib/sfxfx.j`: 59 checks of the engine); it runs after `--echo` and before `--softclip`; a wrong number of values is exit 2.
+* **Fixed: `--reverse` after `--speed` used the old length** (`Fxa::reverse(sam, n)` instead of the new length `nn`: the effect worked on the wrong range of the shorter buffer): found by reading the code while adding `--reverb`.
+* **Added: 3 lines of checks in `test.sh`** (an impulse of 1000 with `--reverb 4,6,10,50,100`: 1000, 0 at 3, 166 at 4 and 6, 83 at 8, 166 at 10, 125 at 12; `--reverb` with 3 values is exit 2; a ramp 0..1500 with `--speed 200 --reverse` has 8 samples, the first 1500 and the last 0).
+
 ## 0.1.4
 * **Added: `sfxscli fx` works on a STEREO file** (each channel gets the effects on its own, the channels stay apart; the file is written with 2 channels): before, a stereo file was refused. Needs the new `Wavio::write_ch(path, samples, frames, rate, channels)` of `lib/wavio.j` (sfxss; its mono `write` is the same as before).
 * **Added: 6 lines of checks in `test.sh`** on a stereo file made by hand (8 frames of left 1000 / right 2000): `--gain 50` gives left 500 and right 1000 with 2 channels and 8 frames; `--speed 200` gives 4 frames with the channels apart (1000 and 2000).
