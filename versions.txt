@@ -87,4 +87,4 @@ xxd 0.1.3
 yt-dlp 2026.10.21
 zipj 0.1.6
 pixscli 0.2.0
-sfxscli 0.1.0
+sfxscli 0.1.1

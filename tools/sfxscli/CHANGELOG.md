@@ -1,6 +1,6 @@
 # Changelog of sfxscli
 
-## Unreleased
+## 0.1.1
 * **Changed: the engine sfxss 0.4.0 in `lib/`**: the `.trk` format has a `sine` wave (`inst sn: sine vol=80 env=...`); master gain, limiter and stereo pan exist in the engine (the tool renders mono); a song `examples/sine_scale.trk`.
 
 ## 0.1.0

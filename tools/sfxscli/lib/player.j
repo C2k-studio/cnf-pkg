@@ -30,7 +30,7 @@ i64 pl_ev;
 
 struct Player {
     static void reset() {
-        for i in 0..16 { i_wave[i] = 1; i_vol[i] = 100; i_atk[i] = 0; i_dec[i] = 0; i_sus[i] = 100; i_rel[i] = 20; }
+        for i = 0 < 16; i++ { i_wave[i] = 1; i_vol[i] = 100; i_atk[i] = 0; i_dec[i] = 0; i_sus[i] = 100; i_rel[i] = 20; }
         e_n = 0; pl_tempo = 120; pl_rows = 0; pl_next_row = 0; pl_pos = 0; pl_ev = 0;
     }
     static bool inst(i64 i, i64 wave, i64 vol, i64 atk_ms, i64 dec_ms, i64 sus, i64 rel_ms) {

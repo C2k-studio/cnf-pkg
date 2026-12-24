@@ -48,7 +48,7 @@ struct Sfx {
         sfx_master = 100;
         sfx_limit = 0;
         sfx_sin[0] = 0; sfx_sin[1] = 804; sfx_sin[2] = 1608; sfx_sin[3] = 2411; sfx_sin[4] = 3212; sfx_sin[5] = 4011; sfx_sin[6] = 4808; sfx_sin[7] = 5602; sfx_sin[8] = 6393; sfx_sin[9] = 7180; sfx_sin[10] = 7962; sfx_sin[11] = 8740; sfx_sin[12] = 9512; sfx_sin[13] = 10279; sfx_sin[14] = 11039; sfx_sin[15] = 11793; sfx_sin[16] = 12540; sfx_sin[17] = 13279; sfx_sin[18] = 14010; sfx_sin[19] = 14733; sfx_sin[20] = 15447; sfx_sin[21] = 16151; sfx_sin[22] = 16846; sfx_sin[23] = 17531; sfx_sin[24] = 18205; sfx_sin[25] = 18868; sfx_sin[26] = 19520; sfx_sin[27] = 20160; sfx_sin[28] = 20788; sfx_sin[29] = 21403; sfx_sin[30] = 22006; sfx_sin[31] = 22595; sfx_sin[32] = 23170; sfx_sin[33] = 23732; sfx_sin[34] = 24279; sfx_sin[35] = 24812; sfx_sin[36] = 25330; sfx_sin[37] = 25833; sfx_sin[38] = 26320; sfx_sin[39] = 26791; sfx_sin[40] = 27246; sfx_sin[41] = 27684; sfx_sin[42] = 28106; sfx_sin[43] = 28511; sfx_sin[44] = 28899; sfx_sin[45] = 29269; sfx_sin[46] = 29622; sfx_sin[47] = 29957; sfx_sin[48] = 30274; sfx_sin[49] = 30572; sfx_sin[50] = 30853; sfx_sin[51] = 31114; sfx_sin[52] = 31357; sfx_sin[53] = 31581; sfx_sin[54] = 31786; sfx_sin[55] = 31972; sfx_sin[56] = 32138; sfx_sin[57] = 32286; sfx_sin[58] = 32413; sfx_sin[59] = 32522; sfx_sin[60] = 32610; sfx_sin[61] = 32679; sfx_sin[62] = 32729; sfx_sin[63] = 32758; sfx_sin[64] = 32768;
-        for i in 0..8 { Sfx::clear(i); }
+        for i = 0 < 8; i++ { Sfx::clear(i); }
     }
     static void clear(i64 i) {
         v_kind[i] = 0; v_phase[i] = 0; v_step[i] = 0; v_vol[i] = 0; v_data[i] = 0; v_len[i] = 0; v_loop[i] = 0;
@@ -92,7 +92,7 @@ struct Sfx {
     }
     static void stop(i64 v) { if v >= 0 && v < 8 { v_kind[v] = 0; } }
     static bool active(i64 v) { if v < 0 || v >= 8 { return false; } return v_kind[v] != 0; }
-    static i64 voices() { i64 c = 0; for i in 0..8 { if v_kind[i] != 0 { c += 1; } } return c; }
+    static i64 voices() { i64 c = 0; for i = 0 < 8; i++ { if v_kind[i] != 0 { c += 1; } } return c; }
     // the level (0 .. 65536) of the envelope for this sample; the stage moves on; a finished release returns -1
     static i64 level_of(i64 v) {
         while true {
@@ -192,10 +192,10 @@ struct Sfx {
     }
     // n frames of two samples (left, right, left, right ...): 2 * n samples are written; a voice at pan p has the left level (100 - max(p, 0)) percent and the right level (100 + min(p, 0)) percent
     static void mix_stereo(i16^ out, i64 n) {
-        for i in 0..n {
+        for i = 0 < n; i++ {
             i64 l = 0;
             i64 r = 0;
-            for v in 0..8 {
+            for v = 0 < 8; v++ {
                 if v_kind[v] != 0 {
                     i64 w = Sfx::next(v);
                     i64 p = v_pan[v];
@@ -212,15 +212,15 @@ struct Sfx {
         }
     }
     static void mix(i16^ out, i64 n) {
-        for i in 0..n {
+        for i = 0 < n; i++ {
             i64 sum = 0;
-            for v in 0..8 { if v_kind[v] != 0 { sum += Sfx::next(v); } }
+            for v = 0 < 8; v++ { if v_kind[v] != 0 { sum += Sfx::next(v); } }
             out[i] = Sfx::finish(sum);
         }
     }
     static i64 hash(i16^ buf, i64 n) {
         i64 h = 2166136261;
-        for i in 0..n {
+        for i = 0 < n; i++ {
             i64 s = buf[i] & 65535;
             h = ((h xor (s & 255)) * 16777619) & 4294967295;
             h = ((h xor (s >> 8)) * 16777619) & 4294967295;
@@ -228,7 +228,7 @@ struct Sfx {
         return h;
     }
     // the header of a WAV file (RIFF, "fmt " 16-bit PCM, "data"): the info numbers, or false
-    static i64 le(char^ b, i64 at, i64 n) { i64 r = 0; for i in 0..n { r = r | ((b[at + i] & 255) << (8 * i)); } return r; }
+    static i64 le(char^ b, i64 at, i64 n) { i64 r = 0; for i = 0 < n; i++ { r = r | ((b[at + i] & 255) << (8 * i)); } return r; }
     static bool wav_info(char^ b, i64 len, i64^ info) {
         if len < 44 { return false; }
         if b[0] != 'R' || b[1] != 'I' || b[2] != 'F' || b[3] != 'F' || b[8] != 'W' || b[9] != 'A' || b[10] != 'V' || b[11] != 'E' { return false; }

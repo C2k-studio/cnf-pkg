@@ -61,13 +61,13 @@ struct Trk {
     }
     static bool is_number(String s) {
         if s.len == 0 { return false; }
-        for i in 0..s.len { if s[i] < '0' || s[i] > '9' { return false; } }
+        for i = 0 < s.len; i++ { if s[i] < '0' || s[i] > '9' { return false; } }
         return true;
     }
     static String fail(i64 line, String why) { return "line " + stg(line) + ": " + why; }
     // the number after `key=` in a list of words, or -1
     static String option(String[] words, String key) {
-        for i in 0..words.len { if words[i].starts_with(key + "=") { return words[i].slice(key.len + 1, words[i].len); } }
+        for i = 0 < words.len; i++ { if words[i].starts_with(key + "=") { return words[i].slice(key.len + 1, words[i].len); } }
         return "";
     }
     static String load(String text) {
@@ -84,7 +84,7 @@ struct Trk {
         i64 order_line = 0;
         String err = "";
         i64 cur = 0 - 1;                    // the pattern that is being read
-        for ln in 0..lines.len {
+        for ln = 0 < lines.len; ln++ {
             if err.len > 0 { break; }
             i64 no = ln + 1;
             String line = lines[ln].trim();
@@ -122,9 +122,9 @@ struct Trk {
                 if es.len > 0 {
                     String[] ev = es.split(",");
                     bool good = ev.len == 4;
-                    if good { for k in 0..4 { if !Trk::is_number(ev[k]) { good = false; } } }
+                    if good { for k = 0 < 4; k++ { if !Trk::is_number(ev[k]) { good = false; } } }
                     if !good { err = Trk::fail(no, "env=attack,decay,sustain,release: four whole numbers"); ev.free(); w.free(); continue; }
-                    for k in 0..4 { env[k] = ev[k].to_int(); }
+                    for k = 0 < 4; k++ { env[k] = ev[k].to_int(); }
                     ev.free();
                     if env[2] > 100 { err = Trk::fail(no, "the sustain is 0 to 100"); w.free(); continue; }
                 }
@@ -155,13 +155,13 @@ struct Trk {
         if err.len == 0 {
             String[] names = order.split(" ");
             i64 row = 0;
-            for oi in 0..names.len {
+            for oi = 0 < names.len; oi++ {
                 if err.len > 0 { break; }
                 if names[oi].len == 0 { continue; }
                 i64 p = 0 - 1;
-                for k in 0..pname.len { if pname[k] == names[oi] { p = k; } }
+                for k = 0 < pname.len; k++ { if pname[k] == names[oi] { p = k; } }
                 if p < 0 { err = Trk::fail(order_line, "the pattern " + names[oi] + " does not exist"); break; }
-                for r in 0..plen[p] {
+                for r = 0 < plen[p]; r++ {
                     if err.len > 0 { break; }
                     i64 at = pstart[p] + r;
                     i64 no = plines[at].to_int();
@@ -169,7 +169,7 @@ struct Trk {
                     if trk_ch == 0 { trk_ch = cells.len; }
                     if cells.len != trk_ch { err = Trk::fail(no, "this row has " + stg(cells.len) + " cells, the song has " + stg(trk_ch) + " channels"); cells.free(); break; }
                     if trk_ch > 8 { err = Trk::fail(no, "more than 8 channels"); cells.free(); break; }
-                    for c in 0..cells.len {
+                    for c = 0 < cells.len; c++ {
                         String cell = cells[c].trim();
                         if cell == "-" || cell.len == 0 { continue; }
                         if cell == "off" { if !Player::note_off(row, c) { err = Trk::fail(no, "too many events"); } continue; }
@@ -177,7 +177,7 @@ struct Trk {
                         i64 mhz = Trk::note_milli(w[0]);
                         if mhz < 0 { err = Trk::fail(no, "this is not a note: " + w[0]); w.free(); break; }
                         i64 inst = 0 - 1;
-                        if w.len >= 2 { for k in 0..iname.len { if iname[k] == w[1] { inst = k; } } }
+                        if w.len >= 2 { for k = 0 < iname.len; k++ { if iname[k] == w[1] { inst = k; } } }
                         if inst < 0 { err = Trk::fail(no, "an instrument was expected after the note " + w[0]); w.free(); break; }
                         i64 vol = 0;
                         if w.len >= 3 {

@@ -5,8 +5,8 @@
 #import <stdlib>
 
 struct Wavio {
-    static void put32(String s, i64 v) { for i in 0..4 { s.push((char)((v >> (8 * i)) & 255)); } }
-    static void put16(String s, i64 v) { for i in 0..2 { s.push((char)((v >> (8 * i)) & 255)); } }
+    static void put32(String s, i64 v) { for i = 0 < 4; i++ { s.push((char)((v >> (8 * i)) & 255)); } }
+    static void put16(String s, i64 v) { for i = 0 < 2; i++ { s.push((char)((v >> (8 * i)) & 255)); } }
     static bool write(String path, i16^ samples, i64 n, i64 rate) {
         i64 fd = Sys::open_write(path.c());
         if fd < 0 { return false; }
@@ -23,7 +23,7 @@ struct Wavio {
         while ok && at < n {
             i64 k = n - at;
             if k > 2048 { k = 2048; }
-            for i in 0..k { i64 s = samples[at + i] & 65535; buf[2 * i] = s & 255; buf[2 * i + 1] = s >> 8; }
+            for i = 0 < k; i++ { i64 s = samples[at + i] & 65535; buf[2 * i] = s & 255; buf[2 * i + 1] = s >> 8; }
             if Sys::write(fd, (char^)@buf, 2 * k) != 2 * k { ok = false; }
             at += k;
         }
@@ -50,7 +50,7 @@ struct Wavio {
         while at < n {
             i64 k = n - at;
             if k > 2048 { k = 2048; }
-            for i in 0..k { i64 s = samples[at + i] & 65535; buf[2 * i] = s & 255; buf[2 * i + 1] = s >> 8; }
+            for i = 0 < k; i++ { i64 s = samples[at + i] & 65535; buf[2 * i] = s & 255; buf[2 * i + 1] = s >> 8; }
             if Sys::write(fd, (char^)@buf, 2 * k) != 2 * k { return false; }
             at += k;
         }
@@ -63,7 +63,7 @@ struct Wavio {
         if fd < 0 { return data; }
         char buf[4096];
         i64 got = Sys::read(fd, @buf, 4096);
-        while got > 0 { for i in 0..got { data.push(buf[i]); } got = Sys::read(fd, @buf, 4096); }
+        while got > 0 { for i = 0 < got; i++ { data.push(buf[i]); } got = Sys::read(fd, @buf, 4096); }
         Sys::close(fd);
         return data;
     }

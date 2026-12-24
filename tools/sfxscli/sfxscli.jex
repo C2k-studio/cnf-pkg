@@ -6,18 +6,18 @@
 
 i16 buf[1024];
 
-String spaces(i64 n) { String o = ""; for i in 0..n { o.push(' '); } return o; }
-String marks(i64 n) { String o = ""; for i in 0..n { o.push('^'); } return o; }
+String spaces(i64 n) { String o = ""; for i = 0 < n; i++ { o.push(' '); } return o; }
+String marks(i64 n) { String o = ""; for i = 0 < n; i++ { o.push('^'); } return o; }
 
 i64 dist(String a, String b) {
     i64 la = a.len;
     i64 lb = b.len;
     i64[] prev = arr(lb + 1);
     i64[] cur = arr(lb + 1);
-    for j in 0..lb + 1 { prev.push(j); cur.push(0); }
-    for i in 1..la + 1 {
+    for j = 0 < lb + 1; j++ { prev.push(j); cur.push(0); }
+    for i = 1 < la + 1; i++ {
         cur[0] = i;
-        for j in 1..lb + 1 {
+        for j = 1 < lb + 1; j++ {
             i64 cost = 1;
             if a[i - 1] == b[j - 1] { cost = 0; }
             i64 best = prev[j - 1] + cost;
@@ -25,7 +25,7 @@ i64 dist(String a, String b) {
             if cur[j - 1] + 1 < best { best = cur[j - 1] + 1; }
             cur[j] = best;
         }
-        for j in 0..lb + 1 { prev[j] = cur[j]; }
+        for j = 0 < lb + 1; j++ { prev[j] = cur[j]; }
     }
     i64 r = prev[lb];
     prev.free();
@@ -38,7 +38,7 @@ String nearest(String w, String options) {
     String[] words = options.split(" ");
     String best = "";
     i64 bd = 3;
-    for i in 0..words.len {
+    for i = 0 < words.len; i++ {
         i64 d = dist(w, words[i]);
         if d < bd { bd = d; best = words[i] + ""; }
     }
@@ -51,7 +51,7 @@ i64 wrong(String what, String[] a, i64 at, String options) {
     jerr << "sfxscli: " << what << "\n";
     String line = "";
     i64 off = 0;
-    for i in 1..a.len {
+    for i = 1 < a.len; i++ {
         if line.len > 0 { line.push(' '); }
         if i == at { off = line.len; }
         line.append(a[i]);
@@ -156,7 +156,7 @@ i64 cmd_render(String[] a) {
 
 i64 cmd_info(String[] a) {
     String file = "";
-    for i in 2..a.len {
+    for i = 2 < a.len; i++ {
         String w = a[i] + "";
         if w == "-h" || w == "--help" { jout << page_info(); return 0; }
         if w.starts_with("-") && w.len > 1 { return wrong("info: this flag is not known", a, i, "-h --help"); }
@@ -198,7 +198,7 @@ fn main() {
     if a.len < 2 { jout << short_help(); return 0; }
     String w = a[1] + "";
     if w == "--help" || w == "-h" { jout << short_help(); return 0; }
-    if w == "--version" || w == "-V" { jout << "sfxscli 0.1.0\n"; return 0; }
+    if w == "--version" || w == "-V" { jout << "sfxscli 0.1.1\n"; return 0; }
     if w == "--words" { jout << "# sfxscli 0.1.0\nrender\ninfo\nhelp\n--help\n-h\n--version\n-V\n--words\n--output\n-o\n"; return 0; }
     if w == "render" { return cmd_render(a); }
     if w == "info" { return cmd_info(a); }
