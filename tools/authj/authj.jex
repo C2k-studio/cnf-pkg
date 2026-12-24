@@ -160,7 +160,8 @@ String random_bytes(i64 n) {
 
 // PBKDF2-HMAC-SHA256 (RFC 8018): 32 bytes
 String pbkdf2(String pass, String salt, i64 rounds) {
-    String u = hmac(256, pass, salt + "\x00\x00\x00\x01");
+    String blk = ""; blk.push((char)0); blk.push((char)0); blk.push((char)0); blk.push((char)1);
+    String u = hmac(256, pass, salt + blk);
     String t = u + "";
     for r in 1..rounds {
         u = hmac(256, pass, u);
@@ -804,7 +805,7 @@ i64 wrong_word(String word, String accounts) {
     return 2;
 }
 
-String authj_version() { return "0.4.7"; }
+String authj_version() { return "0.4.10"; }
 
 i64 main() {
     String[] a = Env::args();
