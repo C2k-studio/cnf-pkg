@@ -64,7 +64,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.3"; }
+String version() { return "0.1.4"; }
 
 void help() {
     jout << "hash: checksums of files and text\n\n";
@@ -94,8 +94,8 @@ i64 rotr32(i64 v, i64 c) { v = m32(v); return m32((v >> c) | (v << (32 - c))); }
 i64 rotr64(i64 v, i64 c) { return shr64(v, c) | (v << (64 - c)); }
 
 String hexbyte(i64 b) { String h = "0123456789abcdef"; return h.slice((b >> 4) & 15, ((b >> 4) & 15) + 1) + h.slice(b & 15, (b & 15) + 1); }
-String hex_be(i64 v, i64 bytes) { String out = ""; for i in 0..bytes { out = out + hexbyte(shr64(v, 8 * (bytes - 1 - i)) & 255); } return out; }
-String hex_le(i64 v, i64 bytes) { String out = ""; for i in 0..bytes { out = out + hexbyte(shr64(v, 8 * i) & 255); } return out; }
+String hex_be(i64 v, i64 bytes) { String out = ""; for i = 0 < bytes; i++ { out = out + hexbyte(shr64(v, 8 * (bytes - 1 - i)) & 255); } return out; }
+String hex_le(i64 v, i64 bytes) { String out = ""; for i = 0 < bytes; i++ { out = out + hexbyte(shr64(v, 8 * i) & 255); } return out; }
 
 // the message padded to a whole number of blocks: 0x80, zeros, the length in bits (big endian, or little endian for md5)
 String padded(String msg, i64 block, i64 lenbytes, bool little) {
@@ -103,10 +103,10 @@ String padded(String msg, i64 block, i64 lenbytes, bool little) {
     i64 bitlen = msg.len * 8;
     m.push((char)0x80);
     while (m.len % block) != (block - lenbytes) { m.push((char)0); }
-    if little { for i in 0..8 { m.push((char)((bitlen >> (8 * i)) & 255)); } }
+    if little { for i = 0 < 8; i++ { m.push((char)((bitlen >> (8 * i)) & 255)); } }
     else {
-        for i in 0..(lenbytes - 8) { m.push((char)0); }
-        for i in 0..8 { m.push((char)((bitlen >> (8 * (7 - i))) & 255)); }
+        for i = 0 < (lenbytes - 8); i++ { m.push((char)0); }
+        for i = 0 < 8; i++ { m.push((char)((bitlen >> (8 * (7 - i))) & 255)); }
     }
     return m;
 }
@@ -117,21 +117,21 @@ String md5_of(String msg) {
     i64[] sh = arr(64);
     String shifts = "7 12 17 22 5 9 14 20 4 11 16 23 6 10 15 21";
     String[] sp = shifts.split(" ");
-    for r in 0..4 {                                                   // 16 steps in each round use the same four shifts in turn
-        for k in 0..16 {
+    for r = 0 < 4; r++ {                                                   // 16 steps in each round use the same four shifts in turn
+        for k = 0 < 16; k++ {
             String sv = sp[r * 4 + (k % 4)] + "";
             i64 amount = 0;
-            for z in 0..sv.len { amount = amount * 10 + (sv[z] - '0'); }
+            for z = 0 < sv.len; z++ { amount = amount * 10 + (sv[z] - '0'); }
             sh.push(amount);
         }
     }
     i64 a0 = 0x67452301; i64 b0 = 0xefcdab89; i64 c0 = 0x98badcfe; i64 d0 = 0x10325476;
     String m = padded(msg, 64, 8, true);
-    for ch in 0..(m.len / 64) {
+    for ch = 0 < (m.len / 64); ch++ {
         i64[] w = arr(16);
-        for i in 0..16 { i64 at = ch * 64 + i * 4; w.push((m[at] & 255) | ((m[at + 1] & 255) << 8) | ((m[at + 2] & 255) << 16) | ((m[at + 3] & 255) << 24)); }
+        for i = 0 < 16; i++ { i64 at = ch * 64 + i * 4; w.push((m[at] & 255) | ((m[at + 1] & 255) << 8) | ((m[at + 2] & 255) << 16) | ((m[at + 3] & 255) << 24)); }
         i64 a = a0; i64 b = b0; i64 c = c0; i64 d = d0;
-        for i in 0..64 {
+        for i = 0 < 64; i++ {
             i64 f = 0; i64 g = 0;
             if i < 16 { f = (b & c) | (m32(0 - b - 1) & d); g = i; }
             else if i < 32 { f = (d & b) | (m32(0 - d - 1) & c); g = (5 * i + 1) % 16; }
@@ -149,12 +149,12 @@ String md5_of(String msg) {
 String sha1_of(String msg) {
     i64 h0 = 0x67452301; i64 h1 = 0xefcdab89; i64 h2 = 0x98badcfe; i64 h3 = 0x10325476; i64 h4 = 0xc3d2e1f0;
     String m = padded(msg, 64, 8, false);
-    for ch in 0..(m.len / 64) {
+    for ch = 0 < (m.len / 64); ch++ {
         i64[] w = arr(80);
-        for i in 0..16 { w.push(word_be(m, ch * 64 + i * 4)); }
-        for i in 16..80 { w.push(rotl32(w[i - 3] xor w[i - 8] xor w[i - 14] xor w[i - 16], 1)); }
+        for i = 0 < 16; i++ { w.push(word_be(m, ch * 64 + i * 4)); }
+        for i = 16 < 80; i++ { w.push(rotl32(w[i - 3] xor w[i - 8] xor w[i - 14] xor w[i - 16], 1)); }
         i64 a = h0; i64 b = h1; i64 c = h2; i64 d = h3; i64 e = h4;
-        for i in 0..80 {
+        for i = 0 < 80; i++ {
             i64 f = 0; i64 k = 0;
             if i < 20 { f = (b & c) | (m32(0 - b - 1) & d); k = 0x5a827999; }
             else if i < 40 { f = b xor c xor d; k = 0x6ed9eba1; }
@@ -172,16 +172,16 @@ String sha256_of(String msg) {
     i64[] h = arr(8);
     h.push(0x6a09e667); h.push(0xbb67ae85); h.push(0x3c6ef372); h.push(0xa54ff53a); h.push(0x510e527f); h.push(0x9b05688c); h.push(0x1f83d9ab); h.push(0x5be0cd19);
     String m = padded(msg, 64, 8, false);
-    for ch in 0..(m.len / 64) {
+    for ch = 0 < (m.len / 64); ch++ {
         i64[] w = arr(64);
-        for i in 0..16 { w.push(word_be(m, ch * 64 + i * 4)); }
-        for i in 16..64 {
+        for i = 0 < 16; i++ { w.push(word_be(m, ch * 64 + i * 4)); }
+        for i = 16 < 64; i++ {
             i64 s0 = rotr32(w[i - 15], 7) xor rotr32(w[i - 15], 18) xor (m32(w[i - 15]) >> 3);
             i64 s1 = rotr32(w[i - 2], 17) xor rotr32(w[i - 2], 19) xor (m32(w[i - 2]) >> 10);
             w.push(m32(w[i - 16] + s0 + w[i - 7] + s1));
         }
         i64 a = h[0]; i64 b = h[1]; i64 c = h[2]; i64 d = h[3]; i64 e = h[4]; i64 f = h[5]; i64 g = h[6]; i64 hh = h[7];
-        for i in 0..64 {
+        for i = 0 < 64; i++ {
             i64 s1 = rotr32(e, 6) xor rotr32(e, 11) xor rotr32(e, 25);
             i64 ch2 = (e & f) xor (m32(0 - e - 1) & g);
             i64 t1 = m32(hh + s1 + ch2 + k256[i] + w[i]);
@@ -193,30 +193,30 @@ String sha256_of(String msg) {
         h[0] = m32(h[0] + a); h[1] = m32(h[1] + b); h[2] = m32(h[2] + c); h[3] = m32(h[3] + d); h[4] = m32(h[4] + e); h[5] = m32(h[5] + f); h[6] = m32(h[6] + g); h[7] = m32(h[7] + hh);
     }
     String out = "";
-    for i in 0..8 { out = out + hex_be(h[i], 4); }
+    for i = 0 < 8; i++ { out = out + hex_be(h[i], 4); }
     return out;
 }
 
 i64 word64_be(String m, i64 at) {
     i64 v = 0;
-    for i in 0..8 { v = (v << 8) | (m[at + i] & 255); }
+    for i = 0 < 8; i++ { v = (v << 8) | (m[at + i] & 255); }
     return v;
 }
 
 String sha512_of(String msg) {
     i64[] h = arr(8);
-    for i in 0..8 { h.push(h512[i]); }
+    for i = 0 < 8; i++ { h.push(h512[i]); }
     String m = padded(msg, 128, 16, false);
-    for ch in 0..(m.len / 128) {
+    for ch = 0 < (m.len / 128); ch++ {
         i64[] w = arr(80);
-        for i in 0..16 { w.push(word64_be(m, ch * 128 + i * 8)); }
-        for i in 16..80 {
+        for i = 0 < 16; i++ { w.push(word64_be(m, ch * 128 + i * 8)); }
+        for i = 16 < 80; i++ {
             i64 s0 = rotr64(w[i - 15], 1) xor rotr64(w[i - 15], 8) xor shr64(w[i - 15], 7);
             i64 s1 = rotr64(w[i - 2], 19) xor rotr64(w[i - 2], 61) xor shr64(w[i - 2], 6);
             w.push(w[i - 16] + s0 + w[i - 7] + s1);
         }
         i64 a = h[0]; i64 b = h[1]; i64 c = h[2]; i64 d = h[3]; i64 e = h[4]; i64 f = h[5]; i64 g = h[6]; i64 hh = h[7];
-        for i in 0..80 {
+        for i = 0 < 80; i++ {
             i64 s1 = rotr64(e, 14) xor rotr64(e, 18) xor rotr64(e, 41);
             i64 ch2 = (e & f) xor ((~e) & g);
             i64 t1 = hh + s1 + ch2 + k512[i] + w[i];
@@ -228,15 +228,15 @@ String sha512_of(String msg) {
         h[0] = h[0] + a; h[1] = h[1] + b; h[2] = h[2] + c; h[3] = h[3] + d; h[4] = h[4] + e; h[5] = h[5] + f; h[6] = h[6] + g; h[7] = h[7] + hh;
     }
     String out = "";
-    for i in 0..8 { out = out + hex_be(h[i], 8); }
+    for i = 0 < 8; i++ { out = out + hex_be(h[i], 8); }
     return out;
 }
 
 String crc32_of(String msg) {
     i64 crc = 0xffffffff;
-    for i in 0..msg.len {
+    for i = 0 < msg.len; i++ {
         crc = crc xor (msg[i] & 255);
-        for k in 0..8 { if (crc & 1) == 1 { crc = (crc >> 1) xor 0xedb88320; } else { crc = crc >> 1; } }
+        for k = 0 < 8; k++ { if (crc & 1) == 1 { crc = (crc >> 1) xor 0xedb88320; } else { crc = crc >> 1; } }
     }
     return hex_be(m32(crc xor 0xffffffff), 4);
 }
@@ -260,14 +260,14 @@ String read_fd(i64 fd) {
     while true {
         i64 n = Sys::read(fd, @b, 4096);
         if n <= 0 { break; }
-        for k in 0..n { all.push(b[k]); }
+        for k = 0 < n; k++ { all.push(b[k]); }
     }
     return all;
 }
 
 bool is_hex(String s) {
     if s.len == 0 { return false; }
-    for k in 0..s.len { char c = s[k]; if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) { return false; } }
+    for k = 0 < s.len; k++ { char c = s[k]; if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) { return false; } }
     return true;
 }
 
@@ -342,7 +342,7 @@ i64 main() {
     if all { algs.push("md5"); algs.push("sha1"); algs.push("sha256"); algs.push("sha512"); algs.push("crc32"); } else { algs.push(alg); }
     i64 jobs = files.len;
     if have_text { jobs = 1; }
-    for j in 0..jobs {
+    for j = 0 < jobs; j++ {
         String name = "";
         String data = "";
         if have_text { data = text; name = "-"; }
@@ -356,7 +356,7 @@ i64 main() {
                 Sys::close(fd);
             }
         }
-        for k in 0..algs.len {
+        for k = 0 < algs.len; k++ {
             String d = digest(algs[k] + "", data);
             if check.len > 0 {
                 if d == check { jout << name << ": OK (" << algs[k] << ")\n"; } else { jout << name << ": FAILED (" << algs[k] << ")\n"; rc = 1; }
