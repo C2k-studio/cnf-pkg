@@ -65,7 +65,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.6"; }
+String version() { return "0.1.7"; }
 
 void help() {
     jout << "dig: ask a name server about a name\n\n";
@@ -79,7 +79,7 @@ void help() {
 i64 whole_of(String s, i64 other) {
     if s.len == 0 || s.len > 9 { return other; }
     i64 v = 0;
-    for k in 0..s.len { if s[k] < '0' || s[k] > '9' { return other; } v = v * 10 + (s[k] - '0'); }
+    for k = 0 < s.len; k++ { if s[k] < '0' || s[k] > '9' { return other; } v = v * 10 + (s[k] - '0'); }
     return v;
 }
 
@@ -88,7 +88,7 @@ i64[] octets_of(String ip) {
     i64[] none = arr(1);
     String[] p = ip.split(".");
     if p.len != 4 { return none; }
-    for k in 0..4 {
+    for k = 0 < 4; k++ {
         i64 v = whole_of(p[k] + "", 0 - 1);
         if v < 0 || v > 255 { return none; }
         o.push(v);
@@ -128,13 +128,13 @@ String build_query(String name, i64 qtype, i64 id) {
     q.push((char)((id >> 8) & 255)); q.push((char)(id & 255));
     q.push((char)1); q.push((char)0);                          // flags: recursion desired
     q.push((char)0); q.push((char)1);                          // one question
-    for i in 0..6 { q.push((char)0); }                         // no answers, authorities, additionals
+    for i = 0 < 6; i++ { q.push((char)0); }                         // no answers, authorities, additionals
     String[] labels = name.split(".");
-    for i in 0..labels.len {
+    for i = 0 < labels.len; i++ {
         String l = labels[i] + "";
         if l.len == 0 { continue; }
         q.push((char)l.len);
-        for k in 0..l.len { q.push(l[k]); }
+        for k = 0 < l.len; k++ { q.push(l[k]); }
     }
     q.push((char)0);
     q.push((char)((qtype >> 8) & 255)); q.push((char)(qtype & 255));
@@ -164,7 +164,7 @@ String name_at(String r, i64 at, i64[] end) {
             continue;
         }
         p += 1;
-        for k in 0..len { out.push(r[p + k]); }
+        for k = 0 < len; k++ { out.push(r[p + k]); }
         out = out + ".";
         p += len;
     }
@@ -179,7 +179,7 @@ String ip4_text(String r, i64 at) { return stg(r[at] & 255) + "." + stg(r[at + 1
 String ip6_text(String r, i64 at) {
     String h = "0123456789abcdef";
     String out = "";
-    for g in 0..8 {
+    for g = 0 < 8; g++ {
         i64 v = u16at(r, at + g * 2);
         String part = "";
         part = part + h.slice((v >> 12) & 15, ((v >> 12) & 15) + 1) + h.slice((v >> 8) & 15, ((v >> 8) & 15) + 1) + h.slice((v >> 4) & 15, ((v >> 4) & 15) + 1) + h.slice(v & 15, (v & 15) + 1);
@@ -201,7 +201,7 @@ String rdata_text(String r, i64 type, i64 at, i64 len) {
     if type == 16 {
         String t = "";
         i64 p = at;
-        while p < at + len { i64 l = r[p] & 255; p += 1; for k in 0..l { t.push(r[p + k]); } p += l; }
+        while p < at + len { i64 l = r[p] & 255; p += 1; for k = 0 < l; k++ { t.push(r[p + k]); } p += l; }
         return "\"" + t + "\"";
     }
     if type == 6 {
@@ -235,7 +235,7 @@ String ask(String server, i64 port, String query, i64 secs) {
     if r > 0 {
         char buf[4096];
         i64 n = Sys::recvfrom(fd, @buf, 4096, 0, null, null);
-        for k in 0..n { got.push(buf[k]); }
+        for k = 0 < n; k++ { got.push(buf[k]); }
     }
     Sys::close(fd);
     return got;
@@ -297,7 +297,7 @@ i64 main() {
     i64[] e = arr(1);
     e.push(0);
     i64 p = 12;
-    for k in 0..qd { name_at(r, p, e); p = e[0] + 4; }
+    for k = 0 < qd; k++ { name_at(r, p, e); p = e[0] + 4; }
     if !short_out {
         String why = "no error";
         if rcode == 3 { why = "NXDOMAIN (the name does not exist)"; } else if rcode == 2 { why = "SERVFAIL (the server failed)"; } else if rcode == 5 { why = "REFUSED"; } else if rcode != 0 { why = "error " + stg(rcode); }
@@ -305,7 +305,7 @@ i64 main() {
         jout << ";; QUESTION: " << name << " " << type_name(qtype) << "\n";
         if an > 0 { jout << ";; ANSWER:\n"; }
     }
-    for k in 0..(an + ns) {
+    for k = 0 < (an + ns); k++ {
         String owner = name_at(r, p, e);
         p = e[0];
         i64 type = u16at(r, p);

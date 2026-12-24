@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.7
 * **Changed: the 11 loops of the source are written in the counting form of the language** (`for i = a < b; i++`; `tools/loop_migrate.py`): the tests of the tool pass as before.
 
 ## 0.1.6
