@@ -90,7 +90,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.5.17"; }
+String version() { return "0.5.18"; }
 
 void help() {
     jout << "airc: look at the network around you, and check what you are allowed to check\n\n";
@@ -160,7 +160,7 @@ void help() {
 i64 whole_of(String s, i64 other) {
     if s.len == 0 || s.len > 9 { return other; }
     i64 v = 0;
-    for k in 0..s.len { if s[k] < '0' || s[k] > '9' { return other; } v = v * 10 + (s[k] - '0'); }
+    for k = 0 < s.len; k++ { if s[k] < '0' || s[k] > '9' { return other; } v = v * 10 + (s[k] - '0'); }
     return v;
 }
 
@@ -170,7 +170,7 @@ i64[] octets_of(String ip) {
     i64[] none = arr(1);
     String[] p = ip.split(".");
     if p.len != 4 { return none; }
-    for k in 0..4 {
+    for k = 0 < 4; k++ {
         i64 v = whole_of(p[k] + "", 0 - 1);
         if v < 0 || v > 255 { return none; }
         o.push(v);
@@ -184,7 +184,7 @@ String resolve(String host) {
     i64[] o = octets_of(host);
     if o.len == 4 { return host; }
     bool numbers_only = true;
-    for k in 0..host.len { if (host[k] < '0' || host[k] > '9') && host[k] != '.' { numbers_only = false; } }
+    for k = 0 < host.len; k++ { if (host[k] < '0' || host[k] > '9') && host[k] != '.' { numbers_only = false; } }
     if numbers_only { return ""; }
     switch Net::dns_try_lookup(host) {
         Result::Ok(a): { if octets_of(a).len == 4 { return a; } return ""; }
@@ -195,7 +195,7 @@ String resolve(String host) {
 
 String name_of(i64 port) {
     String[] t = "7 echo,20 ftp-data,21 ftp,22 ssh,23 telnet,25 smtp,53 dns,67 dhcp,69 tftp,80 http,88 kerberos,110 pop3,111 rpcbind,119 nntp,123 ntp,135 msrpc,139 netbios,143 imap,161 snmp,179 bgp,389 ldap,443 https,445 smb,465 smtps,514 syslog,587 submission,631 ipp,636 ldaps,873 rsync,993 imaps,995 pop3s,1080 socks,1433 mssql,1521 oracle,1723 pptp,2049 nfs,2375 docker,3000 http-dev,3306 mysql,3389 rdp,5000 upnp,5060 sip,5432 postgres,5900 vnc,5984 couchdb,6379 redis,8000 http-alt,8008 http-alt,8080 http-alt,8443 https-alt,8888 http-alt,9000 http-alt,9200 elastic,11211 memcached,27017 mongodb".split(",");
-    for k in 0..t.len {
+    for k = 0 < t.len; k++ {
         String[] kv = (t[k] + "").split(" ");
         if kv.len != 2 { continue; }
         i64 pnum = whole_of(kv[0] + "", 0 - 1);
@@ -212,11 +212,11 @@ String owner_hint(i64 port) {
     String t = r.take();
     String[] ls = t.split("\n");
     String hex = stg_hex(port);
-    for i in 1..ls.len {
+    for i = 1 < ls.len; i++ {
         String[] w = ls[i].trim().split(" ");
         i64 wn = 0;
         String[] w2 = arr(16);
-        for k in 0..w.len { if (w[k] + "").len > 0 { w2.push(w[k] + ""); wn += 1; } }
+        for k = 0 < w.len; k++ { if (w[k] + "").len > 0 { w2.push(w[k] + ""); wn += 1; } }
         if wn < 2 { continue; }
         i64 c = (w2[1] + "").find(":");
         if c < 0 { continue; }
@@ -238,14 +238,14 @@ String stg_hex(i64 v) {
 // adds the ports of "22,80,8000-8100" to the list; false when something is not a port
 bool add_ports(String spec, i64[] ports) {
     String[] parts = spec.split(",");
-    for k in 0..parts.len {
+    for k = 0 < parts.len; k++ {
         String part = parts[k] + "";
         String[] ab = part.split("-");
         i64 lo = whole_of(ab[0] + "", 0 - 1);
         i64 hi = lo;
         if ab.len == 2 { hi = whole_of(ab[1] + "", 0 - 1); }
         if ab.len > 2 || lo < 1 || hi > 65535 || hi < lo || hi - lo > 65535 { return false; }
-        for p in lo..hi + 1 { ports.push(p); }
+        for p = lo < hi + 1; p++ { ports.push(p); }
     }
     return true;
 }
@@ -261,7 +261,7 @@ i64 scan_draw(i64 t0, i64 done, i64 total, i64[] ports, i64[] state, i64 drawn) 
     if drawn > 0 { jerr << "\x1b[" << stg(drawn) << "A\x1b[J"; }
     String blips = "";
     i64 open = 0;
-    for k in 0..done {
+    for k = 0 < done; k++ {
         if state[k] == 1 {
             open += 1;
             i64 p = ports[k];
@@ -280,7 +280,7 @@ void scan_batch(i64[] o, i64[] src, i64[] ports, i64 from, i64 to, i64 ms, i64[]
     i64 n = to - from;
     i64^ pf = (i64^)Mem::alloc(8 * (n + 1));
     i64 pending = 0;
-    for i in 0..n {
+    for i = 0 < n; i++ {
         i64 port = ports[from + i];
         i64 fd = Sys::socket_tcp();
         pf[i] = 4294967295;
@@ -308,14 +308,14 @@ void scan_batch(i64[] o, i64[] src, i64[] ports, i64 from, i64 to, i64 ms, i64[]
         t[1] = (left % 1000) * 1000000;
         i64 r = Sys::ppoll(pf, n, @ts);
         if r <= 0 { break; }
-        for i in 0..n {
+        for i = 0 < n; i++ {
             i64 fd = pf[i] & 4294967295;
             if fd == 4294967295 { continue; }
             i64 rev = (pf[i] >> 48) & 65535;
             if rev == 0 { continue; }
             char eb[8];
             i64 len = 4;
-            for k in 0..8 { eb[k] = 0; }
+            for k = 0 < 8; k++ { eb[k] = 0; }
             Sys::getsockopt(fd, 1, 4, @eb, @len);
             i64 e = (eb[0] & 255) | ((eb[1] & 255) << 8);
             if e == 0 { state[from + i] = 1; } else { state[from + i] = 0; }
@@ -324,7 +324,7 @@ void scan_batch(i64[] o, i64[] src, i64[] ports, i64 from, i64 to, i64 ms, i64[]
             pending -= 1;
         }
     }
-    for i in 0..n { i64 fd = pf[i] & 4294967295; if fd != 4294967295 { Sys::close(fd); } }
+    for i = 0 < n; i++ { i64 fd = pf[i] & 4294967295; if fd != 4294967295 { Sys::close(fd); } }
 }
 
 String json_text(String s) { return "\"" + s + "\""; }
@@ -350,7 +350,7 @@ i64 ping_one(i64[] o, i64 port, i64 ms) {
     if pr > 0 {
         char eb[8];
         i64 len = 4;
-        for k in 0..8 { eb[k] = 0; }
+        for k = 0 < 8; k++ { eb[k] = 0; }
         Sys::getsockopt(fd, 1, 4, @eb, @len);
         i64 e = (eb[0] & 255) | ((eb[1] & 255) << 8);
         if e == 0 || e == 111 { res = 1; }
@@ -376,7 +376,7 @@ i64 cmd_scan_ping(String[] a) {
     }
     if hosts.len == 0 { jerr << "airc: scan ping [-c COUNT] [-i SECONDS] [-t MS] HOST...  (is the host there? the time of a TCP connection on 443, 80 or 22)\n"; return 2; }
     i64 bad = 0;
-    for h in 0..hosts.len {
+    for h = 0 < hosts.len; h++ {
         String hn = hosts[h] + "";
         String ip = resolve(hn);
         if ip.len == 0 { jout << hn << ": not found\n"; bad += 1; continue; }
@@ -387,10 +387,10 @@ i64 cmd_scan_ping(String[] a) {
         i64 sum = 0;
         i64 lo = 0 - 1;
         i64 hi = 0;
-        for n in 0..count {
+        for n = 0 < count; n++ {
             i64 t0 = now_ms();
             bool up = false;
-            for q in 0..pp.len { if !up { if ping_one(o, pp[q], ms) > 0 { up = true; } } }
+            for q = 0 < pp.len; q++ { if !up { if ping_one(o, pp[q], ms) > 0 { up = true; } } }
             i64 took = now_ms() - t0;
             sent += 1;
             if up {
@@ -431,7 +431,7 @@ String wrap_words(String text, i64 width) {
     String[] ws = text.split(" ");
     String out = "";
     String line = "";
-    for i in 0..ws.len {
+    for i = 0 < ws.len; i++ {
         String w = ws[i] + "";
         if line.len > 0 && line.len + 1 + w.len > width - 1 { out = out + line + "\n"; line = ""; }
         if line.len > 0 { line = line + " "; }
@@ -463,7 +463,7 @@ i64 cmd_scan(String[] a) {
             String[] tp = top_ports().split(",");
             if cnt < 1 || cnt > tp.len { jerr << "airc: --top N, with N from 1 to " << tp.len << "\n"; return 2; }
             spec = "";
-            for k in 0..cnt { if k > 0 { spec = spec + ","; } spec = spec + tp[k]; }
+            for k = 0 < cnt; k++ { if k > 0 { spec = spec + ","; } spec = spec + tp[k]; }
         }
         else if x == "-t" && i + 1 < a.len { i += 1; ms = whole_of(a[i] + "", 0); if ms < 1 { jerr << "airc: -t MS\n"; return 2; } }
         else if x == "--threads" && i + 1 < a.len { i += 1; threads = whole_of(a[i] + "", 0); if threads < 1 || threads > 1000 { jerr << "airc: --threads from 1 to 1000\n"; return 2; } }
@@ -498,7 +498,7 @@ i64 cmd_scan(String[] a) {
     i64[] ports = arr(32);
     if !add_ports(spec, ports) { jerr << "airc: bad ports (use 22,80,8000-8100)\n"; return 2; }
     i64[] state = arr(ports.len);
-    for k in 0..ports.len { state.push(2); }
+    for k = 0 < ports.len; k++ { state.push(2); }
     i64 scan_t0 = now_ms();
     i64 at = 0;
     String nocolor = Env::get("NO_COLOR").or("");
@@ -516,11 +516,11 @@ i64 cmd_scan(String[] a) {
     bool local = o.len == 4 && o[0] == 127;
     String text = "";
     i64 found = 0;
-    for k in 0..ports.len { if state[k] == 1 { found += 1; } }
+    for k = 0 < ports.len; k++ { if state[k] == 1 { found += 1; } }
     if json {
         text = "{\"host\": " + json_text(host) + ", \"address\": " + json_text(ip) + ", \"scanned\": " + stg(ports.len) + ", \"open\": " + stg(found) + ", \"ports\": [";
         bool first = true;
-        for k in 0..ports.len {
+        for k = 0 < ports.len; k++ {
             if state[k] != 1 && !verbose { continue; }
             String st = "closed";
             if state[k] == 1 { st = "open"; } else if state[k] == 2 { st = "filtered"; }
@@ -534,7 +534,7 @@ i64 cmd_scan(String[] a) {
         if want_time { text = text + "], \"ms\": " + stg(scan_took) + "}\n"; }
         else { text = text + "]}\n"; }
     } else {
-        for k in 0..ports.len {
+        for k = 0 < ports.len; k++ {
             if state[k] != 1 && !verbose { continue; }
             String st = "closed";
             if state[k] == 1 { st = "open"; } else if state[k] == 2 { st = "filtered"; }
@@ -565,7 +565,7 @@ i64 cmd_vuln(String[] a) {
     if a.len == 0 { jerr << "airc: airc vuln URL [-time]\n"; return 2; }
     String url = "";
     bool want_time = false;
-    for i in 0..a.len { if (a[i] + "") == "-time" { want_time = true; } else if url.len == 0 { url = a[i] + ""; } }
+    for i = 0 < a.len; i++ { if (a[i] + "") == "-time" { want_time = true; } else if url.len == 0 { url = a[i] + ""; } }
     if url.len == 0 { jerr << "airc: airc vuln URL [-time]\n"; return 2; }
     if !url.starts_with("http://") && !url.starts_with("https://") { url = "https://" + url; }
     i64 vuln_t0 = now_ms();
@@ -647,7 +647,7 @@ bool g_verbose;          // -v: the requests are said on the screen too
 
 String json_str(String s) {
     String r = "\"";
-    for i in 0..s.len {
+    for i = 0 < s.len; i++ {
         char c = s[i];
         i64 b = c & 255;
         if c == '"' { r.append("\\\""); }
@@ -674,7 +674,7 @@ String utc_text() {
 void log_line(String line) {
     if g_log.len == 0 { return; }
     i64 slash = 0 - 1;
-    for i in 0..g_log.len { if g_log[i] == '/' { slash = i; } }
+    for i = 0 < g_log.len; i++ { if g_log[i] == '/' { slash = i; } }
     if slash > 0 { String dir = g_log.slice(0, slash) + ""; if !Dir::exists(dir) { Dir::make_all(dir); } }
     Fs::append_text(g_log, line + "\n");
 }
@@ -728,7 +728,7 @@ Resp fetch_raw(String method, String url, String headers, String body) {
         host = hostport.slice(0, colon) + "";
         String ps = hostport.slice(colon + 1, hostport.len) + "";
         port = 0;
-        for i in 0..ps.len {
+        for i = 0 < ps.len; i++ {
             if ps[i] < '0' || ps[i] > '9' { return fail_resp("bad port in " + url); }
             port = port * 10 + (ps[i] - '0');
         }
@@ -759,7 +759,7 @@ Resp fetch_raw(String method, String url, String headers, String body) {
     String rbody = all.slice(he + 4, all.len) + "";
     if head.len < 12 || !head.starts_with("HTTP/") { return fail_resp("the answer of " + host + " is not HTTP"); }
     i64 code = 0;
-    for i in 9..12 {
+    for i = 9 < 12; i++ {
         if head[i] < '0' || head[i] > '9' { return fail_resp("bad status line from " + host); }
         code = code * 10 + (head[i] - '0');
     }
@@ -788,7 +788,7 @@ String[] header_values(String head, String name) {
     String[] out = arr(4);
     String want = Net::http_lower_ascii(name + ":");
     String[] ls = head.split("\r\n");
-    for i in 0..ls.len {
+    for i = 0 < ls.len; i++ {
         String l = ls[i] + "";
         if l.len <= want.len { continue; }
         String low = Net::http_lower_ascii(l.slice(0, want.len));
@@ -825,7 +825,7 @@ String resolve_url(String base, String loc) {
     i64 q = dir.find("?");
     if q >= 0 { dir = dir.slice(0, q) + ""; }
     i64 last = 0 - 1;
-    for i in 0..dir.len { if dir[i] == '/' { last = i; } }
+    for i = 0 < dir.len; i++ { if dir[i] == '/' { last = i; } }
     i64 so = origin.len;
     if last < so { return origin + "/" + loc; }
     return dir.slice(0, last + 1) + loc;
@@ -865,7 +865,7 @@ i64 read_words(String[] a, i64 from, bool wants_data) {
             i += 1;
             String h = a[i] + "";
             if !h.contains(":") { jerr << "airc: a header is  Name: value\n"; return 2; }
-            for k in 0..h.len { if h[k] == '\r' || h[k] == '\n' { jerr << "airc: a header is one line\n"; return 2; } }
+            for k = 0 < h.len; k++ { if h[k] == '\r' || h[k] == '\n' { jerr << "airc: a header is one line\n"; return 2; } }
             if g_headers.len > 0 { g_headers = g_headers + "\r\n"; }
             g_headers = g_headers + h;
         }
@@ -899,7 +899,7 @@ Resp follow(String method, String url, String headers, String body, bool do_foll
     String cur = url + "";
     String m = method + "";
     String b = body + "";
-    for step in 0..6 {
+    for step = 0 < 6; step++ {
         Resp r = fetch1(m, cur, headers, b);
         if r.err.len > 0 { g_chain = g_chain + cur + " -> " + r.err + "\n"; g_final = cur + ""; return r; }
         g_chain = g_chain + cur + " -> " + stg(r.status) + "\n";
@@ -938,7 +938,7 @@ String title_of(String body) {
     if e < 0 { return ""; }
     String t = body.slice(gt + 1, e).trim() + "";
     String out = "";
-    for i in 0..t.len { if i > 200 { break; } char c = t[i]; if (c & 255) < 32 { c = ' '; } out.push(c); }
+    for i = 0 < t.len; i++ { if i > 200 { break; } char c = t[i]; if (c & 255) < 32 { c = ' '; } out.push(c); }
     return out;
 }
 
@@ -956,7 +956,7 @@ String[] attribute_values(String body, String attr) {
             while e < body.len && body[e] != q { e += 1; }
             String val = body.slice(v + 1, e) + "";
             bool seen = false;
-            for k in 0..out.len { if out[k] == val { seen = true; } }
+            for k = 0 < out.len; k++ { if out[k] == val { seen = true; } }
             if !seen && val.len > 0 { out.push(val + ""); }
         }
         at = Net::http_find_from(low, key, at + key.len);
@@ -993,7 +993,7 @@ i64 cmd_inspect(String[] a) {
     jout << r.line << "\n";
     jout << "headers:\n";
     String[] ls = r.head.split("\r\n");
-    for i in 0..ls.len { if ls[i].len > 0 { jout << "  " << ls[i] << "\n"; } }
+    for i = 0 < ls.len; i++ { if ls[i].len > 0 { jout << "  " << ls[i] << "\n"; } }
     String kind = header_one(r.head, "Content-Type");
     jout << "size: " << r.body.len << " bytes   type: " << kind << "\n";
     String ktl = lower(kind);
@@ -1005,7 +1005,7 @@ i64 cmd_inspect(String[] a) {
         i64 here = 0;
         i64 away = 0;
         String shown = "";
-        for i in 0..links.len {
+        for i = 0 < links.len; i++ {
             String v = links[i] + "";
             if !is_link(v) { continue; }
             String full = link_address(fin, v);
@@ -1033,7 +1033,7 @@ void need_header(Resp r, String name) {
 }
 
 bool has_digit(String s) {
-    for i in 0..s.len { if s[i] >= '0' && s[i] <= '9' { return true; } }
+    for i = 0 < s.len; i++ { if s[i] >= '0' && s[i] <= '9' { return true; } }
     return false;
 }
 
@@ -1073,7 +1073,7 @@ i64 cmd_site(String[] a) {
     if pow.len > 0 { warn_line("X-Powered-By tells what runs the site: " + pow); }
     // cookies
     String[] cookies = header_values(r.head, "Set-Cookie");
-    for i in 0..cookies.len {
+    for i = 0 < cookies.len; i++ {
         String c = cookies[i] + "";
         String lc = lower(c);
         String name = c + "";
@@ -1091,9 +1091,9 @@ i64 cmd_site(String[] a) {
     if ctype.contains("html") {
         String[] links = attribute_values(r.body, "href");
         String[] srcs = attribute_values(r.body, "src");
-        for i in 0..srcs.len { links.push(srcs[i] + ""); }
+        for i = 0 < srcs.len; i++ { links.push(srcs[i] + ""); }
         i64 looked = 0;
-        for i in 0..links.len {
+        for i = 0 < links.len; i++ {
             String v = links[i] + "";
             if !is_link(v) { continue; }
             String full = link_address(fin, v);
@@ -1132,7 +1132,7 @@ i64 hand_over(String tool, String[] rest, String hint) {
 String[] rest_with(String[] a, String word) {
     String[] r = arr(a.len);
     r.push(word);
-    for k in 2..a.len { r.push(a[k] + ""); }
+    for k = 2 < a.len; k++ { r.push(a[k] + ""); }
     return r;
 }
 
@@ -1195,18 +1195,18 @@ i64 main() {
     if a.len < 2 || a[1] == "--help" || a[1] == "-h" || a[1] == "help" { help(); return 0; }
     String cmd = a[1] + "";
     String[] rest = arr(a.len);
-    for k in 2..a.len { rest.push(a[k] + ""); }
+    for k = 2 < a.len; k++ { rest.push(a[k] + ""); }
     g_log = Env::get("AIRC_LOG").or("");
     g_verbose = false;
-    if cmd == "ip" { String[] ia = arr(a.len); for k in 1..a.len { ia.push(a[k] + ""); } return cmd_ip(ia); }
-    if cmd == "route" { String[] ra = arr(a.len); for k in 1..a.len { ra.push(a[k] + ""); } return cmd_route(ra); }
+    if cmd == "ip" { String[] ia = arr(a.len); for k = 1 < a.len; k++ { ia.push(a[k] + ""); } return cmd_ip(ia); }
+    if cmd == "route" { String[] ra = arr(a.len); for k = 1 < a.len; k++ { ra.push(a[k] + ""); } return cmd_route(ra); }
     if cmd == "wifi" { return cmd_power(rest_with(a, "wifi"), true); }
     if cmd == "bt" || cmd == "bluetooth" { return cmd_power(rest_with(a, "bt"), false); }
     if cmd == "dnssec" { return cmd_dnssec(rest_with(a, "dnssec")); }
     if cmd == "ipv6" { return cmd_ipv6(rest_with(a, "ipv6")); }
     if cmd == "ping" { return cmd_scan_ping(rest_with(a, "ping")); }                   // the same as  airc scan ping
-    if cmd == "dns" { String[] da = arr(a.len); for k in 1..a.len { da.push(a[k] + ""); } return cmd_dns(da); }
-    if cmd == "tcp" { String[] na = arr(a.len); for k in 1..a.len { na.push(a[k] + ""); } return cmd_tcp(na); }                  // nc inside airc: nothing else needs to be installed
+    if cmd == "dns" { String[] da = arr(a.len); for k = 1 < a.len; k++ { da.push(a[k] + ""); } return cmd_dns(da); }
+    if cmd == "tcp" { String[] na = arr(a.len); for k = 1 < a.len; k++ { na.push(a[k] + ""); } return cmd_tcp(na); }                  // nc inside airc: nothing else needs to be installed
     if cmd == "scan" { return cmd_scan(rest); }
     if cmd == "vuln" { return cmd_vuln(rest); }
     if cmd == "inspect" { return cmd_inspect(a); }
