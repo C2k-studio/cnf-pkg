@@ -1,5 +1,9 @@
 # Changelog of pixscli
 
+## 0.3.3
+* **Added: `pixscli transform ... [--tint RRGGBB,PCT] [--swap RRGGBB,RRGGBB]`**: recolour a picture (`Frame::tint`, `Frame::swap_color` of the refreshed `lib/pix2d.j`, 201 checks); `--swap` says how many dots it changed.
+* **Added: 4 checks in `test.sh`** (a red 56 x 68 picture swapped to green reports `swap: 3808 dots changed`; swapping back gives the red file byte for byte; `--tint ...,0` changes nothing; `--tint` without a percent is exit 2).
+
 ## 0.3.2
 * **Added: `pixscli transform FILE -o OUT.png [--flip-h] [--flip-v] [--crop X,Y,W,H] [--scale K]`**: mirrors, cuts and enlarges a PNG or JPEG picture (no new colours; the order is flip, crop, scale; K = 1..16), made with the new `Frame::flip_h`, `flip_v`, `crop`, `scale` of pix2d (`lib/pix2d.j` is refreshed: 193 checks).
 * **Added: 8 checks in `test.sh`** (the sizes 112 x 136 and 20 x 10, two `--flip-h` give the picture back byte for byte, one changes it, `--scale 99` is exit 2).

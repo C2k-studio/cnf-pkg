@@ -38,6 +38,25 @@ struct Frame {
         for i in 0..(w * h) { f.px.push(0); }
         return f;
     }
+    // every dot of the colour `from` (0xRRGGBBAA, alpha included) becomes `to`: a recoloured enemy from the same sprite; the number of dots changed
+    i64 swap_color(self, i64 from, i64 to) {
+        i64 k = 0;
+        for i = 0 < self.w * self.h; i++ { if self.px[i] == from { self.px[i] = to; k += 1; } }
+        return k;
+    }
+    // every dot that is not empty moves pct percent of the way to the colour rgb (0xRRGGBB): 0 changes nothing, 100 gives the colour; the alpha stays
+    void tint(self, i64 rgb, i64 pct) {
+        if pct < 0 { pct = 0; }
+        if pct > 100 { pct = 100; }
+        i64 tr = (rgb >> 16) & 255; i64 tg = (rgb >> 8) & 255; i64 tb = rgb & 255;
+        for i = 0 < self.w * self.h; i++ {
+            i64 c = self.px[i];
+            if (c & 255) == 0 { continue; }
+            i64 r = (c >> 24) & 255; i64 g = (c >> 16) & 255; i64 b = (c >> 8) & 255;
+            r = r + (tr - r) * pct / 100; g = g + (tg - g) * pct / 100; b = b + (tb - b) * pct / 100;
+            self.px[i] = (r << 24) | (g << 16) | (b << 8) | (c & 255);
+        }
+    }
     // the picture mirrored left to right, in place
     void flip_h(self) {
         for y = 0 < self.h; y++ {

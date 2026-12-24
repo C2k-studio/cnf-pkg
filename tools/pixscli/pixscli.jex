@@ -1,4 +1,4 @@
-// pixscli 0.3.2: the command line tool of the engine pix2d: look at a stack (.ascii) in the terminal.   pixscli help
+// pixscli 0.3.3: the command line tool of the engine pix2d: look at a stack (.ascii) in the terminal.   pixscli help
 #import <stdlib>
 #import <deflate>
 #import <png>
@@ -6,7 +6,7 @@
 #import <popupcanvas>
 #import <pix2d>
 
-String version() { return "0.3.2"; }
+String version() { return "0.3.3"; }
 
 i64 lev(String a, String b) {
     i64[] prev = arr(b.len + 2);
@@ -68,7 +68,7 @@ void help_page(String c) {
     } else if c == "sheet" {
         jout << "USAGE\n  pixscli sheet FILE -o OUT.png [--frames N] [--scale N] [--fps N] [--bob AMP]\n\nMakes an animation sheet: the model turning once round (or, with --bob, going up and down by AMP dots) in N frames side by side, and OUT.sheet.json (pix2d-sheet/1: the cell size, the frames, the speed).\n";
     } else if c == "transform" {
-        jout << "USAGE\n  pixscli transform FILE -o OUT.png [--flip-h] [--flip-v] [--crop X,Y,W,H] [--scale K]\n\nMirrors, cuts and enlarges a PNG or JPEG picture (the dots do not change, no new colours): first the flips, then the crop, then the scale (K = 1..16). FILE can be any picture; the result is a PNG.\n";
+        jout << "USAGE\n  pixscli transform FILE -o OUT.png [--flip-h] [--flip-v] [--crop X,Y,W,H] [--scale K] [--tint RRGGBB,PCT] [--swap RRGGBB,RRGGBB]\n\nRecolours (--swap one colour for another; --tint towards a colour), mirrors, cuts and enlarges a PNG or JPEG picture (the dots do not change, no new colours): first the flips, then the crop, then the scale (K = 1..16). FILE can be any picture; the result is a PNG.\n";
     } else if c == "inspect" {
         jout << "USAGE\n  pixscli inspect out/NAME.stack.json\n\nTells what a manifest made by convert holds: the name, the slices, the dots, the colours and the files.\n\nEXAMPLES\n  pixscli inspect out/house.stack.json\n";
     } else if c == "spin" {
@@ -661,13 +661,27 @@ i64 cmd_sheet(String[] a) {
     return 0;
 }
 
-// transform: a PNG or JPEG picture mirrored, cut and made bigger (the dots do not change: no new colours); the order is flip, crop, scale
+// a hex number "d03a1f" (no #) as a number
+i64 hex_num(String h) {
+    i64 v = 0;
+    for i = 0 < h.len; i++ {
+        char c = h[i];
+        i64 d = 0;
+        if c >= '0' && c <= '9' { d = c - '0'; } else if c >= 'a' && c <= 'f' { d = c - 'a' + 10; } else if c >= 'A' && c <= 'F' { d = c - 'A' + 10; }
+        v = v * 16 + d;
+    }
+    return v;
+}
+
+// transform: a PNG or JPEG picture mirrored, cut and made bigger (the dots do not change: no new colours); the order is swap, tint, flip, crop, scale
 i64 cmd_transform(String[] a) {
     String file = "";
     String out = "";
     bool fh = false;
     bool fv = false;
     String crop = "";
+    String tint = "";
+    String swap = "";
     i64 k = 1;
     i64 i = 2;
     while i < a.len {
@@ -680,10 +694,12 @@ i64 cmd_transform(String[] a) {
         if o == "-o" { out = v; }
         else if o == "--crop" { crop = v; }
         else if o == "--scale" { k = v.to_int(); }
-        else { wrong_word(o, "-o --flip-h --flip-v --crop --scale"); return 2; }
+        else if o == "--tint" { tint = v; }
+        else if o == "--swap" { swap = v; }
+        else { wrong_word(o, "-o --flip-h --flip-v --crop --scale --tint --swap"); return 2; }
         i += 2;
     }
-    if file.len == 0 || out.len == 0 { jerr << "pixscli: transform FILE -o OUT.png [--flip-h] [--flip-v] [--crop X,Y,W,H] [--scale K]\n"; return 2; }
+    if file.len == 0 || out.len == 0 { jerr << "pixscli: transform FILE -o OUT.png [--flip-h] [--flip-v] [--crop X,Y,W,H] [--scale K] [--tint RRGGBB,PCT] [--swap RRGGBB,RRGGBB]\n"; return 2; }
     if k < 1 || k > 16 { jerr << "pixscli: --scale 1..16\n"; return 2; }
     Result<String, Error> rd = Fs::read_bytes(file);
     if rd.is_err() { jerr << "pixscli: cannot read " << file << "\n"; return 1; }
@@ -694,6 +710,17 @@ i64 cmd_transform(String[] a) {
     else { im = Png::decode(raw, @ok); if !ok { jerr << "pixscli: " << file << " is not a JPEG or a PNG picture that can be read\n"; return 1; } }
     Frame f = Frame::make(im.w, im.h);
     for y = 0 < im.h; y++ { for x = 0 < im.w; x++ { f.px[y * im.w + x] = (im.red(x, y) << 24) | (im.green(x, y) << 16) | (im.blue(x, y) << 8) | 255; } }
+    if swap.len > 0 {
+        String[] w2 = swap.split(",");
+        if w2.len != 2 { jerr << "pixscli: --swap RRGGBB,RRGGBB (hex)\n"; return 2; }
+        i64 n1 = f.swap_color((hex_num(w2[0]) << 8) | 255, (hex_num(w2[1]) << 8) | 255);
+        jout << "swap: " << n1 << " dots changed\n";
+    }
+    if tint.len > 0 {
+        String[] t2 = tint.split(",");
+        if t2.len != 2 { jerr << "pixscli: --tint RRGGBB,PCT (hex colour, percent 0..100)\n"; return 2; }
+        f.tint(hex_num(t2[0]), t2[1].to_int());
+    }
     if fh { f.flip_h(); }
     if fv { f.flip_v(); }
     if crop.len > 0 {

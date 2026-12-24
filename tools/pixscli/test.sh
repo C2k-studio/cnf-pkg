@@ -42,5 +42,11 @@ python3 -I png_valid.py _out/tr_c.png 20 10 > /dev/null || fail "transform --cro
 $T transform _out/tr_src.png -o _out/tr_f1.png --flip-h > /dev/null && $T transform _out/tr_f1.png -o _out/tr_f2.png --flip-h > /dev/null && $T transform _out/tr_src.png -o _out/tr_same.png > /dev/null || fail "transform --flip-h"
 cmp -s _out/tr_f2.png _out/tr_same.png || fail "transform: two --flip-h give the picture back"
 ! cmp -s _out/tr_f1.png _out/tr_same.png || fail "transform: one --flip-h changes the picture"
+$T transform _out/tr_src.png -o _out/tr_red.png --tint ff0000,100 > /dev/null || fail "transform --tint"
+check_swap=$($T transform _out/tr_red.png -o _out/tr_green.png --swap ff0000,00ff00)
+echo "$check_swap" | grep -q "swap: 3808 dots changed" || fail "transform --swap: the whole red 56 x 68 picture is 3808 dots: $check_swap"
+$T transform _out/tr_green.png -o _out/tr_back.png --swap 00ff00,ff0000 > /dev/null && cmp -s _out/tr_back.png _out/tr_red.png || fail "transform --swap twice gives the red picture back byte for byte"
+$T transform _out/tr_src.png -o _out/tr_t0.png --tint ff0000,0 > /dev/null && $T transform _out/tr_src.png -o _out/tr_same2.png > /dev/null && cmp -s _out/tr_t0.png _out/tr_same2.png || fail "transform --tint 0 percent changes nothing"
+$T transform _out/tr_src.png -o _out/tr_bad.png --tint ff0000 2> _out/err.txt; [ $? -eq 2 ] || fail "transform --tint without a percent is exit 2"
 $T transform _out/tr_src.png -o _out/tr_x.png --scale 99 2> _out/err.txt; [ $? -eq 2 ] || fail "transform --scale 99 is exit 2"
 echo "pixscli test: ok"
