@@ -7,7 +7,7 @@
 #import <cgate>
 using stdlib;
 
-String version() { return "0.1.1"; }
+String version() { return "0.1.2"; }
 void out(String s) { jout << s; }
 void err(String s) { jerr << s; }
 
@@ -42,12 +42,12 @@ String[] recipe_names() {
     Result<String[], Error> l = Dir::list(g_repo + "/pkg/recipes");
     if l.is_err() { return r; }
     String[] names = l.take();
-    for i in 0..names.len {
+    for i = 0 < names.len; i++ {
         String n = names[i] + "";
         if n.ends_with(".sh") && n != "lib.sh" { r.push(n.slice(0, n.len - 3)); }
     }
     // by name
-    for i in 1..r.len {
+    for i = 1 < r.len; i++ {
         String x = r[i] + "";
         i64 j = i - 1;
         while j >= 0 && r[j] > x { r[j + 1] = r[j]; j -= 1; }
@@ -66,21 +66,21 @@ Recipe load(String name) {
     Result<String, Error> t = Fs::read_text(r.path);
     if t.is_err() { return r; }
     String[] ls = t.take().split("\n");
-    for i in 0..ls.len {
+    for i = 0 < ls.len; i++ {
         String l = ls[i] + "";
         if l.starts_with("NAME=") {
             i64 v = l.find("VER=");
             if v >= 0 {
                 String rest = l.slice(v + 4, l.len);
                 String ver = "";
-                for k in 0..rest.len { if rest[k] == ';' || rest[k] == ' ' { break; } ver.push(rest[k]); }
+                for k = 0 < rest.len; k++ { if rest[k] == ';' || rest[k] == ' ' { break; } ver.push(rest[k]); }
                 r.ver = ver;
             }
         }
         if l.starts_with("# upstream:") {
             String[] w = l.slice(11, l.len).trim().split(" ");
             if w.len > 0 { r.kind = w[0] + ""; }
-            for k in 1..w.len { r.args.push(w[k] + ""); }
+            for k = 1 < w.len; k++ { r.args.push(w[k] + ""); }
         }
     }
     return r;
@@ -93,7 +93,7 @@ i64 vpart(String v, i64 k) {
     return (p[k] + "").to_int();
 }
 bool newer(String a, String b) {
-    for k in 0..6 {
+    for k = 0 < 6; k++ {
         i64 x = vpart(a, k);
         i64 y = vpart(b, k);
         if x > y { return true; }
@@ -139,7 +139,7 @@ String latest_html(String url, String pat) {
     String suf = pat.slice(c + 1, pat.len);
     String[] all = Regex::find_all(pre + grp + suf, page);
     String best = "";
-    for i in 0..all.len {
+    for i = 0 < all.len; i++ {
         String m = all[i] + "";
         String skip = "";
         if pre.len > 0 { skip = Regex::find_text(pre, m); }
@@ -155,7 +155,7 @@ String latest_sqlite(String url) {
     String page = fetch_text(url);
     String[] all = Regex::find_all("sqlite-autoconf-[0-9]{7}", page);
     String best = "";
-    for i in 0..all.len {
+    for i = 0 < all.len; i++ {
         String code = (all[i] + "").slice(16, 23);
         if code > best { best = code + ""; }
     }
@@ -175,7 +175,7 @@ String latest_of(Recipe r) {
 }
 
 // ---- commands
-bool has_flag(String[] a, String f) { for i in 0..a.len { if a[i] == f { return true; } } return false; }
+bool has_flag(String[] a, String f) { for i = 0 < a.len; i++ { if a[i] == f { return true; } } return false; }
 
 // check [NAME...] [--json] : 0 all up to date, 1 some are newer, 2 a check could not be made
 i64 cmd_check(String[] names, bool json, bool bump) {
@@ -184,7 +184,7 @@ i64 cmd_check(String[] names, bool json, bool bump) {
     i64 newer_n = 0;
     i64 bad = 0;
     String js = "[";
-    for i in 0..list.len {
+    for i = 0 < list.len; i++ {
         Recipe r = load(list[i] + "");
         String status = "same";
         String up = "";
@@ -283,7 +283,7 @@ i64 cmd_new(String name, String kind, String[] args) {
     String path = g_repo + "/pkg/recipes/" + name + ".sh";
     if Fs::exists(path) { err("fedcpk: " + path + " is there already\n"); return 1; }
     String up = kind;
-    for i in 0..args.len { up = up + " " + args[i]; }
+    for i = 0 < args.len; i++ { up = up + " " + args[i]; }
     String s = "# " + name + ": WHAT IT IS (LICENCE), built here from the source of its authors\n# upstream: " + up + "\nNAME=" + name + "; VER=0.0.0\n. \"$(dirname \"$0\")/lib.sh\"\n: > \"$DIST/$NAME.source\"\ncd \"$W\"; fetch \"https://EXAMPLE/$NAME-$VER.tar.gz\" src.tgz; untgz src.tgz; cd $NAME-$VER\n./configure --prefix=/usr CC=\"$W/bin/clang\" >\"$W/configure.log\" 2>&1 || { tail -8 \"$W/configure.log\"; exit 1; }\nmake -j4 >\"$W/make.log\" 2>&1 || { tail -8 \"$W/make.log\"; exit 1; }\nmkdir -p \"$W/tree/usr/bin\" \"$W/tree/usr/share/doc/$NAME\"\ncp $NAME \"$W/tree/usr/bin/$NAME\"\ncp COPYING \"$W/tree/usr/share/doc/$NAME/copyright\"\npython3 -I \"$HERE/../repack_tree.py\" \"$NAME\" \"$VER\" \"$DIST\" pkg-\"$NAME\" - \"$W/tree\"\nrm -rf \"$W\"\n";
     if !Fs::write_text(path, s).is_ok() { err("fedcpk: cannot write " + path + "\n"); return 1; }
     out("written " + path + "\nfill in: WHAT IT IS, the licence, VER, the address of the source, the build lines; then  fedcpk check " + name + "  and  fedcpk build " + name + "\n");
@@ -366,7 +366,7 @@ i64 main() {
     if cmd == "build" { return cmd_build(rest[0] + "", dist); }
     if cmd == "test" { return cmd_test(rest[0] + "", dist); }
     String[] more = arr(4);
-    for k in 2..rest.len { more.push(rest[k] + ""); }
+    for k = 2 < rest.len; k++ { more.push(rest[k] + ""); }
     if rest.len < 2 { err("fedcpk: new needs NAME KIND ARGS...   (fedcpk help new)\n"); return 2; }
     return cmd_new(rest[0] + "", rest[1] + "", more);
 }
