@@ -63,7 +63,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.3"; }
+String version() { return "0.1.4"; }
 
 void help() {
     jout << "less: read a long text page by page\n\n";
@@ -130,7 +130,7 @@ i64 char_width(String s, i64 i, i64 n) {
 }
 
 bool smart_case_lower(String p) {
-    for k in 0..p.len { if p[k] >= 'A' && p[k] <= 'Z' { return false; } }
+    for k = 0 < p.len; k++ { if p[k] >= 'A' && p[k] <= 'Z' { return false; } }
     return true;
 }
 
@@ -216,7 +216,7 @@ void draw() {
     i64 numw = 0;
     if g_numbers { numw = digits(g_lines.len) + 1; }
     String out = "\x1b[H";
-    for r in 0..body {
+    for r = 0 < body; r++ {
         i64 idx = g_top + r;
         if idx < g_lines.len {
             if g_numbers { out = out + "\x1b[2m" + pad_left(stg(idx + 1), numw - 1) + " \x1b[22m"; }
@@ -312,7 +312,7 @@ String read_fd_all(i64 fd) {
     char b[4097];
     i64 n = Sys::read(fd, @b, 4096);
     while n > 0 {
-        for q in 0..n { if b[q] == 0 { g_binary = true; b[q] = 32; } }
+        for q = 0 < n; q++ { if b[q] == 0 { g_binary = true; b[q] = 32; } }
         b[n] = 0;
         out.append((char^)@b);
         n = Sys::read(fd, @b, 4096);
@@ -366,7 +366,7 @@ i64 main() {
         texts.push(read_fd_all(0));
         names.push("(standard input)");
     } else {
-        for f in 0..files.len {
+        for f = 0 < files.len; f++ {
             i64 ffd = Sys::open_read(files[f].c());
             if ffd < 0 { jerr << "less: cannot read " << files[f] << "\n"; continue; }
             g_binary = false;
@@ -384,7 +384,7 @@ i64 main() {
         if t < 0 { screen = false; } else { Sys::dup2(t, 0); }
     }
     if !screen || (!piped && Sys::isatty(0) != 0 && false) {
-        for k in 0..texts.len { jout << texts[k]; }
+        for k = 0 < texts.len; k++ { jout << texts[k]; }
         return 0;
     }
     i64 cur = 0;
