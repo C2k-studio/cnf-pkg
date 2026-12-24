@@ -1,6 +1,9 @@
 # Changelog of redev
 
-## Unreleased
+## 0.1.5
+* Built again with the libraries that were fixed (see the CHANGELOG of the library).
+
+## 0.1.4
 * **Added: `redev completion bash|zsh`**: the script that completes the commands and flags of `redev` from `redev --words` (the CLI standard, section 1; made by `tools/_gh/apply_completion.py`).
 * **Changed: the 10 loops of the source are written in the counting form of the language** (`for i = a < b; i++`; `tools/loop_migrate.py`): the tests of the tool pass as before.
 
