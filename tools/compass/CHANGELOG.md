@@ -1,6 +1,6 @@
 # compass changelog
 
-## Unreleased
+## 0.1.5
 * **Added: `compass completion bash|zsh`**: the script that completes the commands and flags of `compass` from `compass --words` (the CLI standard, section 1; made by `tools/_gh/apply_completion.py`).
 * **Changed: the 4 loops of the source are written in the counting form of the language** (`for i = a < b; i++`; `tools/loop_migrate.py`): the tests of the tool pass as before.
 

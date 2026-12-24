@@ -7,7 +7,7 @@
 #import <anim>
 #import <exapi>
 
-String version() { return "0.1.4"; }
+String version() { return "0.1.5"; }
 
 void help() {
     jout << "compass: the compass of the phone, on a radar\n\n";
@@ -28,7 +28,7 @@ i64 heading_now(String[] why) {
     i64 v = 0;
     String t = r.text + "";
     if t.len == 0 { why.push("the compass did not answer"); return 0 - 1; }
-    for k in 0..t.len { if t[k] >= '0' && t[k] <= '9' { v = v * 10 + (t[k] - '0'); } }
+    for k = 0 < t.len; k++ { if t[k] >= '0' && t[k] <= '9' { v = v * 10 + (t[k] - '0'); } }
     return v % 360;
 }
 
@@ -42,7 +42,7 @@ String way_name(i64 deg) {
 String rose(i64 deg) {
     String out = "";
     String[] names = "N E S W".split(" ");
-    for k in 0..4 {
+    for k = 0 < 4; k++ {
         i64 ang = (k * 90 + 360 - deg) % 360;
         i64 dx = 9 * Anim::sin1000(ang) / 1000;
         i64 dy = 0 - 9 * Anim::cos1000(ang) / 2000;
@@ -51,7 +51,7 @@ String rose(i64 deg) {
         if out.len > 0 { out = out + ";"; }
         out = out + stg(dx) + " " + stg(dy) + " " + colour + " " + names[k];
     }
-    for k in 0..4 {
+    for k = 0 < 4; k++ {
         i64 ang = (k * 90 + 45 + 360 - deg) % 360;
         i64 dx = 8 * Anim::sin1000(ang) / 1000;
         i64 dy = 0 - 8 * Anim::cos1000(ang) / 2000;
@@ -109,7 +109,7 @@ i64 main() {
     if a.len == 2 && (a[1] == "--version" || a[1] == "-V") { jout << "compass " << version() << "\n"; return 0; }
     if a.len == 2 && (a[1] == "--help" || a[1] == "-h") { help(); return 0; }
     bool once = false;
-    for k in 1..a.len {
+    for k = 1 < a.len; k++ {
         String x = a[k] + "";
         if x == "-1" || x == "--once" { once = true; }
         else { jerr << "compass: unknown word \"" << x << "\"   (compass --help)\n"; return 2; }
