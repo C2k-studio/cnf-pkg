@@ -11,6 +11,7 @@ for t in "$@"; do
   changed=0
   for f in *.jex *.j; do [ -f "$f" ] || continue; if grep -q "return \"$old\"" "$f"; then sed -i "s/return \"$old\"/return \"$new\"/" "$f"; changed=1; fi; if grep -q "\"$t $old\\\\n\"" "$f"; then sed -i "s/\"$t $old\\\\n\"/\"$t $new\\\\n\"/" "$f"; changed=1; fi; done
   for f in *.jex *.j; do [ -f "$f" ] || continue; if grep -qi "version.*\"$old\"" "$f"; then sed -i "/[Vv]ersion/ s/\"$old\"/\"$new\"/" "$f"; changed=1; fi; done
+  for f in *.jex *.j; do [ -f "$f" ] || continue; sed -i "s/$t $old/$t $new/g" "$f"; done          # "# NAME X" of --words and "NAME X" of --version
   if [ $changed = 0 ]; then echo "$t: version string $old not found in the source: skipped"; continue; fi
   echo $new > VERSION; echo $new > LATEST
   if head -3 CHANGELOG.md | grep -q '^## Unreleased'; then sed -i "0,/^## Unreleased/s//## $new/" CHANGELOG.md
