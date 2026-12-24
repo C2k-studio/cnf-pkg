@@ -63,7 +63,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.3"; }
+String version() { return "0.1.4"; }
 
 void help() {
     jout << "split: cut a file into pieces\n\n";
@@ -86,7 +86,7 @@ String suffix_of(i64 k) {
 i64 whole(String s, i64 other) {
     if s.len == 0 || s.len > 12 { return other; }
     i64 v = 0;
-    for k in 0..s.len {
+    for k = 0 < s.len; k++ {
         if s[k] < '0' || s[k] > '9' {
             if k == s.len - 1 && (s[k] == 'k' || s[k] == 'K') { return v * 1024; }
             if k == s.len - 1 && (s[k] == 'm' || s[k] == 'M') { return v * 1048576; }
@@ -108,7 +108,7 @@ String read_all(String file) {
     char buf[4096];
     i64 n = Sys::read(0, @buf, 4096);
     while n > 0 {
-        for i in 0..n { out.push(buf[i]); }
+        for i = 0 < n; i++ { out.push(buf[i]); }
         n = Sys::read(0, @buf, 4096);
     }
     return out;
