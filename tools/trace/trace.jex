@@ -3,7 +3,7 @@
 // trace: run a program and show every system call it makes (ptrace, Linux ARM64).   (designed by the AI at the owner's order 2026-12-19, adjustable)
 #import <stdlib>
 
-String trace_version() { return "0.1.2"; }
+String trace_version() { return "0.1.4"; }
 
 String SYS_NAMES;
 String SIGS;
@@ -488,7 +488,7 @@ i64 calibrate() {
     if pid == 0 {
         Sys::call(117, 0, 0, 0, 0, 0, 0);
         Sys::kill(Sys::call(172, 0, 0, 0, 0, 0, 0), 19);
-        for k in 0..40 { Sys::call(172, 0, 0, 0, 0, 0, 0); }
+        for k = 0 < 40; k++ { Sys::call(172, 0, 0, 0, 0, 0, 0); }
         Sys::exit(0);
     }
     i64 status = 0;
@@ -531,12 +531,12 @@ i64 run(String[] a, i64 first) {
         Sys::call(117, 0, 0, 0, 0, 0, 0);                                   // PTRACE_TRACEME
         i64 n = a.len - first;
         i64^ av = (i64^)Mem::alloc(8 * (n + 1));
-        for k in 0..n { av[k] = (i64)a[first + k].c(); }
+        for k = 0 < n; k++ { av[k] = (i64)a[first + k].c(); }
         av[n] = 0;
         i64 ne = 0;
         while Sys::arg(Sys::argc() + 1 + ne) != null { ne += 1; }
         i64^ envp = (i64^)Mem::alloc(8 * (ne + 1));
-        for k in 0..ne { envp[k] = (i64)Sys::arg(Sys::argc() + 1 + k); }
+        for k = 0 < ne; k++ { envp[k] = (i64)Sys::arg(Sys::argc() + 1 + k); }
         envp[ne] = 0;
         Sys::execve(prog.c(), av, envp);
         jerr << "trace: cannot run " << a[first] << "\n";
