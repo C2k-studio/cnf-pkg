@@ -1,6 +1,12 @@
 # wget changelog
 
-## Unreleased
+## 0.1.6
+* Built again with the libraries that were fixed (see the CHANGELOG of the library).
+
+## 0.1.5
+* Built again with the libraries that were fixed (see the CHANGELOG of the library).
+
+## 0.1.4
 * **Added: `wget completion bash|zsh`**: the script that completes the commands and flags of `wget` from `wget --words` (the CLI standard, section 1; made by `tools/_gh/apply_completion.py`).
 
 ## 0.1.3

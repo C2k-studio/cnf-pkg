@@ -4,7 +4,7 @@
 #import <stdlib>
 using stdlib;
 
-String version() { return "0.1.3"; }
+String version() { return "0.1.6"; }
 
 void help() {
     jout << "wget: download a file (forwards to cgate)\n\n";
@@ -34,7 +34,7 @@ i64 main() {
         return 0;
     }
     if a.len == 2 && a[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
-        jout << "# wget 0.1.3\n";
+        jout << "# wget 0.1.6\n";
         jout << "cmd   wget     download a file (forwards to cgate)\n";
         jout << "arg   wget     URL   save as the name in the URL\n";
         jout << "flag  wget -O FILE   save as FILE (- is standard output)\n";

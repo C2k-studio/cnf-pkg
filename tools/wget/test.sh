@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")"
 sh build.sh >/dev/null
 W="$PWD/_out/wget"
-[ "$("$W" --version)" = "wget 0.1.3 (forwards to cgate)" ] || { echo "wget test: --version"; exit 1; }
+[ "$("$W" --version)" = "wget $(cat VERSION) (forwards to cgate)" ] || { echo "wget test: --version"; exit 1; }
 "$W" --help > /dev/null || { echo "wget test: --help"; exit 1; }
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/bin"; printf '#!/bin/sh\necho "cgate got: $*" > "%s/called.txt"\n' "$T" > "$T/bin/cgate"; chmod +x "$T/bin/cgate"
