@@ -63,7 +63,7 @@ void wrong_option(String tool, String word, String words) {
 
 
 
-String version() { return "0.1.3"; }
+String version() { return "0.1.4"; }
 
 void help() {
     jout << "bc: a calculator\n\n";
@@ -94,12 +94,12 @@ bool is_digit(i64 c) { return c >= '0' && c <= '9'; }
 void fail(String m) { if !g_err { jerr << "bc: " << m << "\n"; } g_err = true; }
 
 double var_get(String n) {
-    for i in 0..g_names.len { if g_names[i] == n { return g_vals[i]; } }
+    for i = 0 < g_names.len; i++ { if g_names[i] == n { return g_vals[i]; } }
     return 0.0;
 }
 
 void var_set(String n, double v) {
-    for i in 0..g_names.len { if g_names[i] == n { g_vals[i] = v; return; } }
+    for i = 0 < g_names.len; i++ { if g_names[i] == n { g_vals[i] = v; return; } }
     g_names.push(n + "");
     g_vals.push(v);
 }
@@ -107,7 +107,7 @@ void var_set(String n, double v) {
 // the value cut to `scale` digits after the point (like the division of bc)
 double cut_scale(double v) {
     double m = 1.0;
-    for i in 0..g_scale { m = m * 10.0; }
+    for i = 0 < g_scale; i++ { m = m * 10.0; }
     double t = v * m;
     double w = Math::floor(t);
     if t < 0.0 && w != t { w = w + 1.0; }
@@ -237,7 +237,7 @@ String show(double v) {
     i64 digits = g_scale;
     if digits > 15 { digits = 15; }
     double m = 1.0;
-    for i in 0..digits { m = m * 10.0; }
+    for i = 0 < digits; i++ { m = m * 10.0; }
     double fr = Math::floor(frac * m + 0.5);
     if fr >= m { fr = 0.0; whole = whole + 1.0; }
     String ws = "";
@@ -250,7 +250,7 @@ String show(double v) {
     if digits > 0 && fr > 0.0 {
         String fs = "";
         double f2 = fr;
-        for i in 0..digits { double q = Math::floor(f2 / 10.0); i64 d = (i64)(f2 - q * 10.0); String t = ""; t.push((char)(48 + d)); fs = t + fs; f2 = q; }
+        for i = 0 < digits; i++ { double q = Math::floor(f2 / 10.0); i64 d = (i64)(f2 - q * 10.0); String t = ""; t.push((char)(48 + d)); fs = t + fs; f2 = q; }
         while fs.len > 0 && fs[fs.len - 1] == '0' { fs = fs.slice(0, fs.len - 1); }
         out = out + "." + fs;
     }
@@ -286,7 +286,7 @@ void run_statement(String st) {
 
 void run_line(String line) {
     String[] parts = line.split(";");
-    for i in 0..parts.len {
+    for i = 0 < parts.len; i++ {
         String p = (parts[i] + "").trim();
         if p == "quit" || p == "exit" { Sys::exit(0); }
         if p.len > 0 { run_statement(p + ""); }
@@ -304,7 +304,7 @@ String read_all(String file) {
     char buf[4096];
     i64 n = Sys::read(0, @buf, 4096);
     while n > 0 {
-        for i in 0..n { out.push(buf[i]); }
+        for i = 0 < n; i++ { out.push(buf[i]); }
         n = Sys::read(0, @buf, 4096);
     }
     return out;
@@ -337,7 +337,7 @@ i64 main() {
     }
     String[] files = arr(4);
     String[] exprs = arr(4);
-    for i in 1..a.len {
+    for i = 1 < a.len; i++ {
         String x = a[i] + "";
         if x == "-h" || x == "--help" { help(); return 0; }
         else if x == "--version" || x == "-V" { jout << "bc " << version() << "\n"; return 0; }
@@ -349,12 +349,12 @@ i64 main() {
     if files.len == 0 {
         String all = read_all("");
         String[] ls = all.split("\n");
-        for i in 0..ls.len { run_line(ls[i] + ""); }
+        for i = 0 < ls.len; i++ { run_line(ls[i] + ""); }
     } else {
-        for f in 0..files.len {
+        for f = 0 < files.len; f++ {
             String all = read_all(files[f] + "");
             String[] ls = all.split("\n");
-            for i in 0..ls.len { run_line(ls[i] + ""); }
+            for i = 0 < ls.len; i++ { run_line(ls[i] + ""); }
         }
     }
     return 0;
