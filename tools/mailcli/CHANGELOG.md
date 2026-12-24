@@ -1,5 +1,12 @@
 # mailcli changelog
 
+## 0.4.1
+* **Added: `mailcli auth login ADDRESS` asks when the address is an account already** (the owner's idea, 2026-12-24): `[1] Use existing account  [2] Add another account with a different name  [3] Cancel`; in a script (or with `--yes`) it says which account has the address (exit 1) or, with `--oauth`, logs that account in again; `--name NEW` adds another account with the same address.
+* **Added: `mailcli auth status [NAME] [--check] [--json]`** shows the state of each account in four steps: `configured` (the account is in the list), `authenticated` (there is a login to use: an OAuth2 token file, `--pass-cmd` or `MAILCLI_PASSWORD`), `connected` (with `--check`: the IMAP server took the login), `error` (with `--check`: it did not; the reason is in the line and in `detail` of the JSON).
+* **Fixed: the browser is opened (`termux-open-url`) only when the output goes to a screen**; `MAILCLI_NO_BROWSER=1` stops it (the tests opened a test address in the browser of a phone).
+* **Changed: the loops are written in the form of the owner** (`for i = 0 < n; i++`, 71 loops).
+* **Tests:** `test_e2e.py` 14 -> 19 checks (auth status steps and `--check`, `--json`, a repeated address).
+
 ## 0.4.0
 * **Added: real mail.** `sync` reads INBOX over IMAP (library `imap`: TLS at once on 993, STARTTLS on 143; the newest 200 messages the first time, then only the new ones; the flag \Seen decides which are marked new; ids are `u<uidvalidity>_<uid>`), `send` goes through SMTP (library `smtp`: 465 implicit TLS, 587 STARTTLS), `delete --purge` removes the message on the server too (`\Deleted` + `EXPUNGE`). The certificates are checked.
 * **Added: passwords.** `--pass-cmd COMMAND` is run with `sh -c` and its first line is the password; else the variable `MAILCLI_PASSWORD`; else a question with the answer hidden. A password is never written to a file.

@@ -13,7 +13,7 @@ def check(what, ok, extra=""):
     global n, bad
     n += 1
     if not ok: bad += 1; print("FAIL", what, str(extra)[:300])
-env = dict(os.environ, MAILCLI_HOME=os.path.join(tmp, "home"), J2K_CA=certs[0], MAILCLI_TLS="tls", HOME=tmp)
+env = dict(os.environ, MAILCLI_HOME=os.path.join(tmp, "home"), J2K_CA=certs[0], MAILCLI_TLS="tls", HOME=tmp, MAILCLI_NO_BROWSER="1")
 env.pop("MAILCLI_PASSWORD", None)
 def run(*a, input=None, e=None):
     r = subprocess.run([exe] + list(a), capture_output=True, text=True, env=e or env, input=input, timeout=60)
@@ -34,6 +34,12 @@ rc, o, e = run("sync"); check("a second sync finds nothing new", rc == 0 and ("0
 # ---- a wrong password is said, not hidden
 e2 = dict(env); rc, o, e = run("account", "add", "bad@example.org", "--name", "bad", "--imap-host", "localhost", "--imap-port", str(imap.port), "--smtp-host", "localhost", "--smtp-port", str(smtp.port), "--pass-cmd", "echo wrong")
 rc, o, e = run("sync", "--account", "bad") if False else run("--account", "bad", "sync"); check("a wrong password gives an error and exit 1", rc != 0 and ("login" in e.lower() or "refused" in e.lower() or "password" in e.lower()), (rc, o, e))
+# ---- the steps of an account and a repeated address
+rc, o, e = run("auth", "status"); check("auth status: configured steps without a network (authenticated: a pass-cmd is there)", rc == 0 and "authenticated" in o, o + e)
+rc, o, e = run("auth", "status", "ann", "--check"); check("auth status --check: connected", rc == 0 and "connected" in o, o + e)
+rc, o, e = run("auth", "status", "bad", "--check"); check("auth status --check: error with a reason for a wrong password", rc == 0 and " error" in o, o + e)
+rc, o, e = run("--json", "auth", "status", "ann"); check("auth status --json has the status", '"status":"authenticated"' in o, o)
+rc, o, e = run("auth", "login", "ann@example.org"); check("a repeated address is not added twice and the owner of it is named", rc == 1 and "ann" in e and "already" in e, (rc, o, e))
 # ---- OAuth2: the fake token server
 state = {"n": 0, "refresh": 0}
 class H(http.server.BaseHTTPRequestHandler):
