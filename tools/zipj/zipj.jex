@@ -29,7 +29,7 @@ String ask_password(String prompt) {
 bool safe_name(String name) {
     if name.len == 0 || name[0] == '/' { return false; }
     String[] parts = name.split("/");
-    for i in 0..parts.len { if parts[i] == ".." { return false; } }
+    for i = 0 < parts.len; i++ { if parts[i] == ".." { return false; } }
     return true;
 }
 
@@ -148,11 +148,11 @@ i64 do_unj(String[] a) {
     if dest.len == 0 && folder { dest = base; }
     i64 rc = 0;
     i64 done = 0;
-    for k in 0..zn_name.len {
+    for k = 0 < zn_name.len; k++ {
         String name = zn_name[k];
         if only.len > 0 {
             bool want = false;
-            for q in 0..only.len { String pre = only[q] + "/"; if name == only[q] { want = true; } if name.starts_with(pre) { want = true; } }
+            for q = 0 < only.len; q++ { String pre = only[q] + "/"; if name == only[q] { want = true; } if name.starts_with(pre) { want = true; } }
             if !want { continue; }
         }
         if list {
@@ -219,7 +219,7 @@ void add_path(String path, String name, String password, bool quiet) {
         if r.is_ok() {
             String[] names = r.take();
             names.sort();
-            for i in 0..names.len { add_path(Path::join(path, names[i]), Path::join(name, names[i]), password, quiet); }
+            for i = 0 < names.len; i++ { add_path(Path::join(path, names[i]), Path::join(name, names[i]), password, quiet); }
         }
         return;
     }
@@ -256,7 +256,7 @@ i64 do_zipj(String[] a) {
         if again != password { return fail("zipj", "the two passwords differ"); }
     }
     zw_start();
-    for k in 0..files.len {
+    for k = 0 < files.len; k++ {
         String name = files[k];
         while name.starts_with("./") { name = name.slice(2, name.len); }
         while name.len > 1 && name.ends_with("/") { name = name.slice(0, name.len - 1); }
@@ -287,7 +287,7 @@ i64 main() {
         return 0;
     }
     if args.len == 2 && args[1] == "--words" {                         // the words of the tool for the shell and the guess (docs/CLI-STANDARD.md section 11)
-        jout << "# zipj 0.1.6\n";
+        jout << "# zipj 0.1.8\n";
         jout << "cmd   zipj     make a zip file (folders go in with everything inside)\n";
         jout << "arg   zipj     OUT.zip FILES-OR-FOLDERS...\n";
         jout << "flag  zipj -p        ask for a password\n";
@@ -297,7 +297,7 @@ i64 main() {
         jout << "arg   unj      FILE.zip [names...]\n";
         return 0;
     }
-    if args.len > 1 && args[1] == "--version" { jout << "zipj 0.1.6\n"; return 0; }
+    if args.len > 1 && args[1] == "--version" { jout << "zipj 0.1.8\n"; return 0; }
     if args.len >= 3 && args[1] == "help" {
         if help_page(args[2] + "") { return 0; }
         jerr << "zipj: no help page \"" << args[2] << "\"\npages: zipj unj\nsee: zipj help\n";
@@ -328,8 +328,8 @@ i64 main() {
     String app = Path::name(args[0]);
     if app == "unj" { return do_unj(args); }
     if app == "zipj" { return do_zipj(args); }
-    if args.len > 1 && args[1] == "unj" { String[] r = arr(args.len); for i in 1..args.len { r.push(args[i]); } return do_unj(r); }
-    if args.len > 1 && args[1] == "zipj" { String[] r = arr(args.len); for i in 1..args.len { r.push(args[i]); } return do_zipj(r); }
+    if args.len > 1 && args[1] == "unj" { String[] r = arr(args.len); for i = 1 < args.len; i++ { r.push(args[i]); } return do_unj(r); }
+    if args.len > 1 && args[1] == "zipj" { String[] r = arr(args.len); for i = 1 < args.len; i++ { r.push(args[i]); } return do_zipj(r); }
     jerr << "zipj: make a zip file     unj: open one.   Names: zipj OUT.zip files...   unj FILE.zip [-f] [-o DIR]\n";
     return 2;
 }
