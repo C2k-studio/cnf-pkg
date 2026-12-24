@@ -12,14 +12,14 @@
 //   apkj selftest                           sign and check some messages
 //   apkj --version
 
-String apkj_version() { return "0.2.2"; }
+String apkj_version() { return "0.2.3"; }
 
 i64 do_zip(String[] a) {
     if a.len < 4 { jerr << "usage: apkj zip OUT.zip [-z] NAME=FILE...\n"; return 2; }
     bool deflate = false;
     zw_start();
     i64 count = 0;
-    for i in 3..a.len {
+    for i = 3 < a.len; i++ {
         if a[i] == "-z" { deflate = true; continue; }
         i64 eq = a[i].find("=");
         if eq <= 0 { jerr << "apkj: '" << a[i] << "' is not NAME=FILE\n"; return 2; }
@@ -43,7 +43,7 @@ i64 do_zip(String[] a) {
 // the value of  key = "text"  or  key = word  in a manifest.toml ("" when it is not there)
 String toml_value(String text, String key) {
     String[] lines = text.split("\n");
-    for i in 0..lines.len {
+    for i = 0 < lines.len; i++ {
         String ln = lines[i].trim();
         if ln.len == 0 || ln[0] == '#' { continue; }
         i64 eq = ln.find("=");
@@ -148,7 +148,7 @@ bool key_load(String path, P256^ c, char^ d) {
     bool ok = false;
     String data = read_bin(path, @ok);
     if ok && data.len > 40 {
-        for i in 0..32 { d[i] = data[i]; }
+        for i = 0 < 32; i++ { d[i] = data[i]; }
         kl_cert = data.slice(32, data.len) + "";
         return true;
     }
@@ -157,7 +157,7 @@ bool key_load(String path, P256^ c, char^ d) {
     Sys::random((char^)@serial, 8);
     kl_cert = x509_make(c, d, (char^)@serial);
     String out = "";
-    for i in 0..32 { out.push(d[i]); }
+    for i = 0 < 32; i++ { out.push(d[i]); }
     out.append(kl_cert);
     switch Fs::write_bytes(path + "", out) {
         Result::Ok(n): { jout << "apkj: new key " << path << " (keep it: an update of an app needs the same key)\n"; }
@@ -193,7 +193,7 @@ i64 do_build(String[] a) {
     names.push("AndroidManifest.xml"); datas.push(xml);
     bool have_arsc = false;
     bool have_dex = false;
-    for i in 4..a.len {
+    for i = 4 < a.len; i++ {
         if a[i] == "-k" && i + 1 < a.len { keyfile = a[i + 1] + ""; i += 1; continue; }
         i64 eq = a[i].find("=");
         if eq <= 0 { jerr << "apkj: '" << a[i] << "' is not NAME=FILE\n"; return 2; }
@@ -216,19 +216,19 @@ i64 do_build(String[] a) {
     // MANIFEST.MF and CERT.SF
     String mf = "Manifest-Version: 1.0\r\nCreated-By: apkj\r\n\r\n";
     String sections = "";
-    for i in 0..names.len {
+    for i = 0 < names.len; i++ {
         String sec = jar_section(names[i], Base64::encode(sha256_of(datas[i])));
         mf.append(sec);
         sections.append(sec);
     }
     String sf = "Signature-Version: 1.0\r\nCreated-By: apkj\r\nSHA-256-Digest-Manifest: " + Base64::encode(sha256_of(mf)) + "\r\n\r\n";
-    for i in 0..names.len {
+    for i = 0 < names.len; i++ {
         String sec = jar_section(names[i], Base64::encode(sha256_of(datas[i])));
         sf.append(jar_section(names[i], Base64::encode(sha256_of(sec))));
     }
     String block = pkcs7_make(@c, (char^)@d, cert, sf);
     zw_start();
-    for i in 0..names.len {
+    for i = 0 < names.len; i++ {
         zw_add(names[i], datas[i], false, "");
     }
     zw_add("META-INF/MANIFEST.MF", mf, false, "");
@@ -267,7 +267,7 @@ i64 do_selftest() {
     p256_new_key(@c, (char^)@d);
     if !p256_public(@c, (char^)@d, (char^)@qx, (char^)@qy) { jerr << "apkj: public key failed\n"; return 1; }
     i64 bad = 0;
-    for m in 0..5 {
+    for m = 0 < 5; m++ {
         char msg[8];
         msg[0] = (char)(65 + m);
         Crypto::sha256((char^)@msg, 1, (char^)@h);
