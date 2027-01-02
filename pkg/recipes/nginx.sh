@@ -3,7 +3,7 @@
 # needs: clang make zlib pcre2 openssl libcrypt python
 # test: nginx -v
 # upstream: html-link https://nginx.org/download/ nginx-([0-9.]+)\.tar\.gz
-NAME=nginx; VER=1.26.2
+NAME=nginx; VER=1.31.11
 . "$(dirname "$0")/lib.sh"
 : > "$DIST/$NAME.source"
 P=${PREFIX:-$(dirname "$(dirname "$(command -v clang)")")}
